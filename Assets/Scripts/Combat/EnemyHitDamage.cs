@@ -42,7 +42,7 @@ namespace Game.Combat
         [SerializeField] private float toughness = 1f;
         [Tooltip("After a hit that hurts, more hits by the same fist or thing are ignored this long, in seconds, so one " +
                  "swing counts once. Each fist or thing waits on its own (user, 2026-11-19): the other fist's punch, and " +
-                 "every fist of a Triple Punch, still lands.")]
+                 "every fist of a Double Punch, still lands.")]
         [Min(0f)]
         [SerializeField] private float hitCooldown = 0.3f;
         [Tooltip("Every hit of the player's counts (user, 2026-10-29, the bonus round's pumpkins): one too soft to hurt " +

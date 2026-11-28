@@ -30,8 +30,16 @@ namespace Game.EditorTools
     ///    Exit Zone: the zone at the spot below, the player sent to the room's middle), and that state's FINISHED goes on
     ///    to the clean-up (the purple hole, the room goes, the next comes, as before). "Move to Fairy" gets a Story Green
     ///    Path (Lead To Target: Fairy_Pos) last, so the walk to the Fairy has the path too.
+    /// 4. The room changes on the way (user 2026-11-28: "when ever the path is show up, the purple hole should come and
+    ///    clean everything ... when player reach to teleport point and get teleported back to the room, the new room
+    ///    should already be ready"): each Story Green Path finishes Once It Shows, so the clean-up (the purple hole)
+    ///    runs as the path shows; a "Green Path Out - ..." state (Story Green Path Wait: Player Is Out) holds the room's
+    ///    GO until the player is out on the hallway past every room's walls (the start: before Clean Stage 1, which
+    ///    sinks the rooftop they stand on); a "Green Path Arrive - ..." state (Teleported) right before the next room's
+    ///    first state that needs the player opens the zone and waits for the teleport. Undo Green Path takes them out.
     /// The zones (the rooms sit at the world's middle; each moves to the nearest walkable floor within Exit Snap): start
-    /// rooftop north-east between the stone gates; storage room south-east; bedroom by the west W/C door; living room by
+    /// rooftop: a door in the south arm's east wall at its mouth, the hallway east (2026-11-28; the other arms are
+    /// shut by their gates); storage room south-east; bedroom by the west W/C door; living room by
     /// the east double door (fixed, does nothing); playroom (the living room x1.5) east. Change one in its state's action.
     /// </summary>
     public static class GreenPathMenu
@@ -58,12 +66,35 @@ namespace Game.EditorTools
         // The fight state, its event to the clean-up, the clean-up, the new state, the zone's spot.
         private static readonly (string fight, string ev, string clean, string name, Vector3 exit)[] Rooms =
         {
-            ("Stage 1 - The Start", "next", "Clean Stage 1", "Green Path - Start", new Vector3(0f, 0f, 14.35f)),
+            // The start: a door in the east wall of the rooftop's south arm, right at its mouth, ~8 m from the seed
+            // (user 2026-11-28: the north, east and west arms are shut by their gates and seed locks, and not back down
+            // the long south arm the player came in by). Start Outward sends the hallway east through it.
+            ("Stage 1 - The Start", "next", "Clean Stage 1", "Green Path - Start", new Vector3(5.2f, 0f, -8.2f)),
             ("Mini Enemy", "next", "Clean Mini", "Green Path - Storage", new Vector3(0.05f, 0f, -3.75f)),
             ("Enemy1 - Wait", "next", "Clean Enemy 1", "Green Path - Bedroom", new Vector3(-3.75f, 0f, -2.3f)),
             ("Enemy2 - Wait", "FINISHED", "Clean Enemy 2", "Green Path - Living Room", new Vector3(4.5f, 0f, 1.5f)),
             ("Enemy 3 Stuffs", "FINISHED", "Clean Enemy 3", "Green Path - Playroom", new Vector3(10.65f, 0f, 0f)),
         };
+
+        // The waits (user 2026-11-28): Player Is Out between the first two states (before the room goes), Teleported
+        // between the last two (before the next room needs the player). Each on the first state's FINISHED.
+        private static readonly (string room, string outFrom, string outTo, string arriveFrom, string arriveTo)[] Waits =
+        {
+            ("Green Path - Start", "Green Path - Start", "Clean Stage 1", "BRM_COME", "MiniBR_MagicTable"),
+            ("Green Path - Storage", "Clean Mini", "BR_Mini_GO", "2.5 - BR", "Pumpkin_5"),
+            ("Green Path - Bedroom", "Clean Enemy 1", "BR_GO", "BR_GO", "Bonus Round BR"),
+            ("Green Path - Living Room", "Clean Enemy 2", "LR_GO", "Scale LR", "Pumpkin_7"),
+            ("Green Path - Playroom", "Clean Enemy 3", "LR GO 4", "LR GO 4", "Bonus Round PR"),
+        };
+
+        // The start's door: its way out, the rooftop wall it is cut into, and the door's span along that wall's own long
+        // axis (its local Z: -9.45 to -6.95 = 2.5 m round z -8.2, the wall's local frame is the world's in the game).
+        private static readonly Vector3 StartOutward = Vector3.right;
+        private const string StartWall = "Wall South Arm East";
+        private static readonly Vector2 StartWindow = new Vector2(-9.45f, -6.95f);
+
+        private static string OutName(string room) => room.Replace("Green Path - ", "Green Path Out - ");
+        private static string ArriveName(string room) => room.Replace("Green Path - ", "Green Path Arrive - ");
 
         private static readonly Color Green = new Color(0.55f, 1f, 0.45f, 1f);
 
@@ -86,9 +117,7 @@ namespace Game.EditorTools
             BuildHallway(line, glow);
             notes.Add("looks built (Green_Path, Teleport_Tube, Green_Hallway)");
             // The start's exit is on the rooftop's north end wall (its middle line 0.65 m past the exit spot).
-            var start = Rooms[0];
-            var outward = Mathf.Abs(start.exit.x) >= Mathf.Abs(start.exit.z) ? new Vector3(Mathf.Sign(start.exit.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(start.exit.z));
-            var doorways = RooftopDoorways(outward);
+            var doorways = RooftopDoorways(StartWall, StartWindow);
             notes.Add($"rooftop doorway meshes: {doorways.Count}");
             notes.Add(Settings(doorways));
             notes.AddRange(Wire(false));
@@ -127,6 +156,14 @@ namespace Game.EditorTools
             if (!stages.Fsm.Initialized) stages.Fsm.Init(stages);
             var fsm = stages.Fsm;
             bool changed = false;
+            if (undo)
+            {
+                foreach (var w in Waits)
+                {
+                    changed |= Between(fsm, w.outFrom, w.outTo, OutName(w.room), StoryGreenPathWait.Until.PlayerIsOut, true, notes);
+                    changed |= Between(fsm, w.arriveFrom, w.arriveTo, ArriveName(w.room), StoryGreenPathWait.Until.Teleported, true, notes);
+                }
+            }
             foreach (var room in Rooms)
             {
                 var fight = fsm.GetState(room.fight);
@@ -161,6 +198,8 @@ namespace Game.EditorTools
                     action.mode = StoryGreenPath.Mode.ToExitZone;
                     action.exitPosition = new FsmVector3 { Value = room.exit };
                     action.centre = new FsmVector3 { Value = Vector3.zero };
+                    action.finishWhen = StoryGreenPath.FinishWhen.OnceItShows;
+                    action.outward = room.name == Rooms[0].name ? new FsmVector3 { Value = StartOutward } : new FsmVector3 { UseVariable = true };
                     var at = fight.Position;
                     mine = new FsmState(fsm)
                     {
@@ -178,21 +217,43 @@ namespace Game.EditorTools
                 {
                     mine.LoadActions();
                     var path = mine.Actions.OfType<StoryGreenPath>().FirstOrDefault();
-                    if (path != null && mine.ActionData.ActionCount == mine.Actions.Length &&
-                        (path.exitPosition == null || path.exitPosition.Value != room.exit))
+                    if (path != null && mine.ActionData.ActionCount == mine.Actions.Length)
                     {
-                        path.exitPosition = new FsmVector3 { Value = room.exit };
-                        mine.SaveActions();
-                        notes.Add($"'{room.name}' exit -> {room.exit}");
-                        changed = true;
+                        bool save = false;
+                        if (path.exitPosition == null || path.exitPosition.Value != room.exit)
+                        {
+                            path.exitPosition = new FsmVector3 { Value = room.exit };
+                            notes.Add($"'{room.name}' exit -> {room.exit}");
+                            save = true;
+                        }
+                        bool isStart = room.name == Rooms[0].name;
+                        bool hasWay = path.outward != null && !path.outward.IsNone;
+                        if (isStart ? !hasWay || path.outward.Value != StartOutward : hasWay)
+                        {
+                            path.outward = isStart ? new FsmVector3 { Value = StartOutward } : new FsmVector3 { UseVariable = true };
+                            notes.Add($"'{room.name}' way out -> {(isStart ? StartOutward.ToString() : "auto")}");
+                            save = true;
+                        }
+                        if (path.finishWhen != StoryGreenPath.FinishWhen.OnceItShows)
+                        {
+                            path.finishWhen = StoryGreenPath.FinishWhen.OnceItShows;
+                            notes.Add($"'{room.name}' finishes once the path shows");
+                            save = true;
+                        }
+                        if (save)
+                        {
+                            mine.SaveActions();
+                            changed = true;
+                        }
                     }
+                    // On to the clean-up (or to the start's Green Path Out state, which leads there).
                     var on = mine.Transitions.FirstOrDefault(t => t.EventName == "FINISHED");
                     if (on == null)
                     {
                         mine.Transitions = mine.Transitions.Append(new FsmTransition { FsmEvent = FsmEvent.Finished, ToState = room.clean }).ToArray();
                         changed = true;
                     }
-                    else if (on.ToState != room.clean)
+                    else if (on.ToState != room.clean && on.ToState != OutName(room.name))
                     {
                         on.ToState = room.clean;
                         changed = true;
@@ -203,6 +264,21 @@ namespace Game.EditorTools
                     notes.Add($"'{room.fight}' {room.ev} -> '{room.name}' (was '{exit.ToState}')");
                     exit.ToState = room.name;
                     changed = true;
+                }
+            }
+
+            // The start's purple hole right as the seed piece is taken (user 2026-11-28: "Right when Player pick the seed,
+            // the purple hole should come and clean everything"): Clean Stage 1's shield goes first in Green Path - Start
+            // and is switched off there (Clean Stage 1 still sinks the rooftop, once the player is out on the hallway).
+            changed |= StartHole(fsm, undo, notes);
+
+            // The room changes on the way: the waits.
+            if (!undo)
+            {
+                foreach (var w in Waits)
+                {
+                    changed |= Between(fsm, w.outFrom, w.outTo, OutName(w.room), StoryGreenPathWait.Until.PlayerIsOut, false, notes);
+                    changed |= Between(fsm, w.arriveFrom, w.arriveTo, ArriveName(w.room), StoryGreenPathWait.Until.Teleported, false, notes);
                 }
             }
 
@@ -250,6 +326,172 @@ namespace Game.EditorTools
             }
             else notes.Add(undo ? "GAMESTAGES already as before" : "GAMESTAGES already set");
             return notes;
+        }
+
+        private const string StartPath = "Green Path - Start";
+        private const string StartClean = "Clean Stage 1";
+        private const string Shield = "Shield_Sphere";
+
+        // Clean Stage 1's Activate Game Objects (the shield = the purple hole, and the old clean-up's two smoke blasts that
+        // the hole hides as it opens) move to the front of Green Path - Start, in their order: copies go there, the
+        // originals are switched off (Undo: back on, the copies out). Clean Stage 1 keeps the rooftop's sinking and its wait.
+        private static bool StartHole(Fsm fsm, bool undo, List<string> notes)
+        {
+            var path = fsm.GetState(StartPath);
+            var clean = fsm.GetState(StartClean);
+            if (clean == null) return false;
+            clean.LoadActions();
+            if (clean.ActionData.ActionCount != clean.Actions.Length)
+            {
+                notes.Add($"'{StartClean}' has an action that could not be read: the start's hole left alone");
+                return false;
+            }
+            var originals = clean.Actions.OfType<ActivateGameObject>().Where(a => Target(a) != null).ToList();
+            if (!originals.Any(a => Target(a).name == Shield))
+            {
+                notes.Add($"no {Shield} action in '{StartClean}': the start's hole left alone");
+                return false;
+            }
+            bool changed = false;
+            if (path != null)
+            {
+                path.LoadActions();
+                if (path.ActionData.ActionCount != path.Actions.Length)
+                {
+                    notes.Add($"'{StartPath}' has an action that could not be read: the start's hole left alone");
+                    return false;
+                }
+                var targets = new HashSet<GameObject>(originals.Select(Target));
+                var copies = path.Actions.OfType<ActivateGameObject>().Where(a => Target(a) != null && targets.Contains(Target(a))).ToList();
+                if (undo && copies.Count > 0)
+                {
+                    path.Actions = path.Actions.Where(a => !copies.Contains(a)).ToArray();
+                    path.SaveActions();
+                    changed = true;
+                }
+                else if (!undo)
+                {
+                    var missing = originals.Where(o => !copies.Any(c => Target(c) == Target(o))).ToList();
+                    if (missing.Count > 0)
+                    {
+                        // Rebuilt in the originals' order, in front of the path.
+                        var front = new List<FsmStateAction>();
+                        foreach (var o in originals)
+                        {
+                            var have = copies.FirstOrDefault(c => Target(c) == Target(o));
+                            front.Add(have ?? new ActivateGameObject
+                            {
+                                gameObject = new FsmOwnerDefault { OwnerOption = OwnerDefaultOption.SpecifyGameObject, GameObject = new FsmGameObject { Value = Target(o) } },
+                                activate = new FsmBool { Value = o.activate == null || o.activate.Value },
+                                recursive = new FsmBool { Value = o.recursive != null && o.recursive.Value },
+                                resetOnExit = false,
+                                everyFrame = false,
+                            });
+                        }
+                        var rest = path.Actions.Where(a => !copies.Contains(a));
+                        path.Actions = front.Concat(rest).ToArray();
+                        path.SaveActions();
+                        notes.Add($"'{StartPath}' now opens the purple hole as the seed piece is taken ({string.Join(", ", originals.Select(o => Target(o).name))})");
+                        changed = true;
+                    }
+                }
+            }
+            bool wantOn = undo || path == null;
+            bool flipped = false;
+            foreach (var o in originals)
+            {
+                if (o.Enabled == wantOn) continue;
+                o.Enabled = wantOn;
+                flipped = true;
+            }
+            if (flipped)
+            {
+                clean.SaveActions();
+                notes.Add($"'{StartClean}' activations {(wantOn ? "on again" : "switched off")}");
+                changed = true;
+            }
+            return changed;
+        }
+
+        private static GameObject Target(ActivateGameObject a) =>
+            a.gameObject != null && a.gameObject.OwnerOption == OwnerDefaultOption.SpecifyGameObject && a.gameObject.GameObject != null
+                ? a.gameObject.GameObject.Value
+                : null;
+
+        // A Story Green Path Wait state put on From's FINISHED, leading on to To (made, or checked). Undo takes it out and
+        // From leads to To again. A flow changed by hand since (From no longer leading to To) is left alone.
+        private static bool Between(Fsm fsm, string from, string to, string name, StoryGreenPathWait.Until until, bool undo, List<string> notes)
+        {
+            var a = fsm.GetState(from);
+            var b = fsm.GetState(to);
+            var mine = fsm.GetState(name);
+            var link = a?.Transitions.FirstOrDefault(t => t.EventName == "FINISHED");
+            if (undo)
+            {
+                bool any = false;
+                if (link != null && link.ToState == name)
+                {
+                    link.ToState = to;
+                    any = true;
+                }
+                if (mine != null)
+                {
+                    fsm.States = fsm.States.Where(s => s != mine).ToArray();
+                    any = true;
+                }
+                if (any) notes.Add($"'{name}' out ('{from}' -> '{to}' again)");
+                return any;
+            }
+            if (a == null || b == null || link == null)
+            {
+                notes.Add($"'{from}' (FINISHED) or '{to}' missing: no '{name}'");
+                return false;
+            }
+            if (link.ToState != to && link.ToState != name)
+            {
+                notes.Add($"'{from}' FINISHED goes to '{link.ToState}', not '{to}': no '{name}' (left alone)");
+                return false;
+            }
+            bool changed = false;
+            if (mine == null)
+            {
+                var wait = new StoryGreenPathWait();
+                wait.Reset();
+                wait.until = until;
+                var pa = a.Position;
+                var pb = b.Position;
+                mine = new FsmState(fsm)
+                {
+                    Name = name,
+                    Position = new Rect((pa.x + pb.x) * 0.5f + 30f, (pa.y + pb.y) * 0.5f + 30f, Mathf.Max(pa.width, 170f), pa.height),
+                    Actions = new FsmStateAction[] { wait },
+                    Transitions = new[] { new FsmTransition { FsmEvent = FsmEvent.Finished, ToState = to } },
+                };
+                fsm.States = fsm.States.Append(mine).ToArray();
+                mine.SaveActions();
+                notes.Add($"'{name}' made between '{from}' and '{to}'");
+                changed = true;
+            }
+            else
+            {
+                var on = mine.Transitions.FirstOrDefault(t => t.EventName == "FINISHED");
+                if (on == null)
+                {
+                    mine.Transitions = mine.Transitions.Append(new FsmTransition { FsmEvent = FsmEvent.Finished, ToState = to }).ToArray();
+                    changed = true;
+                }
+                else if (on.ToState != to)
+                {
+                    on.ToState = to;
+                    changed = true;
+                }
+            }
+            if (link.ToState != name)
+            {
+                link.ToState = name;
+                changed = true;
+            }
+            return changed;
         }
 
         private static GameObject SceneObject(Scene scene, string name)
@@ -628,17 +870,17 @@ namespace Game.EditorTools
 
         // ---------- the rooftop's doorway ----------
 
-        // The start rooftop's way out is the end of its north arm. Its walls (with their crenellations) are one mesh, the
-        // battlements, under a bone the rooftop's Animator holds every frame (so they can't sink like the rooms' kit
-        // pieces): a copy with that end wall cut away is saved as a mesh asset and Green Path Run swaps it in while the
-        // hallway is there. The cut is everything inside the end wall's own collider box (it sits under the battlements,
-        // so the box holds in any pose), a little bigger. Made fresh every run.
-        private static List<(Mesh whole, Mesh opened)> RooftopDoorways(Vector3 outward)
+        // The start rooftop's walls (with their crenellations) are one mesh, the battlements, under a bone the rooftop's
+        // Animator holds every frame (so they can't sink like the rooms' kit pieces): a copy with the door cut out of
+        // the wall is saved as a mesh asset and Green Path Run swaps it in while the hallway is there. The wall is found
+        // by its own collider (under the battlements, so the box holds in any pose). Window (its local Z span along the
+        // wall, x < y) cuts only a door of that width out of a long wall, slicing the triangles at its two edges, and
+        // everything above it (the crenellations); no window: the whole wall's box, a little bigger. Made fresh every run.
+        private static List<(Mesh whole, Mesh opened)> RooftopDoorways(string wallName, Vector2 window)
         {
             var result = new List<(Mesh, Mesh)>();
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RooftopPath);
             if (prefab == null) return result;
-            string wallName = outward.z > 0.5f ? "Wall North End" : outward.z < -0.5f ? "Wall South End" : outward.x > 0.5f ? "Wall East End" : "Wall West End";
             var preview = EditorSceneManager.NewPreviewScene();
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
             try
@@ -654,45 +896,26 @@ namespace Game.EditorTools
                         Debug.LogWarning($"{Tag} {r.name} has no '{wallName}' collider: no rooftop doorway.");
                         continue;
                     }
-                    // The wall's box in the battlements' own space, a little bigger (0.25 m round, 0.6 m over the top).
-                    var toLocal = r.transform.worldToLocalMatrix * wall.transform.localToWorldMatrix;
-                    var half = wall.size * 0.5f;
-                    var box = new Bounds(toLocal.MultiplyPoint3x4(wall.center), Vector3.zero);
-                    for (int i = 0; i < 8; i++)
-                    {
-                        var corner = wall.center + new Vector3((i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z);
-                        box.Encapsulate(toLocal.MultiplyPoint3x4(corner));
-                    }
-                    box.Expand(0.5f);
-                    box.max += Vector3.up * 0.35f;
+                    var wallToBat = r.transform.worldToLocalMatrix * wall.transform.localToWorldMatrix;
                     var whole = filter.sharedMesh;
-                    var vertices = whole.vertices;
-                    var cut = Object.Instantiate(whole);
-                    cut.name = whole.name + " (" + wallName + " open)";
-                    int removed = 0;
-                    for (int sub = 0; sub < cut.subMeshCount; sub++)
+                    // The cut, in the wall's own space: its box, 0.25 m wider round, up to 1.5 m over its top; with a
+                    // window, only that span along the wall's Z.
+                    var min = wall.center - wall.size * 0.5f - Vector3.one * 0.25f;
+                    var max = wall.center + wall.size * 0.5f + new Vector3(0.25f, 1.5f, 0.25f);
+                    bool windowed = window.y > window.x;
+                    if (windowed)
                     {
-                        var tris = cut.GetTriangles(sub);
-                        var keep = new List<int>(tris.Length);
-                        for (int i = 0; i + 2 < tris.Length; i += 3)
-                        {
-                            var mid = (vertices[tris[i]] + vertices[tris[i + 1]] + vertices[tris[i + 2]]) / 3f;
-                            if (box.Contains(mid))
-                            {
-                                removed++;
-                                continue;
-                            }
-                            keep.Add(tris[i]);
-                            keep.Add(tris[i + 1]);
-                            keep.Add(tris[i + 2]);
-                        }
-                        cut.SetTriangles(keep, sub);
+                        min.z = window.x;
+                        max.z = window.y;
                     }
+                    int removed;
+                    var cut = CutBox(whole, wallToBat.inverse, min, max, windowed, out removed);
+                    cut.name = whole.name + " (" + wallName + " open)";
                     string path = "Assets/Data/Effects/Rooftop Doorway - " + whole.name + ".asset";
                     if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
                     AssetDatabase.CreateAsset(cut, path);
                     result.Add((whole, AssetDatabase.LoadAssetAtPath<Mesh>(path)));
-                    Debug.Log($"{Tag} {whole.name}: {removed} of {whole.triangles.Length / 3} triangles cut ('{wallName}') -> {path}");
+                    Debug.Log($"{Tag} {whole.name}: {removed} of {whole.triangles.Length / 3} triangles cut ('{wallName}'{(windowed ? $" z {window.x}..{window.y}" : "")}) -> {path}");
                 }
             }
             finally
@@ -704,6 +927,114 @@ namespace Game.EditorTools
             if (AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Data/Effects/Rooftop Doorway - Rooftop_Base_Z.asset") != null)
                 AssetDatabase.DeleteAsset("Assets/Data/Effects/Rooftop Doorway - Rooftop_Base_Z.asset");
             return result;
+        }
+
+        // A copy of the mesh with what lies inside the box (in the wall's space: toWall takes the mesh's points there)
+        // taken out. Sliced: triangles crossing the box's two Z faces are cut there and only their part inside goes;
+        // otherwise a triangle goes when its middle is inside.
+        private static Mesh CutBox(Mesh whole, Matrix4x4 toWall, Vector3 min, Vector3 max, bool sliced, out int removed)
+        {
+            removed = 0;
+            var pos = new List<Vector3>(whole.vertices);
+            var nrm = new List<Vector3>(whole.normals);
+            var tan = new List<Vector4>(whole.tangents);
+            var uv = new List<Vector2>(whole.uv);
+            var uv2 = new List<Vector2>(whole.uv2);
+            var col = new List<Color>(whole.colors);
+            var subs = new List<List<int>>();
+            var box = new Bounds();
+            box.SetMinMax(min, max);
+
+            Vector3 W(int i) => toWall.MultiplyPoint3x4(pos[i]);
+            // A new point on the edge a-b where its wall Z is z (all its other data mixed the same way).
+            int Between(int a, int b, float z)
+            {
+                float za = W(a).z, zb = W(b).z;
+                float t = Mathf.Approximately(za, zb) ? 0.5f : Mathf.Clamp01((z - za) / (zb - za));
+                pos.Add(Vector3.Lerp(pos[a], pos[b], t));
+                if (nrm.Count > 0) nrm.Add(Vector3.Lerp(nrm[a], nrm[b], t).normalized);
+                if (tan.Count > 0) { var tt = Vector4.Lerp(tan[a], tan[b], t); tt.w = tan[a].w; tan.Add(tt); }
+                if (uv.Count > 0) uv.Add(Vector2.Lerp(uv[a], uv[b], t));
+                if (uv2.Count > 0) uv2.Add(Vector2.Lerp(uv2[a], uv2[b], t));
+                if (col.Count > 0) col.Add(Color.Lerp(col[a], col[b], t));
+                return pos.Count - 1;
+            }
+            // The polygon's part on one side of wall Z = z (keepBelow: z' <= z).
+            List<int> Clip(List<int> poly, float z, bool keepBelow)
+            {
+                var outPoly = new List<int>();
+                for (int i = 0; i < poly.Count; i++)
+                {
+                    int a = poly[i], b = poly[(i + 1) % poly.Count];
+                    float za = W(a).z, zb = W(b).z;
+                    bool ina = keepBelow ? za <= z : za >= z, inb = keepBelow ? zb <= z : zb >= z;
+                    if (ina) outPoly.Add(a);
+                    if (ina != inb) outPoly.Add(Between(a, b, z));
+                }
+                return outPoly;
+            }
+            void Fan(List<int> poly, List<int> into)
+            {
+                for (int i = 1; i + 1 < poly.Count; i++)
+                {
+                    into.Add(poly[0]);
+                    into.Add(poly[i]);
+                    into.Add(poly[i + 1]);
+                }
+            }
+
+            for (int sub = 0; sub < whole.subMeshCount; sub++)
+            {
+                var tris = whole.GetTriangles(sub);
+                var keep = new List<int>(tris.Length);
+                for (int i = 0; i + 2 < tris.Length; i += 3)
+                {
+                    int a = tris[i], b = tris[i + 1], c = tris[i + 2];
+                    Vector3 pa = W(a), pb = W(b), pc = W(c);
+                    var tb = new Bounds(pa, Vector3.zero);
+                    tb.Encapsulate(pb);
+                    tb.Encapsulate(pc);
+                    if (!tb.Intersects(box))
+                    {
+                        keep.Add(a); keep.Add(b); keep.Add(c);
+                        continue;
+                    }
+                    var mid = (pa + pb + pc) / 3f;
+                    bool acrossXY = mid.x >= min.x && mid.x <= max.x && mid.y >= min.y && mid.y <= max.y;
+                    if (!sliced)
+                    {
+                        if (box.Contains(mid)) { removed++; continue; }
+                        keep.Add(a); keep.Add(b); keep.Add(c);
+                        continue;
+                    }
+                    if (!acrossXY)
+                    {
+                        keep.Add(a); keep.Add(b); keep.Add(c);
+                        continue;
+                    }
+                    // Sliced at the door's two edges: what lies before it and after it stays, the part in it goes.
+                    var tri = new List<int> { a, b, c };
+                    var before = Clip(tri, min.z, true);
+                    var after = Clip(tri, max.z, false);
+                    if (before.Count >= 3) Fan(before, keep);
+                    if (after.Count >= 3) Fan(after, keep);
+                    removed++;
+                }
+                subs.Add(keep);
+            }
+
+            var cut = new Mesh();
+            if (pos.Count > 65000) cut.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            cut.SetVertices(pos);
+            if (nrm.Count == pos.Count) cut.SetNormals(nrm);
+            if (tan.Count == pos.Count) cut.SetTangents(tan);
+            if (uv.Count == pos.Count) cut.SetUVs(0, uv);
+            if (uv2.Count == pos.Count) cut.SetUVs(1, uv2);
+            if (col.Count == pos.Count) cut.SetColors(col);
+            cut.subMeshCount = subs.Count;
+            for (int sub = 0; sub < subs.Count; sub++) cut.SetTriangles(subs[sub], sub);
+            cut.RecalculateBounds();
+            return cut;
         }
 
         // ---------- parts ----------

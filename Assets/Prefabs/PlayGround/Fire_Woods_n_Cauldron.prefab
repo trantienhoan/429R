@@ -16147,6 +16147,8 @@ MonoBehaviour:
   slimeCooldown: 3
   bellHitSpeed: 1.5
   hitShowSeconds: 6
+  revealSound: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}
+  revealVolume: 0.9
   mysteryCount: 8
   mysteryCookSeconds: 3
   finaleBellEvery: {x: 4, y: 6}
@@ -17028,7 +17030,7 @@ MonoBehaviour:
   seedAtTheEnd: 1
   seedDelay: 2.2
   pumpkinFinale: 1
-  finaleBoss: {fileID: 1169478436359851679, guid: 96da84354417c3844b2d6524f22ca643,
+  finaleBoss: {fileID: 5024745174123825868, guid: b13714af67e2bd14583d1eb4d4b3b2be,
     type: 3}
   finaleSeed: {fileID: 3101255149643869238, guid: 23249313e7cb0cf489370b4ecb4416fe,
     type: 3}
@@ -17036,6 +17038,78 @@ MonoBehaviour:
   finaleCandies: 42
   finaleHealth: 0
   finaleRadius: 1.5
+  junkyard: 1
+  dishes:
+  - label: COOK 1/3
+    candies: 3
+    pumpkins: 0
+    cookSeconds: 70
+    enemies:
+    - {fileID: 3933176166606239889, guid: eefeb5ccff5f2434286d9a78d3430b5e, type: 3}
+    - {fileID: 3933176166606239889, guid: eefeb5ccff5f2434286d9a78d3430b5e, type: 3}
+    - {fileID: 508390165483200649, guid: 67ae4e38e0dc53841832cb010dd10563, type: 3}
+    maxAlive: 6
+    spawnWait: {x: 1.6, y: 3}
+    bossAfterKills: 8
+    boss: {fileID: 3281142397827328732, guid: 4e01ff316294f184285b0ae58ef661b1, type: 3}
+    seed: {fileID: 3101255149643869238, guid: 936b91150d6b3bf4aa060c98841717a4, type: 3}
+    gearBool: Chest_Gear
+  - label: COOK 2/3
+    candies: 4
+    pumpkins: 0
+    cookSeconds: 70
+    enemies:
+    - {fileID: 3933176166606239889, guid: eefeb5ccff5f2434286d9a78d3430b5e, type: 3}
+    - {fileID: 3933176166606239889, guid: eefeb5ccff5f2434286d9a78d3430b5e, type: 3}
+    - {fileID: 508390165483200649, guid: 67ae4e38e0dc53841832cb010dd10563, type: 3}
+    maxAlive: 7
+    spawnWait: {x: 1.4, y: 2.6}
+    bossAfterKills: 10
+    boss: {fileID: 3974992168220850300, guid: 8f90ce31d2c9c164b8f65449ace00f0d, type: 3}
+    seed: {fileID: 3101255149643869238, guid: ade4108b3abae4e4f8fe15225f63bc95, type: 3}
+    gearBool: Head_Gear
+  - label: COOK 3/3
+    candies: 5
+    pumpkins: 0
+    cookSeconds: 70
+    enemies:
+    - {fileID: 3933176166606239889, guid: eefeb5ccff5f2434286d9a78d3430b5e, type: 3}
+    - {fileID: 3933176166606239889, guid: eefeb5ccff5f2434286d9a78d3430b5e, type: 3}
+    - {fileID: 3933176166606239889, guid: eefeb5ccff5f2434286d9a78d3430b5e, type: 3}
+    - {fileID: 508390165483200649, guid: 67ae4e38e0dc53841832cb010dd10563, type: 3}
+    maxAlive: 8
+    spawnWait: {x: 1.2, y: 2.3}
+    bossAfterKills: 12
+    boss: {fileID: 2807294713687959662, guid: 832005bd3f0127342930a313c6ce3d25, type: 3}
+    seed: {fileID: 3101255149643869238, guid: 3b1910b99bc0e5a428ac722494c93e58, type: 3}
+    gearBool: Shield_Gear
+  nextDishPause: 2.5
+  spawnRing: {x: 12, y: 18}
+  cookSmoke: {fileID: 3863394568552092252, guid: 0030dcf570a4b2f469bf29eb41f204cb,
+    type: 3}
+  cookSmokeScale: 0.5
+  cookSmokeEvery: {x: 1.5, y: 2.5}
+  cookSmokeHeight: 1.8
+  roamer: {fileID: 508390165483200649, guid: 67ae4e38e0dc53841832cb010dd10563, type: 3}
+  roamers: 3
+  roamerWait: {x: 4, y: 7}
+  slimeColours:
+  - candy: {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
+    skin: {fileID: 2100000, guid: 638a0dda840bf4d48905d4645f7db42f, type: 2}
+  - candy: {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+    skin: {fileID: 2100000, guid: eca7e9b16ceba70489cbf62aa17e4b7a, type: 2}
+  - candy: {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307, type: 3}
+    skin: {fileID: 2100000, guid: f9f6de65a0f8cd143a17c672b61ed483, type: 2}
+  - candy: {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40, type: 3}
+    skin: {fileID: 2100000, guid: 91fe961033bade44994e4b77ccca7fb0, type: 2}
+  - candy: {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
+    skin: {fileID: 2100000, guid: f1544ab12be45a74887223f372028bb2, type: 2}
+  - candy: {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f, type: 3}
+    skin: {fileID: 2100000, guid: 2734a4a069757b841970c754b6403caa, type: 2}
+  neededColourShare: 0.6
+  seedEffect: {fileID: 0}
+  seedEffectScale: 0.8
+  seedHeight: 1.1
   chaosBoss: {fileID: 1311611032248163501, guid: 022dafcfb46152645a387cc42919ea2b,
     type: 3}
   bossDelay: 1.5

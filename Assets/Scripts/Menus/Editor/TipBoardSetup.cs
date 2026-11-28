@@ -52,7 +52,7 @@ namespace Game.EditorTools
             ("Hold B to open the Candy Shop", "Pay with candy wraps. It restocks often."),
             // New ones.
             ("Touch me for a hint", "Hit me hard for the next tip."),
-            ("Fist Size unlocks flying punches", "1 point: jab. More points hit harder. 10: triple!"),
+            ("Fist Size unlocks flying punches", "1 point: jab. More points hit harder. 10: double!"),
             ("Hold Y to open your bag", "Hold a thing to your chest to put it in."),
             ("Press A to pause", "Height, volume and more are in there."),
             ("Lollipop? Hold it at your mouth", "Keep it there for 3 seconds."),

@@ -202,6 +202,19 @@ namespace Game.PlayGround
                  "once. Hidden on, it laughs again as often as its Health FSM's laugh used to (that state's Wait).")]
         [SerializeField] private Vector2 laughAfterHidden = new(3f, 4f);
 
+        [Header("Stay in the room (user 2026-11-28)")]
+        [Tooltip("In a house room (its kit walls standing) it never hides behind the walls, and if it gets behind them " +
+                 "anyway (user: \"if the laughing pumpkin get outside of walls, make it find its way into the room, if " +
+                 "can't, drop its health to 0\") it runs back in along the NavMesh; with no way in, or not in within Come " +
+                 "Back Seconds, its health runs out (no EXP), so the stage goes on.")]
+        [SerializeField] private bool stayInRoom = true;
+        [Tooltip("Seconds behind a wall before it heads back in.")]
+        [Min(0f)]
+        [SerializeField] private float outsideGrace = 1f;
+        [Tooltip("Seconds it has to get back in.")]
+        [Min(1f)]
+        [SerializeField] private float comeBackSeconds = 8f;
+
         [Header("PlayMaker")]
         [Tooltip("The FSM whose float \"health\" breaks it at 0: it stops running for good then.")]
         [SerializeField] private string healthFsm = "Health";
@@ -293,6 +306,11 @@ namespace Game.PlayGround
         private float nextLaugh;
         private float laughingUntil;
         private static float crowdAt = -10f;
+        // Behind the room's walls since (-1: not), when it looks again, and whether it's running back in (until when).
+        private float outsideSince = -1f;
+        private float nextRoomCheck;
+        private bool comingBack;
+        private float comeBackUntil;
         private static readonly Vector3[] Around =
         {
             Vector3.forward, Vector3.back, Vector3.left, Vector3.right,
@@ -433,6 +451,8 @@ namespace Game.PlayGround
             }
 
             var head = Camera.main != null ? Camera.main.transform : null;
+            KeepInRoom(head);
+            if (mood == Mood.Done) return;
             float distance = head != null ? Flat(head.position - body.position).magnitude : float.MaxValue;
 
             bool moving = Flat(body.linearVelocity).sqrMagnitude > 0.09f || !Grounded();
@@ -454,6 +474,18 @@ namespace Game.PlayGround
                     break;
 
                 case Mood.Fleeing:
+                    // Running back into the room (Stay In Room): straight there, never tiring, no new hiding spot.
+                    if (comingBack)
+                    {
+                        if (hasTarget && Flat(target - body.position).magnitude < 0.9f)
+                        {
+                            comingBack = false;
+                            mood = Mood.Watching;
+                            hasTarget = false;
+                        }
+                        else if (GettingNowhere()) nextPath = 0f;
+                        break;
+                    }
                     staminaLeft -= staminaUsePerSecond * Time.deltaTime;
                     if (staminaLeft <= 0f)
                     {
@@ -918,6 +950,80 @@ namespace Game.PlayGround
             return other.GetComponentInParent<XROrigin>() != null;
         }
 
+        // ------------------------------------------------------------------ staying in the room (user 2026-11-28)
+
+        // A spot it mustn't hide at: behind the walls of the house room standing now (never in the PlayGround's arena).
+        private bool BehindWalls(Vector3 spot) => stayInRoom && arena == null && Game.Rooms.RoomKit.BehindWall(spot);
+
+        // Behind the room's walls for Outside Grace: back in along the NavMesh, or its health runs out.
+        private void KeepInRoom(Transform head)
+        {
+            if (!stayInRoom || arena != null || Time.time < nextRoomCheck) return;
+            nextRoomCheck = Time.time + 0.5f;
+            if (!Game.Rooms.RoomKit.BehindWall(body.position))
+            {
+                outsideSince = -1f;
+                comingBack = false;
+                return;
+            }
+            if (outsideSince < 0f) outsideSince = Time.time;
+            if (comingBack)
+            {
+                if (Time.time > comeBackUntil) GiveUp("it didn't get back in");
+                return;
+            }
+            if (Time.time - outsideSince < outsideGrace) return;
+            if (!WayIn(out var spot))
+            {
+                GiveUp("no way back in");
+                return;
+            }
+            comingBack = true;
+            comeBackUntil = Time.time + comeBackSeconds;
+            staminaLeft = stamina;
+            if (mood != Mood.Fleeing) StartFleeing(head);
+            target = spot;
+            hasTarget = true;
+            targetBlends = false;
+            nextPick = comeBackUntil;
+            nextPath = 0f;
+            Debug.Log($"[Run Away Pumpkin] {name} is behind the room's walls: it runs back in to {spot}.");
+        }
+
+        // The nearest spot in the room it can run to (a whole NavMesh path from where it is).
+        private bool WayIn(out Vector3 spot)
+        {
+            spot = default;
+            var here = body.position;
+            // Its own side of the wall: a NavMesh spot found through the wall (inside) is no way for it.
+            if (!NavMesh.SamplePosition(here, out var from, 0.6f, NavMesh.AllAreas) || !Game.Rooms.RoomKit.BehindWall(from.position)) return false;
+            float best = float.MaxValue;
+            var toMiddle = Flat(-here);
+            for (int i = 0; i < 28; i++)
+            {
+                // Towards the room's middle first (the rooms sit at the world's middle), then anywhere round about.
+                var guess = i < 4 && toMiddle.sqrMagnitude > 0.01f
+                    ? here + toMiddle.normalized * (1.5f + i * 1.5f)
+                    : here + Random.insideUnitCircle.X0Y() * 9f;
+                if (!NavMesh.SamplePosition(guess, out var onMesh, 1f, NavMesh.AllAreas)) continue;
+                if (Game.Rooms.RoomKit.BehindWall(onMesh.position)) continue;
+                if (!NavMesh.CalculatePath(from.position, onMesh.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+                float length = 0f;
+                for (int c = 1; c < path.corners.Length; c++) length += Vector3.Distance(path.corners[c - 1], path.corners[c]);
+                if (length >= best) continue;
+                best = length;
+                spot = onMesh.position;
+            }
+            return best < float.MaxValue;
+        }
+
+        private void GiveUp(string why)
+        {
+            comingBack = false;
+            Debug.Log($"[Run Away Pumpkin] {name} is behind the room's walls and {why}: its health runs out.");
+            Game.Locomotion.FallEdge.RunOut(gameObject);
+        }
+
         // ------------------------------------------------------------------ running and hiding (as Laughing Pumpkin)
 
         private Vector3 NextStep()
@@ -970,7 +1076,7 @@ namespace Game.PlayGround
             foreach (var (point, passThrough, bonus) in HideSpots(player))
             {
                 float far = Flat(point - here).magnitude;
-                if (far > 12f || IsBad(point)) continue;
+                if (far > 12f || IsBad(point) || BehindWalls(point)) continue;
                 if (!onNavMesh && passThrough == null && Blocked(here, point)) continue;
                 if (arena != null && !arena.ContainsFlat(point)) continue;
                 float fromPlayer = Flat(point - player).magnitude;
@@ -991,7 +1097,7 @@ namespace Game.PlayGround
             // Among the pumpkins lying about: one pumpkin among many.
             foreach (var (point, crowd) in BlendSpots(here, player))
             {
-                if (IsBad(point) || (!onNavMesh && Blocked(here, point))) continue;
+                if (IsBad(point) || BehindWalls(point) || (!onNavMesh && Blocked(here, point))) continue;
                 float fromPlayer = Flat(point - player).magnitude;
                 float score = fromPlayer + blendBonus + 1.5f * Mathf.Min(crowd - 1, 3);
                 if (PastPlayer(here, point, player, toPlayerNow, escape)) score -= 8f;
@@ -1018,7 +1124,7 @@ namespace Game.PlayGround
                 else if (onNavMesh) continue;                                     // there is a NavMesh, just not there
                 // No NavMesh to go round things: it hops straight there, so nothing solid may stand in the way.
                 if (!onNavMesh && Blocked(here, spot)) continue;
-                if (IsBad(spot)) continue;
+                if (IsBad(spot) || BehindWalls(spot)) continue;
 
                 float score = Flat(spot - player).magnitude;                       // far from the player
                 if (Hidden(player, spot)) score += 5f;                            // out of sight (behind furniture)

@@ -201,6 +201,9 @@ namespace Game.PlayGround
         [Tooltip("Seconds the recipe shows above the pot after a punch or a weapon hit: '??? x ?' for each ingredient " +
                  "until the magic hat has been read, then the real recipe (even with nothing in yet). 0 = hits show nothing.")]
         [Min(0f)] [SerializeField] private float hitShowSeconds = 6f;
+        [Tooltip("Played as a hit reveals the recipe and it rises out of the pot (Reveal On Hit: the junkyard, no hat).")]
+        [SerializeField] private AudioClip revealSound;
+        [Range(0f, 1f)] [SerializeField] private float revealVolume = 0.9f;
 
         [Header("Last: the candy pot")]
         [Tooltip("After the last round it asks for this many candies (any of Candies; nothing else counts), shaking and " +
@@ -356,6 +359,25 @@ namespace Game.PlayGround
         // Set by Use One Dish: the rounds were swapped for one dish and its recipe made.
         private bool oneDish;
         private bool shownHot;
+        // Reveal On Hit: when the recipe started rising out of the pot (-1 = not rising).
+        private float riseStart = -1f;
+        private const float RiseSeconds = 0.7f;
+        // New Kinds Each Dish: the candy kinds the last recipe asked for.
+        private readonly HashSet<string> lastKinds = new();
+
+        /// <summary>
+        /// The junkyard (user, 2026-11-27: "remove hat recipe, just hit the cauldron and the recipe will fly up"): no magic
+        /// hat; the first punch or weapon hit on the pot while it waits for ingredients reveals the recipe, which rises out
+        /// of the pot with a puff. Every new dish has to be hit again.
+        /// </summary>
+        public bool RevealOnHit { get; set; }
+        /// <summary>The recipe panel stays up above the pot while it takes ingredients ('??? x ?' until it's revealed), not
+        /// only after a hit or with something in.</summary>
+        public bool KeepRecipeUp { get; set; }
+        /// <summary>Each new recipe asks for candies the last one didn't, while there are enough kinds.</summary>
+        public bool NewKindsEachDish { get; set; }
+        /// <summary>A hit revealed the recipe (Reveal On Hit).</summary>
+        public static event Action<Cauldron> RecipeRevealed;
 
         public IReadOnlyList<Line> Recipe => recipe;
         public bool IsCooking => cooking;
@@ -420,6 +442,8 @@ namespace Game.PlayGround
         public bool TakingIngredients => !potBroken && !waitingForNext && !boiling && !cooking && !waitingForFire && !AllCooked && !InMystery;
         /// <summary>The tree pumpkin recipes ask for (Pumpkin_On_Tree), and its ingredient id ("" without one).</summary>
         public GameObject PumpkinPrefab => pumpkin;
+        /// <summary>The candies a recipe can ask for.</summary>
+        public IReadOnlyList<GameObject> CandyKinds => candies;
         public string PumpkinId => pumpkin == null ? "" : pumpkin.TryGetComponent<CookingIngredient>(out var ingredient) ? ingredient.Id : CookingIngredient.BaseName(pumpkin.name);
 
         /// <summary>How many more of this ingredient the recipe asks for than the pot holds (0: none asked, or enough in).</summary>
@@ -569,8 +593,11 @@ namespace Game.PlayGround
             contents.Clear();
             count = 0;
             recipeKnown = false;
+            riseStart = -1f;
             MakeRecipe();
             RecipeChanged?.Invoke(this);
+            // Keep Recipe Up: the new recipe's '??? x ?' shows at once.
+            RefreshRecipePanel();
         }
 
         /// <summary>
@@ -936,6 +963,7 @@ namespace Game.PlayGround
         {
             if (potBroken || punch.Hit == null || !punch.Hit.transform.IsChildOf(transform)) return;
             Ring(true);
+            RevealByHit();
             ShowRecipeForHit();
         }
 
@@ -950,7 +978,21 @@ namespace Game.PlayGround
                 body.GetComponentInParent<RunAwayPumpkin>() != null) return;
             if (collision.relativeVelocity.magnitude < bellHitSpeed) return;
             Ring(true);
+            RevealByHit();
             ShowRecipeForHit();
+        }
+
+        // Reveal On Hit: the first hit while it waits for ingredients shows the recipe, rising out of the pot with a puff.
+        private void RevealByHit()
+        {
+            if (!RevealOnHit || recipeKnown || !TakingIngredients || recipe.Count == 0) return;
+            recipeKnown = true;
+            riseStart = Time.time;
+            Puff();
+            if (surface != null) surface.Emit(8);
+            if (revealSound != null) AudioSource.PlayClipAtPoint(revealSound, MouthPoint(), revealVolume);
+            RefreshRecipePanel();
+            RecipeRevealed?.Invoke(this);
         }
 
         // A hit on the pot shows the recipe above it for Hit Show Seconds (user, 2026-11-10: hitting the cauldron shows
@@ -1535,6 +1577,9 @@ namespace Game.PlayGround
         // This round's candies, each picked at random (at most Max Kinds different ones), and its pumpkins.
         private void MakeRecipe()
         {
+            // New Kinds Each Dish: the kinds the recipe before asked for (it's about to be replaced).
+            lastKinds.Clear();
+            foreach (var line in recipe) lastKinds.Add(line.id);
             recipe.Clear();
             if (AllCooked) return;
             var dish = rounds[round];
@@ -1543,6 +1588,12 @@ namespace Game.PlayGround
             foreach (var candy in candies)
             {
                 if (candy != null) pool.Add(candy);
+            }
+            if (NewKindsEachDish && lastKinds.Count > 0)
+            {
+                var fresh = pool.FindAll(c => !lastKinds.Contains(LineFor(c, 1).id));
+                // Only while enough new kinds are left for this recipe (else the old ones may come back too).
+                if (fresh.Count >= Mathf.Min(maxKinds, Mathf.Max(1, dish.candies))) pool = fresh;
             }
 
             var kinds = new List<GameObject>();
@@ -1670,7 +1721,30 @@ namespace Game.PlayGround
         {
             var top = pot != null && pot.TryGetComponent<Renderer>(out var shape) ? shape.bounds.max.y : MouthPoint().y;
             panel.position = new Vector3(transform.position.x, top + height, transform.position.z);
+            // Reveal On Hit: the recipe rises out of the pot, small, and springs to its place and size.
+            if (panel == recipePanel && riseStart >= 0f)
+            {
+                float k = (Time.time - riseStart) / RiseSeconds;
+                if (k >= 1f)
+                {
+                    riseStart = -1f;
+                    panel.localScale = Vector3.one * MeterScale;
+                }
+                else
+                {
+                    float e = BackOutRise(Mathf.Clamp01(k));
+                    panel.position = Vector3.LerpUnclamped(MouthPoint(), panel.position, e);
+                    panel.localScale = Vector3.one * (MeterScale * Mathf.LerpUnclamped(0.15f, 1f, e));
+                }
+            }
             WorldUI.Face(panel, head);
+        }
+
+        private static float BackOutRise(float t)
+        {
+            const float back = 1.8f;
+            float u = t - 1f;
+            return 1f + (back + 1f) * u * u * u + back * u * u;
         }
 
         // The recipe above the pot: each ingredient's picture over how many are in / how many it needs (green when
@@ -1695,7 +1769,7 @@ namespace Game.PlayGround
                 BuildFirePanel();
                 return;
             }
-            bool hitShown = Time.time < hitShowUntil;
+            bool hitShown = Time.time < hitShowUntil || (KeepRecipeUp && TakingIngredients);
             if (cooking || AllCooked || recipe.Count == 0 || waitingForNext || (count == 0 && !hitShown)) return;
             if (!recipeKnown)
             {

@@ -19954,10 +19954,10 @@ MonoBehaviour:
 
 
     Sweep sideways or drive up, fast.'
-  tripleText: 'TRIPLE PUNCH
+  tripleText: 'DOUBLE PUNCH
 
 
-    Every flying punch throws 3.'
+    Every flying punch throws 2.'
   swollenTitle: NEW POWER!
   swollenText: 'SWOLLEN HAND
 
@@ -117133,8 +117133,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 996357353}
-  m_LocalRotation: {x: -0.13613184, y: -0.2058883, z: -0.028935716, w: 0.96862835}
-  m_LocalPosition: {x: 0, y: 0, z: 0.43907812}
+  m_LocalRotation: {x: -0.077695556, y: -0.1387441, z: -0.0109194, w: 0.9872154}
+  m_LocalPosition: {x: 0, y: 0, z: 0.47471347}
   m_LocalScale: {x: 0.00045, y: 0.00045, z: 0.00045}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -117146,7 +117146,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: -0.19549018, y: 0.13781868}
+  m_AnchoredPosition: {x: -0.1361219, y: 0.07821723}
   m_SizeDelta: {x: 380, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &996357355
@@ -117293,7 +117293,7 @@ MonoBehaviour:
   candyBuffSeconds: 1.6
   place: 1
   distance: 0.5
-  angles: {x: -24, y: 16}
+  angles: {x: -16, y: 9}
   scaleAtOneMetre: 0.0009
 --- !u!225 &996357360
 CanvasGroup:
@@ -231558,7 +231558,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: Pumpkin_5
+        toState: Green Path Arrive - Storage
         linkStyle: 0
         linkConstraint: 1
         linkTarget: 0
@@ -234542,7 +234542,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: LR_GO
+        toState: Green Path Out - Living Room
         linkStyle: 0
         linkConstraint: 1
         linkTarget: 0
@@ -235205,7 +235205,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: BR_Mini_GO
+        toState: Green Path Out - Storage
         linkStyle: 0
         linkConstraint: 1
         linkTarget: 0
@@ -237266,7 +237266,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: BR_GO
+        toState: Green Path Out - Bedroom
         linkStyle: 0
         linkConstraint: 1
         linkTarget: 0
@@ -237758,7 +237758,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: LR GO 4
+        toState: Green Path Out - Playroom
         linkStyle: 0
         linkConstraint: 1
         linkTarget: 0
@@ -238632,7 +238632,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: MiniBR_MagicTable
+        toState: Green Path Arrive - Start
         linkStyle: 0
         linkConstraint: 1
         linkTarget: 0
@@ -238774,7 +238774,7 @@ MonoBehaviour:
         actionEnabled: 0101010101010101
         actionIsOpen: 0100010101000101
         actionStartIndex: 000000000300000014000000190000001e00000023000000280000002d000000
-        actionHashCodes: f349d103c1a70500b2cf1000b2cf1000b2cf1000b2cf10009c5124001c11f904
+        actionHashCodes: f349d103c1a70500b2cf1000b2cf1000b2cf1000b2cf10009c512400330ba605
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 0
@@ -238988,6 +238988,12 @@ MonoBehaviour:
           showInInspector: 0
           networkSync: 0
           value: {x: 0, y: 0, z: 0}
+        - useVariable: 1
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {x: 0, y: 0, z: 0}
         fsmColorParams: []
         fsmRectParams: []
         fsmQuaternionParams: []
@@ -238996,12 +239002,12 @@ MonoBehaviour:
         - 
         - next
         - 
-        byteData: 00000000020000000000000000000000000000000000000000000000000000000001000000
+        byteData: 0000000002000000000000000000000000000000000000000000000000000000000100000000000000
         arrayParamSizes: 
         arrayParamTypes: []
         customTypeSizes: 
         customTypeNames: []
-        paramDataType: 13000000130000001700000007000000130000001c00000007000000130000001c000000140000000f0000002a000000160000000f00000011000000070000001700000002000000010000000700000014000000110000001100000001000000010000001400000011000000110000000100000001000000140000001100000011000000010000000100000014000000110000001100000001000000010000001400000007000000120000001700000013000000070000001c000000130000001c00000017000000
+        paramDataType: 13000000130000001700000007000000130000001c00000007000000130000001c000000140000000f0000002a000000160000000f00000011000000070000001700000002000000010000000700000014000000110000001100000001000000010000001400000011000000110000000100000001000000140000001100000011000000010000000100000014000000110000001100000001000000010000001400000007000000120000001700000013000000070000001c000000130000001c00000017000000070000001c000000
         paramName:
         - knightPoint
         - seed
@@ -239053,8 +239059,10 @@ MonoBehaviour:
         - target
         - centre
         - finishEvent
-        paramDataPos: 00000000010000000000000000000000020000000000000004000000030000000100000000000000000000000000000000000000010000000000000008000000010000000c000000100000001100000001000000010000000200000015000000160000000200000003000000040000001700000018000000030000000500000006000000190000001a0000000400000007000000080000001b0000001c000000050000001d0000000000000002000000040000002100000002000000050000000300000003000000
-        paramByteDataSize: 0000000000000000000000000400000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000000400000000000000040000000100000004000000000000000000000000000000010000000100000000000000000000000000000001000000010000000000000000000000000000000100000001000000000000000000000000000000010000000100000000000000040000000000000000000000000000000400000000000000000000000000000000000000
+        - finishWhen
+        - outward
+        paramDataPos: 00000000010000000000000000000000020000000000000004000000030000000100000000000000000000000000000000000000010000000000000008000000010000000c000000100000001100000001000000010000000200000015000000160000000200000003000000040000001700000018000000030000000500000006000000190000001a0000000400000007000000080000001b0000001c000000050000001d00000000000000020000000400000021000000020000000500000003000000030000002500000004000000
+        paramByteDataSize: 00000000000000000000000004000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000004000000000000000400000001000000040000000000000000000000000000000100000001000000000000000000000000000000010000000100000000000000000000000000000001000000010000000000000000000000000000000100000001000000000000000400000000000000000000000000000004000000000000000000000000000000000000000400000000000000
     - name: Smoke Wait
       description: 
       colorIndex: 0
@@ -239750,7 +239758,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: Pumpkin_7
+        toState: Green Path Arrive - Living Room
         linkStyle: 0
         linkConstraint: 1
         linkTarget: 0
@@ -240550,7 +240558,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: Bonus Round BR
+        toState: Green Path Arrive - Bedroom
         linkStyle: 0
         linkConstraint: 0
         linkTarget: 0
@@ -240833,7 +240841,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: Bonus Round PR
+        toState: Green Path Arrive - Playroom
         linkStyle: 0
         linkConstraint: 0
         linkTarget: 0
@@ -242600,7 +242608,7 @@ MonoBehaviour:
         - 
         - 
         - 
-        actionEnabled: 0101010101
+        actionEnabled: 0100000001
         actionIsOpen: 0000010001
         actionStartIndex: 0000000011000000160000001b00000020000000
         actionHashCodes: c1a70500b2cf1000b2cf1000b2cf100048c01101
@@ -250015,20 +250023,26 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: Clean Stage 1
+        toState: Green Path Out - Start
         linkStyle: 0
         linkConstraint: 0
         linkTarget: 0
         colorIndex: 0
       actionData:
         actionNames:
+        - HutongGames.PlayMaker.Actions.ActivateGameObject
+        - HutongGames.PlayMaker.Actions.ActivateGameObject
+        - HutongGames.PlayMaker.Actions.ActivateGameObject
         - HutongGames.PlayMaker.Actions.StoryGreenPath
         customNames:
         - 
-        actionEnabled: 01
-        actionIsOpen: 01
-        actionStartIndex: 00000000
-        actionHashCodes: 1c11f904
+        - 
+        - 
+        - 
+        actionEnabled: 01010101
+        actionIsOpen: 01010101
+        actionStartIndex: 00000000050000000a0000000f000000
+        actionHashCodes: b2cf1000b2cf1000b2cf1000330ba605
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 0
@@ -250037,7 +250051,31 @@ MonoBehaviour:
           showInInspector: 0
           networkSync: 0
           value: {fileID: 0}
-        fsmOwnerDefaultParams: []
+        fsmOwnerDefaultParams:
+        - ownerOption: 1
+          gameObject:
+            useVariable: 0
+            name: 
+            tooltip: 
+            showInInspector: 0
+            networkSync: 0
+            value: {fileID: 1610508500}
+        - ownerOption: 1
+          gameObject:
+            useVariable: 0
+            name: 
+            tooltip: 
+            showInInspector: 0
+            networkSync: 0
+            value: {fileID: 1904372476}
+        - ownerOption: 1
+          gameObject:
+            useVariable: 0
+            name: 
+            tooltip: 
+            showInInspector: 0
+            networkSync: 0
+            value: {fileID: 1371430956}
         animationCurveParams: []
         functionCallParams: []
         fsmTemplateControlParams: []
@@ -250051,7 +250089,43 @@ MonoBehaviour:
         fsmEnumParams: []
         fsmFloatParams: []
         fsmIntParams: []
-        fsmBoolParams: []
+        fsmBoolParams:
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 1
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 0
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 1
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 0
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 1
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 0
         fsmVector2Params: []
         fsmVector3Params:
         - useVariable: 0
@@ -250059,32 +250133,55 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {x: 0, y: 0, z: 14.35}
+          value: {x: 5.2, y: 0, z: -8.2}
         - useVariable: 0
           name: 
           tooltip: 
           showInInspector: 0
           networkSync: 0
           value: {x: 0, y: 0, z: 0}
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {x: 1, y: 0, z: 0}
         fsmColorParams: []
         fsmRectParams: []
         fsmQuaternionParams: []
         stringParams:
         - 
-        byteData: 00000000
+        byteData: 0000000000000000000001000000
         arrayParamSizes: 
         arrayParamTypes: []
         customTypeSizes: 
         customTypeNames: []
-        paramDataType: 070000001c000000130000001c00000017000000
+        paramDataType: 140000001100000011000000010000000100000014000000110000001100000001000000010000001400000011000000110000000100000001000000070000001c000000130000001c00000017000000070000001c000000
         paramName:
+        - gameObject
+        - activate
+        - recursive
+        - resetOnExit
+        - everyFrame
+        - gameObject
+        - activate
+        - recursive
+        - resetOnExit
+        - everyFrame
+        - gameObject
+        - activate
+        - recursive
+        - resetOnExit
+        - everyFrame
         - mode
         - exitPosition
         - target
         - centre
         - finishEvent
-        paramDataPos: 0000000000000000000000000100000000000000
-        paramByteDataSize: 0400000000000000000000000000000000000000
+        - finishWhen
+        - outward
+        paramDataPos: 00000000000000000100000000000000010000000100000002000000030000000200000003000000020000000400000005000000040000000500000006000000000000000000000001000000000000000a00000002000000
+        paramByteDataSize: 00000000000000000000000001000000010000000000000000000000000000000100000001000000000000000000000000000000010000000100000004000000000000000000000000000000000000000400000000000000
     - name: Green Path - Storage
       description: 
       colorIndex: 0
@@ -250115,7 +250212,7 @@ MonoBehaviour:
         actionEnabled: 01
         actionIsOpen: 01
         actionStartIndex: 00000000
-        actionHashCodes: 1c11f904
+        actionHashCodes: 330ba605
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 0
@@ -250153,25 +250250,33 @@ MonoBehaviour:
           showInInspector: 0
           networkSync: 0
           value: {x: 0, y: 0, z: 0}
+        - useVariable: 1
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {x: 0, y: 0, z: 0}
         fsmColorParams: []
         fsmRectParams: []
         fsmQuaternionParams: []
         stringParams:
         - 
-        byteData: 00000000
+        byteData: 0000000001000000
         arrayParamSizes: 
         arrayParamTypes: []
         customTypeSizes: 
         customTypeNames: []
-        paramDataType: 070000001c000000130000001c00000017000000
+        paramDataType: 070000001c000000130000001c00000017000000070000001c000000
         paramName:
         - mode
         - exitPosition
         - target
         - centre
         - finishEvent
-        paramDataPos: 0000000000000000000000000100000000000000
-        paramByteDataSize: 0400000000000000000000000000000000000000
+        - finishWhen
+        - outward
+        paramDataPos: 00000000000000000000000001000000000000000400000002000000
+        paramByteDataSize: 04000000000000000000000000000000000000000400000000000000
     - name: Green Path - Bedroom
       description: 
       colorIndex: 0
@@ -250202,7 +250307,7 @@ MonoBehaviour:
         actionEnabled: 01
         actionIsOpen: 01
         actionStartIndex: 00000000
-        actionHashCodes: 1c11f904
+        actionHashCodes: 330ba605
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 0
@@ -250240,25 +250345,33 @@ MonoBehaviour:
           showInInspector: 0
           networkSync: 0
           value: {x: 0, y: 0, z: 0}
+        - useVariable: 1
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {x: 0, y: 0, z: 0}
         fsmColorParams: []
         fsmRectParams: []
         fsmQuaternionParams: []
         stringParams:
         - 
-        byteData: 00000000
+        byteData: 0000000001000000
         arrayParamSizes: 
         arrayParamTypes: []
         customTypeSizes: 
         customTypeNames: []
-        paramDataType: 070000001c000000130000001c00000017000000
+        paramDataType: 070000001c000000130000001c00000017000000070000001c000000
         paramName:
         - mode
         - exitPosition
         - target
         - centre
         - finishEvent
-        paramDataPos: 0000000000000000000000000100000000000000
-        paramByteDataSize: 0400000000000000000000000000000000000000
+        - finishWhen
+        - outward
+        paramDataPos: 00000000000000000000000001000000000000000400000002000000
+        paramByteDataSize: 04000000000000000000000000000000000000000400000000000000
     - name: Green Path - Living Room
       description: 
       colorIndex: 0
@@ -250289,7 +250402,7 @@ MonoBehaviour:
         actionEnabled: 01
         actionIsOpen: 01
         actionStartIndex: 00000000
-        actionHashCodes: 1c11f904
+        actionHashCodes: 330ba605
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 0
@@ -250327,25 +250440,33 @@ MonoBehaviour:
           showInInspector: 0
           networkSync: 0
           value: {x: 0, y: 0, z: 0}
+        - useVariable: 1
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {x: 0, y: 0, z: 0}
         fsmColorParams: []
         fsmRectParams: []
         fsmQuaternionParams: []
         stringParams:
         - 
-        byteData: 00000000
+        byteData: 0000000001000000
         arrayParamSizes: 
         arrayParamTypes: []
         customTypeSizes: 
         customTypeNames: []
-        paramDataType: 070000001c000000130000001c00000017000000
+        paramDataType: 070000001c000000130000001c00000017000000070000001c000000
         paramName:
         - mode
         - exitPosition
         - target
         - centre
         - finishEvent
-        paramDataPos: 0000000000000000000000000100000000000000
-        paramByteDataSize: 0400000000000000000000000000000000000000
+        - finishWhen
+        - outward
+        paramDataPos: 00000000000000000000000001000000000000000400000002000000
+        paramByteDataSize: 04000000000000000000000000000000000000000400000000000000
     - name: Green Path - Playroom
       description: 
       colorIndex: 0
@@ -250376,7 +250497,7 @@ MonoBehaviour:
         actionEnabled: 01
         actionIsOpen: 01
         actionStartIndex: 00000000
-        actionHashCodes: 1c11f904
+        actionHashCodes: 330ba605
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 0
@@ -250414,6 +250535,83 @@ MonoBehaviour:
           showInInspector: 0
           networkSync: 0
           value: {x: 0, y: 0, z: 0}
+        - useVariable: 1
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {x: 0, y: 0, z: 0}
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 0000000001000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 070000001c000000130000001c00000017000000070000001c000000
+        paramName:
+        - mode
+        - exitPosition
+        - target
+        - centre
+        - finishEvent
+        - finishWhen
+        - outward
+        paramDataPos: 00000000000000000000000001000000000000000400000002000000
+        paramByteDataSize: 04000000000000000000000000000000000000000400000000000000
+    - name: Green Path Out - Start
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 619.2539
+        y: 359.04297
+        width: 170
+        height: 80
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: Clean Stage 1
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
         fsmColorParams: []
         fsmRectParams: []
         fsmQuaternionParams: []
@@ -250424,15 +250622,606 @@ MonoBehaviour:
         arrayParamTypes: []
         customTypeSizes: 
         customTypeNames: []
-        paramDataType: 070000001c000000130000001c00000017000000
+        paramDataType: 0700000017000000
         paramName:
-        - mode
-        - exitPosition
-        - target
-        - centre
+        - until
         - finishEvent
-        paramDataPos: 0000000000000000000000000100000000000000
-        paramByteDataSize: 0400000000000000000000000000000000000000
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Arrive - Start
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 656.4961
+        y: 395.7461
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: MiniBR_MagicTable
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 01000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Out - Storage
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 671.9844
+        y: 759.0742
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: BR_Mini_GO
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 00000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Arrive - Storage
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 881.7461
+        y: 385.33594
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: Pumpkin_5
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 01000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Out - Bedroom
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 872.78906
+        y: 797.29297
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: BR_GO
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 00000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Arrive - Bedroom
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 941.3281
+        y: 866.48047
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: Bonus Round BR
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 01000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Out - Living Room
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 1063.6797
+        y: 754.97656
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: LR_GO
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 00000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Arrive - Living Room
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 1278.3477
+        y: 362.66016
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: Pumpkin_7
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 01000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Out - Playroom
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 1266.9375
+        y: 761.8906
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: LR GO 4
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 00000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
+    - name: Green Path Arrive - Playroom
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 1262.918
+        y: 852.1172
+        width: 170
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: Bonus Round PR
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.StoryGreenPathWait
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: 0dad4100
+        unityObjectParams: []
+        fsmGameObjectParams: []
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams: []
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 01000000
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 0700000017000000
+        paramName:
+        - until
+        - finishEvent
+        paramDataPos: 0000000000000000
+        paramByteDataSize: 0400000000000000
     events:
     - name: next
       isSystemEvent: 0
@@ -279036,6 +279825,9 @@ MonoBehaviour:
   needTrigger: 1
   radius: 0.055
   offset: {x: 0, y: 0, z: 0}
+  gloveFollowsHand: 1
+  gloveFromRealHand: 1
+  gloveTurn: {x: 0, y: 0, z: 0}
   formSeconds: 0.12
   noFarGrabTrigger: 0.25
   pumpkinForce: 2.6
@@ -281055,6 +281847,9 @@ MonoBehaviour:
   needTrigger: 1
   radius: 0.055
   offset: {x: 0, y: 0, z: 0}
+  gloveFollowsHand: 1
+  gloveFromRealHand: 1
+  gloveTurn: {x: 0, y: 0, z: 0}
   formSeconds: 0.12
   noFarGrabTrigger: 0.25
   pumpkinForce: 2.6

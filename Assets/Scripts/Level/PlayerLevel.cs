@@ -46,7 +46,8 @@ namespace Game.Leveling
     /// faster.
     /// What the points unlock (user, 2026-11-12; the player's own points in the stat and the gloves', never eaten candies':
     /// a level-10 player with no Throw Power point has no exploding throws at all), told once each with a short notice:
-    /// - Fist Size: the flying Jab at 1, Swing at 3, Uppercut at 5, Swollen Hand at 6, Triple Punch at 10;
+    /// - Fist Size: the flying Jab at 1, Swing at 3, Uppercut at 5, Swollen Hand at 6, Double Punch at 10 (was the Triple
+    ///   Punch; user 2026-11-28: "reduce to double punch"; in the code and the saves it is still called Triple);
     /// - Throw Power: Explosive Objects at 1, 4 and 7 (levels 1, 2, 3: every thing thrown hard enough explodes where it
     ///   hits, bigger each level; books, bottles and flip-flops their own way, Grenade), Bomber Man at 10 (every throw
     ///   explodes twice, at the hit and half a second later);
@@ -269,7 +270,7 @@ namespace Game.Leveling
                  "(Swing and Uppercut aren't locked for later any more: the old Lock Swing And Uppercut is gone.)")]
         [Min(0)]
         [SerializeField] private int uppercutUnlockPoints = 5;
-        [Tooltip("Fist Size points for the Triple Punch: a jab throws 3 fists side by side, a swing or an uppercut 3 in a " +
+        [Tooltip("Fist Size points for the Double Punch (was the Triple Punch): a jab throws 2 fists side by side, a swing or an uppercut 2 in a " +
                  "row. Flying swings and uppercuts also reach their farthest here (they go farther step by step from the " +
                  "Jab's points); a flying jab flies as far as it is big (the Fist's Jab Size Reach).")]
         [Min(1)]
@@ -1007,7 +1008,7 @@ namespace Game.Leveling
                 yield return ("Swing", swingAtFistSize);
                 yield return ("Uppercut", uppercutUnlockPoints);
                 yield return ("Swollen Hand", swollenHandAtFistSize);
-                yield return ("Triple Punch", triplePunchAtFistSize);
+                yield return ("Double Punch", triplePunchAtFistSize);
             }
             else if (stat == Stat.ThrowPower)
             {

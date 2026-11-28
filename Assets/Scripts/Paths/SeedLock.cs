@@ -153,8 +153,33 @@ namespace Game.Paths
         // In Start, once whatever spawned it has put it in its place (the gate goes next to it).
         private void Start()
         {
+            CarveNavMesh();
             if (Unlocks.IsLoaded) OpenIfUnlocked();
             else Unlocks.Loaded += OpenIfUnlocked;
+        }
+
+        // The block stands on the floor's NavMesh (it was never cut out of it), so the green light path ran straight
+        // through it (user 2026-11-28: "the path lead right through the block"), and bugs could too: it cuts its own
+        // footprint out of the NavMesh while it stands, so paths and walkers go round it. Gone with the block.
+        private void CarveNavMesh()
+        {
+            if (GetComponentInChildren<UnityEngine.AI.NavMeshObstacle>(true) != null) return;
+            bool any = false;
+            var box = new Bounds();
+            foreach (var c in GetComponentsInChildren<Collider>())
+            {
+                if (c.isTrigger || !c.enabled) continue;
+                if (!any) { box = c.bounds; any = true; }
+                else box.Encapsulate(c.bounds);
+            }
+            if (!any) return;
+            var obstacle = gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            obstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+            obstacle.center = transform.InverseTransformPoint(box.center);
+            var lossy = transform.lossyScale;
+            obstacle.size = new Vector3(box.size.x / Mathf.Max(0.0001f, Mathf.Abs(lossy.x)), box.size.y / Mathf.Max(0.0001f, Mathf.Abs(lossy.y)), box.size.z / Mathf.Max(0.0001f, Mathf.Abs(lossy.z)));
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = false;
         }
 
         private void OnDisable()

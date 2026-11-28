@@ -125,12 +125,11 @@ namespace Game.PlayGround.Editor
             if (run.roundChests == null || run.roundChests.Length != 3) run.roundChests = new GameObject[3];
             for (int i = 0; i < 3; i++)
                 if (run.roundChests[i] == null) run.roundChests[i] = Load<GameObject>(ChestFolder + RoundChests[i] + ".prefab", notes);
-            // Gate 1's own giant pumpkin (Build PlayGround Kit makes it), else the shared one.
-            var stew = AssetDatabase.LoadAssetAtPath<GameObject>(PlayGroundKitMenu.BossVariantPath);
+            // Gate 1's giant pumpkin = the shared one (the kit's stew pumpkin was removed 2026-11-27).
             var shared = AssetDatabase.LoadAssetAtPath<GameObject>(Game.Gates.EditorTools.PumpkinBallBossMenu.PrefabPath);
-            if (run.finaleBoss == null || (run.finaleBoss == shared && stew != null))
+            if (run.finaleBoss == null)
             {
-                run.finaleBoss = stew != null ? stew : shared;
+                run.finaleBoss = shared;
                 notes.Add("finale: " + (run.finaleBoss != null ? run.finaleBoss.name : "NONE"));
             }
             if (run.finaleSeed == null) run.finaleSeed = Load<GameObject>(SeedPath, notes);

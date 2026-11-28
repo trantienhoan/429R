@@ -146,9 +146,9 @@ namespace Game.Combat
         [Tooltip("Metres from the eyes. Closer than about half a metre is tiring to focus on in VR.")]
         [Range(0.3f, 2f)]
         [SerializeField] private float distance = 0.5f;
-        [Tooltip("Degrees right (+) / left (-) and up (+) / down (-) from straight ahead. (-24, 16) = the top left corner " +
+        [Tooltip("Degrees right (+) / left (-) and up (+) / down (-) from straight ahead. (-16, 9) = up and left, easy to see (user 2026-11-27; was -24, 16) " +
                  "of the view; the Saved sign is in the top right.")]
-        [SerializeField] private Vector2 angles = new(-24f, 16f);
+        [SerializeField] private Vector2 angles = new(-16f, 9f);
         [Tooltip("Canvas scale at 1 m. The canvas scales with the distance, so the HUD looks the same size.")]
         [SerializeField] private float scaleAtOneMetre = 0.0009f;
 

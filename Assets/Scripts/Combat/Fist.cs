@@ -29,8 +29,8 @@ namespace Game.Combat
     /// The Fist Size level-up stat unlocks them (Jab Unlocked, Swing Unlocked, Uppercut Unlocked; until then a punch
     /// doesn't fly; for now only the Jab unlocks, Player Level's Lock Swing And Uppercut) and makes punches hit harder
     /// and flying punches bigger and fly farther; the hand itself grows only a little. At full Fist
-    /// Size (Triple Punch) a jab throws two more fists, one each side, and a swing or an uppercut two more in a row
-    /// along the punch, each starting farther out and reaching farther.
+    /// Size (the Triple Punch, now a Double Punch: user 2026-11-28 "reduce to double punch") a jab throws two fists side
+    /// by side, and a swing or an uppercut one more in a row along the punch, starting farther out and reaching farther.
     /// A fist doesn't pull things from a distance: with the trigger squeezed too, the hand only grabs what's within its
     /// reach, so making a fist while pointing at something doesn't yank it into the hand instead of punching it.
     /// Pointing (trigger let go) and squeezing the grip still pulls things from afar.
@@ -69,6 +69,14 @@ namespace Game.Combat
         [SerializeField] private float radius = 0.055f;
         [Tooltip("Moves the fist ball from the knuckles, in the controller's own space, in metres (Z = forward).")]
         [SerializeField] private Vector3 offset = Vector3.zero;
+        [Tooltip("The glove turns with the hand's own fist as its animation closes it (user 2026-11-28: \"see the animation " +
+                 "of the hand, then rotate the gloves so both thumbs [are at] the same place\"): its punch side along the " +
+                 "knuckles (wrist to knuckles), rolled so the glove's thumb points where the hand's thumb is. Off: turned " +
+                 "with the controller, as before.")]
+        [SerializeField] private bool gloveFollowsHand = true;
+        [Tooltip("Turns the glove a little more on the hand (degrees, in the glove's own space: X tips the knuckles " +
+                 "up/down, Y left/right, Z rolls it).")]
+        [SerializeField] private Vector3 gloveTurn = Vector3.zero;
         [Tooltip("Squeeze held this long, in seconds, before the fist counts, so grabbing something doesn't punch it away first.")]
         [Min(0f)]
         [SerializeField] private float formSeconds = 0.12f;
@@ -174,11 +182,11 @@ namespace Game.Combat
                  "(Jab Reach x this); in between, step by step. A closed punch's combo knock-back grows the same way.")]
         [Min(1f)]
         [SerializeField] private float maxReachScale = 2.5f;
-        [Tooltip("Triple Punch (full Fist Size): the two extra jab fists fly out this many degrees to each side.")]
+        [Tooltip("Double Punch (full Fist Size; was the Triple Punch): a jab's two fists fan out this many degrees apart.")]
         [Range(0f, 45f)]
         [SerializeField] private float tripleJabSpread = 10f;
-        [Tooltip("Triple Punch: a swing's or an uppercut's 2nd fist reaches this share farther than the 1st, the 3rd " +
-                 "twice that (0.5 = 1.5x and 2x as far). Each also starts a fist's width farther out than the one before.")]
+        [Tooltip("Double Punch: a swing's or an uppercut's 2nd fist reaches this share farther than the 1st (0.5 = 1.5x " +
+                 "as far). It also starts a fist's width farther out.")]
         [Min(0f)]
         [SerializeField] private float tripleReach = 0.5f;
         [Tooltip("The burst at the wrist of a flying punch, riding along with it (it leaves no trail behind and goes when " +
@@ -364,7 +372,7 @@ namespace Game.Combat
         // Shortest time between two flying punches from one hand (Explosive Fist makes it shorter, never under the min).
         private const float FlyCooldown = 0.25f;
         private const float MinFlyCooldown = 0.05f;
-        // Fewest flying fists one hand may have out at once (a Triple Punch is 3); punches that fly far allow more (Max
+        // Fewest flying fists one hand may have out at once (a Double Punch is 2); punches that fly far allow more (Max
         // Flyers). Past it, the one nearest the end of its flight is thrown again.
         private const int MinFlyers = 9;
         // How fast the flying fist flies, in metres per second; its damage is worked out from the punch's own speed.
@@ -387,6 +395,14 @@ namespace Game.Combat
         private Transform knuckleA;
         private Transform knuckleB;
         private Transform palm;
+        private Transform pinky;
+        // The hand's thumb (its middle and last joints) and the glove's own thumb, the way it points from the glove's
+        // punch axis in the glove's space (from its mesh, made with the glove).
+        private Transform thumbMid;
+        private Transform thumbTip;
+        private Vector3 gloveThumb = Vector3.up;
+        // The glove's turn on the controller (Glove Follows Hand): the hand's fist, or the controller's own.
+        private Quaternion gloveLocalTurn = Quaternion.identity;
         private Rigidbody body;
         private SphereCollider ball;
         private WeaponPower weapon;
@@ -487,7 +503,8 @@ namespace Game.Combat
         public static bool JabUnlocked { get; set; }
         public static bool SwingUnlocked { get; set; }
         public static bool UppercutUnlocked { get; set; }
-        /// <summary>Full Fist Size: every flying punch throws three fists.</summary>
+        /// <summary>Full Fist Size: every flying punch throws two fists (the Double Punch; the name stays Triple Punch in
+        /// the code and the saves).</summary>
         public static bool TriplePunch { get; set; }
 
         /// <summary>A punch that landed (the fist itself, or a flying one), for whoever counts punches.</summary>
@@ -834,10 +851,39 @@ namespace Game.Combat
             WatchPunches();
         }
 
-        // After the hand's animation: the glove sits at the knuckles, turned with the controller.
+        // After the hand's animation: the glove sits at the knuckles, turned with the hand's fist (Glove Follows Hand).
         private void LateUpdate()
         {
-            if (glove != null && glove.gameObject.activeSelf) glove.localPosition = transform.InverseTransformPoint(FistPoint());
+            if (glove == null || !glove.gameObject.activeSelf) return;
+            glove.localPosition = transform.InverseTransformPoint(FistPoint());
+            TurnGlove();
+            glove.localRotation = gloveLocalTurn;
+        }
+
+        // The glove's turn on the controller: the hand's own fist (wrist to knuckles = its punch side, pinky's knuckle to
+        // the index's = its thumb side), then Glove Turn; without those bones, the controller's own turn.
+        private void TurnGlove()
+        {
+            var extra = Quaternion.Euler(gloveTurn);
+            if (gloveFollowsHand && palm != null && knuckleB != null)
+            {
+                var punch = knuckleB.position - palm.position;
+                // Where the hand's thumb is, round the punch axis (its middle and last joints, as the fist closes them);
+                // without thumb bones, the knuckles' row (little finger to index).
+                Vector3 thumb;
+                if (thumbMid != null && thumbTip != null)
+                    thumb = Vector3.ProjectOnPlane((thumbMid.position + thumbTip.position) * 0.5f - palm.position, punch);
+                else
+                    thumb = knuckleA != null && pinky != null ? knuckleA.position - pinky.position : transform.up;
+                if (punch.sqrMagnitude > 1e-6f && thumb.sqrMagnitude > 1e-6f && Vector3.Cross(punch, thumb).sqrMagnitude > 1e-8f)
+                {
+                    // The glove's own thumb (Glove Thumb) onto the hand's.
+                    var gloveFrame = Quaternion.LookRotation(Vector3.forward, gloveThumb);
+                    gloveLocalTurn = Quaternion.Inverse(transform.rotation) * Quaternion.LookRotation(punch, thumb) * Quaternion.Inverse(gloveFrame) * extra;
+                    return;
+                }
+            }
+            gloveLocalTurn = extra;
         }
 
         private void FixedUpdate()
@@ -845,7 +891,7 @@ namespace Game.Combat
             // With a glove the punch shape turns with the hand (a ball needn't).
             if (closed && GloveMode)
             {
-                body.rotation = transform.rotation;
+                body.rotation = transform.rotation * gloveLocalTurn;
                 FitGloveShape();
             }
             if (closed)
@@ -1130,7 +1176,8 @@ namespace Game.Combat
             // With a glove, its punch shape hits (turned with the hand); bare, the ball.
             if (GloveMode)
             {
-                body.rotation = transform.rotation;
+                TurnGlove();
+                body.rotation = transform.rotation * gloveLocalTurn;
                 SetGloveShape(true);
             }
             else
@@ -1182,6 +1229,7 @@ namespace Game.Combat
             if (prefab == null || body == null) return;
             glove = Instantiate(prefab, transform, false).transform;
             glove.name = $"Glove ({prefab.name})";
+            gloveThumb = GloveThumb(glove);
             gloveScale = prefab.transform.localScale;
             int layer = handSkin != null ? handSkin.gameObject.layer : gameObject.layer;
             foreach (var part in glove.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = layer;
@@ -1222,6 +1270,33 @@ namespace Game.Combat
             gloveUp = false;
             gloveShow = 0f;
             glove.gameObject.SetActive(false);
+        }
+
+        // Which way the glove's thumb points from its punch axis (its Z), in its own space: the middle of its highest
+        // part along Y (the thumb stands out on that side; the glove models have it at +Y). +Y when it can't tell.
+        private static Vector3 GloveThumb(Transform glove)
+        {
+            var points = new List<Vector3>();
+            foreach (var filter in glove.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                foreach (var v in mesh.vertices) points.Add(glove.InverseTransformPoint(filter.transform.TransformPoint(v)));
+            }
+            if (points.Count == 0) return Vector3.up;
+            float top = float.MinValue, bottom = float.MaxValue;
+            foreach (var q in points) { top = Mathf.Max(top, q.y); bottom = Mathf.Min(bottom, q.y); }
+            float from = top - (top - bottom) * 0.15f;
+            var sum = Vector2.zero;
+            int count = 0;
+            foreach (var q in points)
+            {
+                if (q.y < from) continue;
+                sum += new Vector2(q.x, q.y);
+                count++;
+            }
+            var dir = count > 0 ? new Vector3(sum.x / count, sum.y / count, 0f) : Vector3.up;
+            return dir.sqrMagnitude > 1e-8f ? dir.normalized : Vector3.up;
         }
 
         // Takes this hand's glove away (no gloves now, or another pair): the hand is back.
@@ -1300,6 +1375,7 @@ namespace Game.Combat
             if (!visible) return;
             glove.localScale = gloveScale * (GloveGrowth * gloveShow);
             glove.localPosition = transform.InverseTransformPoint(FistPoint());
+            glove.localRotation = gloveLocalTurn;
         }
 
         // From 0 to 1, shooting past 1 by Overshoot on the way (a back ease-out: 1 + (s+1)(t-1)^3 + s(t-1)^2, whose peak
@@ -1524,27 +1600,22 @@ namespace Game.Combat
             float hitSpeed = strokePeak * jabPower * MovePower(move);
             // Its back at the knuckles, so a big one starts out in front of the hand, not around the player's face.
             var from = FistPoint() + direction * Mathf.Max(0f, flyRadius - BallSize);
-            Throw(from, direction, reach, hitSpeed, move, flyRadius);
-
-            if (TriplePunch)
+            // A fist's width apart, so they don't overlap.
+            float gap = flyRadius * 2.2f;
+            if (TriplePunch && move == Move.Jab)
             {
-                // A fist's width apart, so they don't overlap.
-                float gap = flyRadius * 2.2f;
-                if (move == Move.Jab)
-                {
-                    // One more on each side, fanning out a little.
-                    var side = Vector3.Cross(Vector3.up, direction);
-                    if (side.sqrMagnitude < 0.01f) side = transform.right;
-                    side.Normalize();
-                    for (int s = -1; s <= 1; s += 2)
-                        Throw(from + side * (s * gap), Quaternion.AngleAxis(s * tripleJabSpread, Vector3.up) * direction, reach, hitSpeed, move, flyRadius);
-                }
-                else
-                {
-                    // Two more in a row along the punch, each starting farther out and reaching farther.
-                    for (int k = 1; k <= 2; k++)
-                        Throw(from + direction * (k * gap), direction, reach * (1f + k * tripleReach), hitSpeed, move, flyRadius);
-                }
+                // Double Punch (user 2026-11-28: "reduce to double punch"): two fists side by side, fanning out a little.
+                var side = Vector3.Cross(Vector3.up, direction);
+                if (side.sqrMagnitude < 0.01f) side = transform.right;
+                side.Normalize();
+                for (int s = -1; s <= 1; s += 2)
+                    Throw(from + side * (s * gap * 0.5f), Quaternion.AngleAxis(s * tripleJabSpread * 0.5f, Vector3.up) * direction, reach, hitSpeed, move, flyRadius);
+            }
+            else
+            {
+                Throw(from, direction, reach, hitSpeed, move, flyRadius);
+                // Double Punch: one more in a row along the punch, starting farther out and reaching farther.
+                if (TriplePunch) Throw(from + direction * gap, direction, reach * (1f + tripleReach), hitSpeed, move, flyRadius);
             }
 
             HitBuzz.Other(rumbler, move == Move.Jab ? 0.5f : 0.7f, TriplePunch ? 0.1f : 0.06f);
@@ -1626,8 +1697,8 @@ namespace Game.Combat
                     }
                 }
             }
-            // The Elon and Green Boong buffs: every fist flies farther by the same metres (not more for a Triple Punch's
-            // farther ones).
+            // The Elon and Green Boong buffs: every fist flies farther by the same metres (not more for a Double Punch's
+            // farther one).
             flyer.Launch(from, direction, reach + Game.Leveling.PlayerBuffs.FlyReach, hitSpeed, move, flyRadius);
             // A jab flies from where the hand stopped as far as it is big, measured now that it's sized (user, 2026-11-10:
             // "if the fist size = 15cm, then the flying fist can fly 15cm"), so Fist Size, a swollen hand and the Green
@@ -1637,17 +1708,17 @@ namespace Game.Combat
             flyer.Perfect = strokeJab >= perfectJab;
         }
 
-        // Most flying fists one hand may have out at once: as many as it can throw (a punch every Fly Cooldown, three
-        // with Triple Punch) while the first of them still flies its farthest (Fist Size and the buffs included) and
+        // Most flying fists one hand may have out at once: as many as it can throw (a punch every Fly Cooldown, two
+        // with the Double Punch) while the first of them still flies its farthest (Fist Size and the buffs included) and
         // shrinks away, so none is taken back mid-flight. They're only made when needed.
         private int MaxFlyers()
         {
             float farthest = Mathf.Max(jabReach.x, jabReach.y) * Mathf.Lerp(1f, maxReachScale, Game.Leveling.PlayerLevel.PunchReachGrowth);
-            if (TriplePunch) farthest *= 1f + 2f * tripleReach;
+            if (TriplePunch) farthest *= 1f + tripleReach;
             farthest += Game.Leveling.PlayerBuffs.FlyReach;
             // A physics step or two more, as it stops and fades step by step.
             float seconds = farthest / FlySpeed + FlyingFist.FadeSeconds + 2f * Time.fixedDeltaTime;
-            return Mathf.Max(MinFlyers, (TriplePunch ? 3 : 1) * Mathf.CeilToInt(seconds / FlyCooldownNow));
+            return Mathf.Max(MinFlyers, (TriplePunch ? 2 : 1) * Mathf.CeilToInt(seconds / FlyCooldownNow));
         }
 
         // The time between two flying punches from this hand now: Fly Cooldown, shorter with each Explosive Fist point.
@@ -1804,6 +1875,9 @@ namespace Game.Combat
                 if (knuckleA == null && boneName.StartsWith("f_index.01")) knuckleA = bone;
                 else if (knuckleB == null && boneName.StartsWith("f_middle.01")) knuckleB = bone;
                 else if (palm == null && boneName.StartsWith("palm.02")) palm = bone;
+                else if (pinky == null && boneName.StartsWith("f_pinky.01")) pinky = bone;
+                else if (thumbMid == null && boneName.StartsWith("thumb.02")) thumbMid = bone;
+                else if (thumbTip == null && boneName.StartsWith("thumb.03")) thumbTip = bone;
             }
         }
 

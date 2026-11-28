@@ -88,6 +88,20 @@ namespace Game.Enemies
         [Min(0f)]
         [SerializeField] private float candyLaunchSpeed = 2.2f;
 
+        [Header("Junk (user, 2026-11-27: slimes drop candies and random stuff)")]
+        [Tooltip("Things it may drop besides its candies when the player kills it: bottles, boxes, books (one at random).")]
+        [SerializeField] private GameObject[] junkDrops = Array.Empty<GameObject>();
+        [Tooltip("The chance it drops one of them.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float junkChance = 0.35f;
+
+        [Header("Slide (with the brain's Slides)")]
+        [Tooltip("How flat it goes while it slides (+ squashed: 0.4 = much lower and wider).")]
+        [Range(0f, 0.6f)]
+        [SerializeField] private float slideSquash = 0.4f;
+        [Tooltip("One of these at random as it starts a slide (a wet swish). Empty: silent.")]
+        [SerializeField] private AudioClip[] slideSounds = Array.Empty<AudioClip>();
+
         [Header("Bursting")]
         [Tooltip("Played where it bursts (Effect Pool), this big times its size.")]
         [SerializeField] private GameObject[] burstEffects = Array.Empty<GameObject>();
@@ -299,6 +313,17 @@ namespace Game.Enemies
                     Hold(-0.2f, 1.5f);
                     OpenFor(1f);
                     break;
+                case "Dodge":
+                    // A slide (user, 2026-11-27): flat and wide along the floor, no hops, mouth open a little.
+                    hopStart = -1f;
+                    Hold(slideSquash, 0.5f);
+                    Kick(0.3f);
+                    OpenFor(0.3f);
+                    SlimeKit.Play(slideSounds, Middle, volume * 0.8f, new Vector2(0.9f, 1.1f));
+                    break;
+                case "SlideHit":
+                    Kick(0.5f);
+                    break;
                 case "SpecialHit":
                     Kick(0.5f);
                     break;
@@ -397,6 +422,13 @@ namespace Game.Enemies
 
         private void OpenFor(float seconds) => openUntil = Mathf.Max(openUntil, Time.time + seconds);
 
+        /// <summary>A happy hop on the spot (a playful slime): up stretched, down with a squash; nothing while it's busy hopping.</summary>
+        public void PlayHop(float height, float seconds = 0.45f)
+        {
+            if (done || hopStart >= 0f) return;
+            HopAt(height, new Vector2(0f, Mathf.Max(0.1f, seconds)));
+        }
+
         private void HopAt(float height, Vector2 time)
         {
             if (height <= 0f) return;
@@ -418,6 +450,7 @@ namespace Game.Enemies
             if (earned && !madeBySplit && splitInto != null && splitCount > 0) Split();
             if (earned && candies != null && candies.Length > 0)
                 DropCandies(Random.Range(Mathf.Max(0, candyCount.x), Mathf.Max(candyCount.x, candyCount.y) + 1));
+            if (earned && junkDrops != null && junkDrops.Length > 0 && Random.value < junkChance) DropJunk();
             // Gone from sight now, destroyed a moment later: Enemy Hit Damage gets one more Update to see the health at
             // 0 and pay its EXP (a wave cleared mid frame, after its Update had already run).
             Hide();
@@ -529,6 +562,18 @@ namespace Game.Enemies
                 if (candy.TryGetComponent<Rigidbody>(out var thrown) && !thrown.isKinematic)
                     thrown.linearVelocity = outward * CandyOutward + Vector3.up * candyLaunchSpeed;
             }
+        }
+
+        // One of Junk Drops, tossed up out of the splash like its candies.
+        private void DropJunk()
+        {
+            var prefab = junkDrops[Random.Range(0, junkDrops.Length)];
+            if (prefab == null) return;
+            var outward = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+            var thing = Instantiate(prefab, transform.position + outward * (0.3f * Size) + Vector3.up * (CandyHeight + 0.15f),
+                Quaternion.Euler(Random.Range(0f, 360f), Random.Range(0f, 360f), 0f), SpawnedStuff());
+            if (thing.TryGetComponent<Rigidbody>(out var thrown) && !thrown.isKinematic)
+                thrown.linearVelocity = outward * CandyOutward + Vector3.up * candyLaunchSpeed;
         }
 
         private static Transform SpawnedStuff()

@@ -5,7 +5,9 @@ namespace Game.Leveling
 {
     /// <summary>
     /// Changes how fast a weapon wears out. Weapons made in PlayMaker lose 1 "health" (their Health FSM) on every hard
-    /// hit and break at 0. With the player's Weapon Efficiency (a level-up stat) part of each point is given back, so with
+    /// hit and break at 0. Since 2026-11-28 (user: "1 swing only reduce 1 health. If that swing miss anything, don't drop
+    /// health") a swing costs at most one point, and only when it lands on something that takes hits; knocks on the
+    /// floor, walls and other knocks in the same swing are given back. With the player's Weapon Efficiency (a level-up stat) part of each point is given back, so with
     /// 20% less wear a hit costs 0.8. While Boost is above 1 (2 while it's held in two hands, Two Handed Grip) each hit
     /// costs that many times as much, so it can take more than the FSM did. Big losses (a pop by the Fairy's shield) are
     /// left alone. A worn weapon warns the player before it breaks: it cracks when its health first drops to Player
@@ -36,8 +38,22 @@ namespace Game.Leveling
         /// </summary>
         [System.NonSerialized] public float boost = 1f;
 
+        // One swing, one point at most (user 2026-11-28: "make that with 1 swing only reduce 1 health. If that swing miss
+        // anything, don't drop health"): a swing lasts until the weapon slows down below this (m/s) for a moment, or this
+        // many seconds; a knock counts only if it landed on something that takes hits this many seconds before.
+        private const float SwingSlowSpeed = 1.2f;
+        private const float SwingSlowSeconds = 0.2f;
+        private const float LongestSwing = 1.5f;
+        private const float TargetHitWindow = 0.3f;
+
         private FsmFloat health;
         private float last;
+        private Vector3 lastPosition;
+        private bool hasLastPosition;
+        private float slowSince = -1f;
+        private bool swingPaid;
+        private float paidAt = -10f;
+        private float lastTargetHitAt = -10f;
         // Its health at the first grab, and whether it has cracked yet.
         private float full;
         private bool cracked;
@@ -73,12 +89,67 @@ namespace Game.Leveling
                 return;
             }
 
+            TrackSwing();
             float lost = last - health.Value;
-            // What a hard hit really costs: less with Weapon Efficiency, more while boosted (then some more is taken).
+            // A hard knock: it costs at most one point a swing (less with Weapon Efficiency, never more, even in two
+            // hands), and nothing when the swing missed: only a knock on something that takes hits (a bug, a pumpkin,
+            // furniture, a box) counts, not the floor or a wall. Big losses (the Fairy's shield) are left alone.
             bool worn = lost > 0.001f && lost <= MostWear;
-            if (worn) health.Value += lost * (1f - PlayerLevel.WeaponWearShare * Mathf.Max(0f, boost));
+            if (worn)
+            {
+                bool onTarget = Time.time - lastTargetHitAt <= TargetHitWindow;
+                if (swingPaid || !onTarget)
+                {
+                    health.Value += lost;
+                    worn = false;
+                }
+                else
+                {
+                    float cost = Mathf.Min(1f, lost * PlayerLevel.WeaponWearShare * Mathf.Max(0f, boost));
+                    health.Value += lost - cost;
+                    swingPaid = true;
+                    paidAt = Time.time;
+                }
+            }
             last = health.Value;
             if (worn) Warn(health.Value);
+        }
+
+        // A swing is over once the weapon has been slow for a moment (or after Longest Swing): the next one may wear it.
+        private void TrackSwing()
+        {
+            var position = transform.position;
+            float speed = hasLastPosition && Time.deltaTime > 0f ? (position - lastPosition).magnitude / Time.deltaTime : 0f;
+            lastPosition = position;
+            hasLastPosition = true;
+            if (speed < SwingSlowSpeed)
+            {
+                if (slowSince < 0f) slowSince = Time.time;
+                if (swingPaid && Time.time - slowSince >= SwingSlowSeconds) swingPaid = false;
+            }
+            else slowSince = -1f;
+            if (swingPaid && Time.time - paidAt >= LongestSwing) swingPaid = false;
+        }
+
+        // What the weapon knocks into: something that takes hits (it has a Health FSM, an Enemy Hit Damage, or it's an
+        // enemy) counts as a hit for wear; the floor, the walls and loose things without health don't.
+        private void OnCollisionEnter(Collision collision)
+        {
+            var other = collision.rigidbody != null ? collision.rigidbody.gameObject : collision.collider.gameObject;
+            if (TakesHits(other)) lastTargetHitAt = Time.time;
+        }
+
+        private static bool TakesHits(GameObject thing)
+        {
+            if (thing == null) return false;
+            if (thing.CompareTag("Enemy")) return true;
+            if (thing.GetComponentInParent<Game.Combat.EnemyHitDamage>() != null) return true;
+            for (var t = thing.transform; t != null; t = t.parent)
+            {
+                foreach (var fsm in t.GetComponents<PlayMakerFSM>())
+                    if (fsm.FsmName == HealthFsm) return true;
+            }
+            return false;
         }
 
         // After a hard hit (with what it costs now): the crack once it's down to Crack Share, a creak at every hit after.

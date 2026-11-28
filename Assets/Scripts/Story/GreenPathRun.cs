@@ -56,11 +56,24 @@ namespace Game.Story
         /// <summary>The wall pieces opened for the doorway, and the models cut open (for tests).</summary>
         public int OpenedPieces => opened.Count + swapped.Count + hidden.Count;
 
+        /// <summary>
+        /// Let go by its Story Green Path (Finish When: Once It Shows; user 2026-11-28): the game goes on while the player
+        /// walks (the purple hole, the old room going, the next coming), and the zone only works once the next room is
+        /// ready (Room Ready, set by a Story Green Path Wait for the teleport).
+        /// </summary>
+        public bool Released { get; private set; }
+
+        /// <summary>The next room is ready: the zone may send the player there.</summary>
+        public bool RoomReady { get; set; }
+
+        /// <summary>The player is out on the hallway past every room's walls (Room Reach): the room may change.</summary>
+        public bool PlayerOut { get; private set; }
+
         /// <summary>The whole walk: the path in the room plus the hallway (metres).</summary>
         public float Walk => (path != null ? path.Length : 0f) + (hall != null ? hall.Length : 0f);
 
         private Kind kind;
-        private Vector3 goal, centre, outward;
+        private Vector3 goal, centre, outward, outwardHint;
         private Transform target;
         private GreenPathSettings settings;
         private GreenPath path;
@@ -69,7 +82,7 @@ namespace Game.Story
         private XROrigin origin;
         private HeadsetFade fader;
         private Color fadeColourWas;
-        private float showAt, offSince = -1f, nextCheck;
+        private float showAt, offSince = -1f, nextCheck, releasedAt, offHallSince = -1f;
         private bool faded, stopped;
 
         private struct Piece
@@ -89,14 +102,23 @@ namespace Game.Story
 
         /// <summary>Starts a run. Goal: the exit spot, on the room's wall (Exit Zone), or who to lead to (Lead; Target,
         /// when set, wins and is followed). Centre: where the zone sends the player (the room's middle, on its floor).</summary>
-        public static GreenPathRun Begin(Kind kind, Vector3 goal, Vector3 centre, Transform target)
+        public static GreenPathRun Begin(Kind kind, Vector3 goal, Vector3 centre, Transform target) => Begin(kind, goal, centre, target, Vector3.zero);
+
+        /// <summary>As above; Outward (when set) is the way out through the doorway, for an exit in a side wall (the
+        /// start rooftop's: east, out of the south arm's mouth). Zero: the world axis nearest the exit's way from the
+        /// middle.</summary>
+        public static GreenPathRun Begin(Kind kind, Vector3 goal, Vector3 centre, Transform target, Vector3 outwardHint)
         {
+            // One run at a time: one let go and never finished (its game flow went elsewhere) goes now.
+            if (Current != null && !Current.Done) Current.Stop();
             var go = new GameObject(kind == Kind.Lead ? "Green_Path_Run (lead)" : "Green_Path_Run");
             var run = go.AddComponent<GreenPathRun>();
             run.kind = kind;
             run.goal = goal;
             run.centre = centre;
             run.target = target;
+            outwardHint.y = 0f;
+            run.outwardHint = outwardHint.sqrMagnitude > 0.01f ? outwardHint.normalized : Vector3.zero;
             run.settings = GreenPathSettings.Instance;
             run.showAt = Time.time + run.settings.ShowAfter;
             Current = run;
@@ -118,7 +140,8 @@ namespace Game.Story
             if (path != null) path.Leave(0.5f);
             if (hall != null) hall.Leave(0.3f);
             if (tube != null) tube.End(0.3f);
-            if (Teleporting) GreenPathDarkness.End(0.4f);
+            // The walk's dark or the teleport's: back to the light.
+            GreenPathDarkness.End(0.4f);
             if (faded && fader != null)
             {
                 fader.FadeIn(0.2f);
@@ -127,6 +150,14 @@ namespace Game.Story
             CloseNow();
             if (Current == this) Current = null;
             Destroy(gameObject, 1f);
+        }
+
+        /// <summary>Its state lets the game go on: the run keeps going by itself (see Released).</summary>
+        public void Release()
+        {
+            if (Released || stopped) return;
+            Released = true;
+            releasedAt = Time.time;
         }
 
         /// <summary>For tests: puts the player in the zone (their head over its middle).</summary>
@@ -166,9 +197,32 @@ namespace Game.Story
             }
             if (hall != null) path.ZoneHeld = !hall.Formed;
             var head = origin.Camera.transform.position;
-            if (kind == Kind.ExitZone && path.Drawn && (hall == null || hall.Formed) && Flat(head - path.ZoneAt) <= settings.ZoneRadius)
+            bool onHall = hall != null && hall.Holds(new Vector3(head.x, hall.transform.position.y, head.z));
+            // The walk out darkens everything (the room behind too), more with every step, all of it at the portal.
+            if (kind == Kind.ExitZone && hall != null && hall.Formed && settings.WalkDarkness > 0f)
+            {
+                float along = Mathf.Clamp01(hall.transform.InverseTransformPoint(head).z / Mathf.Max(1f, hall.Length - 1f));
+                GreenPathDarkness.Toward(settings.WalkDarkness * along * along * (3f - 2f * along), 0.4f);
+            }
+            if (!PlayerOut && onHall && hall.Formed && Flat(head - centre) >= settings.RoomReach) PlayerOut = true;
+            // Let go, the zone works once the next room is ready (or after Ready Anyway, so the player is never stuck).
+            bool zoneWorks = !Released || RoomReady || Time.time - releasedAt >= settings.ReadyAnyway;
+            if (kind == Kind.ExitZone && path.Drawn && (hall == null || hall.Formed) && zoneWorks && Flat(head - path.ZoneAt) <= settings.ZoneRadius)
             {
                 StartCoroutine(Teleport());
+                return;
+            }
+            if (Released && PlayerOut)
+            {
+                // Out of the room, it changes behind them: no joining them back to the path now. With the next room
+                // ready, a player who isn't on the hallway (fell off, walked back) is sent to it from where they are.
+                if (!zoneWorks || onHall)
+                {
+                    offHallSince = -1f;
+                    return;
+                }
+                if (offHallSince < 0f) offHallSince = Time.time;
+                if (Time.time - offHallSince >= 1f) StartCoroutine(Teleport());
                 return;
             }
             if (Time.time < nextCheck) return;
@@ -195,7 +249,7 @@ namespace Game.Story
         private void StartExit()
         {
             var feet = Feet();
-            outward = AxisOut(goal, centre);
+            outward = outwardHint.sqrMagnitude > 0.01f ? outwardHint : AxisOut(goal, centre);
             // In front of the doorway, inside the room, on its floor.
             var inside = goal - outward * 0.8f;
             inside.y = GreenPath.FloorHeight(inside, feet.y);
@@ -332,9 +386,64 @@ namespace Game.Story
             foreach (var c in r.GetComponentsInChildren<Collider>())
             {
                 if (c.isTrigger || !c.enabled || !c.bounds.Intersects(doorway)) continue;
+                // A long wall (a side wall of the rooftop's south arm, 28 m) only opens where the doorway is: its box is
+                // split in two round it, so the rest of the wall still stands.
+                if (c is BoxCollider box && Split(box, doorway)) continue;
                 c.enabled = false;
                 shut.Add(c);
             }
+        }
+
+        // Half the gap a split wall leaves for the hallway (metres; the hallway is 1.6 m wide).
+        private const float SplitHalfGap = 1.3f;
+        private readonly List<(BoxCollider wall, Vector3 center, Vector3 size, BoxCollider added)> splits = new List<(BoxCollider, Vector3, Vector3, BoxCollider)>();
+
+        private bool Split(BoxCollider wall, Bounds doorway)
+        {
+            var across = Vector3.Cross(Vector3.up, outward);
+            var t = wall.transform;
+            int axis = -1;
+            float best = 0f;
+            for (int i = 0; i < 3; i++)
+            {
+                var dir = i == 0 ? t.right : i == 1 ? t.up : t.forward;
+                float along = Mathf.Abs(Vector3.Dot(dir, across));
+                if (along > 0.9f && wall.size[i] * t.lossyScale[i] > 4f && along > best)
+                {
+                    best = along;
+                    axis = i;
+                }
+            }
+            if (axis < 0) return false;
+            float scale = Mathf.Max(0.0001f, Mathf.Abs(t.lossyScale[axis]));
+            float door = t.InverseTransformPoint(doorway.center)[axis];
+            float gap = SplitHalfGap / scale;
+            float min = wall.center[axis] - wall.size[axis] * 0.5f, max = wall.center[axis] + wall.size[axis] * 0.5f;
+            float aMax = Mathf.Clamp(door - gap, min, max), bMin = Mathf.Clamp(door + gap, min, max);
+            var oldCenter = wall.center;
+            var oldSize = wall.size;
+            BoxCollider added = null;
+            if (max - bMin > 0.05f)
+            {
+                added = wall.gameObject.AddComponent<BoxCollider>();
+                added.sharedMaterial = wall.sharedMaterial;
+                var c = oldCenter; var s = oldSize;
+                c[axis] = (bMin + max) * 0.5f;
+                s[axis] = max - bMin;
+                added.center = c;
+                added.size = s;
+            }
+            if (aMax - min > 0.05f)
+            {
+                var c = oldCenter; var s = oldSize;
+                c[axis] = (min + aMax) * 0.5f;
+                s[axis] = aMax - min;
+                wall.center = c;
+                wall.size = s;
+            }
+            else wall.enabled = false;
+            splits.Add((wall, oldCenter, oldSize, added));
+            return true;
         }
 
         // The piece of the room that stands in the doorway: the child of the room set (Mini, Big, Living, Play) that the
@@ -421,6 +530,15 @@ namespace Game.Story
             foreach (var c in shut)
                 if (c != null) c.enabled = true;
             shut.Clear();
+            foreach (var (wall, center, size, added) in splits)
+            {
+                if (added != null) Destroy(added);
+                if (wall == null) continue;
+                wall.center = center;
+                wall.size = size;
+                wall.enabled = true;
+            }
+            splits.Clear();
         }
 
         // ---------- the player ----------

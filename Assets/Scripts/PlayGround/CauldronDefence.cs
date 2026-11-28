@@ -117,6 +117,46 @@ namespace Game.PlayGround
         /// <summary>Where a round of the gate flow is.</summary>
         public enum RoundStep { None, Gathering, Cooking, Bosses, Done }
 
+        /// <summary>
+        /// One of the junkyard's dishes (user, 2026-11-27): its recipe is shown by a hit on the pot, it cooks Cook Seconds
+        /// while the smoke calls its monsters in, and Boss After Kills of them killed (or the cook done) brings its mini boss,
+        /// which drops its piece of the seed when it dies.
+        /// </summary>
+        [Serializable]
+        public class Dish
+        {
+            [Tooltip("Shown on the countdown above the pot while it cooks, e.g. COOK 1/3.")]
+            public string label = "COOK 1/3";
+            [Tooltip("Random candies the recipe asks for (new kinds each dish).")]
+            [Min(1)] public int candies = 3;
+            [Tooltip("Tree pumpkins the recipe asks for (0 = candies only).")]
+            [Min(0)] public int pumpkins;
+            [Tooltip("Seconds it cooks with no extra firewood (user: 1 minute 10 seconds).")]
+            [Min(5f)] public float cookSeconds = 70f;
+            [Tooltip("The monsters the smoke calls in while it cooks (one picked at random each time).")]
+            public GameObject[] enemies = Array.Empty<GameObject>();
+            [Tooltip("Most of them out at once.")]
+            [Min(1)] public int maxAlive = 7;
+            [Tooltip("Seconds between them (random between).")]
+            public Vector2 spawnWait = new(1.2f, 2.4f);
+            [Tooltip("Its mini boss comes out once this many of its monsters are killed (or as the cook is done).")]
+            [Min(1)] public int bossAfterKills = 8;
+            [Tooltip("Its mini boss (a big slime).")]
+            public GameObject boss;
+            [Tooltip("Dropped where the mini boss dies: its piece of the seed (Items/Chest/Seed_Chest, Seed_Head, Seed_Shield).")]
+            public GameObject seed;
+            [Tooltip("The gear bool that seed sets (set directly when there's no seed; set at the win if it was never eaten).")]
+            public string gearBool;
+        }
+
+        /// <summary>A candy and the slime skin of its colour: a slime in that skin drops that candy.</summary>
+        [Serializable]
+        public class CandySkin
+        {
+            public GameObject candy;
+            public Material skin;
+        }
+
         /// <summary>An effect played at once, this many times its prefab's size, this high over the cauldron's foot.</summary>
         [Serializable]
         public class Burst
@@ -254,6 +294,40 @@ namespace Game.PlayGround
                  "hardly move).")]
         [Min(0.5f)] [SerializeField] private float finaleRadius = 1.5f;
 
+        [Header("Junkyard: 3 dishes (user, 2026-11-27)")]
+        [Tooltip("On: the junkyard's cook. No hat: a hit on the pot shows the recipe, rising out of it. Dishes in turn (about " +
+                 "70 s each, each a new recipe of new candies); while one cooks the pot smokes and the smoke calls its " +
+                 "monsters in out of the dark; Boss After Kills of them killed (or the cook done) brings its mini boss, which " +
+                 "drops its piece of the seed. Every dish cooked and every mini boss beaten = the win (Seed At The End). The " +
+                 "fire burns big from the start (it lights the yard). Off: the one dish above (or the gate flow's rounds).")]
+        [SerializeField] private bool junkyard;
+        [SerializeField] private Dish[] dishes = Array.Empty<Dish>();
+        [Tooltip("Seconds between a dish done and the next recipe.")]
+        [Min(0f)] [SerializeField] private float nextDishPause = 2.5f;
+        [Tooltip("Where the smoke's monsters come out: this far from the pot, in metres (random between), out in the dark.")]
+        [SerializeField] private Vector2 spawnRing = new(12f, 18f);
+        [Tooltip("The big smoke as a dish starts cooking, and again every Cook Smoke Every seconds while it cooks (the smell " +
+                 "that calls them). Use one of the shared 3D smokes (Prefabs/Effects/Smoke).")]
+        [SerializeField] private GameObject cookSmoke;
+        [Min(0.01f)] [SerializeField] private float cookSmokeScale = 1f;
+        [SerializeField] private Vector2 cookSmokeEvery = new(2.5f, 4f);
+        [Tooltip("How high over the pot's mouth the smoke puffs (metres): over the player's head, so it never fills the view.")]
+        [Min(0f)] [SerializeField] private float cookSmokeHeight = 1.8f;
+        [Tooltip("Playful slimes about the yard all the time, between cooks too (their candies feed the recipes; killing them " +
+                 "counts towards the mini boss): this many, a new one this often (seconds, random between) when one is gone.")]
+        [SerializeField] private GameObject roamer;
+        [Min(0)] [SerializeField] private int roamers = 3;
+        [SerializeField] private Vector2 roamerWait = new(4f, 7f);
+        [Tooltip("The slimes' colours: a slime the smoke calls in wears one of these skins and drops that candy.")]
+        [SerializeField] private CandySkin[] slimeColours = Array.Empty<CandySkin>();
+        [Tooltip("While the pot takes ingredients, this share of new slimes come in a candy the recipe still needs.")]
+        [Range(0f, 1f)] [SerializeField] private float neededColourShare = 0.6f;
+        [Tooltip("Played where a mini boss drops its piece of the seed.")]
+        [SerializeField] private GameObject seedEffect;
+        [Min(0.01f)] [SerializeField] private float seedEffectScale = 0.8f;
+        [Tooltip("How high over the floor a dropped seed piece waits, in metres.")]
+        [Min(0f)] [SerializeField] private float seedHeight = 1.1f;
+
         [Header("Lost: the cauldron breaks")]
         [Tooltip("What climbs out where the pot stood, always as a chaos boss: pumpkin_boss_Z_Doom (made by the setup menu: " +
                  "a variant of pumpkin_boss_Z that rises out of the floor after 4 s instead of 33, chaos every time). Killing " +
@@ -313,6 +387,41 @@ namespace Game.PlayGround
         public int RoundBossesTotal => roundBosses.Count + bossesToCome.Count;
         public int RoundBossesBeaten => roundBossesBeaten;
         public Cauldron TheCauldron => cauldron;
+
+        /// <summary>The junkyard's dishes are on (Junkyard ticked, with dishes).</summary>
+        public bool Junkyard => junkyard && dishes != null && dishes.Length > 0;
+        /// <summary>The junkyard's dish now, from 0 (equals Dish Count once all are cooked).</summary>
+        public int DishIndex => dishIndex;
+        public int DishCount => dishes != null ? dishes.Length : 0;
+        /// <summary>The dish's monsters killed so far (its mini boss comes at Boss After Kills).</summary>
+        public int DishKills => dishKills;
+        /// <summary>The junkyard's mini bosses out so far, and how many of them are beaten.</summary>
+        public int DishBossesSent => dishBosses.Count;
+        public int DishBossesBeaten => dishBosses.FindAll(b => b.done).Count;
+        /// <summary>A junkyard mini boss came out (it's the made object).</summary>
+        public static event Action<CauldronDefence, GameObject> DishBossCame;
+        /// <summary>A junkyard mini boss dropped its piece of the seed (the made seed; null when it had none).</summary>
+        public static event Action<CauldronDefence, GameObject> SeedDropped;
+
+        private class DishBoss
+        {
+            public Dish dish;
+            public GameObject made;
+            public Vector3 last;
+            public bool done;
+        }
+
+        private int dishIndex;
+        private bool dishesDone;
+        private int dishKills;
+        private bool dishBossCalled;
+        private readonly List<Dish> bossesOwed = new();
+        private readonly List<DishBoss> dishBosses = new();
+        private readonly List<GameObject> dishMonsters = new();
+        private float nextCookSmoke;
+        private Coroutine nextDish;
+        private readonly List<GameObject> roaming = new();
+        private float nextRoamer;
 
         private const string SpawnedStuffVariable = "CurrentlySpawnedStuffs";
         // GAMESTAGES' chest seeds wait in this FSM state; "next" eats them (item, heal, gear bool).
@@ -384,13 +493,29 @@ namespace Game.PlayGround
                 Debug.LogWarning("[Cauldron Defence] PlayGround Rounds is on too: switched off (run Tools > 429 Game > PlayGround > Use Defend The Cauldron).", this);
                 rounds.enabled = false;
             }
-            cauldron.UseOneDish(recipeCandies, recipePumpkins, cookSeconds);
             cauldron.HoldBetweenRounds = true;
             cauldron.MaxWildSlimes = 0;
-            cauldron.FireNeedsLighting = true;
-            cauldron.NeedsFireToCook = true;
             cauldron.HeatSpeedsCooking = fuelSpeedsCountdown;
             cauldron.ShowCountdown = true;
+            if (Junkyard)
+            {
+                // The junkyard: no hat (a hit shows the recipe), the recipe stays up, new candies each dish, and the fire
+                // burns big from the start (it's the yard's light).
+                cauldron.RevealOnHit = true;
+                cauldron.KeepRecipeUp = true;
+                cauldron.NewKindsEachDish = true;
+                cauldron.FireNeedsLighting = false;
+                cauldron.NeedsFireToCook = false;
+                // The yard's walls are down already (Junkyard Yard): the cook doesn't play them down again.
+                wallsDown = true;
+                var first = dishes[0];
+                cauldron.UseOneDish(first.candies, first.pumpkins, first.cookSeconds);
+                cauldron.CountdownTitle = DishTitle(0);
+                return;
+            }
+            cauldron.UseOneDish(recipeCandies, recipePumpkins, cookSeconds);
+            cauldron.FireNeedsLighting = true;
+            cauldron.NeedsFireToCook = true;
             cauldron.CountdownTitle = countdownTitle;
         }
 
@@ -422,6 +547,13 @@ namespace Game.PlayGround
         {
             foreach (var burst in popEffects) if (burst != null && burst.effect != null) EffectPool.Warm(burst.effect);
             if (spawnEffect != null) EffectPool.Warm(spawnEffect, 2);
+            if (Junkyard)
+            {
+                if (cookSmoke != null) EffectPool.Warm(cookSmoke, 3);
+                if (seedEffect != null) EffectPool.Warm(seedEffect);
+                // The fire is the yard's light: big from the start.
+                cauldron.LightFire();
+            }
             StartCoroutine(PopIn());
         }
 
@@ -430,10 +562,11 @@ namespace Game.PlayGround
             WatchFire();
             if (!over && !doomed) WatchIngredients();
             if (driven && step == RoundStep.Bosses && !over && !doomed) WatchRoundBosses();
+            if (Junkyard && !over && !doomed) UpdateDishes();
             if (!running) return;
             if (Time.time >= nextList) ListBrains();
             if (Time.time >= nextTarget) AimBrains();
-            if (driven) return;
+            if (driven || Junkyard) return;
             if (!doomed && !over) SendMiniBosses();
             WatchMiniBosses();
         }
@@ -520,7 +653,8 @@ namespace Game.PlayGround
                 noPumpkinSince = noHatSince = -1f;
                 return;
             }
-            if (hatPrefab != null && newHatAfter > 0f && !cauldron.RecipeKnown && FindAnyObjectByType<MagicHat>() == null)
+            // (The junkyard has no hat: a hit on the pot shows the recipe.)
+            if (!Junkyard && hatPrefab != null && newHatAfter > 0f && !cauldron.RecipeKnown && FindAnyObjectByType<MagicHat>() == null)
             {
                 if (noHatSince < 0f) noHatSince = Time.time;
                 else if (Time.time - noHatSince >= newHatAfter)
@@ -605,7 +739,19 @@ namespace Game.PlayGround
                 var field = FindAnyObjectByType<PlayGroundField>();
                 if (field != null) field.WallsDown(0);
             }
-            EnemyWave.Start(this);
+            // The junkyard's later dishes keep the monsters still out in the same wave (they count towards Max Alive).
+            if (!Junkyard || dishIndex == 0) EnemyWave.Start(this);
+            if (Junkyard)
+            {
+                dishKills = 0;
+                dishBossCalled = false;
+                // The roamers out now still count when they're killed.
+                dishMonsters.Clear();
+                dishMonsters.AddRange(roaming);
+                // The smell that calls them: a big smoke out of the pot now, and more while it cooks.
+                CookSmoke(1.6f);
+                nextCookSmoke = Time.time + Random.Range(cookSmokeEvery.x, Mathf.Max(cookSmokeEvery.x, cookSmokeEvery.y));
+            }
             waves = StartCoroutine(RunWaves());
             if (driven) step = RoundStep.Cooking;
             Debug.Log("[Cauldron Defence] The countdown started: " + cauldron.DishSeconds.ToString("0") + " s, walls down, monsters coming.", this);
@@ -644,6 +790,15 @@ namespace Game.PlayGround
                 enemies = plan.enemies;
                 most = plan.maxAlive;
                 spawnWait = plan.spawnWait;
+                return enemies != null && enemies.Length > 0;
+            }
+            if (Junkyard)
+            {
+                // The dish now (the last one after a loss).
+                var dish = dishes[Mathf.Clamp(dishIndex, 0, dishes.Length - 1)];
+                enemies = dish.enemies;
+                most = dish.maxAlive;
+                spawnWait = dish.spawnWait;
                 return enemies != null && enemies.Length > 0;
             }
             int index = CurrentPhaseIndex();
@@ -695,7 +850,7 @@ namespace Game.PlayGround
             var area = GhostRoamArea.Around(transform.position);
             foreach (var brain in FindObjectsByType<SpiderBrain>(FindObjectsSortMode.None))
             {
-                if (brain == null || brain.IsBoss || brain.IsAnomaly) continue;
+                if (brain == null || brain.IsBoss || brain.IsAnomaly || brain.Peaceful) continue;
                 if (spawned != null && !brain.transform.IsChildOf(spawned)) continue;
                 if (area != null && !area.ContainsFlat(brain.transform.position) && FlatDistance(brain.transform.position, transform.position) > 30f) continue;
                 brains.Add(brain);
@@ -799,6 +954,11 @@ namespace Game.PlayGround
         private void OnCookDone(Cauldron who)
         {
             if (who != cauldron || !running || over || doomed) return;
+            if (Junkyard)
+            {
+                DishCooked();
+                return;
+            }
             if (driven)
             {
                 // The gate flow: the dish is done, the round's mini bosses come out.
@@ -1032,7 +1192,14 @@ namespace Game.PlayGround
             }
             if (GameStages.Fsm() == null) return;
             var gears = new List<string> { startGearBool };
-            foreach (var kind in miniBosses) if (kind != null) gears.Add(kind.gearBool);
+            if (Junkyard)
+            {
+                foreach (var dish in dishes) if (dish != null) gears.Add(dish.gearBool);
+            }
+            else
+            {
+                foreach (var kind in miniBosses) if (kind != null) gears.Add(kind.gearBool);
+            }
             foreach (var gear in gears)
             {
                 if (string.IsNullOrEmpty(gear) || GameStages.GetBool(gear)) continue;
@@ -1273,8 +1440,13 @@ namespace Game.PlayGround
                 if (look.sqrMagnitude > 0.01f) enemy.transform.rotation = Quaternion.LookRotation(look);
             }
             EnemyWave.Add(this, enemy);
+            if (Junkyard && !isBoss)
+            {
+                dishMonsters.Add(enemy);
+                DressSlime(enemy);
+            }
             if (spawnEffect != null) EffectPool.Play(spawnEffect, at + Vector3.up * 0.2f, spawnEffectScale * (isBoss ? 2f : 1f));
-            if (enemy.TryGetComponent(out SpiderBrain brain))
+            if (enemy.TryGetComponent(out SpiderBrain brain) && !brain.Peaceful)
             {
                 // Straight into the fight, at whoever it's sent at (a mini boss hunts the player by itself). Some always go
                 // for the cauldron (Pot Biter Share).
@@ -1289,6 +1461,7 @@ namespace Game.PlayGround
         // A spot on the PlayGround's edge (its Ghost Roam Area), on the NavMesh, not right next to the player.
         private bool SpawnPoint(out Vector3 at)
         {
+            if (Junkyard) return RingSpawnPoint(out at);
             if (spawnFromGates && GateSpawnPoint(out at)) return true;
             var area = GhostRoamArea.Around(transform.position);
             var eye = Head();
@@ -1396,7 +1569,232 @@ namespace Game.PlayGround
             }
         }
 
+        // ------------------------------------------------------------------ the junkyard's dishes (user, 2026-11-27)
+
+        private Dish CurrentDish => dishes != null && dishIndex >= 0 && dishIndex < dishes.Length ? dishes[dishIndex] : null;
+
+        private string DishTitle(int index)
+        {
+            var dish = dishes[Mathf.Clamp(index, 0, dishes.Length - 1)];
+            return dish != null && !string.IsNullOrEmpty(dish.label) ? dish.label : "COOK " + (index + 1) + "/" + dishes.Length;
+        }
+
+        // Every frame of the junkyard: kills counted, the dish's mini boss called once enough are killed (and let out when
+        // there's a spot), the mini bosses watched (each drops its piece of the seed), smoke while it cooks, and the win
+        // once every dish is cooked and every mini boss beaten.
+        private void UpdateDishes()
+        {
+            for (int i = dishMonsters.Count - 1; i >= 0; i--)
+            {
+                if (EnemyWave.IsAlive(dishMonsters[i])) continue;
+                dishMonsters.RemoveAt(i);
+                dishKills++;
+            }
+            KeepRoamers();
+            var dish = CurrentDish;
+            if (running && dish != null && !dishBossCalled && dishKills >= dish.bossAfterKills) CallDishBoss(dish);
+            LetDishBossesOut();
+            WatchDishBosses();
+            if (running && cookSmoke != null && Time.time >= nextCookSmoke)
+            {
+                nextCookSmoke = Time.time + Random.Range(cookSmokeEvery.x, Mathf.Max(cookSmokeEvery.x, cookSmokeEvery.y));
+                CookSmoke(1f);
+            }
+            if (dishesDone && bossesOwed.Count == 0 && dishBosses.TrueForAll(b => b.done))
+            {
+                Debug.Log("[Cauldron Defence] Junkyard: every dish cooked and every mini boss beaten: won.", this);
+                StartCoroutine(Win());
+            }
+        }
+
+        // Roamers playful slimes about the yard, a new one Roamer Wait after one is gone: out of the dark like the rest, in a
+        // candy's colour (most often one the recipe still needs), not in the wave (they never take a monster's place).
+        private void KeepRoamers()
+        {
+            if (roamer == null || roamers <= 0) return;
+            roaming.RemoveAll(r => !EnemyWave.IsAlive(r));
+            if (roaming.Count >= roamers)
+            {
+                nextRoamer = Mathf.Max(nextRoamer, Time.time + Random.Range(roamerWait.x, Mathf.Max(roamerWait.x, roamerWait.y)));
+                return;
+            }
+            if (Time.time < nextRoamer || !RingSpawnPoint(out var at) || !EnemyLimit.TryTakeSlot()) return;
+            nextRoamer = Time.time + Random.Range(roamerWait.x, Mathf.Max(roamerWait.x, roamerWait.y));
+            var made = Instantiate(roamer, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), SpawnedStuff());
+            DressSlime(made);
+            roaming.Add(made);
+            dishMonsters.Add(made);
+            if (spawnEffect != null) EffectPool.Play(spawnEffect, at + Vector3.up * 0.2f, spawnEffectScale);
+        }
+
+        private void CallDishBoss(Dish dish)
+        {
+            dishBossCalled = true;
+            bossesOwed.Add(dish);
+            cauldron.ShowNote(bossNote, new Color(1f, 0.45f, 0.9f), 4f);
+            Debug.Log("[Cauldron Defence] Junkyard " + DishTitle(dishIndex) + ": its mini boss is coming (" + dishKills + " killed).", this);
+        }
+
+        // The mini bosses owed come out of the dark when there's a spot (one with no boss gives its seed piece at once).
+        private void LetDishBossesOut()
+        {
+            if (bossesOwed.Count == 0) return;
+            var dish = bossesOwed[0];
+            if (dish == null || dish.boss == null)
+            {
+                bossesOwed.RemoveAt(0);
+                if (dish != null) DropSeed(dish, Head() != null ? Head().position + Head().forward * 1.5f : transform.position + transform.forward * 2f);
+                return;
+            }
+            var made = Spawn(dish.boss, true);
+            if (made == null) return;
+            bossesOwed.RemoveAt(0);
+            dishBosses.Add(new DishBoss { dish = dish, made = made, last = made.transform.position });
+            if (bossSound != null) AudioSource.PlayClipAtPoint(bossSound, made.transform.position, 1f);
+            Debug.Log("[Cauldron Defence] Junkyard mini boss " + made.name + " came out (" + dish.gearBool + ").", this);
+            DishBossCame?.Invoke(this, made);
+            MiniBossCame?.Invoke(this, made);
+        }
+
+        // A mini boss gone (killed, popped) drops its piece of the seed where it was last seen, once. The win's sweep gives
+        // the gear itself (Gear Guard).
+        private void WatchDishBosses()
+        {
+            foreach (var boss in dishBosses)
+            {
+                if (boss.done) continue;
+                if (EnemyWave.IsAlive(boss.made))
+                {
+                    boss.last = boss.made.transform.position;
+                    continue;
+                }
+                boss.done = true;
+                if (!over) DropSeed(boss.dish, boss.last);
+            }
+        }
+
+        // The seed piece waits Seed Height over the floor where it fell (not in the pot's ring), kept from the purple hole.
+        private void DropSeed(Dish dish, Vector3 near)
+        {
+            if (dish.seed == null)
+            {
+                if (!string.IsNullOrEmpty(dish.gearBool)) GameStages.SetBool(dish.gearBool, true, this);
+                SeedDropped?.Invoke(this, null);
+                return;
+            }
+            var at = near;
+            var away = at - transform.position;
+            away.y = 0f;
+            if (away.magnitude < standOff + 0.8f) at = transform.position + (away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.forward) * (standOff + 0.8f);
+            if (NavMesh.SamplePosition(at, out var onMesh, 3f, NavMesh.AllAreas)) at = onMesh.position;
+            if (Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out var floor, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                at = floor.point;
+            at += Vector3.up * seedHeight;
+            var made = Instantiate(dish.seed, at, Quaternion.identity, SpawnedStuff());
+            made.AddComponent<Game.Rooms.KeepFromPurpleHole>();
+            if (seedEffect != null) EffectPool.Play(seedEffect, at, seedEffectScale);
+            else if (chestEffect != null) EffectPool.Play(chestEffect, at, chestEffectScale);
+            Debug.Log("[Cauldron Defence] Junkyard: a mini boss dropped its piece of the seed " + dish.seed.name + " (" + dish.gearBool + ").", this);
+            SeedDropped?.Invoke(this, made);
+        }
+
+        // A dish is done: the smoke stops calling (the monsters out stay, all after the player now), its mini boss comes now
+        // if the kills haven't brought it yet, the pot rests, and the next recipe comes after Next Dish Pause (after the last
+        // one: the win, once every mini boss is beaten).
+        private void DishCooked()
+        {
+            if (waves != null) StopCoroutine(waves);
+            waves = null;
+            running = false;
+            health.Disarm();
+            ListBrains();
+            foreach (var brain in brains) if (brain != null) brain.GoFor(null);
+            potBiters.Clear();
+            var dish = CurrentDish;
+            if (dish != null && !dishBossCalled) CallDishBoss(dish);
+            Debug.Log("[Cauldron Defence] Junkyard " + DishTitle(dishIndex) + " cooked (" + dishKills + " killed, pot " +
+                      health.Health.ToString("0") + "/" + health.MaxHealth.ToString("0") + ").", this);
+            if (nextDish != null) StopCoroutine(nextDish);
+            nextDish = StartCoroutine(NextDish());
+        }
+
+        private IEnumerator NextDish()
+        {
+            if (nextDishPause > 0f) yield return new WaitForSeconds(nextDishPause);
+            nextDish = null;
+            if (over || doomed) yield break;
+            dishIndex++;
+            if (dishIndex >= dishes.Length)
+            {
+                dishesDone = true;
+                Debug.Log("[Cauldron Defence] Junkyard: all " + dishes.Length + " dishes cooked; the win comes once every mini boss is beaten.", this);
+                yield break;
+            }
+            var dish = dishes[dishIndex];
+            cauldron.UseOneDish(dish.candies, dish.pumpkins, dish.cookSeconds);
+            cauldron.CountdownTitle = DishTitle(dishIndex);
+            Debug.Log("[Cauldron Defence] Junkyard " + DishTitle(dishIndex) + ": a new recipe (" + dish.candies + " candies), hit the pot to see it.", this);
+        }
+
+        // A puff of the pot's smoke, this many times Cook Smoke Scale.
+        private void CookSmoke(float size)
+        {
+            if (cookSmoke == null || cauldron == null) return;
+            var jitter = Random.insideUnitCircle * 0.3f;
+            EffectPool.Play(cookSmoke, cauldron.Mouth + new Vector3(jitter.x, cookSmokeHeight, jitter.y), cookSmokeScale * size);
+        }
+
+        // A slime the smoke called in comes in a candy's colour (and drops that candy): while the pot takes ingredients,
+        // most often one the recipe still needs.
+        private void DressSlime(GameObject enemy)
+        {
+            if (slimeColours == null || slimeColours.Length == 0 || !enemy.TryGetComponent(out SlimeBody slime)) return;
+            CandySkin pick = null;
+            if (cauldron != null && cauldron.TakingIngredients && Random.value < neededColourShare)
+            {
+                var needed = new List<CandySkin>();
+                foreach (var colour in slimeColours)
+                {
+                    if (colour != null && colour.candy != null && cauldron.Missing(CandyId(colour.candy)) > 0) needed.Add(colour);
+                }
+                if (needed.Count > 0) pick = needed[Random.Range(0, needed.Count)];
+            }
+            if (pick == null) pick = slimeColours[Random.Range(0, slimeColours.Length)];
+            if (pick != null && pick.candy != null) slime.Recolour(pick.skin, pick.candy);
+        }
+
+        private static string CandyId(GameObject candy)
+        {
+            return candy.TryGetComponent(out CookingIngredient ingredient) ? ingredient.Id : CookingIngredient.BaseName(candy.name);
+        }
+
+        // A spot in the dark round the pot (Spawn Ring metres out), on the NavMesh, not right next to the player.
+        private bool RingSpawnPoint(out Vector3 at)
+        {
+            var eye = Head();
+            var headAt = eye != null ? eye.position : transform.position;
+            for (int i = 0; i < 16; i++)
+            {
+                var way = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+                var spot = transform.position + way * Random.Range(spawnRing.x, Mathf.Max(spawnRing.x, spawnRing.y));
+                if (Physics.Raycast(spot + Vector3.up * 3f, Vector3.down, out var floor, 15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    spot = floor.point;
+                if (!NavMesh.SamplePosition(spot, out var hit, 2.5f, NavMesh.AllAreas)) continue;
+                if (FlatDistance(hit.position, headAt) < minPlayerDistance) continue;
+                at = hit.position;
+                return true;
+            }
+            at = default;
+            return false;
+        }
+
         // ------------------------------------------------------------------ tests
+
+        /// <summary>Test only: the junkyard's dish now counts this many more kills (its mini boss comes at Boss After Kills).</summary>
+        public void TestAddKills(int kills)
+        {
+            dishKills += Mathf.Max(0, kills);
+        }
 
         /// <summary>Test only: the cauldron loses all its health at once (the countdown must be running).</summary>
         [ContextMenu("Test: Break The Cauldron")]

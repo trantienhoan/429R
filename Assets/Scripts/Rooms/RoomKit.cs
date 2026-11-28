@@ -132,12 +132,126 @@ namespace Game.Rooms
             public readonly List<(NavMeshObstacle o, bool on)> obstacles = new();
             public bool shown;
             public Coroutine running;
+            // Its walls seen from above (each piece's flat box: x min/max, z min/max) and their middle, worked out once
+            // it stands (Behind Wall); cleared when it starts to come or go.
+            public List<Vector4> plan;
+            public Vector2 middle;
         }
 
         private readonly Dictionary<string, SetState> states = new();
 
+        // Every kit in the scene (Behind Wall looks through the sets standing now).
+        private static readonly List<RoomKit> Kits = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Kits.Clear();
+
+        private void OnEnable()
+        {
+            if (!Kits.Contains(this)) Kits.Add(this);
+        }
+
+        private void OnDisable() => Kits.Remove(this);
+
         /// <summary>Whether this set is standing (came, not gone).</summary>
         public bool IsUp(string set) => states.TryGetValue(set, out var s) && s.shown && s.running == null;
+
+        /// <summary>
+        /// Whether a spot is behind the walls of the room standing now (user 2026-11-28: a laughing pumpkin hid behind
+        /// the storage room's wall, where the shared floor goes on past it): the straight line from it to the room's
+        /// middle crosses one of the room's walls, for every room standing (the secret room counts as a room of its
+        /// own). False when no kit room stands (walls gone in a fight, between rooms, the gates and the rooftop).
+        /// </summary>
+        public static bool BehindWall(Vector3 spot)
+        {
+            bool anyUp = false;
+            foreach (var kit in Kits)
+            {
+                if (kit == null) continue;
+                foreach (var s in kit.states.Values)
+                {
+                    if (!s.shown || s.running != null) continue;
+                    anyUp = true;
+                    if (s.plan == null) kit.MakePlan(s);
+                    var at = new Vector2(spot.x, spot.z);
+                    // In this room: nothing of its walls between the spot and its middle (or the kit's own middle).
+                    if (!Crosses(s.plan, at, s.middle)) return false;
+                    var kitMiddle = new Vector2(kit.transform.position.x, kit.transform.position.z);
+                    if ((kitMiddle - s.middle).sqrMagnitude > 0.01f && Inside(s, kitMiddle) && !Crosses(s.plan, at, kitMiddle)) return false;
+                }
+            }
+            return anyUp;
+        }
+
+        // The set's walls from above: each piece's box (its meshes, standing), and the middle of them all.
+        private void MakePlan(SetState s)
+        {
+            s.plan = new List<Vector4>();
+            bool any = false;
+            var all = new Bounds();
+            foreach (var w in s.walls)
+            {
+                if (w.flat || w.t == null) continue;
+                bool got = false;
+                var box = new Bounds();
+                foreach (var r in w.t.GetComponentsInChildren<Renderer>())
+                {
+                    if (!(r is MeshRenderer || r is SkinnedMeshRenderer) || !r.enabled) continue;
+                    if (!got) { box = r.bounds; got = true; }
+                    else box.Encapsulate(r.bounds);
+                }
+                if (!got || box.size.y < 0.5f) continue;
+                s.plan.Add(new Vector4(box.min.x, box.max.x, box.min.z, box.max.z));
+                if (!any) { all = box; any = true; }
+                else all.Encapsulate(box);
+            }
+            s.middle = any ? new Vector2(all.center.x, all.center.z) : new Vector2(transform.position.x, transform.position.z);
+        }
+
+        private static bool Inside(SetState s, Vector2 p)
+        {
+            float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+            foreach (var b in s.plan)
+            {
+                minX = Mathf.Min(minX, b.x); maxX = Mathf.Max(maxX, b.y);
+                minZ = Mathf.Min(minZ, b.z); maxZ = Mathf.Max(maxZ, b.w);
+            }
+            return p.x > minX && p.x < maxX && p.y > minZ && p.y < maxZ;
+        }
+
+        // Whether the line a-b crosses any of the boxes (x min, x max, z min, z max), from above.
+        private static bool Crosses(List<Vector4> boxes, Vector2 a, Vector2 b)
+        {
+            foreach (var box in boxes)
+                if (SegmentHitsBox(a, b, box)) return true;
+            return false;
+        }
+
+        private static bool SegmentHitsBox(Vector2 a, Vector2 b, Vector4 box)
+        {
+            // Liang-Barsky clipping of the segment against the box.
+            float t0 = 0f, t1 = 1f;
+            var d = b - a;
+            return Clip(-d.x, a.x - box.x, ref t0, ref t1) && Clip(d.x, box.y - a.x, ref t0, ref t1)
+                && Clip(-d.y, a.y - box.z, ref t0, ref t1) && Clip(d.y, box.w - a.y, ref t0, ref t1);
+        }
+
+        private static bool Clip(float p, float q, ref float t0, ref float t1)
+        {
+            if (Mathf.Approximately(p, 0f)) return q >= 0f;
+            float r = q / p;
+            if (p < 0f)
+            {
+                if (r > t1) return false;
+                if (r > t0) t0 = r;
+            }
+            else
+            {
+                if (r < t0) return false;
+                if (r < t1) t1 = r;
+            }
+            return true;
+        }
 
         private void Awake()
         {
@@ -170,6 +284,7 @@ namespace Game.Rooms
         {
             if (!states.TryGetValue(set, out var s)) return;
             if (s.running != null) StopCoroutine(s.running);
+            s.plan = null;
             s.running = StartCoroutine(come ? Come(s, Mathf.Max(0.05f, seconds)) : Go(s, Mathf.Max(0.05f, seconds)));
         }
 
@@ -179,6 +294,7 @@ namespace Game.Rooms
             if (!states.TryGetValue(set, out var s)) return;
             if (s.running != null) StopCoroutine(s.running);
             s.running = null;
+            s.plan = null;
             Pose(s, 0f, true);
             Show(s, false, false);
             Block(s, false);

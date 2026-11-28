@@ -46,6 +46,10 @@ namespace Game.Enemies
         [Tooltip("It only pushes while it moves at least this fast, in metres per second.")]
         [Min(0f)]
         [SerializeField] private float minMoveSpeed = 0.2f;
+        [Tooltip("Heavier things than this (kg) are shoved slower, by their weight (a sliding slime sends chairs flying " +
+                 "but only nudges a bed). 0 = everything the same (the old way).")]
+        [Min(0f)]
+        [SerializeField] private float heavyMass;
 
         private static readonly Collider[] hits = new Collider[64];
         private static readonly HashSet<Rigidbody> pushed = new();
@@ -70,13 +74,11 @@ namespace Game.Enemies
             var position = transform.position;
             // The agent knows how fast it's walking; knock-backs and other moves show up as a change of position.
             var velocity = agent != null && agent.enabled ? agent.velocity : (position - lastPosition) / Time.fixedDeltaTime;
-            // The pumpkin boss also moves itself (its charge): how far it really went counts too. In the air it pushes nothing.
-            if (boss != null)
-            {
-                var moved = (position - lastPosition) / Time.fixedDeltaTime;
-                if (moved.sqrMagnitude > velocity.sqrMagnitude) velocity = moved;
-                if (boss.Airborne) velocity = Vector3.zero;
-            }
+            // Moves the agent doesn't know of count too: the pumpkin boss's charge, a slime's slide (Agent Move), a
+            // knock-back. In the air the pumpkin boss pushes nothing.
+            var moved = (position - lastPosition) / Time.fixedDeltaTime;
+            if (moved.sqrMagnitude > velocity.sqrMagnitude && moved.sqrMagnitude < 30f * 30f) velocity = moved;
+            if (boss != null && boss.Airborne) velocity = Vector3.zero;
             lastPosition = position;
             velocity.y = 0f;
             if (velocity.sqrMagnitude < minMoveSpeed * minMoveSpeed) return;
@@ -119,6 +121,7 @@ namespace Game.Enemies
             var direction = (sideways.sqrMagnitude > 0.0001f ? sideways.normalized : Vector3.zero) + moving * forwardPush;
             if (direction.sqrMagnitude < 0.0001f) direction = moving;
             direction = (direction.normalized + Vector3.up * lift).normalized;
+            if (heavyMass > 0f && body.mass > heavyMass) speed *= Mathf.Max(0.1f, heavyMass / body.mass);
 
             float already = Vector3.Dot(body.linearVelocity, direction);
             if (already >= speed) return;

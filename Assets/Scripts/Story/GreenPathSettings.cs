@@ -78,6 +78,16 @@ namespace Game.Story
         [Tooltip("Seconds after the state starts before the path shows (the seed's green smoke goes first).")]
         [Min(0f)]
         [SerializeField] private float showAfter = 0.6f;
+        [Tooltip("The room changes on the way (user 2026-11-28: the purple hole cleans up as the path shows, and the next " +
+                 "room is ready when the player is teleported back): the player is out of the room once their head is " +
+                 "over the hallway this far (flat metres) from the room's middle, past every room's walls (the playroom's " +
+                 "arms reach 10.65), so the old room can go and the next come without walls rising round them.")]
+        [Min(0f)]
+        [SerializeField] private float roomReach = 12f;
+        [Tooltip("The zone waits for the next room to be ready (a Story Green Path Wait for the teleport); if the game never " +
+                 "says so, it works anyway this many seconds after the path showed.")]
+        [Min(5f)]
+        [SerializeField] private float readyAnyway = 90f;
 
         [Header("The zone")]
         [Tooltip("The teleport zone's size: the player's head this close (metres, flat) to its middle sets it off.")]
@@ -114,6 +124,11 @@ namespace Game.Story
         [SerializeField] private float poofSize = 0.22f;
 
         [Header("The dark (share of each left at full dark)")]
+        [Tooltip("The walk out along the hallway darkens the whole world step by step, the room behind too (user " +
+                 "2026-11-28): this share of the full dark by the portal (1 = all of it; the teleport's dark then takes " +
+                 "over seamlessly). 0 = only the teleport darkens.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float walkDarkness = 1f;
         [Range(0f, 1f)]
         [SerializeField] private float ambientLeft = 0.03f;
         [Range(0f, 1f)]
@@ -166,6 +181,8 @@ namespace Game.Story
         public float LeadStopShort => leadStopShort;
         public float ExitSnap => exitSnap;
         public float ShowAfter => showAfter;
+        public float RoomReach => roomReach;
+        public float ReadyAnyway => readyAnyway;
         public float ZoneRadius => zoneRadius;
         public float ZoneClearAt => zoneClearAt;
         public float ZoneFaintAt => Mathf.Max(zoneClearAt + 0.1f, zoneFaintAt);
@@ -177,6 +194,7 @@ namespace Game.Story
         public float AfterJump => afterJump;
         public float LightBack => lightBack;
         public float PoofSize => poofSize;
+        public float WalkDarkness => walkDarkness;
         public float AmbientLeft => ambientLeft;
         public float SkyLeft => skyLeft;
         public float LightsLeft => lightsLeft;

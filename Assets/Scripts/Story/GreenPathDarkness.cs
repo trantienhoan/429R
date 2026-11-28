@@ -40,7 +40,28 @@ namespace Game.Story
         {
             if (StoryDarkWalk.Darkness > 0.01f) return;
             if (current == null) current = new GameObject("Green_Path_Dark").AddComponent<GreenPathDarkness>();
+            current.full = true;
             current.target = 1f;
+            current.fadeSeconds = Mathf.Max(0.01f, seconds);
+        }
+
+        /// <summary>
+        /// Part of the dark (0..1 of it), eased toward over these seconds: the walk out along the hallway (user 2026-11-28:
+        /// "the space in front get darker and darker, but the room's direction space does not ... make the room space
+        /// darker also"): the whole world dims with every step, the room behind too. Never lightens a full dark (Begin).
+        /// </summary>
+        public static void Toward(float share, float seconds)
+        {
+            if (StoryDarkWalk.Darkness > 0.01f) return;
+            share = Mathf.Clamp01(share);
+            if (current == null)
+            {
+                if (share <= 0.001f) return;
+                current = new GameObject("Green_Path_Dark").AddComponent<GreenPathDarkness>();
+                current.dark = 0f;
+            }
+            if (current.full) return;
+            current.target = share;
             current.fadeSeconds = Mathf.Max(0.01f, seconds);
         }
 
@@ -48,12 +69,15 @@ namespace Game.Story
         public static void End(float seconds)
         {
             if (current == null) return;
+            current.full = false;
             current.target = 0f;
             current.fadeSeconds = Mathf.Max(0.01f, seconds);
         }
 
         private GreenPathSettings settings;
         private float dark, target = 1f, fadeSeconds = 0.5f, nextScan;
+        // Begin's full dark (the teleport): the walk's partial dark (Toward) leaves it alone.
+        private bool full;
         private Color ambientWas, skyColourWas, equatorWas, groundWas, fogWas;
         private Material skyWas, skyCopy;
         private float exposureWas = 1f;

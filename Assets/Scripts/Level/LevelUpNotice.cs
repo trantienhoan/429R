@@ -59,7 +59,7 @@ namespace Game.Leveling
         [TextArea(2, 6)]
         [SerializeField] private string swingUppercutText = "SWING + UPPERCUT\n\nSweep sideways or drive up, fast.";
         [TextArea(2, 6)]
-        [SerializeField] private string tripleText = "TRIPLE PUNCH\n\nEvery flying punch throws 3.";
+        [SerializeField] private string tripleText = "DOUBLE PUNCH\n\nEvery flying punch throws 2.";
         [Tooltip("The title and text for Swollen Hand (a red-hot hand's fist swells bigger).")]
         [SerializeField] private string swollenTitle = "NEW POWER!";
         [TextArea(2, 6)]

@@ -75,6 +75,8 @@ GameObject:
   - component: {fileID: 6613417486949119134}
   - component: {fileID: 2827870403065273686}
   - component: {fileID: 8793977602332997202}
+  - component: {fileID: 8392540176727790108}
+  - component: {fileID: 693581050007205738}
   m_Layer: 0
   m_Name: Slime_Big_Blue
   m_TagString: Enemy
@@ -447,6 +449,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 0
+  playerHitsOnly: 0
   bumpShare: 0.35
   wieldedShare: 0.15
   settleSeconds: 2
@@ -513,7 +516,7 @@ MonoBehaviour:
     playerEvent: DamageHeavy
     knockBack: 0.35
     pitch: 0.75
-    dodgeChance: 0
+    dodgeChance: 0.2
     webs: 1
     rest: 0.4
     launchHeight: 0.4
@@ -532,8 +535,8 @@ MonoBehaviour:
   loseInterestRange: 30
   loseInterestSeconds: 6
   noticeOnSpawn: 1
-  walkSpeed: 0.8
-  runSpeed: 3
+  walkSpeed: 0.6
+  runSpeed: 2
   moveSpeedScale: 0.7
   skitter: 0
   burstSeconds: {x: 0.5, y: 1.2}
@@ -632,6 +635,13 @@ MonoBehaviour:
   dodgeCooldown: 2.5
   swingSpeed: 2.5
   throwSpeed: 4
+  slides: 1
+  slideDistance: 4
+  slideSeconds: 0.5
+  slideCooldown: 5
+  slideHitEvent: Damage
+  slidePush: {x: 0.5, y: 1.8}
+  peaceful: 0
   webBall: {fileID: 6150295160977680806, guid: 9eaf3d3347c3e0b4c817dd6887f816a6, type: 3}
   webAnimation: 
   webReleaseTime: 1.25
@@ -650,9 +660,12 @@ MonoBehaviour:
   diveSpeed: 3.5
   homingSting: 1
   homingReach: 0.7
+  lockAimAtWindUp: 1
   highWait: {x: 2, y: 4}
   bob: 0.08
   groundBelowHealth: 0.4
+  winglessToughness: 1
+  winglessDamageTaken: 1
   wingBones: []
   wingsOffAnimation: 
   wingsOffSeconds: 0.8
@@ -679,6 +692,24 @@ MonoBehaviour:
   rushSound: {fileID: 0}
   rushShake: ShakeMed
   staysHigh: 0
+  kamikazeChance: 0
+  kamikazeEvent: DamageHeavy
+  kamikazeShare: 0.5
+  kamikazeNearEvent: Damage
+  kamikazeRadius: 0.9
+  kamikazePoisonPerSecond: 2
+  kamikazePoisonSeconds: 5
+  kamikazeShove: {x: 0.15, y: 0.6}
+  kamikazeBugDamage: 1
+  kamikazeMaxSeconds: 8
+  kamikazeEffects: []
+  kamikazeEffectSize: 0.5
+  kamikazeSound: {fileID: 0}
+  kamikazeVolume: 0.8
+  kamikazeWarning: {fileID: 0}
+  kamikazeFlash: 1
+  kamikazeFlashColour: {r: 1, g: 0.35, b: 0.1, a: 1}
+  kamikazeBlinks: 5
   flinchSeconds: 0.4
   flinchCooldown: 1
   stunGuardSeconds: 2
@@ -701,6 +732,10 @@ MonoBehaviour:
   legSpeedRange: {x: 0.6, y: 2.5}
   growFrom: 0.7
   growSeconds: 2
+  randomSize: 1
+  sizeRoll: {x: 0.75, y: 1.33}
+  sizeRollSpeed: {x: 1.2, y: 0.8}
+  flierMaxRoll: 1.15
   hitEffect: {fileID: 0}
   setOnDeath: []
   aggressiveBoss: 1
@@ -741,6 +776,7 @@ MonoBehaviour:
   giantWebSize: 2.5
   giantWebAnimationSpeed: 0.55
   giantWebSpeed: 8
+  giantWebTracks: 1
   chargeKnockBugs: {x: 3.5, y: 1.2}
   bombSeconds: 4
   bombKillsItself: 1
@@ -785,6 +821,10 @@ MonoBehaviour:
   anomalySwap: {fileID: 0}
   anomalyLifetime: {x: 25, y: 40}
   anomalyHealth: 1
+  stuckLeap: 0
+  stuckLeapAfter: 3
+  stuckLeapHeight: 1.3
+  stuckLeapSpeed: 7
   noticeSounds:
   - {fileID: 8300000, guid: 586eef9b8d39dc5469c76bf13be5d8eb, type: 3}
   - {fileID: 8300000, guid: 898328a8c2e9ea548808f6e92363476c, type: 3}
@@ -838,6 +878,12 @@ MonoBehaviour:
     type: 3}
   candyCount: {x: 0, y: 2}
   candyLaunchSpeed: 2.2
+  junkDrops: []
+  junkChance: 0.35
+  slideSquash: 0.4
+  slideSounds:
+  - {fileID: 8300000, guid: 586eef9b8d39dc5469c76bf13be5d8eb, type: 3}
+  - {fileID: 8300000, guid: 898328a8c2e9ea548808f6e92363476c, type: 3}
   burstEffects:
   - {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
   - {fileID: 804983386052247261, guid: 8ab20db805bb89d4b94a3836325db5ad, type: 3}
@@ -850,6 +896,48 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 898328a8c2e9ea548808f6e92363476c, type: 3}
   volume: 0.9
   shieldTag: Fairy_Shield
+--- !u!114 &8392540176727790108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3281142397827328732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c6fc086333745fb5d05e28c8def3400, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.Bulldozer
+  radius: 0.5
+  height: 0.25
+  reachAhead: 0.25
+  pushSpeed: 4
+  maxPushSpeed: 8
+  lift: 0.3
+  forwardPush: 0.6
+  minMoveSpeed: 0.5
+  heavyMass: 2000
+--- !u!114 &693581050007205738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3281142397827328732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60922aa6b4e5dcb4083c349d2a750b3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SlimeMood
+  mood: 1
+  playEvery: {x: 2, y: 4.5}
+  slideAtPlayerChance: 0.3
+  playNear: 7
+  hopEvery: {x: 1.5, y: 3.5}
+  hopHeight: 0.35
+  lungeRange: {x: 3, y: 7}
+  lungeChance: 0.25
+  lungeCheck: 0.5
 --- !u!1 &4488049648839871122
 GameObject:
   m_ObjectHideFlags: 0

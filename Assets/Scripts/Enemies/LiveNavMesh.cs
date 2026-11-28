@@ -47,7 +47,37 @@ namespace Game.Enemies
         /// <summary>How many times it has been built since the scene started (for tests).</summary>
         public int Builds { get; private set; }
 
-        private Bounds Area => new(center, size);
+        // Extra areas kept walkable while their owners ask (e.g. gate 1's 60 m junkyard, 2026-11-27): the whole NavMesh
+        // then covers its own area and all of these.
+        private static readonly Dictionary<object, Bounds> extraAreas = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => extraAreas.Clear();
+
+        /// <summary>
+        /// Keeps this area (world space) walkable too, for as long as 'owner' wants it (until Release): the NavMesh is
+        /// rebuilt to cover it. E.g. gate 1's junkyard, bigger than the house's 40 m.
+        /// </summary>
+        public static void Extend(object owner, Bounds area)
+        {
+            if (owner != null) extraAreas[owner] = area;
+        }
+
+        /// <summary>The owner's extra area is no longer needed (the NavMesh shrinks back at its next rebuild).</summary>
+        public static void Release(object owner)
+        {
+            if (owner != null) extraAreas.Remove(owner);
+        }
+
+        private Bounds Area
+        {
+            get
+            {
+                var area = new Bounds(center, size);
+                foreach (var extra in extraAreas.Values) area.Encapsulate(extra);
+                return area;
+            }
+        }
 
         private void Reset()
         {
@@ -121,8 +151,17 @@ namespace Game.Enemies
         // What's there now, as one number: each fixed floor and wall, and where it is (to 10 cm), in any order.
         private int Signature()
         {
-            int count = Physics.OverlapBoxNonAlloc(center, size * 0.5f, found, Quaternion.identity, floorAndWalls, QueryTriggerInteraction.Ignore);
+            var area = Area;
+            int count = Physics.OverlapBoxNonAlloc(area.center, area.extents, found, Quaternion.identity, floorAndWalls, QueryTriggerInteraction.Ignore);
             int signature = count;
+            // A bigger or smaller area (Extend, Release) is a change too.
+            unchecked
+            {
+                var min = Vector3Int.RoundToInt(area.min);
+                var max = Vector3Int.RoundToInt(area.max);
+                signature = signature * 31 + min.GetHashCode();
+                signature = signature * 31 + max.GetHashCode();
+            }
             for (int i = 0; i < count; i++)
             {
                 var part = found[i];
@@ -160,7 +199,8 @@ namespace Game.Enemies
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.6f);
-            Gizmos.DrawWireCube(center, size);
+            var area = Area;
+            Gizmos.DrawWireCube(area.center, area.size);
         }
 #endif
     }

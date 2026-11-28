@@ -54,6 +54,38 @@ namespace Game.Story
         [Tooltip("Seconds between each orb's soft glows.")]
         [SerializeField] private float glowEvery = 0.35f;
 
+        [Header("Arrows and the forward blink (user 2026-11-27)")]
+        [Tooltip("Green arrows down the middle of the floor, pointing out: metres between them, where the first is (metres " +
+                 "from the doorway), and their size (width, depth, stroke; metres).")]
+        [SerializeField] private float arrowSpacing = 1.2f;
+        [SerializeField] private float arrowsFrom = 0.8f;
+        [SerializeField] private Vector3 arrowSize = new Vector3(0.62f, 0.3f, 0.1f);
+        [Tooltip("The arrows and the side dots blink forward to the end like a runway's lead-in lights: a bright wave runs " +
+                 "out at this speed (metres a second), one every Chase Spacing metres, Chase Length metres long; between " +
+                 "the waves they glow at Dim Share.")]
+        [SerializeField] private float chaseSpeed = 7f;
+        [SerializeField] private float chaseSpacing = 8f;
+        [SerializeField] private float chaseLength = 2.4f;
+        [Range(0f, 1f)]
+        [SerializeField] private float dimShare = 0.3f;
+
+        [Header("The carry (user 2026-11-27: on the arrows the player moves out by themself, slowly; the stick adds speed)")]
+        [Tooltip("Metres a second the floor carries the player out while they stand on the arrows (their own stick move " +
+                 "adds to it). It stops at the portal.")]
+        [SerializeField] private float carrySpeed = 1.1f;
+        [Tooltip("Metres a second it eases them back to the middle when they stand more than Centre Free metres off it.")]
+        [SerializeField] private float centreSpeed = 0.3f;
+        [SerializeField] private float centreFree = 0.3f;
+
+        private readonly List<Renderer> arrows = new List<Renderer>();
+        private readonly List<float> arrowAt = new List<float>();
+        private readonly List<Renderer> dots = new List<Renderer>();
+        private MaterialPropertyBlock block;
+        private GameObject endCap;
+        private Unity.XR.CoreUtils.XROrigin origin;
+        private CharacterController body;
+        private bool carrying;
+
         private readonly List<Transform> posts = new List<Transform>();
         private readonly List<float> postAt = new List<float>();
         private readonly List<Light> lamps = new List<Light>();
@@ -121,6 +153,16 @@ namespace Game.Story
             {
                 floorBox = floor.GetComponent<BoxCollider>();
                 if (floorBox != null) FallEdge.AddSafeWalk(floorBox);
+                // An unseen wall across the far end (user 2026-11-28: the portal may wait for the next room, so nobody
+                // walks off the end meanwhile), on the floor's layer so the body bumps into it.
+                var cap = new GameObject("End Cap");
+                cap.layer = floor.gameObject.layer;
+                cap.transform.SetParent(transform, false);
+                cap.transform.localPosition = new Vector3(0f, 1.25f, length + 0.05f);
+                var wall = cap.AddComponent<BoxCollider>();
+                wall.size = new Vector3(width + 0.4f, 2.5f, 0.1f);
+                endCap = cap;
+                cap.SetActive(false);
             }
             if (edge != null)
             {
@@ -149,8 +191,10 @@ namespace Game.Story
                         p.SetActive(false);
                         posts.Add(p.transform);
                         postAt.Add(d);
+                        dots.Add(p.GetComponentInChildren<Renderer>(true));
                     }
                 }
+                MakeArrows(post.GetComponentInChildren<Renderer>(true));
             }
             if (lamp != null)
             {
@@ -189,6 +233,16 @@ namespace Game.Story
                 bool on = !leaving && postAt[i] <= formed;
                 if (posts[i].gameObject.activeSelf != on) posts[i].gameObject.SetActive(on);
             }
+            for (int i = 0; i < arrows.Count; i++)
+            {
+                bool on = !leaving && arrowAt[i] <= formed;
+                if (arrows[i].gameObject.activeSelf != on) arrows[i].gameObject.SetActive(on);
+                if (on) Tint(arrows[i], arrowAt[i]);
+            }
+            for (int i = 0; i < dots.Count; i++)
+                if (dots[i] != null && posts[i].gameObject.activeSelf) Tint(dots[i], postAt[i]);
+            if (endCap != null && endCap.activeSelf != (Formed && !leaving)) endCap.SetActive(Formed && !leaving);
+            Carry(dt);
             for (int i = 0; i < lamps.Count; i++)
                 lamps[i].intensity = lampAt[i] <= formed ? lampIntensity * alpha : 0f;
             foreach (var e in edges)
@@ -262,9 +316,121 @@ namespace Game.Story
             }
         }
 
+        // Green arrows down the middle, pointing out (a flat chevron in the dots' green; no collider).
+        private void MakeArrows(Renderer look)
+        {
+            if (look == null) return;
+            var mesh = ChevronMesh(arrowSize.x, arrowSize.y, arrowSize.z);
+            for (float d = arrowsFrom; d <= length - 1.6f; d += Mathf.Max(0.3f, arrowSpacing))
+            {
+                var go = new GameObject("Arrow " + d.ToString("0.0"));
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(0f, 0.012f, d);
+                go.transform.localRotation = Quaternion.identity;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = look.sharedMaterial;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                go.SetActive(false);
+                arrows.Add(r);
+                arrowAt.Add(d);
+            }
+        }
+
+        // A flat ">" pointing along +Z, lying on the floor (facing up): two strokes meeting at the tip.
+        private static Mesh ChevronMesh(float wide, float deep, float stroke)
+        {
+            float w = wide * 0.5f, h = deep * 0.5f;
+            var v = new[]
+            {
+                new Vector3(-w, 0f, -h), new Vector3(0f, 0f, h), new Vector3(0f, 0f, h - stroke * 1.6f), new Vector3(-w, 0f, -h - stroke * 1.6f),
+                new Vector3(w, 0f, -h), new Vector3(0f, 0f, h), new Vector3(0f, 0f, h - stroke * 1.6f), new Vector3(w, 0f, -h - stroke * 1.6f),
+            };
+            var t = new List<int>();
+            foreach (int o in new[] { 0, 4 })
+            {
+                Up(t, v, o, o + 1, o + 2);
+                Up(t, v, o, o + 2, o + 3);
+            }
+            var mesh = new Mesh { name = "Green Hallway Arrow" };
+            mesh.vertices = v;
+            mesh.triangles = t.ToArray();
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // A triangle facing up whichever way its corners go round.
+        private static void Up(List<int> t, Vector3[] v, int a, int b, int c)
+        {
+            if (Vector3.Cross(v[b] - v[a], v[c] - v[a]).y >= 0f) t.AddRange(new[] { a, b, c });
+            else t.AddRange(new[] { a, c, b });
+        }
+
+        // The forward blink: how lit a light this far out is now (1 = the wave's front, Dim Share between the waves).
+        private float Chase(float metres)
+        {
+            float behind = Mathf.Repeat(Time.time * chaseSpeed - metres, Mathf.Max(0.5f, chaseSpacing));
+            float wave = behind < chaseLength ? 1f - behind / Mathf.Max(0.05f, chaseLength) : 0f;
+            return Mathf.Lerp(dimShare, 1f, wave * wave) * alpha;
+        }
+
+        private void Tint(Renderer r, float metres)
+        {
+            if (block == null) block = new MaterialPropertyBlock();
+            float k = Chase(metres);
+            var bright = Color.Lerp(colour, Color.white, 0.35f);
+            var c = Color.Lerp(Color.black, Color.Lerp(colour, bright, k), k);
+            c.a = 1f;
+            block.SetColor("_BaseColor", c);
+            r.SetPropertyBlock(block);
+        }
+
+        // On the arrows the floor carries the player out, slowly, to the portal; their own stick move adds to it.
+        private void Carry(float dt)
+        {
+            bool want = false;
+            if (!leaving && Formed && dt > 0f && carrySpeed > 0f && (GreenPathRun.Current == null || !GreenPathRun.Current.Teleporting))
+            {
+                if (origin == null)
+                {
+                    origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+                    body = origin != null ? origin.GetComponent<CharacterController>() : null;
+                }
+                if (origin != null && origin.Camera != null)
+                {
+                    var head = transform.InverseTransformPoint(origin.Camera.transform.position);
+                    var feet = transform.InverseTransformPoint(origin.transform.position);
+                    // The portal's middle (the zone is 1 m from the far end): carried into it, and held there (pulled back
+                    // if they go past) until it sends them on (user 2026-11-28: "move player to center of that circle").
+                    float end = length - 1f;
+                    float toEnd = end - head.z;
+                    want = Mathf.Abs(head.x) <= width * 0.5f && head.z >= arrowsFrom - 0.4f && head.z <= length
+                           && Mathf.Abs(toEnd) > 0.03f
+                           && feet.y > -0.3f && feet.y < 1.2f; // (the rig stands ~0.45 m over the floor: its body sits under it)
+                    if (want)
+                    {
+                        var step = transform.forward * Mathf.Clamp(toEnd, -carrySpeed * dt, carrySpeed * dt);
+                        // Near the portal, right into its middle; on the way, only back off the edges.
+                        float free = Mathf.Abs(toEnd) < 1.5f ? 0.03f : centreFree;
+                        if (Mathf.Abs(head.x) > free)
+                            step -= transform.right * (Mathf.Sign(head.x) * Mathf.Min(centreSpeed * dt, Mathf.Abs(head.x) - free));
+                        if (body != null && body.enabled) body.Move(step);
+                        else origin.transform.position += step;
+                    }
+                }
+            }
+            if (want == carrying) return;
+            carrying = want;
+            if (carrying) ScriptedMoveVignette.Begin(this);
+            else ScriptedMoveVignette.End(this);
+        }
+
         private void OnDestroy()
         {
             if (floorBox != null) FallEdge.RemoveSafeWalk(floorBox);
+            if (carrying) ScriptedMoveVignette.End(this);
         }
     }
 }

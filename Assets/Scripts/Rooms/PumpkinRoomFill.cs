@@ -230,6 +230,7 @@ namespace Game.Rooms
                 if (hit.normal.y < 0.7f || Mathf.Abs(hit.point.y - floorY) > 0.35f) continue;
                 // Inside the room: under its ceiling too (outside the walls there's none).
                 if (roofed && !Physics.Raycast(hit.point + Vector3.up * 0.3f, Vector3.up, 5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                if (RoomKit.BehindWall(hit.point)) continue;
                 if (Flat(top - head) < clearOfPlayer) continue;
                 if (stage != null && Flat(top - stage.position) < stageGap) continue;
                 bool crowded = false;
@@ -286,6 +287,9 @@ namespace Game.Rooms
                 if (hit.collider.transform.IsChildOf(stage)) continue;
                 if (hit.normal.y < 0.7f || Mathf.Abs(hit.point.y - floorY) > 0.35f) continue;
                 if (roofed && !Physics.Raycast(hit.point + Vector3.up * 0.3f, Vector3.up, 5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                // Never behind the room's walls (user 2026-11-28: it hid behind the storage room's wall, where the
+                // shared floor and the roof's edge go on past it).
+                if (RoomKit.BehindWall(hit.point)) continue;
                 if (NearWall(hit.point)) continue;
                 if (onNavMesh && !UnityEngine.AI.NavMesh.SamplePosition(hit.point, out _, 0.3f, UnityEngine.AI.NavMesh.AllAreas)) continue;
                 at = hit.point;

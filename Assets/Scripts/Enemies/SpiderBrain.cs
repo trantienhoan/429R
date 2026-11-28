@@ -494,6 +494,29 @@ namespace Game.Enemies
         [Min(0.1f)]
         [SerializeField] private float throwSpeed = 4f;
 
+        [Header("Slide (slimes, user 2026-11-27)")]
+        [Tooltip("Slimes: \"walk slowly but can slide fast, but slide will have cooldown\". Its dodge is a slide (no dodge " +
+                 "animations needed: Slime Body squashes it flat), and Slide() sends it sliding (Slime Mood: a playful " +
+                 "slime's fun slides, a hunter's lunge). A Bulldozer on it shoves loose things out of the way. A slide that " +
+                 "runs into the player hits them (Slide Hit Event) and pushes them on.")]
+        [SerializeField] private bool slides;
+        [Tooltip("How far a slide goes, in metres.")]
+        [Min(0.5f)]
+        [SerializeField] private float slideDistance = 3.5f;
+        [Tooltip("How long a slide takes, in seconds.")]
+        [Min(0.1f)]
+        [SerializeField] private float slideSeconds = 0.45f;
+        [Tooltip("Seconds before it can slide again (a dodge is a slide too).")]
+        [Min(0f)]
+        [SerializeField] private float slideCooldown = 4f;
+        [Tooltip("The player event a slide that runs into the player sends (Damage = a light hit). Empty: only the push.")]
+        [SerializeField] private string slideHitEvent = "Damage";
+        [Tooltip("How a slide that runs into the player pushes them: how high, how far (metres).")]
+        [SerializeField] private Vector2 slidePush = new(0.3f, 1.2f);
+        [Tooltip("Never notices the player by itself (a playful slime): it wanders and plays; being hit doesn't make it " +
+                 "come for them either.")]
+        [SerializeField] private bool peaceful;
+
         [Header("Web shot")]
         [Tooltip("What it shoots (Spider_Web_Ball; the bee bosses: Bee_Poison_Sting, which flies straight, without " +
                  "gravity). Empty: no web shots.")]
@@ -1277,6 +1300,9 @@ namespace Game.Enemies
         private float hitShownUntil;
 
         private float nextDodge;
+        // Slides: sliding now (its Dodge state is a slide), and whether this slide has hit the player yet.
+        private bool sliding;
+        private bool slideHit;
         private float nextThreatScan;
         private float lastThreatScan = -1f;
         private Vector3 dodgeVelocity;
@@ -1936,6 +1962,8 @@ namespace Game.Enemies
         {
             // Holding off (Hold Off): it doesn't come yet, whoever calls (its senses, the bees around it).
             if (Holding) return;
+            // A playful slime (Peaceful) never comes for the player.
+            if (peaceful) return;
             if (state == State.Dead || noticed) return;
             if (GoesForObject && targetObject == null) return;
             noticed = true;
@@ -4465,7 +4493,78 @@ namespace Game.Enemies
         // ---- Dodging ----
 
         // A flier dodges even without its dodge animations; once it has lost its wings it doesn't (they're flying ones).
-        private bool HasDodge => IsFlying || (!(flies && grounded) && (HasAnimationQuiet(dodgeBackAnimation) || HasAnimationQuiet(dodgeLeftAnimation) || HasAnimationQuiet(dodgeRightAnimation)));
+        private bool HasDodge => (slides && !flies) || IsFlying || (!(flies && grounded) && (HasAnimationQuiet(dodgeBackAnimation) || HasAnimationQuiet(dodgeLeftAnimation) || HasAnimationQuiet(dodgeRightAnimation)));
+
+        /// <summary>It slides (Slides on): a slime.</summary>
+        public bool Slides => slides;
+
+        /// <summary>Never notices the player by itself (a playful slime).</summary>
+        public bool Peaceful
+        {
+            get => peaceful;
+            set => peaceful = value;
+        }
+
+        /// <summary>It has noticed the player (it's after them, or whatever Go For gave it).</summary>
+        public bool HasNoticed => noticed;
+
+        /// <summary>After the player (noticed, and not sent at an object by Go For).</summary>
+        public bool AfterPlayer => noticed && !GoesForObject;
+
+        /// <summary>Sliding now.</summary>
+        public bool IsSliding => sliding && state == State.Dodge;
+
+        /// <summary>Slides on, its slide cooldown over, and free to go (idle, wandering, chasing, circling or backing off).</summary>
+        public bool CanSlide => slides && !flies && state != State.Dead && !Holding && Time.time >= nextDodge &&
+                                (state == State.Idle || state == State.Wander || state == State.Chase || state == State.Circle ||
+                                 state == State.Retreat);
+
+        /// <summary>
+        /// Sends it sliding that way, Slide Distance times Distance Times metres (when it Can Slide and the NavMesh has room
+        /// that way). True if it went.
+        /// </summary>
+        public bool Slide(Vector3 direction, float distanceTimes = 1f)
+        {
+            if (!CanSlide || agent == null || !agent.isOnNavMesh) return false;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f) return false;
+            direction.Normalize();
+            float distance = slideDistance * Mathf.Max(0.3f, distanceTimes);
+            if (!HasRoom(direction, distance)) return false;
+            StartSlide(direction, distance);
+            return true;
+        }
+
+        // Flat out that way (Slime Body squashes it on "Dodge"), its cooldown starting now.
+        private void StartSlide(Vector3 direction, float distance)
+        {
+            sliding = true;
+            slideHit = false;
+            dodgeVelocity = direction * (distance / slideSeconds);
+            nextDodge = Time.time + slideCooldown;
+            Enter(State.Dodge, slideSeconds);
+            Stop();
+            transform.rotation = Quaternion.LookRotation(direction);
+            SendToOwnFsms("Dodge");
+        }
+
+        // A slide that runs into the player hits them once (Slide Hit Event) and pushes them on, the way it slides.
+        private void SlideIntoPlayer()
+        {
+            if (slideHit || player == null) return;
+            float size = Size();
+            var middle = transform.position + Vector3.up * (0.3f * size);
+            if (!ReachesBody(middle, 0.35f * size + 0.1f)) return;
+            slideHit = true;
+            if (!string.IsNullOrEmpty(slideHitEvent))
+            {
+                DamageVignette.HitFrom(transform);
+                SendToPlayer(slideHitEvent);
+            }
+            if (slidePush.y > 0f || slidePush.x > 0f)
+                Game.Combat.PlayerLaunch.Launch(PlayerFloor() - dodgeVelocity.normalized, slidePush.x, slidePush.y, false);
+            SendToOwnFsms("SlideHit");
+        }
 
         // About 30 times a second while it could dodge: is a swing or something thrown about to reach it? Hands and
         // held weapons are tracked by how fast they move; flying things by their velocity.
@@ -4571,6 +4670,13 @@ namespace Game.Enemies
                 : new[] { back, across * sign, -across * sign };
             foreach (var direction in choices)
             {
+                // A slime's dodge is a slide (no animations needed).
+                if (slides && !flies)
+                {
+                    if (!HasRoom(direction, slideDistance)) continue;
+                    StartSlide(direction, slideDistance);
+                    return;
+                }
                 var animation = DodgeAnimationFor(direction);
                 // A flier without its dodge animations darts away on its fly animation (never forwards).
                 if (animation == null && IsFlying && Vector3.Dot(direction, transform.forward) < 0.7f) animation = RunLook;
@@ -4589,7 +4695,18 @@ namespace Game.Enemies
         private void DoDodge()
         {
             agent.Move(dodgeVelocity * Time.deltaTime);
+            if (sliding) SlideIntoPlayer();
             if (Time.time < stateUntil) return;
+            if (sliding)
+            {
+                sliding = false;
+                // A playful slime (or one that hasn't noticed anyone) goes back to playing.
+                if (!noticed)
+                {
+                    Enter(State.Idle, Random.Range(0.4f, 1.2f));
+                    return;
+                }
+            }
             if (IsFlying)
             {
                 // A feint's pull-up: straight back down at the player, keeping its turn, with a quick wind-up.
@@ -4620,10 +4737,12 @@ namespace Game.Enemies
             return HasAnimationQuiet(animation) ? animation : null;
         }
 
-        private bool HasRoom(Vector3 direction)
+        private bool HasRoom(Vector3 direction) => HasRoom(direction, dodgeDistance);
+
+        private bool HasRoom(Vector3 direction, float distance)
         {
             var from = transform.position;
-            return !NavMesh.Raycast(from, from + direction * dodgeDistance, out var hit, NavMesh.AllAreas) || hit.distance >= dodgeDistance * 0.7f;
+            return !NavMesh.Raycast(from, from + direction * distance, out var hit, NavMesh.AllAreas) || hit.distance >= distance * 0.7f;
         }
 
         private void FindHands()
