@@ -5367,6 +5367,80 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: -1.5, y: 1.5, z: -0.155}
   m_TimeToStationary: 0.5
+--- !u!1 &143157759192354303
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1796380713979025055}
+  - component: {fileID: 559975453186536455}
+  - component: {fileID: 6497576160183407395}
+  m_Layer: 2
+  m_Name: Fall Edge Corner NW A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1796380713979025055
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143157759192354303}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -4.725, y: 0.75, z: 6.225}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &559975453186536455
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143157759192354303}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.95, y: 3.5, z: 2.9499998}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6497576160183407395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143157759192354303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &162596143364687364
 GameObject:
   m_ObjectHideFlags: 0
@@ -5439,6 +5513,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 2
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &306857764789690610
 GameObject:
@@ -26117,6 +26192,80 @@ Transform:
   - {fileID: 6245180702192730798}
   m_Father: {fileID: 368392706853851006}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &912455519273449379
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4701940101988405355}
+  - component: {fileID: 2291734910824841975}
+  - component: {fileID: 1998367660709942872}
+  m_Layer: 2
+  m_Name: Fall Edge Corner SW A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4701940101988405355
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912455519273449379}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -4.725, y: 0.75, z: -6.225}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &2291734910824841975
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912455519273449379}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.95, y: 3.5, z: 2.9499998}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1998367660709942872
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912455519273449379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &1089693746838391519
 GameObject:
   m_ObjectHideFlags: 0
@@ -36561,6 +36710,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &1589290483231529293
 GameObject:
@@ -42993,6 +43143,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 2
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &1842209374374302734
 GameObject:
@@ -54381,6 +54532,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &2795765224982169955
 GameObject:
@@ -54454,6 +54606,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &2824170805970178771
 GameObject:
@@ -56146,6 +56299,14 @@ Transform:
   - {fileID: 1264227116651553630}
   - {fileID: 3016870394838197163}
   - {fileID: 4475498062426353421}
+  - {fileID: 4884154632703654276}
+  - {fileID: 4155112382144727927}
+  - {fileID: 7485370287507833949}
+  - {fileID: 6778238487340886661}
+  - {fileID: 1796380713979025055}
+  - {fileID: 5584804959510411869}
+  - {fileID: 4701940101988405355}
+  - {fileID: 5060322722206327421}
   m_Father: {fileID: 368392706853851006}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3023203623974068200
@@ -78760,6 +78921,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 2
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &3875415488608006606
 GameObject:
@@ -106120,6 +106282,80 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!1 &4349130649533125576
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5584804959510411869}
+  - component: {fileID: 212127180774949577}
+  - component: {fileID: 5601044701631448131}
+  m_Layer: 2
+  m_Name: Fall Edge Corner NW B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5584804959510411869
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4349130649533125576}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6.225, y: 0.75, z: 3.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &212127180774949577
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4349130649533125576}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9499998, y: 3.5, z: 3}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &5601044701631448131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4349130649533125576}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &4402786924710870764
 GameObject:
   m_ObjectHideFlags: 0
@@ -106282,6 +106518,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 2
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &4438698847798441933
 GameObject:
@@ -116532,6 +116769,80 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &4829471842093927840
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5060322722206327421}
+  - component: {fileID: 8016755458775319384}
+  - component: {fileID: 8236926227961500989}
+  m_Layer: 2
+  m_Name: Fall Edge Corner SW B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5060322722206327421
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4829471842093927840}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6.225, y: 0.75, z: -3.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8016755458775319384
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4829471842093927840}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9499998, y: 3.5, z: 3}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8236926227961500989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4829471842093927840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &4909770723220567961
 GameObject:
   m_ObjectHideFlags: 0
@@ -116825,6 +117136,80 @@ MonoBehaviour:
   dipLevel: {x: 0.1, y: 0.55}
   hum: 0.05
   blackoutChance: 0.25
+--- !u!1 &4963080905420528921
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7485370287507833949}
+  - component: {fileID: 4662058348845899204}
+  - component: {fileID: 8184143784851079402}
+  m_Layer: 2
+  m_Name: Fall Edge Corner SE A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7485370287507833949
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4963080905420528921}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.725, y: 0.75, z: -6.225}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &4662058348845899204
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4963080905420528921}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.95, y: 3.5, z: 2.9499998}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8184143784851079402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4963080905420528921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &4963733806256842425
 GameObject:
   m_ObjectHideFlags: 0
@@ -123459,7 +123844,82 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
+--- !u!1 &5816596188131853189
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4884154632703654276}
+  - component: {fileID: 4852597543537815941}
+  - component: {fileID: 8632522831260699555}
+  m_Layer: 2
+  m_Name: Fall Edge Corner NE A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4884154632703654276
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5816596188131853189}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.725, y: 0.75, z: 6.225}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &4852597543537815941
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5816596188131853189}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.95, y: 3.5, z: 2.9499998}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8632522831260699555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5816596188131853189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &5830307687184517768
 GameObject:
   m_ObjectHideFlags: 0
@@ -124971,6 +125431,80 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: -1.5, y: 1.5, z: -0.155}
   m_TimeToStationary: 0.5
+--- !u!1 &6092223085002093203
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4155112382144727927}
+  - component: {fileID: 7526839371822906480}
+  - component: {fileID: 7554541412314589949}
+  m_Layer: 2
+  m_Name: Fall Edge Corner NE B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4155112382144727927
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6092223085002093203}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6.225, y: 0.75, z: 3.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7526839371822906480
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6092223085002093203}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9499998, y: 3.5, z: 3}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &7554541412314589949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6092223085002093203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &6319711079268112316
 GameObject:
   m_ObjectHideFlags: 0
@@ -174438,6 +174972,80 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: -1.5, y: 1.5, z: -0.155}
   m_TimeToStationary: 0.5
+--- !u!1 &8721810468415950385
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6778238487340886661}
+  - component: {fileID: 8193499794719221351}
+  - component: {fileID: 3179677946307963581}
+  m_Layer: 2
+  m_Name: Fall Edge Corner SE B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6778238487340886661
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8721810468415950385}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6.225, y: 0.75, z: -3.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3454845315761236638}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8193499794719221351
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8721810468415950385}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9499998, y: 3.5, z: 3}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &3179677946307963581
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8721810468415950385}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab496f9fa12981145b85e71d54be43d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallEdge
+  keepNames:
+  - Seed
+  - Coin
+  fallSeconds: 1.5
+  blockEnemies: 1
+  onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 2.5
+  sizeOf: {fileID: 8372845556650502415}
 --- !u!1 &8889064871452032438
 GameObject:
   m_ObjectHideFlags: 0

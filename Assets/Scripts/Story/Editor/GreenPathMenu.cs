@@ -92,6 +92,14 @@ namespace Game.EditorTools
         private static readonly Vector3 StartOutward = Vector3.right;
         private const string StartWall = "Wall South Arm East";
         private static readonly Vector2 StartWindow = new Vector2(-9.45f, -6.95f);
+        // The tutorial rooftop's ways out, one picked at random (user 2026-11-29: "make it random in every room"): a door in
+        // either side wall of the south arm, right at its mouth (the N/E/W arms are shut; never back down the arm). Both
+        // walls take the same window (their colliders share one frame).
+        private static readonly (string name, string wall, Vector3 spot, Vector3 outward)[] StartExits =
+        {
+            ("East", "Wall South Arm East", new Vector3(5.2f, 0f, -8.2f), Vector3.right),
+            ("West", "Wall South Arm West", new Vector3(-5.2f, 0f, -8.2f), Vector3.left),
+        };
 
         private static string OutName(string room) => room.Replace("Green Path - ", "Green Path Out - ");
         private static string ArriveName(string room) => room.Replace("Green Path - ", "Green Path Arrive - ");
@@ -117,12 +125,34 @@ namespace Game.EditorTools
             BuildHallway(line, glow);
             notes.Add("looks built (Green_Path, Teleport_Tube, Green_Hallway)");
             // The start's exit is on the rooftop's north end wall (its middle line 0.65 m past the exit spot).
-            var doorways = RooftopDoorways(StartWall, StartWindow);
+            var doorways = RooftopExitDoorways();
             notes.Add($"rooftop doorway meshes: {doorways.Count}");
             notes.Add(Settings(doorways));
             notes.AddRange(Wire(false));
             AssetDatabase.SaveAssets();
             Debug.Log($"{Tag} {string.Join("; ", notes)}.");
+        }
+
+        [MenuItem("Tools/429 Game/Story/Green Path: Random Rooftop Exits")]
+        public static void RandomRooftopExits()
+        {
+            var doorways = RooftopExitDoorways();
+            var note = Settings(doorways);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"{Tag} rooftop doorway meshes: {doorways.Count} ({string.Join(", ", doorways.ConvertAll(d => d.exit))}); {note}.");
+        }
+
+        [MenuItem("Tools/429 Game/Story/Green Path: Random Rooftop Exits", true)]
+        private static bool CanRunExits() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        // Every Start Exit's doorway cut in the rooftop's battlements, named for its exit.
+        private static List<(Mesh whole, Mesh opened, string exit)> RooftopExitDoorways()
+        {
+            var all = new List<(Mesh, Mesh, string)>();
+            foreach (var e in StartExits)
+                foreach (var (whole, opened) in RooftopDoorways(e.wall, StartWindow, e.name == "East" ? null : e.name))
+                    all.Add((whole, opened, e.name));
+            return all;
         }
 
         [MenuItem("Tools/429 Game/Story/Undo Green Path")]
@@ -504,7 +534,7 @@ namespace Game.EditorTools
 
         // ---------- settings ----------
 
-        private static string Settings(List<(Mesh whole, Mesh opened)> doorways)
+        private static string Settings(List<(Mesh whole, Mesh opened, string exit)> doorways)
         {
             var settings = AssetDatabase.LoadAssetAtPath<GreenPathSettings>(SettingsPath);
             bool made = false;
@@ -526,6 +556,16 @@ namespace Game.EditorTools
                 var item = list.GetArrayElementAtIndex(i);
                 item.FindPropertyRelative("whole").objectReferenceValue = doorways[i].whole;
                 item.FindPropertyRelative("opened").objectReferenceValue = doorways[i].opened;
+                item.FindPropertyRelative("exit").stringValue = doorways[i].exit;
+            }
+            var exits = so.FindProperty("startExits");
+            exits.arraySize = StartExits.Length;
+            for (int i = 0; i < StartExits.Length; i++)
+            {
+                var item = exits.GetArrayElementAtIndex(i);
+                item.FindPropertyRelative("name").stringValue = StartExits[i].name;
+                item.FindPropertyRelative("spot").vector3Value = StartExits[i].spot;
+                item.FindPropertyRelative("outward").vector3Value = StartExits[i].outward;
             }
             Fill(so, "appearSound", Sfx + "A_magical_glowing.wav");
             Fill(so, "zoneHum", SciFi + "forceField_000.ogg");
@@ -876,7 +916,7 @@ namespace Game.EditorTools
         // by its own collider (under the battlements, so the box holds in any pose). Window (its local Z span along the
         // wall, x < y) cuts only a door of that width out of a long wall, slicing the triangles at its two edges, and
         // everything above it (the crenellations); no window: the whole wall's box, a little bigger. Made fresh every run.
-        private static List<(Mesh whole, Mesh opened)> RooftopDoorways(string wallName, Vector2 window)
+        private static List<(Mesh whole, Mesh opened)> RooftopDoorways(string wallName, Vector2 window, string suffix = null)
         {
             var result = new List<(Mesh, Mesh)>();
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RooftopPath);
@@ -911,7 +951,7 @@ namespace Game.EditorTools
                     int removed;
                     var cut = CutBox(whole, wallToBat.inverse, min, max, windowed, out removed);
                     cut.name = whole.name + " (" + wallName + " open)";
-                    string path = "Assets/Data/Effects/Rooftop Doorway - " + whole.name + ".asset";
+                    string path = "Assets/Data/Effects/Rooftop Doorway - " + whole.name + (string.IsNullOrEmpty(suffix) ? "" : " - " + suffix) + ".asset";
                     if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
                     AssetDatabase.CreateAsset(cut, path);
                     result.Add((whole, AssetDatabase.LoadAssetAtPath<Mesh>(path)));

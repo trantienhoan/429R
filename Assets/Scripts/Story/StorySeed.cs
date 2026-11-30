@@ -44,9 +44,16 @@ namespace Game.Story
         /// </summary>
         public void Touched()
         {
+            // The ending waits for this (Story Ending: the seed taken restarts the game).
+            if (wholeSeed) WholeSeedTaken?.Invoke(this);
             if (!onMainGame && !OnMainGame()) return;
             var settings = StorySeedSettings.Instance;
-            if (wholeSeed) StoryLight.PlayEnd(settings);
+            if (wholeSeed && settings.EndCard) StoryLight.PlayEnd(settings);
+            else if (wholeSeed)
+            {
+                GreenSmokeBomb(transform.position, settings);
+                Say(settings.EndVoice != null ? settings.EndVoice : settings.RandomVoice(), settings.VoiceVolume);
+            }
             else if (settings.PieceSmoke == null) StoryLight.Play(settings);
             else
             {
@@ -54,6 +61,12 @@ namespace Game.Story
                 Say(settings.RandomVoice(), settings.VoiceVolume);
             }
         }
+
+        /// <summary>The whole seed (The_Boss_Seed) was taken (the ending).</summary>
+        public static event System.Action<StorySeed> WholeSeedTaken;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTakenEvent() => WholeSeedTaken = null;
 
         /// <summary>Green smoke bombs set off so far (for tests).</summary>
         public static int SmokeBombs { get; private set; }

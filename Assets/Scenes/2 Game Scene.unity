@@ -19925,17 +19925,17 @@ MonoBehaviour:
 
 
     Make
-    two fists (hold grip and trigger on both hands) and bump them together twice
-    to open the Level Up menu.'
+    two fists, palms to your chest, and bump them together in front of your chest
+    twice to open the Level Up menu.'
   shortText: 'Level {level}: {points} points to spend.
 
-    Bump your fists together
-    twice to open the Level Up menu.'
+    Palms to your chest,
+    bump your fists twice to open the Level Up menu.'
   bonusText: 'Level {level}! Bonus Stats unlocked.
 
 
-    Open the Level Up menu (bump
-    your fists twice) and press the arrow on its right.'
+    Open the Level Up menu (palms
+    to your chest, bump your fists twice) and press the arrow on its right.'
   punchTitle: NEW PUNCH!
   punchesTitle: NEW PUNCHES!
   jabText: 'JAB
@@ -53813,8 +53813,8 @@ MonoBehaviour:
   damageCutPerPoint: 0.04
   pushCutPerPoint: 0.04
   weaponWearCutPerPoint: 0.05
-  punchSizePerPoint: 0.05
-  handSizePerPoint: 0.02
+  flyingFistSizePerPoint: 0.12
+  gloveSizePerPoint: 0.015
   throwPerPoint: 0.03
   maxThrowScale: 1.6
   pullPerPoint: 0.035
@@ -238379,7 +238379,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: fairy reward
+        toState: Thank For Playing
         linkStyle: 0
         linkConstraint: 2
         linkTarget: 0
@@ -238394,6 +238394,7 @@ MonoBehaviour:
         - HutongGames.PlayMaker.Actions.TriggerEvent
         - HutongGames.PlayMaker.Actions.ActivateGameObject
         - HutongGames.PlayMaker.Actions.ActivateGameObject
+        - HutongGames.PlayMaker.Actions.StoryEndingBegin
         customNames:
         - 
         - 
@@ -238403,10 +238404,11 @@ MonoBehaviour:
         - 
         - 
         - 
-        actionEnabled: 0101010101010101
-        actionIsOpen: 0100000001010101
-        actionStartIndex: 0000000000000000050000000a0000000f00000014000000190000001e000000
-        actionHashCodes: 00000000b2cf1000b2cf1000b2cf1000b2cf10009c512400b2cf1000b2cf1000
+        - 
+        actionEnabled: 010101010000010101
+        actionIsOpen: 010000000101010101
+        actionStartIndex: 0000000000000000050000000a0000000f00000014000000190000001e00000023000000
+        actionHashCodes: 00000000b2cf1000b2cf1000b2cf1000b2cf10009c512400b2cf1000b2cf10007ca21204
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 1
@@ -238415,6 +238417,20 @@ MonoBehaviour:
           showInInspector: 0
           networkSync: 0
           value: {fileID: 0}
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {fileID: 6784639141768068051, guid: d6993164e4ff77c4a8371dc4fe334c32,
+            type: 3}
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {fileID: 1466195575395978692, guid: 13f674544b9471e42a36187e1ee69583,
+            type: 3}
         fsmOwnerDefaultParams:
         - ownerOption: 1
           gameObject:
@@ -238489,7 +238505,13 @@ MonoBehaviour:
         fsmVarParams: []
         fsmArrayParams: []
         fsmEnumParams: []
-        fsmFloatParams: []
+        fsmFloatParams:
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 3
         fsmIntParams: []
         fsmBoolParams:
         - useVariable: 0
@@ -238565,7 +238587,13 @@ MonoBehaviour:
           networkSync: 0
           value: 0
         fsmVector2Params: []
-        fsmVector3Params: []
+        fsmVector3Params:
+        - useVariable: 1
+          name: LevelREStartPos
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {x: 0, y: 0, z: 0}
         fsmColorParams: []
         fsmRectParams: []
         fsmQuaternionParams: []
@@ -238576,7 +238604,7 @@ MonoBehaviour:
         arrayParamTypes: []
         customTypeSizes: 
         customTypeNames: []
-        paramDataType: 1400000011000000110000000100000001000000140000001100000011000000010000000100000014000000110000001100000001000000010000001400000011000000110000000100000001000000140000000700000012000000170000001300000014000000110000001100000001000000010000001400000011000000110000000100000001000000
+        paramDataType: 140000001100000011000000010000000100000014000000110000001100000001000000010000001400000011000000110000000100000001000000140000001100000011000000010000000100000014000000070000001200000017000000130000001400000011000000110000000100000001000000140000001100000011000000010000000100000013000000130000001c0000000f000000
         paramName:
         - gameObject
         - activate
@@ -238613,8 +238641,12 @@ MonoBehaviour:
         - recursive
         - resetOnExit
         - everyFrame
-        paramDataPos: 000000000000000001000000000000000100000001000000020000000300000002000000030000000200000004000000050000000400000005000000030000000600000007000000060000000700000004000000080000000000000000000000000000000500000008000000090000000c0000000d000000060000000a0000000b0000000e0000000f000000
-        paramByteDataSize: 0000000000000000000000000100000001000000000000000000000000000000010000000100000000000000000000000000000001000000010000000000000000000000000000000100000001000000000000000400000000000000000000000000000000000000000000000000000001000000010000000000000000000000000000000100000001000000
+        - fairy
+        - chest
+        - restartAt
+        - arriveDelay
+        paramDataPos: 000000000000000001000000000000000100000001000000020000000300000002000000030000000200000004000000050000000400000005000000030000000600000007000000060000000700000004000000080000000000000000000000000000000500000008000000090000000c0000000d000000060000000a0000000b0000000e0000000f00000001000000020000000000000000000000
+        paramByteDataSize: 000000000000000000000000010000000100000000000000000000000000000001000000010000000000000000000000000000000100000001000000000000000000000000000000010000000100000000000000040000000000000000000000000000000000000000000000000000000100000001000000000000000000000000000000010000000100000000000000000000000000000000000000
     - name: BRM_COME
       description: 
       colorIndex: 0
@@ -242393,7 +242425,7 @@ MonoBehaviour:
         - 
         - 
         - 
-        actionEnabled: 0101010100
+        actionEnabled: 0100000100
         actionIsOpen: 0101010101
         actionStartIndex: 0000000001000000060000000b0000000f000000
         actionHashCodes: 93b5b604b2cf1000b2cf1000a4c8bf00910fc300
@@ -279826,19 +279858,18 @@ MonoBehaviour:
   radius: 0.055
   offset: {x: 0, y: 0, z: 0}
   gloveFollowsHand: 1
-  gloveFromRealHand: 1
   gloveTurn: {x: 0, y: 0, z: 0}
   formSeconds: 0.12
   noFarGrabTrigger: 0.25
   pumpkinForce: 2.6
   punchPush: 1.5
   fistScale: 1.25
-  maxHandGrowth: 0.4
-  growSeconds: 0.08
-  growAround: {x: 0, y: 0, z: 0}
+  maxGloveGrowth: 0.15
   formRumble: 0.2
   flyingJab: 1
   jabSpeed: 2.6
+  flySpeed: 3.4
+  jabTravel: 0.22
   topJabSpeed: 5
   jabReach: {x: 0.4, y: 0.75}
   jabSizeReach: 1
@@ -279871,6 +279902,8 @@ MonoBehaviour:
   knockOutSeconds: 2.5
   bareFists: 1
   hardJabSpeed: 3.2
+  hardFlySpeed: 4
+  hardJabTravel: 0.25
   hardTopJabSpeed: 6
   hardJabSeconds: 0.32
   hardJabStraightness: 0.85
@@ -281148,6 +281181,13 @@ MonoBehaviour:
   minHandSpeed: 0.2
   doubleBumpSeconds: 1.2
   rumble: 0.6
+  palmAngle: 60
+  sideAngle: 40
+  aimShare: 0.5
+  chestDrop: 0.3
+  middleWidth: 0.2
+  frontReach: {x: 0.1, y: 0.65}
+  belowEyes: {x: 0.05, y: 0.75}
   bumpEffect: {fileID: 1724621668683746779, guid: bd335f61ec5adac42bc0527c36a87e3a,
     type: 3}
   bumpEffectSize: 1
@@ -281848,19 +281888,18 @@ MonoBehaviour:
   radius: 0.055
   offset: {x: 0, y: 0, z: 0}
   gloveFollowsHand: 1
-  gloveFromRealHand: 1
   gloveTurn: {x: 0, y: 0, z: 0}
   formSeconds: 0.12
   noFarGrabTrigger: 0.25
   pumpkinForce: 2.6
   punchPush: 1.5
   fistScale: 1.25
-  maxHandGrowth: 0.4
-  growSeconds: 0.08
-  growAround: {x: 0, y: 0, z: 0}
+  maxGloveGrowth: 0.15
   formRumble: 0.2
   flyingJab: 1
   jabSpeed: 2.6
+  flySpeed: 3.4
+  jabTravel: 0.22
   topJabSpeed: 5
   jabReach: {x: 0.4, y: 0.75}
   jabSizeReach: 1
@@ -281893,6 +281932,8 @@ MonoBehaviour:
   knockOutSeconds: 2.5
   bareFists: 1
   hardJabSpeed: 3.2
+  hardFlySpeed: 4
+  hardJabTravel: 0.25
   hardTopJabSpeed: 6
   hardJabSeconds: 0.32
   hardJabStraightness: 0.85

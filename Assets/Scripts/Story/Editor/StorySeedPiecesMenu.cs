@@ -20,7 +20,12 @@ namespace Game.EditorTools
     ///   piece sets GAMESTAGES' The_Seed (as The_Seed did; nothing in the flow waits for it) instead of Boots_Gear;
     /// - the scene's -Wood_Barrels_Whack_Pumpkin_7- (GAME-Pumpkin7, Deactivate Self) makes that chest instead of
     ///   Treasure_Chest_and_Seed (whose The_Seed shows the WHOLE seed; the gates and the ending keep it);
-    /// - Rooftop_Base_Z's Seeds Into Soil counts The_Seed too: the Whack 7 piece flies into the soil with the others.
+    /// - Rooftop_Base_Z's Seeds Into Soil counts The_Seed too: the Whack 7 piece flies into the soil with the others;
+    /// - Seed_Whack breaks the rooftop's seal as The_Seed did (user 2026-11-29: "the piece of seed after whack pumpkin 7
+    ///   does not open the seal on the rooftop so game cannot progress"; the boot piece it was copied from never did):
+    ///   taken (Activate Stuffs) or left lying (not get picked), it sends Damage to the lid's Info FSM (the global Lid),
+    ///   so the lid breaks, the tree grows and the boss comes (Wait For the Punch). Also on its own: Tools > 429 Game >
+    ///   Story > Seed Pieces: Whack 7 Piece Breaks The Seal (prefab only).
     /// Changes the scene: save it after.
     /// </summary>
     public static class StorySeedPiecesMenu
@@ -36,6 +41,11 @@ namespace Game.EditorTools
         private const string WhackObject = "-Wood_Barrels_Whack_Pumpkin_7-";
         private const string WhackFsm = "GAME-Pumpkin7";
         private const string WhackState = "Deactivate Self";
+        // The seal: the lid's Info FSM breaks on Damage (The_Seed's own Send Event, copied).
+        private static readonly string[] SealStates = { "Activate Stuffs", "not get picked" };
+        private const string LidVariable = "Lid";
+        private const string LidFsm = "Info";
+        private const string LidEvent = "Damage";
 
         [MenuItem("Tools/429 Game/Story/Seed Pieces: Green Smoke + Whack 7 Piece")]
         public static void Run()
@@ -43,6 +53,7 @@ namespace Game.EditorTools
             var notes = new List<string>();
             Settings(notes);
             var seed = CopyPiece(notes);
+            if (seed != null) BreaksTheSeal(notes);
             var chest = seed != null ? CopyChest(seed, notes) : null;
             if (chest != null) PointWhack7(chest, notes);
             SoilCountsIt(notes);
@@ -52,6 +63,89 @@ namespace Game.EditorTools
 
         [MenuItem("Tools/429 Game/Story/Seed Pieces: Green Smoke + Whack 7 Piece", true)]
         private static bool CanRun() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        [MenuItem("Tools/429 Game/Story/Seed Pieces: Whack 7 Piece Breaks The Seal")]
+        public static void RunSeal()
+        {
+            var notes = new List<string>();
+            BreaksTheSeal(notes);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"{Tag} {string.Join("; ", notes)}.");
+        }
+
+        [MenuItem("Tools/429 Game/Story/Seed Pieces: Whack 7 Piece Breaks The Seal", true)]
+        private static bool CanRunSeal() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        // Seed_Whack sends Damage to the lid (the global Lid's Info FSM) when it's taken and when it's left lying, as The_Seed
+        // does: that breaks the seal, the pieces fly into the soil, the tree grows and the boss comes. Once only.
+        private static void BreaksTheSeal(List<string> notes)
+        {
+            string piece = Chests + "Seed_Whack.prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(piece) == null) { notes.Add($"no {piece}"); return; }
+            // The global Lid itself: a new reference that only shares its name saves blank (None).
+            var lid = FsmVariables.GlobalVariables.FindFsmGameObject(LidVariable);
+            if (lid == null) { notes.Add($"no global {LidVariable} variable"); return; }
+            var root = PrefabUtility.LoadPrefabContents(piece);
+            try
+            {
+                int added = 0, had = 0;
+                foreach (var fsm in root.GetComponentsInChildren<PlayMakerFSM>(true))
+                {
+                    fsm.Fsm.Init(fsm);
+                    foreach (var name in SealStates)
+                    {
+                        var state = fsm.Fsm.GetState(name);
+                        if (state == null) continue;
+                        state.LoadActions();
+                        if (state.ActionData.ActionCount != state.Actions.Length)
+                        {
+                            notes.Add($"Seed_Whack '{name}' has an action that could not be read: left alone");
+                            continue;
+                        }
+                        if (state.Actions.OfType<SendEvent>().Any(SendsToLid))
+                        {
+                            had++;
+                            continue;
+                        }
+                        var send = new SendEvent
+                        {
+                            eventTarget = new FsmEventTarget
+                            {
+                                target = FsmEventTarget.EventTarget.GameObjectFSM,
+                                excludeSelf = new FsmBool { Value = false },
+                                gameObject = new FsmOwnerDefault
+                                {
+                                    OwnerOption = OwnerDefaultOption.SpecifyGameObject,
+                                    GameObject = lid,
+                                },
+                                fsmName = new FsmString { Value = LidFsm },
+                                sendToChildren = new FsmBool { Value = false },
+                            },
+                            sendEvent = FsmEvent.GetFsmEvent(LidEvent),
+                            delay = new FsmFloat { Value = 0f },
+                            everyFrame = false,
+                        };
+                        state.Actions = state.Actions.Append(send).ToArray();
+                        state.SaveActions();
+                        added++;
+                    }
+                }
+                if (added > 0)
+                {
+                    PrefabUtility.SaveAsPrefabAsset(root, piece);
+                    notes.Add($"Seed_Whack breaks the seal now ({added} states send {LidEvent} to the {LidVariable})");
+                }
+                else notes.Add(had > 0 ? "Seed_Whack already breaks the seal" : "Seed_Whack: no 'Activate Stuffs' / 'not get picked' state");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static bool SendsToLid(SendEvent send) =>
+            send.eventTarget != null && send.eventTarget.gameObject != null && send.eventTarget.gameObject.GameObject != null &&
+            send.eventTarget.gameObject.GameObject.UseVariable && send.eventTarget.gameObject.GameObject.Name == LidVariable;
 
         private static void Settings(List<string> notes)
         {

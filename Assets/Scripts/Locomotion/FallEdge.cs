@@ -41,7 +41,12 @@ namespace Game.Locomotion
                  "Living Room's round-1 ring: round 2's floor grows over it (1.5 x 1.6 = 2.4).")]
         [Min(0f)]
         [SerializeField] private float onlyWhileSmallerThan;
-        [Tooltip("Whose size Only While Smaller Than measures, e.g. the floor that grows (Livingroom_Floor). Empty: this " +
+        [Tooltip("0 = always. Otherwise it only counts once Size Of is at least this big (its scale), e.g. 2.5 for the " +
+                 "playroom's black corners between its arms (user 2026-11-29: \"the black ground without texture should " +
+                 "be the fall edge\"): the playroom's arm floor grows its marker to 3, the living room keeps it small.")]
+        [Min(0f)]
+        [SerializeField] private float onlyWhileBiggerThan;
+        [Tooltip("Whose size Only While Smaller / Bigger Than measures, e.g. the floor that grows (Livingroom_Floor). Empty: this " +
                  "edge's own (its base's).")]
         [SerializeField] private Transform sizeOf;
 
@@ -146,8 +151,14 @@ namespace Game.Locomotion
         /// </summary>
         public float WorkingFor => Time.time - workingSince;
 
-        private bool Working =>
-            onlyWhileSmallerThan <= 0f || Mathf.Abs((sizeOf != null ? sizeOf : transform).lossyScale.x) < onlyWhileSmallerThan;
+        private bool Working
+        {
+            get
+            {
+                float size = Mathf.Abs((sizeOf != null ? sizeOf : transform).lossyScale.x);
+                return (onlyWhileSmallerThan <= 0f || size < onlyWhileSmallerThan) && (onlyWhileBiggerThan <= 0f || size >= onlyWhileBiggerThan);
+            }
+        }
 
         // Added in the editor: a see-through box (it blocks nothing); a new box reaches from under the floor to above
         // the head, a box already sized is kept.
@@ -312,7 +323,8 @@ namespace Game.Locomotion
             if (shape == null) return;
             Gizmos.matrix = transform.localToWorldMatrix;
             // Red, or orange for one that only counts while its base is small.
-            var tint = onlyWhileSmallerThan > 0f ? new Color(1f, 0.55f, 0.1f) : new Color(1f, 0.12f, 0.12f);
+            var tint = onlyWhileBiggerThan > 0f ? new Color(0.75f, 0.2f, 1f) :
+                onlyWhileSmallerThan > 0f ? new Color(1f, 0.55f, 0.1f) : new Color(1f, 0.12f, 0.12f);
             Gizmos.color = new Color(tint.r, tint.g, tint.b, 0.18f);
             Gizmos.DrawCube(shape.center, shape.size);
             Gizmos.color = new Color(tint.r, tint.g, tint.b, 0.9f);

@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 8356406942533941825}
   - component: {fileID: 5363317701265072571}
   - component: {fileID: 184414045804859669}
+  - component: {fileID: 385475135382095160}
   m_Layer: 0
   m_Name: Wood_Barrel_5
   m_TagString: Furniture
@@ -1581,6 +1582,7 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: a4bb7cba2ad24374b96f92f2938fdc52, type: 2}
   toughness: 5
   hitCooldown: 0.3
+  everyHitCounts: 0
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45
@@ -1597,9 +1599,23 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 1
   wieldedShare: 1
   settleSeconds: 0
+--- !u!114 &385475135382095160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1208854846314404247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b58f66c666fadc41bec8929e2240af9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.KeepPlayerOut
+  footprint: 1
 --- !u!1 &1353080360865728943
 GameObject:
   m_ObjectHideFlags: 0

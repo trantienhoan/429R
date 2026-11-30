@@ -21,6 +21,10 @@ MonoBehaviour:
   doorways:
   - whole: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
     opened: {fileID: 4300000, guid: bc1b07511d2b26042baba461caec98a0, type: 2}
+    exit: East
+  - whole: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+    opened: {fileID: 4300000, guid: d9cd04a85a3e4994f86aeca5cb087956, type: 2}
+    exit: West
   colour: {r: 0.55, g: 1, b: 0.45, a: 1}
   bandBrightness: 0.55
   step: 0.2
@@ -29,16 +33,28 @@ MonoBehaviour:
   pulseSpeed: 3.2
   pulseLength: 1.4
   pulseSpacing: 5
-  minWalk: 24
-  hallwayMin: 24
-  hallwayMax: 24
+  minWalk: 36
+  hallwayMin: 36
+  hallwayMax: 36
   rerouteFrom: 2.5
   rerouteAfter: 1.2
   leadStopShort: 0.9
   exitSnap: 2.5
   showAfter: 0.6
   roomReach: 12
+  roomChangeAt: 0.7
   readyAnyway: 90
+  cleanFirst: 1
+  holeWait: 2.5
+  randomExit: 1
+  minExitDistance: 3
+  startExits:
+  - name: East
+    spot: {x: 5.2, y: 0, z: -8.2}
+    outward: {x: 1, y: 0, z: 0}
+  - name: West
+    spot: {x: -5.2, y: 0, z: -8.2}
+    outward: {x: -1, y: 0, z: 0}
   zoneRadius: 0.65
   zoneClearAt: 1.2
   zoneFaintAt: 9
@@ -50,6 +66,7 @@ MonoBehaviour:
   afterJump: 0.7
   lightBack: 1
   poofSize: 0.22
+  walkDarkness: 1
   ambientLeft: 0.03
   skyLeft: 0.04
   lightsLeft: 0

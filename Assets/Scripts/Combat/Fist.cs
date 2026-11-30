@@ -13,9 +13,8 @@ namespace Game.Combat
     /// Lets the player punch with an empty hand. Squeezing grip and trigger together (a fist) with nothing in that
     /// hand turns on a small invisible ball at the knuckles that follows the hand by physics, so it hits things like a
     /// held weapon does: enemies take damage by how fast the punch was (x Power; it takes several hard punches to kill a
-    /// spider, and mini bosses barely feel it), loose things get pushed, and the controller rumbles. While it's a fist
-    /// the hand swells to Fist Scale (half as big again) with a little buzz, so the player sees it's ready and punches
-    /// land easier; the ball grows with it.
+    /// spider, and mini bosses barely feel it), loose things get pushed, and the controller rumbles. The hand itself
+    /// never swells (user 2026-11-29: squeezing only pops the gloves on).
     /// Three punches thrown well do more, and fly: an echo of the fist, bigger than the fist (Fly Size), goes on the way
     /// the punch went (a jab as far as the echo is big, Jab Size Reach; a swing or an uppercut Jab Reach) and hits the
     /// first thing in its way. A jab is a fast, straight punch out where the
@@ -28,7 +27,8 @@ namespace Game.Combat
     /// walking and turning don't count as punching. Slow pushes and hammer fists are just punches.
     /// The Fist Size level-up stat unlocks them (Jab Unlocked, Swing Unlocked, Uppercut Unlocked; until then a punch
     /// doesn't fly; for now only the Jab unlocks, Player Level's Lock Swing And Uppercut) and makes punches hit harder
-    /// and flying punches bigger and fly farther; the hand itself grows only a little. At full Fist
+    /// and flying punches much bigger and fly farther; the glove on the hand grows only a little (Max Glove Growth).
+    /// At full Fist
     /// Size (the Triple Punch, now a Double Punch: user 2026-11-28 "reduce to double punch") a jab throws two fists side
     /// by side, and a swing or an uppercut one more in a row along the punch, starting farther out and reaching farther.
     /// A fist doesn't pull things from a distance: with the trigger squeezed too, the hand only grabs what's within its
@@ -97,22 +97,18 @@ namespace Game.Combat
         [Min(0f)]
         [SerializeField] private float punchPush = 1.5f;
 
-        [Header("Big Fist")]
-        [Tooltip("How big the hand grows while it's a fist (2 = twice its size), so it's easy to see and punches land " +
-                 "easier. The fist ball grows with it. 1 = no change. The Fist Size level-up stat adds a little to it " +
-                 "(Hand Size Per Point on Player Level); it mostly makes the flying punches bigger.")]
+        [Header("Fist Size")]
+        [Tooltip("The fist flying punches are sized from, in ball sizes (Radius): 1.25 = a quarter bigger. The hand " +
+                 "itself never grows (user 2026-11-29: \"remove the function that make holding grip and trigger make a " +
+                 "fist bigger, doing that only can pop out the gloves\").")]
         [Min(1f)]
         [SerializeField] private float fistScale = 1.5f;
-        [Tooltip("The most Fist Size adds to the hand (on top of Fist Scale), however many points, so the hand never " +
-                 "blocks the view.")]
+        [Tooltip("The most Fist Size grows the glove on the hand (0.15 = 15% bigger), however many points (user " +
+                 "2026-11-29: \"make the gloves on hand increase not too much, only the fist that fly out bigger much " +
+                 "and reach out further\"). Glove Size Per Point on Player Level is how much a point; a swollen hot " +
+                 "hand swells on top for a while (Hot Hands).")]
         [Min(0f)]
-        [SerializeField] private float maxHandGrowth = 0.4f;
-        [Tooltip("How long, in seconds, the hand takes to grow into a big fist, and to shrink back.")]
-        [Min(0f)]
-        [SerializeField] private float growSeconds = 0.08f;
-        [Tooltip("The point the hand grows around, in the controller's own space, in metres. 0 = the controller's grip, " +
-                 "so the big fist stays around the player's real hand.")]
-        [SerializeField] private Vector3 growAround = Vector3.zero;
+        [SerializeField] private float maxGloveGrowth = 0.15f;
         [Tooltip("A short rumble when the fist forms, so the player feels it's ready to punch. 0 = none.")]
         [Range(0f, 1f)]
         [SerializeField] private float formRumble = 0.2f;
@@ -121,12 +117,21 @@ namespace Game.Combat
         [Tooltip("A fast, straight punch flies on past the fist and hits what's in front, farther than the arm reaches. " +
                  "Untick to turn it off.")]
         [SerializeField] private bool flyingJab = true;
-        [Tooltip("How fast the fist must move at its fastest, in metres per second, for the punch to fly. An easy punch is " +
-                 "about 2-3, a snappy jab 4-6. This and the other flying-punch conditions here (Top Jab Speed, Jab Seconds, " +
-                 "Jab Straightness, Jab Aim, Swing Speed, Uppercut Speed) are the easy ones, with Boxing gloves (user, " +
-                 "2026-11-12); other gloves use the harder ones under Flying punches without easy gloves.")]
+        [Tooltip("How fast the fist must move at its fastest, in metres per second, for the punch to count as a jab: it " +
+                 "lands as hard as a flying jab and is graded for Perfect Jab. To fly it must also reach Fly Speed and Jab " +
+                 "Travel. An easy punch is about 2-3, a snappy jab 4-6. This and the other flying-punch conditions here " +
+                 "(Top Jab Speed, Jab Seconds, Jab Straightness, Jab Aim, Swing Speed, Uppercut Speed) are the easy ones, " +
+                 "with Boxing gloves (user, 2026-11-12); other gloves use the harder ones under Flying punches without easy gloves.")]
         [Min(0.5f)]
         [SerializeField] private float jabSpeed = 2.6f;
+        [Tooltip("How fast a jab must be at its fastest to fly, in metres per second (user 2026-11-29: \"right now it's " +
+                 "feel too easy to fly out punches\"). A slower jab still lands as a jab. Other gloves use Hard Fly Speed.")]
+        [Min(0.5f)]
+        [SerializeField] private float flySpeed = 3.4f;
+        [Tooltip("How far the fist must travel in a jab, in metres, for it to fly (from getting going to snapping to a " +
+                 "stop), so a short poke doesn't fly. Other gloves use Hard Jab Travel.")]
+        [Min(0.05f)]
+        [SerializeField] private float jabTravel = 0.22f;
         [Tooltip("A jab this fast or faster (and straight, and aimed) flies the farthest.")]
         [Min(0.5f)]
         [SerializeField] private float topJabSpeed = 5f;
@@ -136,7 +141,9 @@ namespace Game.Combat
         [SerializeField] private Vector2 jabReach = new(0.4f, 0.75f);
         [Tooltip("How far a flying jab flies from where the hand stopped, in its own sizes (user, 2026-11-10: \"if the " +
                  "fist size = 15cm, then the flying fist can fly 15cm\"): 1 = as far as it is big, measured from its look " +
-                 "(the copy of the hand, Fist Size growth included) as it's thrown. The boongs' extra reach comes on top.")]
+                 "(the copy of the glove or hand, Fist Size growth included) as it's thrown. Fist Size takes it farther " +
+                 "still, up to Max Reach Scale times at full Fist Size (user 2026-11-29: \"reach out further\"). The " +
+                 "boongs' extra reach comes on top.")]
         [Min(0.1f)]
         [SerializeField] private float jabSizeReach = 1f;
         [Tooltip("Longest the punch may take, in seconds, from starting to move to snapping to a stop. Slower pushes don't fly.")]
@@ -167,7 +174,7 @@ namespace Game.Combat
 
         [Header("Flying Punches (grow with the Fist Size level-up stat)")]
         [Tooltip("How big a flying jab is compared with the fist (at Fist Scale), before Fist Size: 1.3 = a third bigger. " +
-                 "Each Fist Size point makes it bigger still (Punch Size Per Point on Player Level).")]
+                 "Each Fist Size point makes it much bigger (Flying Fist Size Per Point on Player Level).")]
         [Min(0.5f)]
         [SerializeField] private float flySize = 1.3f;
         [Tooltip("The biggest a flying jab gets compared with the fist (at Fist Scale), however much Fist Size (with the " +
@@ -178,8 +185,9 @@ namespace Game.Combat
         [Tooltip("A flying swing and a flying uppercut are this many times as big as a flying jab.")]
         [Min(1f)]
         [SerializeField] private float bigMoveSize = 1.35f;
-        [Tooltip("At full Fist Size, flying swings and uppercuts go this many times as far as when the Jab is unlocked " +
-                 "(Jab Reach x this); in between, step by step. A closed punch's combo knock-back grows the same way.")]
+        [Tooltip("At full Fist Size, flying punches go this many times as far as when the Jab is unlocked: a swing or " +
+                 "an uppercut Jab Reach x this, a jab its own size x Jab Size Reach x this (user 2026-11-29: \"reach out " +
+                 "further\"); in between, step by step. A closed punch's combo knock-back grows the same way.")]
         [Min(1f)]
         [SerializeField] private float maxReachScale = 2.5f;
         [Tooltip("Double Punch (full Fist Size; was the Triple Punch): a jab's two fists fan out this many degrees apart.")]
@@ -247,6 +255,12 @@ namespace Game.Combat
                  "doesn't change.")]
         [Min(0.5f)]
         [SerializeField] private float hardJabSpeed = 3.2f;
+        [Tooltip("Instead of Fly Speed: how fast a jab must be at its fastest to fly, in metres per second.")]
+        [Min(0.5f)]
+        [SerializeField] private float hardFlySpeed = 4f;
+        [Tooltip("Instead of Jab Travel: how far a jab must travel to fly, in metres.")]
+        [Min(0.05f)]
+        [SerializeField] private float hardJabTravel = 0.25f;
         [Tooltip("Instead of Top Jab Speed: a jab this fast or faster flies the farthest.")]
         [Min(0.5f)]
         [SerializeField] private float hardTopJabSpeed = 6f;
@@ -387,6 +401,9 @@ namespace Game.Combat
 
         private static readonly List<Fist> fists = new();
 
+        /// <summary>The fists on the controllers now (enabled ones).</summary>
+        public static IReadOnlyList<Fist> All => fists;
+
         private InputAction gripAction;
         private InputAction triggerAction;
         private readonly List<IXRSelectInteractor> interactors = new();
@@ -409,11 +426,9 @@ namespace Game.Combat
         private float squeezedSince = -1f;
         private bool closed;
         private Transform handModel;
-        private Vector3 handScale;
-        private Vector3 handPosition;
-        // The hand's size now: 1 = normal, Fist Scale = a big fist.
-        private float grown = 1f;
         private SkinnedMeshRenderer handSkin;
+        // The farthest a flying jab of this hand has been sent, in metres (Max Flyers).
+        private float jabFlight;
         // Flying fists, made when first needed and used again once they've stopped.
         private readonly List<FlyingFist> flyers = new();
         private readonly List<Collider> playerParts = new();
@@ -560,7 +575,7 @@ namespace Game.Combat
         /// How big the fist's punching ball is right now (its radius, in metres); with a glove on, how thick the glove's
         /// punch shape is.
         /// </summary>
-        public float BallSize => closed && GloveMode ? gloveRadius * GloveWorldScale : radius * grown;
+        public float BallSize => closed && GloveMode ? gloveRadius * GloveWorldScale : radius;
 
         /// <summary>The glove on this hand (its look; null without gloves). It shows while the fist is closed.</summary>
         public Transform Glove => glove;
@@ -580,6 +595,8 @@ namespace Game.Combat
 
         // The flying-punch conditions in use (Easy Flying Punches): the easy set or the harder one.
         private float JabSpeedNow => EasyFlyingPunches ? jabSpeed : hardJabSpeed;
+        private float FlySpeedNow => EasyFlyingPunches ? flySpeed : hardFlySpeed;
+        private float JabTravelNow => EasyFlyingPunches ? jabTravel : hardJabTravel;
         private float TopJabSpeedNow => EasyFlyingPunches ? topJabSpeed : hardTopJabSpeed;
         private float JabSecondsNow => EasyFlyingPunches ? jabSeconds : hardJabSeconds;
         private float JabStraightnessNow => EasyFlyingPunches ? jabStraightness : hardJabStraightness;
@@ -587,10 +604,10 @@ namespace Game.Combat
         private float SwingSpeedNow => EasyFlyingPunches ? swingSpeed : hardSwingSpeed;
         private float UppercutSpeedNow => EasyFlyingPunches ? uppercutSpeed : hardUppercutSpeed;
 
-        // How big the glove is (1 = its own size): Fist Size grows it as it grew the hand (a little, up to Max Hand
-        // Growth: the user asked the hand never block the view), and a swollen hot hand more (Hot Hands).
+        // How big the glove is (1 = its own size): Fist Size grows it a little, up to Max Glove Growth (user 2026-11-29:
+        // "make the gloves on hand increase not too much"), and a swollen hot hand more for a while (Hot Hands).
         private float GloveGrowth =>
-            (fistScale + Mathf.Min(Game.Leveling.PlayerLevel.FistSizeBonus, maxHandGrowth)) / Mathf.Max(fistScale, 0.01f) * HotHands.SizeOf(this);
+            (1f + Mathf.Min(Game.Leveling.PlayerLevel.FistSizeBonus, maxGloveGrowth)) * HotHands.SizeOf(this);
 
         // The glove's world scale when it's fully on (its own scale, grown, on the controller).
         private float GloveWorldScale => Mathf.Abs(gloveScale.x) * GloveGrowth * Mathf.Abs(transform.lossyScale.x);
@@ -611,6 +628,26 @@ namespace Game.Combat
 
         /// <summary>How fast the hand itself is moving, in the play area's space (walking and turning left out).</summary>
         public Vector3 HandVelocity => handVelocity;
+
+        /// <summary>
+        /// Which way the palm faces, in world space (a unit vector): from the hand's bones (the middle knuckle out from the
+        /// palm, across the knuckles from the little finger to the index); without them, the controller's side (the OpenXR
+        /// grip: +X out of the left palm, -X out of the right).
+        /// </summary>
+        public Vector3 PalmFacing
+        {
+            get
+            {
+                if (palm != null && knuckleA != null && knuckleB != null && pinky != null)
+                {
+                    var punch = knuckleB.position - palm.position;
+                    var across = knuckleA.position - pinky.position;
+                    var facing = IsLeftHand ? Vector3.Cross(across, punch) : Vector3.Cross(punch, across);
+                    if (facing.sqrMagnitude > 1e-10f) return facing.normalized;
+                }
+                return IsLeftHand ? transform.right : -transform.right;
+            }
+        }
 
         /// <summary>A rumble in this hand, e.g. for a fist bump (not damage: silent while Hit Buzz's Only Damage is on).</summary>
         public void Buzz(float strength, float seconds)
@@ -716,8 +753,6 @@ namespace Game.Combat
             if (hand != null)
             {
                 handModel = hand.transform;
-                handScale = handModel.localScale;
-                handPosition = handModel.localPosition;
                 handSkin = handModel.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 // What hides under a glove: the hand model's meshes (not effects added to it later).
                 foreach (var look in handModel.GetComponentsInChildren<Renderer>(true))
@@ -755,6 +790,8 @@ namespace Game.Combat
         private void OnEnable()
         {
             fists.Add(this);
+            // Both fists up in front of the face make a guard shield (user 2026-11-29).
+            GuardShield.Ensure(this);
             foreach (var nearFar in nearFars) nearFar.selectFilters.Add(this);
             if (body != null) body.gameObject.SetActive(true);
             Gloves.PickedUp += OnGlovesPickedUp;
@@ -775,8 +812,6 @@ namespace Game.Combat
             {
                 if (flyer != null) flyer.gameObject.SetActive(false);
             }
-            grown = 1f;
-            SetHandSize(1f);
             // The glove off at once, the hand back.
             gloveUp = false;
             gloveShow = 0f;
@@ -846,7 +881,6 @@ namespace Game.Combat
             // A fist punches for real with gloves on (or when punching takes no gloves); without, Bare Fists still punches a
             // little (user, 2026-11-18: "can we still do a little damage when we make a fist without calling out gloves").
             if (formed && !closed && (Gloves.CanPunch || bareFists)) Close();
-            Grow();
             ShowGlove();
             WatchPunches();
         }
@@ -896,7 +930,7 @@ namespace Game.Combat
             }
             if (closed)
             {
-                if (!GloveMode) ball.radius = radius * grown;
+                if (!GloveMode) ball.radius = radius;
                 // Only the hand's own movement hits: walking, turning or being carried along with a still fist adds
                 // to how fast the ball goes, but not to the punch.
                 float ballSpeed = body.linearVelocity.magnitude;
@@ -1165,7 +1199,7 @@ namespace Game.Combat
             // Power and size are read each time, so they can be changed while playing.
             weapon.Power = Power;
             weapon.boost = Bare ? 1f : Game.Leveling.PlayerBuffs.PunchDamage;
-            ball.radius = radius * grown;
+            ball.radius = radius;
             // Starts right at the hand, so it doesn't sweep through whatever is between (with the Elon Boong it then
             // reaches out slowly).
             var hand = FistPoint();
@@ -1186,28 +1220,6 @@ namespace Game.Combat
             }
             // (Silent while Hit Buzz's Only Damage is on: the user's rule, controllers buzz only for damage dealt.)
             if (formRumble > 0f) HitBuzz.Other(rumbler, formRumble, 0.05f);
-        }
-
-        // The hand swells into a big fist while it's closed, and back after. Fist Size makes it a little bigger (up to
-        // Max Hand Growth); the flying punches grow much more. A hot hand with Swollen Hand swells more on top (Hot Hands).
-        // With a glove on the hand stays as it is: the glove grows instead (Glove Growth).
-        private void Grow()
-        {
-            float target = closed && !GloveMode ? (fistScale + Mathf.Min(Game.Leveling.PlayerLevel.FistSizeBonus, maxHandGrowth)) * HotHands.SizeOf(this) : 1f;
-            if (handModel == null || grown == target) return;
-            float rate = growSeconds > 0f ? Mathf.Max(fistScale - 1f, 1f) / growSeconds : float.MaxValue;
-            grown = Mathf.MoveTowards(grown, target, rate * Time.deltaTime);
-            SetHandSize(grown);
-        }
-
-        // Sizes the hand model around Grow Around, so it stays on the player's real hand.
-        private void SetHandSize(float size)
-        {
-            if (handModel == null) return;
-            var around = transform.TransformPoint(growAround);
-            if (handModel.parent != null) around = handModel.parent.InverseTransformPoint(around);
-            handModel.localScale = handScale * size;
-            handModel.localPosition = around + (handPosition - around) * size;
         }
 
         private void Open()
@@ -1501,8 +1513,12 @@ namespace Game.Combat
             lastStrokeDirection = travel.sqrMagnitude > 0.000001f ? travel.normalized : Vector3.zero;
             // The fist landing just after still counts as that punch.
             strokeMoveUntil = Time.time + 0.1f;
-            if (snapped && strokeMove != Move.None) TryFly(strokeMove, strokeQuality);
+            if (snapped && strokeMove != Move.None && Flies(strokeMove, travel.magnitude)) TryFly(strokeMove, strokeQuality);
         }
+
+        // A jab flies only when it's a real punch: fast enough (Fly Speed) and long enough (Jab Travel) (user 2026-11-29:
+        // "right now it's feel too easy to fly out punches"). A slower or shorter jab still lands as a jab.
+        private bool Flies(Move move, float travelled) => move != Move.Jab || (strokePeak >= FlySpeedNow && travelled >= JabTravelNow);
 
         // Which punch a stroke is, by where the hand went from the player's point of view (ahead where they look: a jab;
         // sideways: a swing; upwards: an uppercut; the closest fit wins), how fast and how straight; and how good it
@@ -1594,7 +1610,7 @@ namespace Game.Combat
 
             // A swing's or an uppercut's reach (a jab's is measured from its look as it's thrown: Throw).
             float reach = Mathf.Lerp(jabReach.x, jabReach.y, quality) * Mathf.Lerp(1f, maxReachScale, Game.Leveling.PlayerLevel.PunchReachGrowth);
-            // Sized from the fist at Fist Scale, so it grows with Fist Size apart from the hand's own little growth.
+            // Sized from the fist at Fist Scale: Fist Size grows it much more than the glove on the hand.
             float flyRadius = radius * fistScale * FlySize(move);
             // It hits as hard as the fist would at the punch's speed (x Jab Power; a swing and an uppercut harder still).
             float hitSpeed = strokePeak * jabPower * MovePower(move);
@@ -1703,7 +1719,14 @@ namespace Game.Combat
             // A jab flies from where the hand stopped as far as it is big, measured now that it's sized (user, 2026-11-10:
             // "if the fist size = 15cm, then the flying fist can fly 15cm"), so Fist Size, a swollen hand and the Green
             // Boong's bigger fist take it farther; the boongs' extra reach still comes on top.
-            if (move == Move.Jab) flyer.FlyFor(flyer.WorldSize * jabSizeReach + Game.Leveling.PlayerBuffs.FlyReach);
+            if (move == Move.Jab)
+            {
+                // Fist Size takes it farther still (user 2026-11-29: "reach out further"): up to Max Reach Scale times.
+                float flight = flyer.WorldSize * jabSizeReach * Mathf.Lerp(1f, maxReachScale, Game.Leveling.PlayerLevel.PunchReachGrowth) +
+                               Game.Leveling.PlayerBuffs.FlyReach;
+                flyer.FlyFor(flight);
+                jabFlight = Mathf.Max(jabFlight, flight);
+            }
             flyer.Stroke = strokeId;
             flyer.Perfect = strokeJab >= perfectJab;
         }
@@ -1716,6 +1739,8 @@ namespace Game.Combat
             float farthest = Mathf.Max(jabReach.x, jabReach.y) * Mathf.Lerp(1f, maxReachScale, Game.Leveling.PlayerLevel.PunchReachGrowth);
             if (TriplePunch) farthest *= 1f + tripleReach;
             farthest += Game.Leveling.PlayerBuffs.FlyReach;
+            // A big jab may fly farther than that (its own size, grown with Fist Size).
+            farthest = Mathf.Max(farthest, jabFlight);
             // A physics step or two more, as it stops and fades step by step.
             float seconds = farthest / FlySpeed + FlyingFist.FadeSeconds + 2f * Time.fixedDeltaTime;
             return Mathf.Max(MinFlyers, (TriplePunch ? 2 : 1) * Mathf.CeilToInt(seconds / FlyCooldownNow));

@@ -55,6 +55,10 @@ namespace Game.Story
         [SerializeField] private float fightVolume = 1f;
 
         [Header("The ending: the whole seed (The_Boss_Seed, from the boss's chest)")]
+        [Tooltip("Taking the whole seed fills the view with the light and End Title / End Line (\"THE GREEN PROTECTOR\"). " +
+                 "Off (user 2026-11-30: \"Remove that The Green Protector thing\"): a green smoke bomb and the end voice, " +
+                 "and Story Ending fades to the next run.")]
+        [SerializeField] private bool endCard;
         [Tooltip("The happy voice when the whole seed is taken (\"you protected the Green\"). Put the user's recording " +
                  "here; empty = none (the thank-you song plays anyway).")]
         [SerializeField] private AudioClip endVoice;
@@ -173,6 +177,7 @@ namespace Game.Story
         public AudioClip FightVoice => fightVoice;
         public float FightVolume => fightVolume;
         public AudioClip EndVoice => endVoice;
+        public bool EndCard => endCard;
         public string EndTitle => endTitle;
         public string EndLine => endLine;
         public TMP_FontAsset TitleFont => titleFont;

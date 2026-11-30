@@ -5,11 +5,14 @@ using UnityEngine.AI;
 namespace Game.Story
 {
     /// <summary>
-    /// The green light path (user 2026-11-27): a glowing band on the floor, in the boss arena border's style but the
-    /// Seed's green, from the player's feet to where they should go: the teleport zone (a ring on the floor with a
-    /// glowing curtain, embers and a soft light) or, leading, up to someone (the Fairy). It goes round furniture (the
-    /// room's NavMesh when there is one; else a straight line), sits on the floor's height at every point, draws itself
-    /// out from the feet and sends bright pulses along itself towards where it leads.
+    /// The green light path (user 2026-11-27): a stream of fairy dust flowing along the floor in the Seed's green (user
+    /// 2026-11-29: "Green path: option 2, fairy dust stream ... Make it more fantasy feeling": glitter, a soft river of
+    /// light, fireflies and wisps shooting towards where it leads, see Fairy Dust; Look also has the day's glowing
+    /// footprints, "a trail, a clue for Player to follow", and the old band), from the player's feet to where they should go: the teleport
+    /// zone (a ring on the floor with a glowing curtain, embers and a soft light) or, leading, up to someone (the Fairy).
+    /// It goes round furniture (the room's NavMesh when there is one; else a straight line), sits on the floor's height
+    /// at every point, its prints come out one by one from the feet, and they light up one after another towards where
+    /// it leads.
     /// To a zone it is a walk of at least Min Walk metres (user: "make player walk at least 12m"): when the way there is
     /// shorter, it wanders through the room's open floor first (one to three stops, the walk closest to Min Walk, turning
     /// least, never crossing itself or leaving the room).
@@ -53,6 +56,45 @@ namespace Game.Story
         [Tooltip("The zone ring's width (metres).")]
         [SerializeField] private float ringWidth = 0.07f;
 
+        public enum Look
+        {
+            [Tooltip("A stream of fairy dust (user 2026-11-29: \"option 2, fairy dust stream\").")]
+            FairyDust,
+            [Tooltip("Glowing footprints, a trail to follow (user 2026-11-29: \"Don't make the green light trail like a line path\").")]
+            Footprints,
+            [Tooltip("The first glowing band.")]
+            Band,
+        }
+
+        [Header("The look (user 2026-11-29: \"a trail, a clue for Player to follow\", then \"option 2, fairy dust stream\")")]
+        [Tooltip("How the way looks: a stream of fairy dust (user 2026-11-29: \"Green path: option 2, fairy dust stream ... " +
+                 "Make it more fantasy feeling\"), the glowing footprints, or the first band.")]
+        [SerializeField] private Look look = Look.FairyDust;
+        [Tooltip("Fairy dust: metres either side of the way's middle the stream spreads.")]
+        [Min(0.05f)]
+        [SerializeField] private float dustHalfWidth = 0.22f;
+        [Tooltip("Fairy dust: how high over the floor the wisps fly (metres) as they shoot along it towards where it leads.")]
+        [SerializeField] private float wispHeight = 0.95f;
+        [Tooltip("Metres along the way from one footprint to the next (left, right, left...).")]
+        [Min(0.2f)]
+        [SerializeField] private float printSpacing = 0.55f;
+        [Tooltip("Metres each footprint sits off the middle of the way, to its own side.")]
+        [Min(0f)]
+        [SerializeField] private float printSide = 0.1f;
+        [Tooltip("A footprint's size in metres: across, along.")]
+        [SerializeField] private Vector2 printSize = new Vector2(0.14f, 0.31f);
+        [Tooltip("Degrees each footprint's toes turn out from the way, as people walk.")]
+        [Range(0f, 30f)]
+        [SerializeField] private float printToeOut = 8f;
+        [Tooltip("The soft glow on the floor round each footprint: its width in metres, and how bright (1 = as the print).")]
+        [Min(0f)]
+        [SerializeField] private float haloSize = 0.5f;
+        [Range(0f, 1f)]
+        [SerializeField] private float haloBrightness = 0.35f;
+        [Tooltip("The first footprint is this many metres from where the path starts (the player's feet).")]
+        [Min(0f)]
+        [SerializeField] private float printsFrom = 0.7f;
+
         private const int RingPoints = 48;
         // Smoothing the corners takes a little off the walk: planned this much longer.
         private const float SmoothingMargin = 0.8f;
@@ -70,6 +112,18 @@ namespace Game.Story
         private Gradient gradient;
         private readonly GradientAlphaKey[] alphaKeys = new GradientAlphaKey[8];
         private readonly List<Vector2> keyList = new List<Vector2>();
+        // The trail: one mesh of footprints (and their floor glows), rebuilt when the way changes, its colours every frame.
+        private Transform printRoot;
+        private Mesh printMesh;
+        private Material printMaterial;
+        private readonly List<float> printAlong = new List<float>();
+        private readonly List<Vector3> printSpots = new List<Vector3>();
+        private Color[] printColours = new Color[0];
+        private int pathVersion, printsVersion = -1;
+        private FairyDust dust;
+        private FairyDust.Sample dustWay;
+        private bool band => look == Look.Band;
+        private static Texture2D printTexture;
 
         /// <summary>Where it ends: the zone's middle (or short of who it leads to), on the floor.</summary>
         public Vector3 End => end;
@@ -523,6 +577,7 @@ namespace Game.Story
                 }
             }
             length = total;
+            pathVersion++;
         }
 
         // Leading up to someone: the path stops Short metres before them.
@@ -538,6 +593,7 @@ namespace Game.Story
                     along.RemoveRange(keep, along.Count - keep);
                 }
                 length = along[along.Count - 1];
+                pathVersion++;
                 return;
             }
         }
@@ -568,13 +624,17 @@ namespace Game.Story
         {
             if (points.Count == 0) return transform.position;
             if (d <= 0f) return points[0];
-            for (int i = 1; i < points.Count; i++)
+            if (d >= along[along.Count - 1]) return points[points.Count - 1];
+            // The first point at or past d (the fairy dust asks hundreds of times a frame).
+            int lo = 1, hi = along.Count - 1;
+            while (lo < hi)
             {
-                if (along[i] < d) continue;
-                float seg = along[i] - along[i - 1];
-                return Vector3.Lerp(points[i - 1], points[i], seg > 0f ? (d - along[i - 1]) / seg : 1f);
+                int mid = (lo + hi) / 2;
+                if (along[mid] < d) lo = mid + 1;
+                else hi = mid;
             }
-            return points[points.Count - 1];
+            float seg = along[lo] - along[lo - 1];
+            return Vector3.Lerp(points[lo - 1], points[lo], seg > 0f ? (d - along[lo - 1]) / seg : 1f);
         }
 
         private void PlaceZone()
@@ -616,8 +676,10 @@ namespace Game.Story
             alpha = Mathf.MoveTowards(alpha, leaving ? 0f : 1f, dt * fadeSpeed);
             if (!leaving) drawn = Mathf.Min(length, drawn + dt * settings.DrawSpeed);
             pulseClock += dt;
-            UpdateLine();
-            if (!leaving) Emit(dt);
+            if (look == Look.Band) UpdateLine();
+            else if (look == Look.Footprints) UpdatePrints();
+            else UpdateDust(dt);
+            if (!leaving && look != Look.FairyDust) Emit(dt);
             UpdateZone(dt);
             if (leaving && alpha <= 0f)
             {
@@ -730,7 +792,7 @@ namespace Game.Story
                 owedEmbers += embersPerMetre * upTo * dt;
                 for (; owedEmbers >= 1f; owedEmbers -= 1f)
                 {
-                    p.position = Jitter(PointAt(Random.Range(0f, upTo)), 0.08f) + Vector3.up * 0.03f;
+                    p.position = Jitter(SpotAt(upTo), band ? 0.08f : 0.05f) + Vector3.up * 0.03f;
                     embers.Emit(p, 1);
                 }
             }
@@ -739,7 +801,7 @@ namespace Game.Story
                 owedGlow += glowPerMetre * upTo * dt;
                 for (; owedGlow >= 1f; owedGlow -= 1f)
                 {
-                    p.position = PointAt(Random.Range(0f, upTo)) + Vector3.up * 0.01f;
+                    p.position = SpotAt(upTo) + Vector3.up * 0.01f;
                     glow.Emit(p, 1);
                 }
             }
@@ -760,6 +822,226 @@ namespace Game.Story
             }
         }
 
+        // Where an ember or a floor glow comes from: one of the footprints already out (the trail), or anywhere along the
+        // band.
+        private Vector3 SpotAt(float upTo)
+        {
+            if (band || printAlong.Count == 0) return PointAt(Random.Range(0f, upTo));
+            int shown = 0;
+            while (shown < printAlong.Count && printAlong[shown] <= upTo) shown++;
+            return shown > 0 ? printSpots[Random.Range(0, shown)] : PointAt(Random.Range(0f, upTo));
+        }
+
+        // ---------- the fairy dust ----------
+
+        // The stream along the way as far as it has drawn, and the wisps at the pulses' heads, flying a little over it and
+        // weaving from side to side (Fairy Dust).
+        private void UpdateDust(float dt)
+        {
+            if (line != null && line.positionCount > 0) line.positionCount = 0;
+            if (dust == null)
+            {
+                dust = FairyDust.Make(transform, line != null ? line.sharedMaterial : null, settings.Colour);
+                dustWay = DustWay;
+            }
+            if (leaving || points.Count < 2) return;
+            float upTo = Mathf.Min(drawn, length);
+            dust.Stream(dustWay, 0f, upTo, dustHalfWidth, alpha, dt);
+            int n = Heads();
+            for (int i = 0; i < n; i++)
+            {
+                float head = heads[i];
+                if (head < 0f || head > upTo + 0.01f) continue;
+                DustWay(head, out var at, out var along);
+                var side = Vector3.Cross(Vector3.up, along);
+                float weave = Mathf.Sin(head * 1.6f + Time.time * 2f);
+                dust.Wisp(at + side * (0.25f * weave) + Vector3.up * (wispHeight + 0.12f * Mathf.Sin(Time.time * 3f + head)), along, alpha, dt);
+            }
+        }
+
+        // The way at so many metres: its point and its flat direction there.
+        private void DustWay(float metres, out Vector3 point, out Vector3 along)
+        {
+            point = PointAt(metres);
+            along = PointAt(Mathf.Min(length, metres + 0.25f)) - PointAt(Mathf.Max(0f, metres - 0.25f));
+            along.y = 0f;
+            along = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.forward;
+        }
+
+        // ---------- the trail ----------
+
+        // The footprints along the way (user 2026-11-29: a trail to follow, not a line): left, right, left... Print
+        // Spacing apart, Print Side off the middle, each turned along the way, on a soft glow of its own. One mesh.
+        private void BuildPrints()
+        {
+            printsVersion = pathVersion;
+            printAlong.Clear();
+            printSpots.Clear();
+            if (printRoot == null)
+            {
+                printRoot = new GameObject("Path Prints").transform;
+                printRoot.SetParent(transform, false);
+                printMesh = new Mesh { name = "Green Path Prints" };
+                printMesh.MarkDynamic();
+                printRoot.gameObject.AddComponent<MeshFilter>().sharedMesh = printMesh;
+                var look = printRoot.gameObject.AddComponent<MeshRenderer>();
+                // The band's own material (additive, seen from both sides), with the footprints' picture.
+                var source = line != null ? line.sharedMaterial : null;
+                printMaterial = source != null ? new Material(source) : new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                printMaterial.name = "Green Path Prints";
+                if (printMaterial.HasProperty("_BaseMap"))
+                {
+                    printMaterial.SetTexture("_BaseMap", PrintTexture());
+                    printMaterial.SetTextureScale("_BaseMap", Vector2.one);
+                    printMaterial.SetTextureOffset("_BaseMap", Vector2.zero);
+                }
+                else printMaterial.mainTexture = PrintTexture();
+                if (printMaterial.HasProperty("_BaseColor")) printMaterial.SetColor("_BaseColor", Color.white);
+                look.sharedMaterial = printMaterial;
+                look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                look.receiveShadows = false;
+                look.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                look.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            }
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            float spacing = Mathf.Max(0.2f, printSpacing);
+            float last = length - 0.15f;
+            int n = 0;
+            for (float d = Mathf.Min(printsFrom, length * 0.5f); d <= last; d += spacing, n++)
+            {
+                var ahead = PointAt(Mathf.Min(length, d + 0.2f)) - PointAt(Mathf.Max(0f, d - 0.2f));
+                ahead.y = 0f;
+                if (ahead.sqrMagnitude < 1e-6f) ahead = Vector3.forward;
+                ahead.Normalize();
+                var right = Vector3.Cross(Vector3.up, ahead);
+                bool rightFoot = (n & 1) == 1;
+                var centre = PointAt(d) + right * ((rightFoot ? 1f : -1f) * printSide);
+                printAlong.Add(d);
+                printSpots.Add(centre);
+                // Its glow on the floor (the picture's top right), then the print a little above it (its left half; the
+                // right foot mirrored), toes turned out a little.
+                Quad(verts, uvs, tris, centre, ahead, right, haloSize * 0.5f, haloSize * 0.5f, new Vector2(0.5f, 0.5f), Vector2.one, false);
+                var toes = Quaternion.AngleAxis(rightFoot ? printToeOut : -printToeOut, Vector3.up);
+                Quad(verts, uvs, tris, centre + Vector3.up * 0.003f, toes * ahead, toes * right, printSize.x * 0.5f, printSize.y * 0.5f,
+                     Vector2.zero, new Vector2(0.5f, 1f), rightFoot);
+            }
+            printMesh.Clear();
+            printMesh.SetVertices(verts);
+            printMesh.SetUVs(0, uvs);
+            printColours = new Color[verts.Count];
+            printMesh.colors = printColours;
+            printMesh.SetTriangles(tris, 0);
+            printMesh.RecalculateBounds();
+        }
+
+        // A flat quad on the floor (in the prints' space), facing up, with this part of the picture.
+        private void Quad(List<Vector3> verts, List<Vector2> uvs, List<int> tris, Vector3 centre, Vector3 ahead, Vector3 right,
+                          float halfWide, float halfLong, Vector2 uvMin, Vector2 uvMax, bool mirror)
+        {
+            int i = verts.Count;
+            float u0 = mirror ? uvMax.x : uvMin.x, u1 = mirror ? uvMin.x : uvMax.x;
+            verts.Add(printRoot.InverseTransformPoint(centre - right * halfWide - ahead * halfLong));
+            uvs.Add(new Vector2(u0, uvMin.y));
+            verts.Add(printRoot.InverseTransformPoint(centre - right * halfWide + ahead * halfLong));
+            uvs.Add(new Vector2(u0, uvMax.y));
+            verts.Add(printRoot.InverseTransformPoint(centre + right * halfWide + ahead * halfLong));
+            uvs.Add(new Vector2(u1, uvMax.y));
+            verts.Add(printRoot.InverseTransformPoint(centre + right * halfWide - ahead * halfLong));
+            uvs.Add(new Vector2(u1, uvMin.y));
+            tris.Add(i);
+            tris.Add(i + 1);
+            tris.Add(i + 2);
+            tris.Add(i);
+            tris.Add(i + 2);
+            tris.Add(i + 3);
+        }
+
+        // The footprints' brightness this frame: they come out one by one as the path draws out from the feet, glow at
+        // Band Brightness, and light up one after another as the pulses run towards where it leads; all times the fade.
+        private void UpdatePrints()
+        {
+            if (line != null && line.positionCount > 0) line.positionCount = 0;
+            if (printsVersion != pathVersion) BuildPrints();
+            if (printMesh == null) return;
+            int count = printAlong.Count;
+            if (printColours.Length != count * 8) return;
+            float upTo = Mathf.Min(drawn, length);
+            int headCount = Heads();
+            float tail = Mathf.Max(0.1f, settings.PulseLength);
+            float baseA = settings.BandBrightness;
+            var colour = settings.Colour;
+            for (int i = 0; i < count; i++)
+            {
+                float d = printAlong[i];
+                float shown = Mathf.Clamp01((upTo - d) / 0.3f);
+                float lit = 0f;
+                for (int h = 0; h < headCount; h++)
+                {
+                    // Behind the pulse's head it fades back down over Pulse Length; just ahead of it, it starts to light.
+                    float behind = heads[h] - d;
+                    if (behind >= 0f) lit = Mathf.Max(lit, 1f - behind / tail);
+                    else lit = Mathf.Max(lit, 1f + behind / 0.25f);
+                }
+                float b = Mathf.Lerp(baseA, 1f, Mathf.Clamp01(lit)) * shown * alpha;
+                var glowColour = new Color(colour.r, colour.g, colour.b, b * haloBrightness);
+                var printColour = new Color(colour.r, colour.g, colour.b, b);
+                int v = i * 8;
+                for (int k = 0; k < 4; k++) printColours[v + k] = glowColour;
+                for (int k = 4; k < 8; k++) printColours[v + k] = printColour;
+            }
+            printMesh.colors = printColours;
+        }
+
+        // The prints' picture, made once: a boot print (its sole, then its heel, a gap for the arch between) on the left
+        // half, along its height; a soft round glow on the top right quarter.
+        private static Texture2D PrintTexture()
+        {
+            if (printTexture != null) return printTexture;
+            const int size = 128;
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "Green Path Prints", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float a = 0f;
+                    if (x < size / 2)
+                    {
+                        float u = (x + 0.5f) / (size / 2f), v = (y + 0.5f) / size;
+                        a = Mathf.Max(Blob(u, v, 0.47f, 0.69f, 0.4f, 0.27f), Blob(u, v, 0.5f, 0.2f, 0.33f, 0.16f));
+                    }
+                    else if (y >= size / 2)
+                    {
+                        float u = (x - size / 2 + 0.5f) / (size / 2f) * 2f - 1f, v = (y - size / 2 + 0.5f) / (size / 2f) * 2f - 1f;
+                        float k = Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v));
+                        a = k * k;
+                    }
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f));
+                }
+            }
+            t.SetPixels32(px);
+            t.Apply(true, true);
+            return printTexture = t;
+        }
+
+        // A filled oval with a soft edge and a brighter rim: 0 outside.
+        private static float Blob(float u, float v, float cu, float cv, float ru, float rv)
+        {
+            float du = (u - cu) / ru, dv = (v - cv) / rv;
+            float r = Mathf.Sqrt(du * du + dv * dv);
+            float edge = Mathf.Clamp01((1f - r) / 0.14f);
+            float rim = Mathf.Clamp01(1f - Mathf.Abs(r - 0.84f) / 0.16f);
+            return edge * Mathf.Lerp(0.55f, 1f, rim);
+        }
+
+        private void OnDestroy()
+        {
+            if (printMesh != null) Destroy(printMesh);
+            if (printMaterial != null) Destroy(printMaterial);
+        }
+
         private void UpdateZone(float dt)
         {
             if (!hasZone || zone == null) return;
@@ -773,6 +1055,8 @@ namespace Game.Story
             {
                 var c = settings.Colour;
                 c.a = zoneShow * near * (0.75f + 0.25f * Mathf.Sin(Time.time * 3.2f)) * (1f + charge);
+                // With fairy dust its sparkles are the ring (no line).
+                if (look == Look.FairyDust) c.a = 0f;
                 zoneRing.startColor = c;
                 zoneRing.endColor = c;
             }
@@ -787,6 +1071,8 @@ namespace Game.Story
             if (zoneShow <= 0.01f || leaving) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             float r = settings.ZoneRadius;
+            // The fairy ring: sparkles swirling up round its edge, a swirling column inside, more while it works.
+            if (look == Look.FairyDust && dust != null) dust.Ring(zone, r, zoneShow * (0.35f + 0.65f * near) * (1f + 2f * charge), dt);
             float more = (1f + 3f * charge) * near;
             if (zoneCurtain != null)
             {

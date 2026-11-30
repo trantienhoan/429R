@@ -83,6 +83,20 @@ namespace Game.Story
         private HeadsetFade fader;
         private Color fadeColourWas;
         private float showAt, offSince = -1f, nextCheck, releasedAt, offHallSince = -1f;
+        // The random way out: its doorway's name on the rooftop (Start Exits), and whether the purple hole was seen.
+        private string exitKey;
+        private float begunAt;
+        private bool holeSeen;
+        private struct Exit
+        {
+            public Vector3 spot, way;
+            public string key;
+        }
+        private readonly List<Exit> exits = new List<Exit>();
+        private static readonly float[] LookOffsets = { 0f, -1.5f, 1.5f, -3f, 3f, -4.5f, 4.5f };
+
+        /// <summary>The way out picked (for tests): a rooftop exit's name or the spot.</summary>
+        public string PickedExit { get; private set; }
         private bool faded, stopped;
 
         private struct Piece
@@ -121,6 +135,7 @@ namespace Game.Story
             run.outwardHint = outwardHint.sqrMagnitude > 0.01f ? outwardHint.normalized : Vector3.zero;
             run.settings = GreenPathSettings.Instance;
             run.showAt = Time.time + run.settings.ShowAfter;
+            run.begunAt = Time.time;
             Current = run;
             if (kind == Kind.ExitZone && (run.settings.PathPrefab == null || run.settings.TubePrefab == null))
             {
@@ -190,6 +205,8 @@ namespace Game.Story
             if (path == null)
             {
                 if (Time.time < showAt) return;
+                // Cleaned first (user 2026-11-29: "just clean the room 1st"): the purple hole has been and gone.
+                if (kind == Kind.ExitZone && settings.CleanFirst && !RoomCleaned()) return;
                 if (kind == Kind.ExitZone) StartExit();
                 else path = GreenPath.Make(settings, Feet(), Goal(), false, settings.LeadStopShort, centre, 0f);
                 if (path != null) GreenPathDarkness.Keep(path.transform);
@@ -201,10 +218,12 @@ namespace Game.Story
             // The walk out darkens everything (the room behind too), more with every step, all of it at the portal.
             if (kind == Kind.ExitZone && hall != null && hall.Formed && settings.WalkDarkness > 0f)
             {
-                float along = Mathf.Clamp01(hall.transform.InverseTransformPoint(head).z / Mathf.Max(1f, hall.Length - 1f));
+                float along = Mathf.Clamp01(hall.transform.InverseTransformPoint(head).z / Mathf.Max(1f, hall.Length - GreenHallway.PortalBack));
                 GreenPathDarkness.Toward(settings.WalkDarkness * along * along * (3f - 2f * along), 0.4f);
             }
-            if (!PlayerOut && onHall && hall.Formed && Flat(head - centre) >= settings.RoomReach) PlayerOut = true;
+            // Out of the room: on the hallway past every room's walls, and 70% of the whole walk behind them (Room Change At).
+            if (!PlayerOut && onHall && hall.Formed && Flat(head - centre) >= settings.RoomReach && WalkedShare(head) >= settings.RoomChangeAt)
+                PlayerOut = true;
             // Let go, the zone works once the next room is ready (or after Ready Anyway, so the player is never stuck).
             bool zoneWorks = !Released || RoomReady || Time.time - releasedAt >= settings.ReadyAnyway;
             if (kind == Kind.ExitZone && path.Drawn && (hall == null || hall.Formed) && zoneWorks && Flat(head - path.ZoneAt) <= settings.ZoneRadius)
@@ -245,10 +264,24 @@ namespace Game.Story
             Reroutes++;
         }
 
+        /// <summary>
+        /// How much of the whole green path is behind the player (0..1): the path in the room (all of it once they are on
+        /// the hallway), then the hallway as far as the portal's middle.
+        /// </summary>
+        public float WalkedShare(Vector3 head)
+        {
+            if (hall == null) return 0f;
+            float inRoom = path != null ? path.Length : 0f;
+            float toPortal = Mathf.Max(1f, hall.Length - GreenHallway.PortalBack);
+            float along = Mathf.Clamp(hall.transform.InverseTransformPoint(head).z, 0f, toPortal);
+            return (inRoom + along) / (inRoom + toPortal);
+        }
+
         // The way out: the doorway opens, the path to it shows, the hallway reaches out of it with the zone at its end.
         private void StartExit()
         {
             var feet = Feet();
+            if (settings.RandomExit) PickExit(feet);
             outward = outwardHint.sqrMagnitude > 0.01f ? outwardHint : AxisOut(goal, centre);
             // In front of the doorway, inside the room, on its floor.
             var inside = goal - outward * 0.8f;
@@ -267,7 +300,7 @@ namespace Game.Story
             if (hall != null)
             {
                 GreenPathDarkness.Keep(hall.transform);
-                path.PlaceZoneAt(hall.PointAt(hall.Length - 1f));
+                path.PlaceZoneAt(hall.PointAt(hall.Length - GreenHallway.PortalBack));
                 path.ZoneHeld = true;
             }
             else path.PlaceZoneAt(path.End);
@@ -319,6 +352,143 @@ namespace Game.Story
             Destroy(gameObject, 3f);
         }
 
+        // ---------- the way out ----------
+
+        // The purple hole has been and gone (or none came within Hole Wait seconds; never more than 20 s).
+        private bool RoomCleaned()
+        {
+            if (Game.Rooms.PurpleHole.Busy)
+            {
+                holeSeen = true;
+                return Time.time - begunAt > 20f;
+            }
+            return holeSeen || Time.time - begunAt >= settings.HoleWait;
+        }
+
+        // A random way out (user 2026-11-29: "make it random in every room, just clean the room 1st and the path can lead
+        // anywhere"): on the tutorial rooftop one of its Start Exits (each has its own doorway cut); in a room any side,
+        // where its floor ends or a wall stands (it opens), found by looking out from its middle along its sides. Only
+        // one whose 36 m hallway would run clear of everything, not right by the player if one can be. None: the exit the
+        // state gave.
+        private void PickExit(Vector3 feet)
+        {
+            exits.Clear();
+            var starts = settings.StartExits;
+            bool rooftop = false;
+            if (starts != null)
+                foreach (var e in starts)
+                    if (e != null && Flat(e.spot - goal) < 1.5f) rooftop = true;
+            if (rooftop)
+            {
+                foreach (var e in starts)
+                {
+                    if (e == null) continue;
+                    var way = new Vector3(e.outward.x, 0f, e.outward.z);
+                    if (way.sqrMagnitude > 0.01f) exits.Add(new Exit { spot = e.spot, way = way.normalized, key = e.name });
+                }
+            }
+            else LookOut(feet.y);
+            for (int i = exits.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (exits[i], exits[j]) = (exits[j], exits[i]);
+            }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                foreach (var e in exits)
+                {
+                    if (pass == 0 && Flat(e.spot - feet) < settings.MinExitDistance) continue;
+                    if (!HallwayClear(e.spot, e.way)) continue;
+                    goal = e.spot;
+                    outwardHint = e.way;
+                    exitKey = e.key;
+                    PickedExit = !string.IsNullOrEmpty(e.key) ? e.key : e.spot.ToString("F1") + " " + e.way.ToString("F0");
+                    return;
+                }
+            }
+            PickedExit = "given";
+        }
+
+        // Out from the room's middle along its four sides (a few lines side by side), where the floor ends or a wall stands.
+        private void LookOut(float floorGuess)
+        {
+            float floorY = GreenPath.FloorHeight(new Vector3(centre.x, floorGuess, centre.z), floorGuess);
+            foreach (var way in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+            {
+                var across = Vector3.Cross(Vector3.up, way);
+                foreach (float o in LookOffsets)
+                {
+                    var start = new Vector3(centre.x, floorY, centre.z) + across * o;
+                    if (!FloorAt(start, floorY)) continue;
+                    if (Edge(start, way, floorY, out var spot)) exits.Add(new Exit { spot = spot, way = way });
+                }
+            }
+        }
+
+        // From Start along Way over the floor, the first place a wall of the room stands (the way out goes through it) or
+        // the floor ends, at most 15 m out; a floor's end only with open drop beyond it, so a hole in the floor is not a
+        // way out.
+        private bool Edge(Vector3 start, Vector3 way, float floorY, out Vector3 spot)
+        {
+            const float step = 0.25f;
+            spot = start;
+            var last = start;
+            for (float d = step; d <= 15f; d += step)
+            {
+                if (Physics.Raycast(last + Vector3.up * 1.1f, way, out var wall, step + 0.01f, ~(1 << 2), QueryTriggerInteraction.Ignore) &&
+                    !Players(wall.collider))
+                {
+                    // A wall of the room still standing opens (the floor may go on past it); anything else in the way (big
+                    // furniture the hole kept) is no way out.
+                    if (WallPiece(wall.collider.transform) == null) return false;
+                    spot = new Vector3(wall.point.x, floorY, wall.point.z);
+                    return d > 2f;
+                }
+                var next = start + way * d;
+                if (!FloorAt(next, floorY))
+                {
+                    spot = last;
+                    return d > 2f && OpenBeyond(last + way * 0.5f, way, floorY);
+                }
+                last = next;
+            }
+            return false;
+        }
+
+        // No floor from here on along the way for 5 m.
+        private bool OpenBeyond(Vector3 from, Vector3 way, float floorY)
+        {
+            for (float d = 0f; d <= 5f; d += 0.5f)
+                if (FloorAt(from + way * d, floorY)) return false;
+            return true;
+        }
+
+        // Floor (a flat, solid surface) about Floor Y under this point, and not a fall area: the scene's invisible Ground
+        // runs on under the black past the rooms' floors (the playroom's corners), but a fall edge covers it there.
+        private static bool FloorAt(Vector3 p, float floorY)
+        {
+            if (!Physics.Raycast(new Vector3(p.x, floorY + 1f, p.z), Vector3.down, out var hit, 1.8f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                return false;
+            return hit.normal.y > 0.6f && Mathf.Abs(hit.point.y - floorY) < 0.4f && !Players(hit.collider) &&
+                   !FallEdge.Covers(hit.point + Vector3.up * 0.5f);
+        }
+
+        // Nothing solid where the hallway would run (from just past the wall out to its far end).
+        private bool HallwayClear(Vector3 spot, Vector3 way)
+        {
+            var from = spot + way * 1.5f + Vector3.up * 1.1f;
+            var half = new Vector3(0.75f, 0.75f, 0.05f);
+            foreach (var hit in Physics.BoxCastAll(from, half, way, Quaternion.LookRotation(way, Vector3.up), settings.HallwayMax + 1f,
+                         ~(1 << 2), QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider == null || Players(hit.collider)) continue;
+                return false;
+            }
+            return true;
+        }
+
+        private static bool Players(Collider c) => c != null && c.GetComponentInParent<XROrigin>() != null;
+
         // ---------- the doorway ----------
 
         // The way out from the room's middle through the exit spot: along whichever of the world's axes is nearest (the
@@ -363,7 +533,7 @@ namespace Game.Story
             var skin = r as SkinnedMeshRenderer;
             if (skin != null) whole = skin.sharedMesh;
             else if (r.TryGetComponent(out filter)) whole = filter.sharedMesh;
-            var cut = settings.OpenedFor(whole);
+            var cut = settings.OpenedFor(whole, exitKey);
             if (cut == null)
             {
                 // The rooftop's battlements without their cut copy (Set Up Green Path not run since): they can't sink

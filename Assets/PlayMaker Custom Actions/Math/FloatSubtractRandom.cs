@@ -27,7 +27,8 @@ namespace HutongGames.PlayMaker.Actions
 
         [Tooltip("Tick for damage to the player: the amount is cut by the player's Toughness (a level-up stat), is " +
                  "1.5x while the player is high on a boong, and half for a bite a bare fist blocked; never below 1. " +
-                 "Then the Knight's armor found this run takes it first, and only the rest comes off this variable.")]
+                 "Then the guard shield (both fists up in front of the face) and the Knight's armor found this run take " +
+                 "it first, and only the rest comes off this variable.")]
         public FsmBool playerToughness;
 
         public override void Reset()
@@ -50,7 +51,9 @@ namespace HutongGames.PlayMaker.Actions
                 amount *= Game.Leveling.PlayerLevel.DamageShare * Game.Leveling.PlayerBuffs.DamageTakenScale * Game.Combat.PlayerDamageShare.Take();
                 if (wholeNumbers.Value) amount = UnityEngine.Mathf.Round(amount);
                 amount = UnityEngine.Mathf.Max(amount, 1f);
-                // The Knight's armor found this run takes the hit first; health only what it can't (Knight Armor).
+                // The guard shield takes the hit first (Guard Shield), then the Knight's armor found this run; health
+                // only what they can't (Knight Armor).
+                amount = Game.Combat.GuardShield.Absorb(amount);
                 amount = Game.Combat.KnightArmor.Absorb(amount);
             }
             floatVariable.Value -= amount;

@@ -22,6 +22,15 @@ namespace Game.Rooms
     [DisallowMultipleComponent]
     public class PurpleHole : MonoBehaviour
     {
+        // Holes eating right now (each runs on its own object until it has closed).
+        private static int eating;
+
+        /// <summary>Whether a purple hole is open and eating right now (the green path waits for it: Green Path Settings, Clean First).</summary>
+        public static bool Busy => eating > 0;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetEating() => eating = 0;
+
         private const string Holder = "CurrentlySpawnedStuffs";
 
         [Header("The hole")]
@@ -212,8 +221,19 @@ namespace Game.Rooms
                 public bool done;
             }
 
+            private bool counted;
+
+            // Closed and gone (or the scene goes): one hole fewer eating.
+            private void OnDestroy()
+            {
+                if (counted) eating = Mathf.Max(0, eating - 1);
+                counted = false;
+            }
+
             public void Run(PurpleHole config, Vector3 roomCentre)
             {
+                eating++;
+                counted = true;
                 cfg = config;
                 centre = roomCentre;
                 if (cfg.holePrefab != null)

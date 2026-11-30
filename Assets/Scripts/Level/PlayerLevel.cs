@@ -153,15 +153,17 @@ namespace Game.Leveling
                  "it takes more hits to break.")]
         [Range(0f, 0.09f)]
         [SerializeField] private float weaponWearCutPerPoint = 0.05f;
-        [Tooltip("Fist Size: flying punches get this share bigger (user, 2026-11-10: 0.05 = 5% more a point, 1.5x at 10 " +
-                 "points; it was 10%). A flying jab flies as far as it is big, so it flies a little farther too. The " +
-                 "Fist's Max Fly Size caps it.")]
+        [Tooltip("Fist Size: flying punches get this share bigger a point (user 2026-11-29: \"only the fist that fly out " +
+                 "bigger much and reach out further\": 0.12 = 12% a point, 2.2x at 10 points; it was 5%). A flying jab " +
+                 "flies as far as it is big, so it flies farther too (and the Fist's Max Reach Scale on top). The Fist's " +
+                 "Max Fly Size caps it.")]
         [Min(0f)]
-        [SerializeField] private float punchSizePerPoint = 0.05f;
-        [Tooltip("Fist Size: the hand itself grows by this much of its normal size, only a little so it never blocks the " +
-                 "view (0.02: Fist Scale 1.25 becomes 1.27; the Fist's Max Hand Growth caps it).")]
+        [SerializeField] private float flyingFistSizePerPoint = 0.12f;
+        [Tooltip("Fist Size: the glove on the hand grows by this share a point, only a little (user 2026-11-29: \"make " +
+                 "the gloves on hand increase not too much\"): 0.015 = 1.5% a point, capped by the Fist's Max Glove " +
+                 "Growth. The bare hand never grows.")]
         [Min(0f)]
-        [SerializeField] private float handSizePerPoint = 0.02f;
+        [SerializeField] private float gloveSizePerPoint = 0.015f;
         [Tooltip("Throw Power: things leave the hand this share faster (0.03 = 3% more a point: +30% at 10). Gentle drops " +
                  "aren't sped up.")]
         [Min(0f)]
@@ -568,6 +570,12 @@ namespace Game.Leveling
         /// <summary>The share of an enemy's damage the player takes (Toughness): 1 = all of it.</summary>
         public static float DamageShare => Instance != null ? Instance.Cut(Stat.Toughness, Instance.damageCutPerPoint) : 1f;
 
+        /// <summary>
+        /// The Toughness points as they count now (the player's own, eaten candies', the gloves', the armor's and a
+        /// boong's): the guard shield takes more with each (Guard Shield).
+        /// </summary>
+        public static float ToughnessPoints => Instance != null ? Instance.Worth(Stat.Toughness) : 0f;
+
         /// <summary>The share of an enemy's push the player takes (Toughness): 1 = all of it.</summary>
         public static float PushShare => Instance != null ? Instance.Cut(Stat.Toughness, Instance.pushCutPerPoint) : 1f;
 
@@ -596,17 +604,18 @@ namespace Game.Leveling
         public static float WeaponWearShare => Instance != null ? Instance.Cut(Stat.WeaponEfficiency, Instance.weaponWearCutPerPoint) : 1f;
 
         /// <summary>
-        /// How much bigger the hand is as a fist, in hand sizes (Fist Size and its bonus, a little, and the Green Boong's
-        /// buff): 0 = as always.
+        /// How much bigger the glove on the hand is, in glove sizes (Fist Size and its bonus, a little, and the Green
+        /// Boong's buff): 0 = as always. The Fist caps it (Max Glove Growth); the bare hand never grows.
         /// </summary>
-        public static float FistSizeBonus => Instance != null ? (Instance.FistSizePoints + PlayerBuffs.FistSizePoints) * Instance.handSizePerPoint : 0f;
+        public static float FistSizeBonus => Instance != null ? (Instance.FistSizePoints + PlayerBuffs.FistSizePoints) * Instance.gloveSizePerPoint : 0f;
 
         /// <summary>How much bigger flying punches are (Fist Size and its bonus, and the Green Boong's buff): 0 = as always, 1 = twice as big.</summary>
-        public static float PunchSizeBonus => Instance != null ? (Instance.FistSizePoints + PlayerBuffs.FistSizePoints) * Instance.punchSizePerPoint : 0f;
+        public static float PunchSizeBonus => Instance != null ? (Instance.FistSizePoints + PlayerBuffs.FistSizePoints) * Instance.flyingFistSizePerPoint : 0f;
 
         /// <summary>
-        /// How far flying swings and uppercuts (and a closed punch's combo knock-back) have come along to their farthest:
-        /// 0 at the Fist Size that unlocks the Jab, 1 at the Triple Punch's. A flying jab flies its own size instead.
+        /// How far flying punches (and a closed punch's combo knock-back) have come along to their farthest: 0 at the
+        /// Fist Size that unlocks the Jab, 1 at the Triple Punch's. A flying jab flies its own size times this much of
+        /// the Fist's Max Reach Scale (user 2026-11-29: "reach out further").
         /// </summary>
         public static float PunchReachGrowth => Instance != null
             ? Mathf.InverseLerp(Instance.jabAtFistSize, Instance.triplePunchAtFistSize, Instance.FistSizePoints)
@@ -954,7 +963,7 @@ namespace Game.Leveling
                 case Stat.WeaponEfficiency:
                     return $"+{WeaponDamageBonus} damage, -{Percent(1f - WeaponWearShare)} wear" + NextNote(Stat.WeaponEfficiency);
                 case Stat.FistSize:
-                    return Join(Join($"+{Percent(FistSizePoints * punchSizePerPoint)} size", p > 0 ? $"flying jab +{FlyingJabBonus} damage" : ""),
+                    return Join(Join($"+{Percent(FistSizePoints * flyingFistSizePerPoint)} size", p > 0 ? $"flying jab +{FlyingJabBonus} damage" : ""),
                                PunchDamageBonus > 0 ? $"punch +{PunchDamageBonus}" : "") + NextNote(Stat.FistSize);
                 case Stat.ThrowPower: return ThrowNote();
                 case Stat.MoveSpeed:

@@ -62,7 +62,13 @@ namespace Game.Story
         [Tooltip("Seconds after breaking before it removes itself (the sparks fade out).")]
         public float goneAfter = 4f;
 
+        [Header("Only at the final boss (user 2026-11-30: \"In the special bonus stage, remove that Fairy from outside\")")]
+        [Tooltip("GAMESTAGES states she shows in: the final boss fight and the ending after it. The bonus stages stand in " +
+                 "the same arena (Boss_Area), and there she stays hidden and quiet.")]
+        public string[] showStates = { "BOSS", "wait", "fairy reward", "Thank For Playing" };
+
         private static readonly List<StoryFairyJar> all = new List<StoryFairyJar>();
+        private bool shown = true;
 
         private Transform boss;
         private float nextLook;
@@ -107,6 +113,9 @@ namespace Game.Story
 
         private void Update()
         {
+            bool show = broken || ShowNow();
+            if (show != shown) Show(show);
+            if (!show) return;
             if (!broken)
             {
                 FindBoss();
@@ -125,6 +134,34 @@ namespace Game.Story
             }
             MoveSparks(from, bend, to, flowing);
             DrawBeam(from, bend, to, flowing);
+        }
+
+        // In one of Show States (no game flow, e.g. a preview: always).
+        private bool ShowNow()
+        {
+            var fsm = Game.GameStages.Fsm();
+            if (fsm == null || fsm.Fsm == null) return true;
+            string state = fsm.Fsm.ActiveStateName;
+            if (showStates == null) return true;
+            foreach (var name in showStates)
+                if (name == state) return true;
+            return false;
+        }
+
+        // Hidden: every part off and her calls quiet. Shown again: the lock first, since the lock tower lets go as soon as
+        // it misses its lock (it is a part too, so it doesn't run while hidden).
+        private void Show(bool show)
+        {
+            shown = show;
+            if (show && lockObject != null && lockObject.transform.parent == transform) lockObject.SetActive(true);
+            foreach (Transform part in transform)
+                if (!show || lockObject == null || part.gameObject != lockObject) part.gameObject.SetActive(show);
+            if (!show && voice != null) voice.Stop();
+            if (!show) return;
+            nextCall = Time.time + Random.Range(1.5f, 3f);
+            // Switched back on, her Animator starts over: back to her call.
+            var animator = fairy != null ? fairy.GetComponentInChildren<Animator>() : null;
+            if (animator != null && !string.IsNullOrEmpty(callState)) animator.Play(callState, 0, Random.value);
         }
 
         private void FindBoss()

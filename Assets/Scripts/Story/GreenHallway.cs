@@ -11,7 +11,10 @@ namespace Game.Story
     /// reaches out from the room's doorway over the drop, lit by green light down both sides: a glowing line along each
     /// edge, green dots on the floor along both edges like a runway's lights (user 2026-11-27: "remove the pole, leave
     /// only the green dot on the ground, like the one that lit the way for plane") with their glow, a few green lamps
-    /// over the floor and embers. Its floor is solid and a
+    /// over the floor and embers. With Fairy Dust (user 2026-11-29: "Green path: option 2, fairy dust stream ... Make it more
+    /// fantasy feeling") none of those lines, dots, arrows or lamps: a stream of glittering dust flows down its middle to
+    /// the portal over a soft river of light, glitter marks its edges, fireflies drift over it and beside it (some carry
+    /// a little light), and wisps shoot along it to the portal. Its floor is solid and a
     /// teleport area, and no Fall Edge counts over it (Fall Edge's safe walks), so the player walks out safely; stepping
     /// off its sides still falls. The teleport zone is at its far end (the Green Path's zone).
     /// Made by <see cref="GreenPathRun"/>; its parts by Tools > 429 Game > Story > Set Up Green Path
@@ -69,6 +72,16 @@ namespace Game.Story
         [Range(0f, 1f)]
         [SerializeField] private float dimShare = 0.3f;
 
+        [Header("Fairy dust (user 2026-11-29: \"option 2, fairy dust stream ... more fantasy feeling\")")]
+        [Tooltip("On: the fairy dust look (no lines, dots, arrows or lamps). Off: the green lines, runway dots and arrows.")]
+        [SerializeField] private bool fairyDust = true;
+        [Tooltip("Metres either side of the middle the dust stream spreads.")]
+        [SerializeField] private float dustHalfWidth = 0.4f;
+        [Tooltip("The wisps that shoot along it to the portal: metres a second, one every so many metres, how high they fly.")]
+        [SerializeField] private float wispSpeed = 3.2f;
+        [SerializeField] private float wispSpacing = 7f;
+        [SerializeField] private float wispHeight = 1f;
+
         [Header("The carry (user 2026-11-27: on the arrows the player moves out by themself, slowly; the stick adds speed)")]
         [Tooltip("Metres a second the floor carries the player out while they stand on the arrows (their own stick move " +
                  "adds to it). It stops at the portal.")]
@@ -93,7 +106,19 @@ namespace Game.Story
         private LineRenderer[] edges = new LineRenderer[0];
         private BoxCollider floorBox;
         private Color colour = new Color(0.55f, 1f, 0.45f, 1f);
+        private FairyDust dust;
+        private FairyDust.Sample dustWay;
         private float length, formed, alpha, fadeSpeed = 2f, owedEmbers, nextGlow, leftAt = -1f;
+
+        /// <summary>
+        /// The portal's middle is this many metres short of the floor's far end, and the road (the edge lines, the light
+        /// dots, the arrows) ends there, in the middle of its circle (user 2026-11-29: "the end road is in the center of
+        /// the circle, not on the edge"); the floor goes on under the rest of the circle.
+        /// </summary>
+        public const float PortalBack = 1f;
+
+        // Where the road ends: the portal's middle.
+        private float RoadEnd => Mathf.Max(0.5f, length - PortalBack);
         private bool leaving, built;
 
         /// <summary>Its length (metres) once formed.</summary>
@@ -164,7 +189,13 @@ namespace Game.Story
                 endCap = cap;
                 cap.SetActive(false);
             }
-            if (edge != null)
+            if (edge != null && fairyDust)
+            {
+                // The dust is the look: the line's material is its, the line itself goes.
+                edge.positionCount = 0;
+                edge.enabled = false;
+            }
+            else if (edge != null)
             {
                 var other = Instantiate(edge, transform);
                 other.name = edge.name + " (other side)";
@@ -177,10 +208,11 @@ namespace Game.Story
                     e.positionCount = 0;
                 }
             }
-            if (post != null)
+            if (post != null && fairyDust) post.SetActive(false);
+            else if (post != null)
             {
                 post.SetActive(false);
-                for (float d = 0.6f; d <= length - 0.2f; d += postSpacing)
+                for (float d = 0.6f; d <= RoadEnd + 0.01f; d += postSpacing)
                 {
                     foreach (float side in new[] { -1f, 1f })
                     {
@@ -196,7 +228,8 @@ namespace Game.Story
                 }
                 MakeArrows(post.GetComponentInChildren<Renderer>(true));
             }
-            if (lamp != null)
+            if (lamp != null && fairyDust) lamp.gameObject.SetActive(false);
+            else if (lamp != null)
             {
                 lamp.gameObject.SetActive(false);
                 int count = Mathf.Clamp(Mathf.RoundToInt(length / Mathf.Max(1f, lampSpacing)), 1, 4);
@@ -253,6 +286,7 @@ namespace Game.Story
                 e.endColor = c;
             }
             if (!leaving) Emit(dt);
+            if (fairyDust && !leaving) UpdateDust();
             if (leaving && alpha <= 0f)
             {
                 if (leftAt < 0f)
@@ -286,7 +320,7 @@ namespace Game.Story
                 }
                 edges[i].positionCount = 2;
                 edges[i].SetPosition(0, transform.TransformPoint(new Vector3(x, 0.02f, 0.05f)));
-                edges[i].SetPosition(1, transform.TransformPoint(new Vector3(x, 0.02f, formed)));
+                edges[i].SetPosition(1, transform.TransformPoint(new Vector3(x, 0.02f, Mathf.Min(formed, RoadEnd))));
             }
         }
 
@@ -316,12 +350,40 @@ namespace Game.Story
             }
         }
 
+        // The fairy dust: the stream down the middle as far as it has formed (to the portal's middle), glitter along both
+        // edges, and the wisps shooting out to the portal, weaving a little as they fly.
+        private void UpdateDust()
+        {
+            if (dust == null)
+            {
+                dust = FairyDust.Make(transform, edge != null ? edge.sharedMaterial : null, colour);
+                dustWay = DustWay;
+            }
+            float dt = Time.deltaTime;
+            float upTo = Mathf.Min(formed, RoadEnd);
+            dust.Stream(dustWay, 0f, upTo, dustHalfWidth, alpha, dt);
+            dust.Banks(dustWay, 0f, Mathf.Min(formed, length), width * 0.5f - 0.04f, alpha, dt);
+            float spacing = Mathf.Max(2f, wispSpacing);
+            for (float head = Mathf.Repeat(Time.time * wispSpeed, spacing); head <= upTo; head += spacing)
+            {
+                float weave = Mathf.Sin(head * 1.3f + Time.time * 1.7f);
+                var at = transform.TransformPoint(new Vector3(0.3f * weave, wispHeight + 0.15f * Mathf.Sin(Time.time * 3f + head), head));
+                dust.Wisp(at, transform.forward, alpha, dt);
+            }
+        }
+
+        private void DustWay(float metres, out Vector3 point, out Vector3 along)
+        {
+            point = transform.TransformPoint(new Vector3(0f, 0f, metres));
+            along = transform.forward;
+        }
+
         // Green arrows down the middle, pointing out (a flat chevron in the dots' green; no collider).
         private void MakeArrows(Renderer look)
         {
             if (look == null) return;
             var mesh = ChevronMesh(arrowSize.x, arrowSize.y, arrowSize.z);
-            for (float d = arrowsFrom; d <= length - 1.6f; d += Mathf.Max(0.3f, arrowSpacing))
+            for (float d = arrowsFrom; d <= RoadEnd - 0.6f; d += Mathf.Max(0.3f, arrowSpacing))
             {
                 var go = new GameObject("Arrow " + d.ToString("0.0"));
                 go.transform.SetParent(transform, false);
@@ -402,9 +464,10 @@ namespace Game.Story
                 {
                     var head = transform.InverseTransformPoint(origin.Camera.transform.position);
                     var feet = transform.InverseTransformPoint(origin.transform.position);
-                    // The portal's middle (the zone is 1 m from the far end): carried into it, and held there (pulled back
-                    // if they go past) until it sends them on (user 2026-11-28: "move player to center of that circle").
-                    float end = length - 1f;
+                    // The portal's middle (Portal Back from the far end, where the road ends): carried into it, and held
+                    // there (pulled back if they go past) until it sends them on (user 2026-11-28: "move player to center of
+                    // that circle").
+                    float end = RoadEnd;
                     float toEnd = end - head.z;
                     want = Mathf.Abs(head.x) <= width * 0.5f && head.z >= arrowsFrom - 0.4f && head.z <= length
                            && Mathf.Abs(toEnd) > 0.03f

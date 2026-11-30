@@ -6,7 +6,13 @@ namespace Game.Combat
     /// <summary>
     /// Notices the player bumping their two fists together: both hands are squeezed into fists (Fist: Is Made Fist; with
     /// or without gloves, user 2026-11-12: a player without gloves can't punch, but must still reach the Level Up menu),
-    /// the fists touch, and each hand was moving towards the other (so a punch flying past the other fist doesn't count). Each bump clanks like two
+    /// the fists touch, and each hand was moving towards the other (so a punch flying past the other fist doesn't count).
+    /// USER RULE 2026-11-29: only both hands moving opens the Level Up menu; a fist held still, bumped by the other, must
+    /// not ("only both hand move can open the level up menu, if 1 fist still, the menu won't open").
+    /// USER RULE 2026-11-30 (the menu still popped up in fights): "player have to rotate fist so the palms face the chest,
+    /// fists go out side way and hit each other at the middle infront of the chest twice". So a bump counts only with both
+    /// palms turned to the chest (Palm Angle), the fists meeting side by side (Side Angle), each coming straight at the
+    /// other (Aim Share), in the middle in front of the chest (Middle Width, Front Reach, Below Eyes). Each bump clanks like two
     /// knight gauntlets over a heavy punch thump, and a hit goes off where the fists meet (Feedback: Fist_Bump_Impact, a
     /// flash, a spiky blast, rays and cartoon stars), so the player notices it counted.
     /// Two bumps in a row (Double Bump Seconds) is the double bump that opens the Level Up menu.
@@ -19,7 +25,7 @@ namespace Game.Combat
                  "touching). Bigger = easier.")]
         [SerializeField] private float touchGap = 0.03f;
         [Tooltip("How fast each hand must be moving towards the other at the bump, in metres per second. Keeps fists that " +
-                 "drift close, or a punch past the other fist, from counting.")]
+                 "drift close, a punch past the other fist, or a fist held still and bumped by the other, from counting.")]
         [Min(0f)]
         [SerializeField] private float minHandSpeed = 0.2f;
         [Tooltip("The second bump must come within this many seconds of the first for a double bump.")]
@@ -28,6 +34,28 @@ namespace Game.Combat
         [Tooltip("How strong both controllers buzz at a bump (0 to 1). 0 = none.")]
         [Range(0f, 1f)]
         [SerializeField] private float rumble = 0.6f;
+
+        [Header("Chest bump (user 2026-11-30: palms to the chest, in from the sides, in the middle)")]
+        [Tooltip("How far each palm may turn away from facing the chest, in degrees.")]
+        [Range(10f, 90f)]
+        [SerializeField] private float palmAngle = 60f;
+        [Tooltip("How far off the player's left-right the fists may meet, in degrees (0 = exactly side by side).")]
+        [Range(10f, 90f)]
+        [SerializeField] private float sideAngle = 40f;
+        [Tooltip("How straight each hand must come at the other: the share of its speed that goes towards the other fist " +
+                 "(1 = straight at it). Keeps punches that brush the other fist from counting.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float aimShare = 0.5f;
+        [Tooltip("The chest sits this far below the eyes, in metres (where the palms must face).")]
+        [Min(0f)]
+        [SerializeField] private float chestDrop = 0.3f;
+        [Tooltip("The fists must meet within this far left or right of the middle of the body, in metres.")]
+        [Min(0.05f)]
+        [SerializeField] private float middleWidth = 0.2f;
+        [Tooltip("How far in front of the eyes the fists must meet, in metres: x nearest, y farthest.")]
+        [SerializeField] private Vector2 frontReach = new(0.1f, 0.65f);
+        [Tooltip("How far below the eyes the fists must meet, in metres: x highest (chin), y lowest (belly).")]
+        [SerializeField] private Vector2 belowEyes = new(0.05f, 0.75f);
 
         [Header("Feedback")]
         [Tooltip("The hit where the fists meet at each bump (Fist_Bump_Impact; Tools > 429 Game > Player > Punchier Fist " +
@@ -51,6 +79,8 @@ namespace Game.Combat
         private Fist[] fists;
         private bool touching;
         private float lastBump = -100f;
+        // Why the last touch didn't count (for tests): "" when it did.
+        private string miss = "";
 
         /// <summary>Raised at every fist bump.</summary>
         public static event Action Bumped;
@@ -102,7 +132,19 @@ namespace Game.Combat
             var towards = between.sqrMagnitude > 0.000001f ? between.normalized : Vector3.zero;
             var space = a.transform.parent;
             if (space != null) towards = space.InverseTransformDirection(towards);
-            if (Vector3.Dot(a.HandVelocity, towards) < minHandSpeed || Vector3.Dot(b.HandVelocity, -towards) < minHandSpeed) return;
+            float aIn = Vector3.Dot(a.HandVelocity, towards), bIn = Vector3.Dot(b.HandVelocity, -towards);
+            if (aIn < minHandSpeed || bIn < minHandSpeed)
+            {
+                miss = "both hands must move in";
+                return;
+            }
+            if (aIn < aimShare * a.HandVelocity.magnitude || bIn < aimShare * b.HandVelocity.magnitude)
+            {
+                miss = "a hand came in at a slant";
+                return;
+            }
+            miss = ChestBump(a, b);
+            if (miss.Length > 0) return;
 
             if (rumble > 0f)
             {
@@ -122,6 +164,30 @@ namespace Game.Combat
             {
                 lastBump = Time.unscaledTime;
             }
+        }
+
+        // The Level Up bump's pose (user 2026-11-30): both palms turned to the chest, the fists side by side along the
+        // player's left-right, meeting in the middle in front of the chest. "" when it holds, else what's off.
+        private string ChestBump(Fist a, Fist b)
+        {
+            var eyes = Camera.main;
+            if (eyes == null) return "";
+            var head = eyes.transform;
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f) return "";
+            forward.Normalize();
+            var right = Vector3.Cross(Vector3.up, forward);
+            var chest = head.position - Vector3.up * chestDrop;
+            if (Vector3.Angle(a.PalmFacing, chest - a.Knuckles) > palmAngle || Vector3.Angle(b.PalmFacing, chest - b.Knuckles) > palmAngle)
+                return "palms not to the chest";
+            var between = b.Knuckles - a.Knuckles;
+            if (Mathf.Min(Vector3.Angle(between, right), Vector3.Angle(between, -right)) > sideAngle) return "not side by side";
+            var meet = (a.Knuckles + b.Knuckles) * 0.5f - head.position;
+            float side = Vector3.Dot(meet, right), ahead = Vector3.Dot(meet, forward), down = -meet.y;
+            if (Mathf.Abs(side) > middleWidth) return "not in the middle";
+            if (ahead < frontReach.x || ahead > frontReach.y || down < belowEyes.x || down > belowEyes.y) return "not in front of the chest";
+            return "";
         }
 
         private void Clank(Vector3 at, float size)

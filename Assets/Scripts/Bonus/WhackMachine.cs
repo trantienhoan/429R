@@ -88,6 +88,65 @@ namespace Game.Bonus
         /// <summary>Hidden under the floor (before rising).</summary>
         public void Hide() => SetHeight(-depth);
 
+        /// <summary>
+        /// Lower and wider (user 2026-11-30: "the machine is too high and the pumpkin slots are too close to each
+        /// other"): the table (Whack_Cabinet) and its holes grow out from the stand spot Spread times, and the table top
+        /// comes down to Top (in this machine's own units; 0 = as built). The pumpkin heads, the mallets and the
+        /// scoreboard keep their size: the heads go with their holes, the mallets with their posts, and the board and its
+        /// texts move back as far as the table's outer edge grew. Call once, right after it's made.
+        /// </summary>
+        public void Shape(float spread, float top)
+        {
+            if (body == null) body = transform;
+            spread = Mathf.Max(0.1f, spread);
+            float built = heads.Length > 0 && heads[0] != null ? heads[0].transform.localPosition.y : 0.82f;
+            float h = top > 0f && built > 0.01f ? top / built : 1f;
+            if (Mathf.Approximately(spread, 1f) && Mathf.Approximately(h, 1f)) return;
+
+            var cabinet = FindPart(body, "Whack_Cabinet");
+            float outer = 1.12f;
+            if (cabinet != null)
+            {
+                if (cabinet.TryGetComponent(out MeshFilter filter) && filter.sharedMesh != null)
+                {
+                    var b = filter.sharedMesh.bounds;
+                    outer = Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z), Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)) * Mathf.Abs(cabinet.localScale.z);
+                }
+                cabinet.localScale = Vector3.Scale(cabinet.localScale, new Vector3(spread, h, spread));
+            }
+            foreach (var head in heads)
+            {
+                if (head == null) continue;
+                var p = head.transform.localPosition;
+                head.transform.localPosition = new Vector3(p.x * spread, p.y * h, p.z * spread);
+            }
+            var post = FindPart(body, "Post_L");
+            float postTop = post != null ? post.localPosition.y : 0.97f;
+            foreach (var spot in hammerSpots)
+            {
+                if (spot == null) continue;
+                var p = spot.localPosition;
+                spot.localPosition = new Vector3(p.x * spread, p.y - postTop + postTop * h, p.z * spread);
+            }
+            // The board, its texts and the candy spout: back by as much as the outer edge grew.
+            float back = (spread - 1f) * outer;
+            var away = body.forward;
+            foreach (var name in new[] { "Whack_Scoreboard", "Scoreboard" })
+            {
+                var part = FindPart(body, name);
+                if (part != null && part.parent != null) part.localPosition += part.parent.InverseTransformDirection(away) * back;
+            }
+            if (candySpout != null && candySpout.parent != null)
+                candySpout.localPosition += candySpout.parent.InverseTransformDirection(away) * back;
+        }
+
+        private static Transform FindPart(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
+        }
+
         private void SetHeight(float y)
         {
             if (body == transform) return;

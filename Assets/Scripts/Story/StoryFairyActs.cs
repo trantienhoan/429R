@@ -168,6 +168,9 @@ namespace Game.Story
             if (weak != null) weak.enabled = false;
         }
 
+        /// <summary>Her green flash, its light and her teleport sound where she is now (she teleports in: Story Ending).</summary>
+        public void FlashHere() => Flash(Middle());
+
         // The green flash, its light and her teleport sound where she was.
         private void Flash(Vector3 at)
         {

@@ -30,11 +30,131 @@ namespace Game.Rooms
         public float floorY;
         public Layer[] layers = new Layer[0];
 
+        [Header("The final boss's arena (user 2026-11-30: \"In the last special boss fight, make the area 2x time bigger\")")]
+        [Tooltip("An arena made in one of Grow States (the final boss) is this many times as big round its middle: the " +
+                 "floor, the border line and its particles, the fall edges, the corner fires, the Fairy's jar and the sky " +
+                 "light's reach. The bonus stages' (the same Boss_Area) stays as built. 1 = never.")]
+        [Min(1f)] public float bossGrowth = 2f;
+        [Tooltip("GAMESTAGES states in which a new arena grows (Boss_Area made by -BOSS-).")]
+        public string[] growStates = { "BOSS" };
+
         private float[] owed;
+        private bool grown;
+
+        /// <summary>It has grown for the final boss.</summary>
+        public bool Grown => grown;
 
         private void OnEnable()
         {
             owed = new float[layers.Length];
+        }
+
+        private void Start()
+        {
+            if (!grown && bossGrowth > 1.001f && InGrowState()) Grow(bossGrowth);
+        }
+
+        private bool InGrowState()
+        {
+            string state = Game.GameStages.ActiveState();
+            if (string.IsNullOrEmpty(state) || growStates == null) return false;
+            foreach (var name in growStates)
+                if (name == state) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Makes the arena this many times as big round its middle (this object's parent, Boss_Area): the floor (its
+        /// Cube: walkable, teleportable, the enemies' NavMesh rebuilds itself), the border (line, particles, as many
+        /// per metre as before), the fall edges (they start at the new line and their NavMesh holes follow), the corner
+        /// fires, the Fairy's jar (as far past the line as before) and the sky light's reach.
+        /// </summary>
+        public void Grow(float times)
+        {
+            if (times <= 0f) return;
+            grown = true;
+            var old = halfSize;
+            halfSize = old * times;
+            foreach (var line in GetComponentsInChildren<LineRenderer>(true))
+            {
+                if (line.useWorldSpace) continue;
+                for (int i = 0; i < line.positionCount; i++)
+                {
+                    var p = line.GetPosition(i);
+                    line.SetPosition(i, new Vector3(p.x * times, p.y, p.z * times));
+                }
+            }
+            foreach (var layer in layers)
+                if (layer != null) layer.perSecond *= times;
+            foreach (var edge in GetComponentsInChildren<Game.Locomotion.FallEdge>(true))
+                GrowEdge(edge.transform, old, times);
+
+            var root = transform.parent;
+            if (root == null) return;
+            foreach (Transform part in root)
+            {
+                if (part == transform) continue;
+                if (part.name == "Cube")
+                {
+                    var s = part.localScale;
+                    part.localScale = new Vector3(s.x * times, s.y, s.z * times);
+                }
+                else if (part.name.StartsWith("Danger_Flame"))
+                {
+                    var p = part.localPosition;
+                    part.localPosition = new Vector3(p.x * times, p.y, p.z * times);
+                }
+                else if (part.name == "Sky Light" && part.TryGetComponent(out Light sky))
+                {
+                    sky.range *= times;
+                }
+                else if (part.name == "Fairy Jar Spot")
+                {
+                    foreach (Transform jar in part) jar.localPosition = PastTheLine(jar.localPosition, old, times);
+                }
+            }
+        }
+
+        // A fall edge's box (in this object's metres) starts at the new line: a face on the old line moves out with it.
+        private void GrowEdge(Transform edge, Vector2 old, float times)
+        {
+            if (!edge.TryGetComponent(out BoxCollider box)) return;
+            var scale = edge.localScale;
+            var centre = edge.localPosition + Vector3.Scale(scale, box.center);
+            var size = Vector3.Scale(scale, box.size);
+            var min = centre - size * 0.5f;
+            var max = centre + size * 0.5f;
+            Move(ref min.x, ref max.x, old.x, times);
+            Move(ref min.z, ref max.z, old.y, times);
+            var newCentre = (min + max) * 0.5f;
+            var newSize = max - min;
+            box.center = Divide(newCentre - edge.localPosition, scale);
+            box.size = Divide(newSize, scale);
+            if (edge.TryGetComponent(out UnityEngine.AI.NavMeshObstacle hole))
+            {
+                hole.center = box.center;
+                hole.size = box.size;
+            }
+        }
+
+        private static void Move(ref float min, ref float max, float half, float times)
+        {
+            const float Near = 0.3f;
+            if (Mathf.Abs(min - half) < Near) min = half * times;
+            else if (Mathf.Abs(min + half) < Near) min = -half * times;
+            if (Mathf.Abs(max + half) < Near) max = -half * times;
+            else if (Mathf.Abs(max - half) < Near) max = half * times;
+        }
+
+        private static Vector3 Divide(Vector3 a, Vector3 b) =>
+            new Vector3(a.x / (Mathf.Abs(b.x) > 1e-5f ? b.x : 1f), a.y / (Mathf.Abs(b.y) > 1e-5f ? b.y : 1f), a.z / (Mathf.Abs(b.z) > 1e-5f ? b.z : 1f));
+
+        // Inside the old line: grown with the arena; outside it: as far past the new line as it was past the old one.
+        private static Vector3 PastTheLine(Vector3 p, Vector2 old, float times)
+        {
+            p.x = Mathf.Abs(p.x) > old.x ? p.x + Mathf.Sign(p.x) * (times - 1f) * old.x : p.x * times;
+            p.z = Mathf.Abs(p.z) > old.y ? p.z + Mathf.Sign(p.z) * (times - 1f) * old.y : p.z * times;
+            return p;
         }
 
         private void Update()

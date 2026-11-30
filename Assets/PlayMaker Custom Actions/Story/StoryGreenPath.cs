@@ -84,8 +84,10 @@ namespace HutongGames.PlayMaker.Actions
             if (run == null || mode == Mode.LeadToTarget) return;
             if (finishWhen == FinishWhen.OnceItShows && !run.Done)
             {
-                // Shown with its hallway: it goes on by itself from here (without one it keeps the old way).
-                if (run.Path == null || run.Hallway == null) return;
+                // Shown with its hallway: it goes on by itself from here (without one it keeps the old way). Cleaning the room
+                // first (user 2026-11-29: "just clean the room 1st"): it goes on at once, so the clean-up's purple hole comes
+                // while the path waits for it (Green Path Settings, Clean First).
+                if (!GreenPathSettings.Instance.CleanFirst && (run.Path == null || run.Hallway == null)) return;
                 run.Release();
             }
             else if (!run.Done) return;

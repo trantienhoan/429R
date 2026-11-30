@@ -26,6 +26,19 @@ namespace Game.Story
             public Mesh whole;
             [Tooltip("The same with the wall at the exit cut away (made by Set Up Green Path).")]
             public Mesh opened;
+            [Tooltip("Which of the Start Exits it opens (empty: any).")]
+            public string exit;
+        }
+
+        [System.Serializable]
+        public class StartExit
+        {
+            [Tooltip("Its name (its doorway's Exit).")]
+            public string name;
+            [Tooltip("The exit spot on the floor at the wall, in the world.")]
+            public Vector3 spot;
+            [Tooltip("The way out through the wall there (flat).")]
+            public Vector3 outward;
         }
 
         [Tooltip("Models swapped for a copy with the doorway cut out while the hallway is there (the start rooftop's walls and " +
@@ -55,15 +68,17 @@ namespace Game.Story
         [Min(1f)]
         [SerializeField] private float pulseSpacing = 5f;
         [Tooltip("To a teleport zone, the walk (the path in the room to its doorway, then the hallway) is at least this many " +
-                 "metres (user: \"make player walk at least 12m\", then \"make the path longer, try 24m\"): the hallway is made as long as it takes.")]
+                 "metres (user: \"make player walk at least 12m\", then \"make the path longer, try 24m\", then 2026-11-29 " +
+                 "\"make the green path 36 meter long\"): the hallway is made as long as it takes.")]
         [Min(0f)]
-        [SerializeField] private float minWalk = 24f;
-        [Tooltip("The hallway out of the room is at least / at most this long (metres): 24 and 24 (user: \"Hallway alone 24 m\"), " +
-                 "so it is always 24 m from the doorway, whatever the walk in the room adds.")]
+        [SerializeField] private float minWalk = 36f;
+        [Tooltip("The hallway out of the room is at least / at most this long (metres): 36 and 36 (user 2026-11-29: \"make " +
+                 "the green path 36 meter long\"; it was 24), so it is always 36 m from the doorway, whatever the walk in the " +
+                 "room adds.")]
         [Min(1f)]
-        [SerializeField] private float hallwayMin = 24f;
+        [SerializeField] private float hallwayMin = 36f;
         [Min(1f)]
-        [SerializeField] private float hallwayMax = 24f;
+        [SerializeField] private float hallwayMax = 36f;
         [Tooltip("The player this far off the path (metres) for Reroute After seconds: it draws again from their feet.")]
         [Min(0.5f)]
         [SerializeField] private float rerouteFrom = 2.5f;
@@ -84,10 +99,32 @@ namespace Game.Story
                  "arms reach 10.65), so the old room can go and the next come without walls rising round them.")]
         [Min(0f)]
         [SerializeField] private float roomReach = 12f;
+        [Tooltip("The room changes only once the player has walked this share of the whole green path (the path in the " +
+                 "room, then the hallway to the portal's middle): user 2026-11-29 \"the transition of room only start when " +
+                 "player reach at least 70% of green path\". Room Reach must be passed too.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float roomChangeAt = 0.7f;
         [Tooltip("The zone waits for the next room to be ready (a Story Green Path Wait for the teleport); if the game never " +
                  "says so, it works anyway this many seconds after the path showed.")]
         [Min(5f)]
         [SerializeField] private float readyAnyway = 90f;
+
+        [Header("The way out (user 2026-11-29: \"make it random in every room, just clean the room 1st and the path can lead anywhere\")")]
+        [Tooltip("The room is cleaned first: the path only shows once the purple hole has been and gone (Hole Wait: seconds " +
+                 "it waits for a hole to come at all).")]
+        [SerializeField] private bool cleanFirst = true;
+        [Min(0f)]
+        [SerializeField] private float holeWait = 2.5f;
+        [Tooltip("The way out is a random side of the room: where its floor ends or a wall stands (which opens), looking " +
+                 "out from its middle along its sides, wherever the hallway runs clear over open drop; the tutorial rooftop " +
+                 "picks one of its Start Exits. Off: always the exit the state gives.")]
+        [SerializeField] private bool randomExit = true;
+        [Tooltip("A random way out is at least this far (flat metres) from the player when one can be.")]
+        [Min(0f)]
+        [SerializeField] private float minExitDistance = 3f;
+        [Tooltip("The tutorial rooftop's ways out, each with its own doorway cut in the battlements (made by Set Up Green " +
+                 "Path, or Tools > 429 Game > Story > Green Path: Random Rooftop Exits).")]
+        [SerializeField] private StartExit[] startExits = new StartExit[0];
 
         [Header("The zone")]
         [Tooltip("The teleport zone's size: the player's head this close (metres, flat) to its middle sets it off.")]
@@ -157,14 +194,24 @@ namespace Game.Story
         public GameObject TubePrefab => tubePrefab;
         public GameObject HallwayPrefab => hallwayPrefab;
 
-        /// <summary>The cut copy of this mesh (null if it has none).</summary>
-        public Mesh OpenedFor(Mesh whole)
+        /// <summary>The cut copy of this mesh for this exit (null if it has none); no exit: the first.</summary>
+        public Mesh OpenedFor(Mesh whole, string exit = null)
         {
             if (whole == null || doorways == null) return null;
+            Mesh any = null;
             foreach (var d in doorways)
-                if (d != null && d.whole == whole && d.opened != null) return d.opened;
-            return null;
+            {
+                if (d == null || d.whole != whole || d.opened == null) continue;
+                if (string.IsNullOrEmpty(exit) || d.exit == exit) return d.opened;
+                if (string.IsNullOrEmpty(d.exit) && any == null) any = d.opened;
+            }
+            return any;
         }
+        public bool CleanFirst => cleanFirst;
+        public float HoleWait => holeWait;
+        public bool RandomExit => randomExit;
+        public float MinExitDistance => minExitDistance;
+        public StartExit[] StartExits => startExits;
         public float HallwayMin => hallwayMin;
         public float HallwayMax => Mathf.Max(hallwayMin, hallwayMax);
         public Color Colour => colour;
@@ -182,6 +229,7 @@ namespace Game.Story
         public float ExitSnap => exitSnap;
         public float ShowAfter => showAfter;
         public float RoomReach => roomReach;
+        public float RoomChangeAt => roomChangeAt;
         public float ReadyAnyway => readyAnyway;
         public float ZoneRadius => zoneRadius;
         public float ZoneClearAt => zoneClearAt;

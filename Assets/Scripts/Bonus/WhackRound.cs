@@ -42,6 +42,15 @@ namespace Game.Bonus
                  "heads 0.64-0.93 m from its middle, 0.82 m high.")]
         [Range(0.5f, 1.2f)]
         [SerializeField] private float machineScale = 0.8f;
+        [Tooltip("How much farther apart the holes are than Machine Scale makes them (user 2026-11-30: \"the pumpkin slots " +
+                 "are too close to each other\"): the table and its holes grow out from the stand spot this many times; " +
+                 "the heads, the mallets and the scoreboard keep their size (the board moves back). 1 = as built.")]
+        [Range(1f, 1.6f)]
+        [SerializeField] private float machineSpread = 1.3f;
+        [Tooltip("How high the table top is above the floor, in metres (user 2026-11-30: \"the machine is too high\"; it " +
+                 "was 0.82 x Machine Scale = 0.66). 0 = as built.")]
+        [Min(0f)]
+        [SerializeField] private float tableHeight = 0.5f;
         [Tooltip("Walking and teleporting stay off while the countdown runs. Off (user 2026-11-26: \"Player can't move, I " +
                  "could not move at all in that stage\"): the player moves as usual.")]
         [SerializeField] private bool keepStill;
@@ -339,6 +348,9 @@ namespace Game.Bonus
             if (machine == null) { Finished = true; yield break; }
             made = Instantiate(machine, spot, Quaternion.LookRotation(forward.normalized, Vector3.up), SpawnedStuff());
             made.transform.localScale = machine.transform.localScale * machineScale;
+            // Lower and wider (user 2026-11-30): the table top's height is in its own (scaled) units.
+            float scale = Mathf.Max(0.01f, made.transform.lossyScale.y);
+            made.Shape(machineSpread, tableHeight > 0f ? tableHeight / scale : 0f);
             made.Hide();
             foreach (var h in made.Heads)
             {
