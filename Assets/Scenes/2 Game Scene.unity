@@ -19925,17 +19925,17 @@ MonoBehaviour:
 
 
     Make
-    two fists, palms to your chest, and bump them together in front of your chest
-    twice to open the Level Up menu.'
+    two fists, open both arms wide, then bump your fists in front of your chest.
+    Do it twice to open the Level Up menu.'
   shortText: 'Level {level}: {points} points to spend.
 
-    Palms to your chest,
-    bump your fists twice to open the Level Up menu.'
+    Arms wide, bump your
+    fists in front of you, twice, to open the Level Up menu.'
   bonusText: 'Level {level}! Bonus Stats unlocked.
 
 
-    Open the Level Up menu (palms
-    to your chest, bump your fists twice) and press the arrow on its right.'
+    Open the Level Up menu (arms
+    wide, bump your fists in front of you, twice) and press the arrow on its right.'
   punchTitle: NEW PUNCH!
   punchesTitle: NEW PUNCHES!
   jabText: 'JAB
@@ -281179,12 +281179,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.FistBump
   touchGap: 0.03
   minHandSpeed: 0.2
-  doubleBumpSeconds: 1.2
   rumble: 0.6
-  palmAngle: 60
+  openSide: 0.4
+  openWithin: 1.5
+  secondHitSeconds: 3
   sideAngle: 40
   aimShare: 0.5
-  chestDrop: 0.3
   middleWidth: 0.2
   frontReach: {x: 0.1, y: 0.65}
   belowEyes: {x: 0.05, y: 0.75}

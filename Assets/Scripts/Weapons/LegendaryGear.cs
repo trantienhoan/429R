@@ -13,7 +13,8 @@ namespace Game.Weapons
     /// pressed and it grows to twice its size (Grow Scale), its glow and light on; let go of the trigger, or of it, and
     /// it shrinks back. A shield (Blocks) held between an enemy and your head stops the enemy's bite or hit. They don't
     /// last: from the first time one is picked up it counts down Life Seconds (210) on a little label above it, then
-    /// bursts into a few candies. Tools > 429 Game > Weapons > Make Legendary Knight Gear sets them up.
+    /// bursts into a few candies. Its sparkles go out for good once it's picked up (Sparkles Off When Picked).
+    /// Tools > 429 Game > Weapons > Make Legendary Knight Gear sets them up.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(XRGrabInteractable))]
@@ -29,6 +30,10 @@ namespace Game.Weapons
         [Tooltip("Shown only while it's big, e.g. its glow and light.")]
         [SerializeField] private GameObject[] showWhileBig = System.Array.Empty<GameObject>();
         [SerializeField] private AudioClip growSound;
+        [Tooltip("Its sparkles (every particle system on it: the glow round it and the big model's) go out for good the " +
+                 "moment it is picked up (user 2026-11-30: \"turn off their particle when they get picked up\"). Its light " +
+                 "still shows while it's big.")]
+        [SerializeField] private bool sparklesOffWhenPicked = true;
 
         [Header("Shield")]
         [Tooltip("Held between an enemy and your head, it stops the enemy's bite or hit.")]
@@ -144,6 +149,7 @@ namespace Game.Weapons
 
         private void OnGrabbed(SelectEnterEventArgs args)
         {
+            if (sparklesOffWhenPicked) SparklesOff();
             if (started || lifeSeconds <= 0f) return;
             started = true;
             endsAt = Time.time + lifeSeconds;
@@ -200,6 +206,17 @@ namespace Game.Weapons
             if (grab.isSelected) grab.SetTargetLocalScale(scale);
             else transform.localScale = scale;
             if (IsBig != wasBig) ShowBig(IsBig);
+        }
+
+        // Every sparkle on it out and switched off (the big model's too, so showing that model later doesn't start them).
+        private void SparklesOff()
+        {
+            foreach (var sparkles in GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (!sparkles.gameObject.activeSelf) continue;
+                sparkles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                sparkles.gameObject.SetActive(false);
+            }
         }
 
         private void ShowBig(bool big)

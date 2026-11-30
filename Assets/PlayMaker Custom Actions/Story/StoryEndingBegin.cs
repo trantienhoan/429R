@@ -4,10 +4,12 @@ using UnityEngine;
 namespace HutongGames.PlayMaker.Actions
 {
     [ActionCategory("Story")]
-    [Tooltip("The ending after the final boss (user 2026-11-30): a few seconds later the Fairy comes in front of the " +
-             "player, cheers and talks (the CONGRATULATIONS notice), then teleports away leaving the end chest; the " +
-             "seed from it, taken, fades to black and starts the next run (sets GAMEOVER). See Story Ending. In " +
-             "GAMESTAGES \"wait\"; finishes at once.")]
+    [Tooltip("The ending after the final boss (user 2026-11-30): a few seconds later a spiral of green dust comes in " +
+             "front of the player and the Fairy pops out of it, congratulates them, says \"We will meet again very " +
+             "soooooooon\" (her recording) and teleports away; then the end chest drops where she was. Opened, it gives the " +
+             "seed (taken: its green smoke) and its own Thank You For Playing (banner, song, CONGRATULATIONS notice); as " +
+             "the banner flies up the view fades to black and the next run starts. See Story Ending and Story Ending " +
+             "Settings. In GAMESTAGES \"wait\"; finishes at once.")]
     public class StoryEndingBegin : FsmStateAction
     {
         [RequiredField]

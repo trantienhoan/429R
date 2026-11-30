@@ -702,6 +702,7 @@ namespace Game.Enemies
         private static readonly Collider[] crushHits = new Collider[64];
         private const float CrushDamage = 100000f;
         private CandyVacuum vacuum;
+        private BossWinPower winPower;
         private static readonly int CrackAmountId = Shader.PropertyToID("_CrackAmount");
         private static readonly int CollapseId = Shader.PropertyToID("_Collapse");
 
@@ -787,7 +788,35 @@ namespace Game.Enemies
             }
             // In Awake, so every way it appears gets the roll (the rooftop's GAMESTAGES, a runner pumpkin's or a laughing
             // pumpkin's Create BOSS) with no FSM change, and before Start reads its health as its max.
+            ApplyWinPower();
             RollChaos();
+        }
+
+        // ---------- stronger after every win ----------
+
+        /// <summary>The wins it counted as it appeared (Boss Win Power): bigger, pushing harder, more health.</summary>
+        public int WinsApplied { get; private set; }
+
+        /// <summary>Bugs its punches have let out so far (for tests).</summary>
+        public int PunchBugsLetOut { get; private set; }
+
+        // User 2026-11-30: after the boss is beaten, the next one is 10% bigger, pushes 15% harder and has 20% more health
+        // (each win adds again, Boss Win Power's Most Wins at most), and its punches that hit let out spiders or roaches.
+        private void ApplyWinPower()
+        {
+            winPower = BossWinPower.Instance;
+            if (winPower == null) return;
+            WinsApplied = winPower.CountedWins;
+            if (WinsApplied <= 0) return;
+            float size = winPower.SizeScale, push = winPower.PushScale;
+            headScale *= size;
+            upperScale *= size;
+            trueScale *= size;
+            pushPower = (pushPower > 0f ? pushPower : 1f) * push;
+            cyclonePushPower = (cyclonePushPower > 0f ? cyclonePushPower : 1f) * push;
+            if (health != null) health.Value = Mathf.Round(health.Value * winPower.HealthScale);
+            Debug.Log($"[Pumpkin Boss] Stronger after {WinsApplied} win(s): size x{size:0.00}, push x{push:0.00}, " +
+                      $"health {(health != null ? health.Value : 0f):0}.", this);
         }
 
         // ---------- chaos boss ----------
@@ -1874,7 +1903,11 @@ namespace Game.Enemies
             actHit = true;
             // The blow lands: a blast where the fist meets them (on the boss's side of it).
             if (fx != null) fx.Hit(point, new Vector3(transform.position.x, point.y, transform.position.z), Size);
+            // Where it landed (before the blow throws the player away): its bugs come out there.
+            var landed = PlayerFloor();
             HitPlayer(launch, trueForm || phase == Phase.True);
+            if (winPower != null && winPower.PunchBugs && (act == Act.PunchL || act == Act.PunchR || act == Act.Slam))
+                PunchBugsLetOut += winPower.LetOutBugs(landed, transform.parent);
         }
 
         private void HitPlayer(Vector2 launch, bool heavy) => HitPlayer(launch, heavy, transform.position);

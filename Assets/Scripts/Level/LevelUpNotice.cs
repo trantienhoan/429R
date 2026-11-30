@@ -37,13 +37,13 @@ namespace Game.Leveling
         [TextArea(3, 8)]
         [SerializeField] private string teachText =
             "You reached level {level} and have {points} points to spend.\n\n" +
-            "Make two fists, palms to your chest, and bump them together in front of your chest twice to open the Level Up menu.";
+            "Make two fists, open both arms wide, then bump your fists in front of your chest. Do it twice to open the Level Up menu.";
         [TextArea(2, 6)]
         [SerializeField] private string shortText =
-            "Level {level}: {points} points to spend.\nPalms to your chest, bump your fists twice to open the Level Up menu.";
+            "Level {level}: {points} points to spend.\nArms wide, bump your fists in front of you, twice, to open the Level Up menu.";
         [TextArea(2, 6)]
         [SerializeField] private string bonusText =
-            "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (palms to your chest, bump your fists twice) and press the arrow on its right.";
+            "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (arms wide, bump your fists in front of you, twice) and press the arrow on its right.";
 
         [Header("New punches (Fist Size unlocks them; shown once the Level Up menu is closed)")]
         [SerializeField] private string punchTitle = "NEW PUNCH!";

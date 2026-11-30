@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f4281c93599fa14384d25a6e8d8099c, type: 3}
+  m_Name: Boss Win Power
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.BossWinPower
+  sizePerWin: 0.1
+  pushPerWin: 0.15
+  healthPerWin: 0.2
+  mostWins: 5
+  punchBugs:
+  - {fileID: 9003613759866821804, guid: e99e0ff83f2a2134db4a1ec3a6357312, type: 3}
+  - {fileID: 8879391879696220359, guid: 05da503bb47783844a68712d2fd9719c, type: 3}
+  punchBugCount: {x: 1, y: 5}
+  punchBugSpread: 1.2
+  punchBugsFromWins: 1

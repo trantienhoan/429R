@@ -9,13 +9,16 @@ namespace Game.Combat
     /// the fists touch, and each hand was moving towards the other (so a punch flying past the other fist doesn't count).
     /// USER RULE 2026-11-29: only both hands moving opens the Level Up menu; a fist held still, bumped by the other, must
     /// not ("only both hand move can open the level up menu, if 1 fist still, the menu won't open").
-    /// USER RULE 2026-11-30 (the menu still popped up in fights): "player have to rotate fist so the palms face the chest,
-    /// fists go out side way and hit each other at the middle infront of the chest twice". So a bump counts only with both
-    /// palms turned to the chest (Palm Angle), the fists meeting side by side (Side Angle), each coming straight at the
-    /// other (Aim Share), in the middle in front of the chest (Middle Width, Front Reach, Below Eyes). Each bump clanks like two
-    /// knight gauntlets over a heavy punch thump, and a hit goes off where the fists meet (Feedback: Fist_Bump_Impact, a
-    /// flash, a spiky blast, rays and cartoon stars), so the player notices it counted.
-    /// Two bumps in a row (Double Bump Seconds) is the double bump that opens the Level Up menu.
+    /// USER RULE 2026-11-30, later (replaces that morning's palms-to-the-chest rule): "the only way that can be opened is
+    /// that Player open up both arms to the side of body and hit the center infront of the body, open the arms up again
+    /// and hit the center point". So a bump counts only right after both arms were open wide (Arms Open: each hand at least
+    /// Open Side metres out to its own side of the body's middle, within Open Within seconds before the hit), with the
+    /// fists meeting side by side (Side Angle), each coming straight at the other (Aim Share), in the middle in front of
+    /// the chest (Middle Width, Front Reach, Below Eyes). A bump uses up the open arms: the next one needs them opened
+    /// again. Each bump clanks like two knight gauntlets over a heavy punch thump, and a hit goes off where the fists meet
+    /// (Feedback: Fist_Bump_Impact, a flash, a spiky blast, rays and cartoon stars), so the player notices it counted.
+    /// Two such bumps (the second within Second Hit Seconds of the first) is the double bump that opens the Level Up menu
+    /// (its only way in).
     /// Goes on the XR Origin; it finds the two Fists on the controllers by itself.
     /// </summary>
     [DisallowMultipleComponent]
@@ -28,17 +31,21 @@ namespace Game.Combat
                  "drift close, a punch past the other fist, or a fist held still and bumped by the other, from counting.")]
         [Min(0f)]
         [SerializeField] private float minHandSpeed = 0.2f;
-        [Tooltip("The second bump must come within this many seconds of the first for a double bump.")]
-        [Min(0.1f)]
-        [SerializeField] private float doubleBumpSeconds = 1.2f;
         [Tooltip("How strong both controllers buzz at a bump (0 to 1). 0 = none.")]
         [Range(0f, 1f)]
         [SerializeField] private float rumble = 0.6f;
 
-        [Header("Chest bump (user 2026-11-30: palms to the chest, in from the sides, in the middle)")]
-        [Tooltip("How far each palm may turn away from facing the chest, in degrees.")]
-        [Range(10f, 90f)]
-        [SerializeField] private float palmAngle = 60f;
+        [Header("Arms open, then a hit in the middle, twice (user 2026-11-30)")]
+        [Tooltip("Arms open: each hand at least this far out to its own side of the body's middle line, in metres (along the " +
+                 "player's left-right; arms down at the sides are about 0.25 m, wide open about 0.6-0.8 m).")]
+        [Min(0.1f)]
+        [SerializeField] private float openSide = 0.4f;
+        [Tooltip("The hit must come within this many seconds after the arms were last open.")]
+        [Min(0.2f)]
+        [SerializeField] private float openWithin = 1.5f;
+        [Tooltip("The second hit (arms opened again in between) must come within this many seconds of the first.")]
+        [Min(0.5f)]
+        [SerializeField] private float secondHitSeconds = 3f;
         [Tooltip("How far off the player's left-right the fists may meet, in degrees (0 = exactly side by side).")]
         [Range(10f, 90f)]
         [SerializeField] private float sideAngle = 40f;
@@ -46,9 +53,6 @@ namespace Game.Combat
                  "(1 = straight at it). Keeps punches that brush the other fist from counting.")]
         [Range(0f, 1f)]
         [SerializeField] private float aimShare = 0.5f;
-        [Tooltip("The chest sits this far below the eyes, in metres (where the palms must face).")]
-        [Min(0f)]
-        [SerializeField] private float chestDrop = 0.3f;
         [Tooltip("The fists must meet within this far left or right of the middle of the body, in metres.")]
         [Min(0.05f)]
         [SerializeField] private float middleWidth = 0.2f;
@@ -79,8 +83,17 @@ namespace Game.Combat
         private Fist[] fists;
         private bool touching;
         private float lastBump = -100f;
+        // The arms were open wide (and not used up by a bump since), last seen open at Opened At.
+        private bool armsOpened;
+        private float openedAt = -100f;
         // Why the last touch didn't count (for tests): "" when it did.
         private string miss = "";
+
+        /// <summary>Why the last touch of the fists didn't count ("" when it did), for tests.</summary>
+        public string LastMiss => miss;
+
+        /// <summary>Both arms are open wide right now (for tests).</summary>
+        public bool ArmsOpenNow { get; private set; }
 
         /// <summary>Raised at every fist bump.</summary>
         public static event Action Bumped;
@@ -112,7 +125,19 @@ namespace Game.Combat
         {
             var a = fists[0];
             var b = fists[1];
-            if (a == null || b == null || !a.isActiveAndEnabled || !b.isActiveAndEnabled || !a.IsMadeFist || !b.IsMadeFist)
+            if (a == null || b == null || !a.isActiveAndEnabled || !b.isActiveAndEnabled)
+            {
+                touching = false;
+                return;
+            }
+            // Arms open wide (fists made or not): remembered until a bump uses it up.
+            ArmsOpenNow = ArmsOpen(a, b);
+            if (ArmsOpenNow)
+            {
+                armsOpened = true;
+                openedAt = Time.unscaledTime;
+            }
+            if (!a.IsMadeFist || !b.IsMadeFist)
             {
                 touching = false;
                 return;
@@ -143,8 +168,15 @@ namespace Game.Combat
                 miss = "a hand came in at a slant";
                 return;
             }
-            miss = ChestBump(a, b);
+            miss = InFrontOfChest(a, b);
             if (miss.Length > 0) return;
+            if (!armsOpened || Time.unscaledTime - openedAt > openWithin)
+            {
+                miss = "arms not opened wide first";
+                return;
+            }
+            // This bump uses the open arms up: the next one needs them opened again.
+            armsOpened = false;
 
             if (rumble > 0f)
             {
@@ -152,7 +184,7 @@ namespace Game.Combat
                 b.Buzz(rumble, 0.08f);
             }
             Bumped?.Invoke();
-            bool second = Time.unscaledTime - lastBump <= doubleBumpSeconds;
+            bool second = Time.unscaledTime - lastBump <= secondHitSeconds;
             // A clank and a flash where the fists meet (no words): the player sees and hears that the bump counted.
             Clank((a.Knuckles + b.Knuckles) * 0.5f, second ? 2f : 1f);
             if (second)
@@ -166,21 +198,33 @@ namespace Game.Combat
             }
         }
 
-        // The Level Up bump's pose (user 2026-11-30): both palms turned to the chest, the fists side by side along the
-        // player's left-right, meeting in the middle in front of the chest. "" when it holds, else what's off.
-        private string ChestBump(Fist a, Fist b)
+        // The player's flat forward and right (from the head), false when there's no camera.
+        private static bool Body(out Transform head, out Vector3 forward, out Vector3 right)
         {
-            var eyes = Camera.main;
-            if (eyes == null) return "";
-            var head = eyes.transform;
-            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            head = Camera.main != null ? Camera.main.transform : null;
+            forward = right = Vector3.zero;
+            if (head == null) return false;
+            forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
             if (forward.sqrMagnitude < 0.0001f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
-            if (forward.sqrMagnitude < 0.0001f) return "";
+            if (forward.sqrMagnitude < 0.0001f) return false;
             forward.Normalize();
-            var right = Vector3.Cross(Vector3.up, forward);
-            var chest = head.position - Vector3.up * chestDrop;
-            if (Vector3.Angle(a.PalmFacing, chest - a.Knuckles) > palmAngle || Vector3.Angle(b.PalmFacing, chest - b.Knuckles) > palmAngle)
-                return "palms not to the chest";
+            right = Vector3.Cross(Vector3.up, forward);
+            return true;
+        }
+
+        // Both arms open wide: one hand at least Open Side out to the player's left, the other as far out to the right.
+        private bool ArmsOpen(Fist a, Fist b)
+        {
+            if (!Body(out var head, out _, out var right)) return false;
+            float sideA = Vector3.Dot(a.Knuckles - head.position, right), sideB = Vector3.Dot(b.Knuckles - head.position, right);
+            return sideA * sideB < 0f && Mathf.Abs(sideA) >= openSide && Mathf.Abs(sideB) >= openSide;
+        }
+
+        // Where the hit must be (user 2026-11-30): the fists side by side along the player's left-right, meeting in the
+        // middle in front of the chest. "" when it holds, else what's off.
+        private string InFrontOfChest(Fist a, Fist b)
+        {
+            if (!Body(out var head, out var forward, out var right)) return "";
             var between = b.Knuckles - a.Knuckles;
             if (Mathf.Min(Vector3.Angle(between, right), Vector3.Angle(between, -right)) > sideAngle) return "not side by side";
             var meet = (a.Knuckles + b.Knuckles) * 0.5f - head.position;

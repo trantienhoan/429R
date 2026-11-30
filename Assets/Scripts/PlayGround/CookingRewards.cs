@@ -33,7 +33,7 @@ namespace Game.PlayGround
         [SerializeField] private string title = "COOKING MASTER!";
         [TextArea]
         [SerializeField] private string body = "+1 stat point, yours to keep.";
-        [SerializeField] private string closeLine = "Palms to your chest, bump your fists twice to spend it";
+        [SerializeField] private string closeLine = "Arms wide, bump your fists twice to spend it";
 
         /// <summary>Raised when the first-clear prize is given (Play tests).</summary>
         public static event System.Action Given;

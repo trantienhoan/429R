@@ -47,7 +47,7 @@ namespace Game.EditorTools
             ("Clean your room and watch out for the bug bite", "Smash the bugs before they bite."),
             ("DONT RUN\nDONT FEAR\nDONT GIVE UP", "Okay, dodging is allowed."),
             ("Drink Water", "For real. Take a break now and then."),
-            ("Palms to your chest, bump your fists twice to spend your level-up points", "Beat bugs to earn points."),
+            ("Arms wide, bump your fists in front of you, twice, to spend your level-up points", "Beat bugs to earn points."),
             ("Shake a bottle before you throw it. Careful though!", "Needs 1 Throw Power. Too long: boom in your hand."),
             ("Hold B to open the Candy Shop", "Pay with candy wraps. It restocks often."),
             // New ones.

@@ -5,12 +5,13 @@ using UnityEngine;
 namespace Game.EditorTools
 {
     /// <summary>
-    /// Tools > 429 Game > Player > Chest Bump Texts (user 2026-11-30: the Level Up menu opens only with "palms face the
-    /// chest, fists go out side way and hit each other at the middle infront of the chest twice"). Puts the new gesture
-    /// into the texts that teach it: the open scene's Level Up notice (teach, short and bonus texts; save the scene
-    /// afterwards), the Tip Knight's tip (Prefabs/Player/Knight) and the cooking reward's close line
-    /// (Prefabs/PlayGround/Fire_Woods_n_Cauldron). Only texts that still read as before are changed, so running it again
-    /// changes nothing; "Back As Before" swaps them back.
+    /// Tools > 429 Game > Player > Chest Bump Texts (user 2026-11-30, later: the Level Up menu opens only when the player
+    /// "open up both arms to the side of body and hit the center infront of the body, open the arms up again and hit the
+    /// center point"; that morning's rule was palms to the chest). Puts the gesture into the texts that teach it: the open
+    /// scene's Level Up notice (teach, short and bonus texts; save the scene afterwards), the Tip Knight's tip
+    /// (Prefabs/Player/Knight) and the cooking reward's close line (Prefabs/PlayGround/Fire_Woods_n_Cauldron). Only texts
+    /// that read as one of the older wordings are changed, so running it again changes nothing; "Back As Before" puts
+    /// the palms-to-the-chest wording back.
     /// </summary>
     public static class ChestBumpTextsMenu
     {
@@ -20,18 +21,25 @@ namespace Game.EditorTools
             "Assets/Prefabs/Player/Knight.prefab",
             "Assets/Prefabs/PlayGround/Fire_Woods_n_Cauldron.prefab",
         };
-        private static readonly (string before, string now)[] Texts =
+        // Each text as it was first, with the palms-to-the-chest rule (2026-11-30 morning), and with the arms-wide rule
+        // (2026-11-30 later: "open up both arms to the side of body and hit the center infront of the body ... twice").
+        private static readonly (string first, string palms, string now)[] Texts =
         {
             ("You reached level {level} and have {points} points to spend.\n\nMake two fists (hold grip and trigger on both hands) and bump them together twice to open the Level Up menu.",
-             "You reached level {level} and have {points} points to spend.\n\nMake two fists, palms to your chest, and bump them together in front of your chest twice to open the Level Up menu."),
+             "You reached level {level} and have {points} points to spend.\n\nMake two fists, palms to your chest, and bump them together in front of your chest twice to open the Level Up menu.",
+             "You reached level {level} and have {points} points to spend.\n\nMake two fists, open both arms wide, then bump your fists in front of your chest. Do it twice to open the Level Up menu."),
             ("Level {level}: {points} points to spend.\nBump your fists together twice to open the Level Up menu.",
-             "Level {level}: {points} points to spend.\nPalms to your chest, bump your fists twice to open the Level Up menu."),
+             "Level {level}: {points} points to spend.\nPalms to your chest, bump your fists twice to open the Level Up menu.",
+             "Level {level}: {points} points to spend.\nArms wide, bump your fists in front of you, twice, to open the Level Up menu."),
             ("Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (bump your fists twice) and press the arrow on its right.",
-             "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (palms to your chest, bump your fists twice) and press the arrow on its right."),
+             "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (palms to your chest, bump your fists twice) and press the arrow on its right.",
+             "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (arms wide, bump your fists in front of you, twice) and press the arrow on its right."),
             ("Bump your fists together twice to spend your level-up points",
-             "Palms to your chest, bump your fists twice to spend your level-up points"),
+             "Palms to your chest, bump your fists twice to spend your level-up points",
+             "Arms wide, bump your fists in front of you, twice, to spend your level-up points"),
             ("Bump your fists to spend it",
-             "Palms to your chest, bump your fists twice to spend it"),
+             "Palms to your chest, bump your fists twice to spend it",
+             "Arms wide, bump your fists twice to spend it"),
         };
 
         [MenuItem("Tools/429 Game/Player/Chest Bump Texts")]
@@ -74,7 +82,7 @@ namespace Game.EditorTools
                     PrefabUtility.UnloadPrefabContents(root);
                 }
             }
-            return $"{Tag} {(now ? "new gesture" : "back as before")}: {scene} scene text(s){(scene > 0 ? " (save the scene)" : "")}, {prefabs} prefab text(s).";
+            return $"{Tag} {(now ? "arms wide" : "back to palms to the chest")}: {scene} scene text(s){(scene > 0 ? " (save the scene)" : "")}, {prefabs} prefab text(s).";
         }
 
         // Every string (and string in a list) on it that reads exactly as one of the texts' other side.
@@ -88,11 +96,13 @@ namespace Game.EditorTools
                 if (property.propertyType != SerializedPropertyType.String) continue;
                 string value = property.stringValue;
                 if (string.IsNullOrEmpty(value)) continue;
-                foreach (var (before, after) in Texts)
+                string plain = value.Replace("\r\n", "\n");
+                foreach (var (first, palms, after) in Texts)
                 {
-                    string from = now ? before : after, to = now ? after : before;
-                    if (value.Replace("\r\n", "\n") != from) continue;
-                    property.stringValue = to;
+                    // Now: the first or the palms text -> the arms-wide one. Back: the arms-wide text -> the palms one.
+                    bool match = now ? plain == first || plain == palms : plain == after;
+                    if (!match) continue;
+                    property.stringValue = now ? after : palms;
                     changed++;
                     break;
                 }
