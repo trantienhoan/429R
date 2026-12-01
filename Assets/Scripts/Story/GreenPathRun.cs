@@ -321,7 +321,8 @@ namespace Game.Story
             if (tube != null) GreenPathDarkness.Keep(tube.transform);
             yield return new WaitForSeconds(settings.TubeSeconds);
 
-            // A green flash, and they stand in the middle (the tube goes with them); the hallway goes, the wall rises.
+            // A green flash, and they stand near the middle (Landing Spread; the tube goes with them); the hallway goes,
+            // the wall rises.
             fader = HeadsetFade.Find();
             if (fader != null)
             {
@@ -331,7 +332,8 @@ namespace Game.Story
                 faded = true;
             }
             yield return new WaitForSeconds(settings.JumpFade + 0.02f);
-            MovePlayer(centre);
+            LandedAt = LandingSpot();
+            MovePlayer(LandedAt);
             PlayAt(settings.JumpSound, settings.JumpVolume, origin.Camera.transform.position);
             if (path != null) path.Leave(0.6f);
             if (hall != null) hall.Leave(0.6f);
@@ -380,6 +382,9 @@ namespace Game.Story
                     if (e != null && Flat(e.spot - goal) < 1.5f) rooftop = true;
             if (rooftop)
             {
+                // A start rooftop with its own exits (the kit rooftop) uses those.
+                var own = RooftopStartExits.Current();
+                if (own != null) starts = own;
                 foreach (var e in starts)
                 {
                     if (e == null) continue;
@@ -627,6 +632,9 @@ namespace Game.Story
                 var parent = p.parent;
                 if (parent == null) break;
                 string n = parent.name;
+                // The kit rooftop's battlements (pieces under Rooftop_Base_Kit's "Rooftop Kit"; its plaza corners are
+                // walled, user 2026-12-01) sink like a room's wall.
+                if (n == "Rooftop Kit" && p.name.Contains("Battlement")) return p;
                 if ((n == "Mini" || n == "Big" || n == "Living" || n == "Play") && parent.parent != null && parent.parent.name.Contains("_Kit_Base"))
                     return p;
             }
@@ -712,6 +720,34 @@ namespace Game.Story
         }
 
         // ---------- the player ----------
+
+        /// <summary>Where the last jump put the player's head (for tests).</summary>
+        public Vector3 LandedAt { get; private set; }
+
+        // A random spot up to Landing Spread metres off the middle (x and z), with the next room's floor under it (within
+        // 0.5 m of the middle's height) and nothing solid in the player's way there; the middle if 12 tries find none.
+        private Vector3 LandingSpot()
+        {
+            float spread = settings.LandingSpread;
+            if (spread <= 0.01f) return centre;
+            for (int i = 0; i < 12; i++)
+            {
+                var spot = centre + new Vector3(Random.Range(-spread, spread), 0f, Random.Range(-spread, spread));
+                if (!Physics.Raycast(spot + Vector3.up * 1.5f, Vector3.down, out var hit, 3f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                    continue;
+                if (Mathf.Abs(hit.point.y - centre.y) > 0.5f || Players(hit.collider)) continue;
+                spot.y = hit.point.y;
+                bool blocked = false;
+                foreach (var c in Physics.OverlapCapsule(spot + Vector3.up * 0.45f, spot + Vector3.up * 1.6f, 0.3f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                {
+                    if (c == hit.collider || Players(c)) continue;
+                    blocked = true;
+                    break;
+                }
+                if (!blocked) return spot;
+            }
+            return centre;
+        }
 
         // Moves the player so their head is over the spot and their floor on its height (as Teleport Player does).
         private void MovePlayer(Vector3 spot)

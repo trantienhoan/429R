@@ -199,5 +199,49 @@ namespace Game.EditorTools
 
         [MenuItem("Tools/429 Game/Items/Pumpkin Tree: Weak Player Hits, Big Bug Bites", true)]
         private static bool CanWeakPlayerHits() => !EditorApplication.isPlaying;
+
+        /// <summary>
+        /// The user's rule (2026-12-01): "Spiders can't walk inside the tree, can only attack it and not going inside it".
+        /// Puts a NavMesh Keep Out on the Pumpkin_Tree: a round hole (radius 1.2 m + the NavMesh's 0.5 m) is cut out of
+        /// the enemies' NavMesh round its middle while it stands, so bugs path round it, a push stops at the edge, and
+        /// Spider_Tree bites it from 1.9 m. Running it again changes nothing; "Back As Before" takes it off.
+        /// </summary>
+        [MenuItem("Tools/429 Game/Items/Pumpkin Tree: Keep Bugs Out")]
+        public static void KeepBugsOut() => SetKeepOut(true);
+
+        [MenuItem("Tools/429 Game/Items/Pumpkin Tree: Keep Bugs Out - Back As Before")]
+        public static void KeepBugsOutBack() => SetKeepOut(false);
+
+        [MenuItem("Tools/429 Game/Items/Pumpkin Tree: Keep Bugs Out", true)]
+        [MenuItem("Tools/429 Game/Items/Pumpkin Tree: Keep Bugs Out - Back As Before", true)]
+        private static bool CanKeepBugsOut() => !EditorApplication.isPlaying;
+
+        private static void SetKeepOut(bool on)
+        {
+            string note;
+            var root = PrefabUtility.LoadPrefabContents(TreePath);
+            try
+            {
+                var keepOut = root.GetComponent<Game.Enemies.NavMeshKeepOut>();
+                if (on == (keepOut != null))
+                {
+                    note = on ? "it already keeps the bugs out" : "it has no Keep Out to take off";
+                }
+                else
+                {
+                    if (on) root.AddComponent<Game.Enemies.NavMeshKeepOut>();
+                    else Object.DestroyImmediate(keepOut);
+                    PrefabUtility.SaveAsPrefabAsset(root, TreePath);
+                    note = on
+                        ? "added NavMesh Keep Out (radius 1.2 m): bugs walk round the tree and bite it from its edge"
+                        : "took NavMesh Keep Out off: bugs can walk into the tree again";
+                }
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            Debug.Log($"[Pumpkin Tree] {note}.");
+        }
     }
 }

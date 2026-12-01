@@ -44,6 +44,28 @@ namespace Game.Locomotion
         /// <summary>True while the player can't teleport (being webbed, Player Web).</summary>
         public bool TeleportBlocked => takenTeleport.Count > 0;
 
+        /// <summary>Seconds until the player can teleport again (0 = they can): webbed, dazed by a boss hit, stunned.</summary>
+        public float TeleportSecondsLeft => TeleportBlocked ? Mathf.Max(0f, noTeleportUntil - Time.time) : 0f;
+
+        /// <summary>The same for the player's Player Slow (0 when there's none yet), e.g. for the health HUD's countdown.</summary>
+        public static float NoTeleportSecondsLeft => player != null ? player.TeleportSecondsLeft : 0f;
+
+        // The player's (on the XR Origin), once there is one.
+        private static PlayerSlow player;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => player = null;
+
+        private void Awake()
+        {
+            if (GetComponent<XROrigin>() != null) player = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (player == this) player = null;
+        }
+
         /// <summary>The share of their walking speed the player has right now (1 = not slowed).</summary>
         public float CurrentShare => IsSlowed ? Mathf.Min(WebShare(), HurtShare()) : 1f;
 

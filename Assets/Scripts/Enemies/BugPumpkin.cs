@@ -32,6 +32,9 @@ namespace Game.Enemies
         [Range(0.05f, 1f)] [SerializeField] private float slowShare = 0.5f;
         [Tooltip("... for this many seconds. 0 = no slow.")]
         [Min(0f)] [SerializeField] private float slowSeconds = 3f;
+        [Tooltip("... and they can't teleport for those seconds either (user 2026-12-01: a hit from the Pumpkin boss, " +
+                 "its thrown pumpkins too, stops teleporting while it slows).")]
+        [SerializeField] private bool noTeleport = true;
 
         /// <summary>It has burst: true if it hit the player (a shield block doesn't count).</summary>
         public event System.Action<bool> Done;
@@ -92,7 +95,7 @@ namespace Game.Enemies
             {
                 if (fsm.FsmName == "PlayerHealth") fsm.SendEvent(playerHitEvent);
             }
-            Game.Locomotion.PlayerSlow.Apply(slowShare, slowSeconds);
+            Game.Locomotion.PlayerSlow.Apply(slowShare, slowSeconds, noTeleport);
             Burst(p, true);
         }
 

@@ -211,6 +211,18 @@ namespace Game.Enemies
         [SerializeField] private GameObject[] stompEffects = System.Array.Empty<GameObject>();
         [Min(0f)]
         [SerializeField] private float stompEffectSize = 0.8f;
+        [Tooltip("The dust it kicks up as it leaps, this big times its size. Empty: none.")]
+        [SerializeField] private GameObject[] leapEffects = System.Array.Empty<GameObject>();
+        [Min(0f)]
+        [SerializeField] private float leapEffectSize = 0.6f;
+        [Tooltip("A giant walking up to the player stops when its body is this far from their feet, in metres (user " +
+                 "2026-12-01: \"the pumpkin can get too close to Player, which make it really hard to see\"; it was Stomp " +
+                 "Reach, 0.4). The player can still walk up to it to punch it; it leaps from where it stands.")]
+        [Min(0f)]
+        [SerializeField] private float giantKeepAway = 1.6f;
+        [Tooltip("Its leap lands with its front, not its middle, on the spot the player stood (same hit: within its body " +
+                 "plus Stomp Reach), so its body comes down in front of their eyes instead of round their head.")]
+        [SerializeField] private bool landFrontOnPlayer = true;
 
         [Header("Breaking")]
         [Tooltip("Its health, in the game's whole-number damage (a closed-fist punch does 1, hard 2; a flying jab 1 + the " +
@@ -1077,7 +1089,7 @@ namespace Game.Enemies
                         lockedFeet = feet;
                         break;
                     }
-                    if (distance > radius * Size + stompReach)
+                    if (distance > radius * Size + Mathf.Max(stompReach, giantKeepAway))
                     {
                         Chase(feet);
                         if (agent.isOnNavMesh) agent.speed = walkSpeed * giantSpeedShare;
@@ -1098,7 +1110,8 @@ namespace Game.Enemies
                     TurnTo(stompAt);
                     float k = 1f - Mathf.Clamp01((rageUntil - Time.time) / stompWindUp);
                     Squash(k * k);
-                    if (Time.time >= rageUntil) Leap(stompAt, stompAt.magnitude);
+                    if (Time.time >= rageUntil)
+                        Leap(stompAt, landFrontOnPlayer ? Mathf.Max(0.2f, stompAt.magnitude - radius * Size) : stompAt.magnitude);
                     break;
                 case StompStep.Flying:
                     Squash(0f);
@@ -1131,6 +1144,10 @@ namespace Game.Enemies
             knockback.Push(transform.position - way, Mathf.Clamp(distance, 0.2f, stompRange), stompSeconds, stompHop, 0f);
             if (hasEat) animator.SetTrigger(eatTrigger);
             if (jiggle != null) jiggle.Hit(GulpWobble);
+            foreach (var effect in leapEffects)
+            {
+                if (effect != null) EffectPool.Play(effect, transform.position + Vector3.up * 0.05f, leapEffectSize * Size);
+            }
             Growl();
         }
 
@@ -1156,7 +1173,23 @@ namespace Game.Enemies
                 ThrowToEdge(feet);
             }
             else if (gap.magnitude <= stompRange) ShakeView("ShakeSmall");
+            HopBack(gap);
         }
+
+        // After a landing closer than Giant Keep Away (its body to the player's feet, Gap = feet - its middle): a short
+        // hop away to that distance, so it doesn't stay in their face (user 2026-12-01). Only after its own landing: a
+        // player walking up to punch it is let be.
+        private void HopBack(Vector3 gap)
+        {
+            if (giantKeepAway <= 0f || knockback == null) return;
+            float skin = gap.magnitude - radius * Size;
+            if (skin >= giantKeepAway) return;
+            var away = gap.sqrMagnitude > 0.0001f ? -gap.normalized : -transform.forward;
+            knockback.Push(transform.position - away, giantKeepAway - skin, HopBackSeconds, HopBackHeight, 0f);
+        }
+
+        private const float HopBackSeconds = 0.45f;
+        private const float HopBackHeight = 0.35f;
 
         // Towards the nearest Fall Edge (away from it with none near).
         private void ThrowToEdge(Vector3 feet)

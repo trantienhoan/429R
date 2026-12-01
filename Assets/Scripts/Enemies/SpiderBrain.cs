@@ -1845,6 +1845,10 @@ namespace Game.Enemies
                 targetRadius = Mathf.Max(any.bounds.extents.x, any.bounds.extents.z) * 0.8f;
             else targetRadius = 0.3f;
             targetRadius = Mathf.Max(0.2f, targetRadius);
+            // One that keeps bugs out (the Pumpkin_Tree's NavMesh Keep Out): it stops just outside the hole that cuts, or
+            // it could never get there, nor bite.
+            if (agent != null && targetObject.TryGetComponent(out NavMeshKeepOut keepOut))
+                targetRadius = Mathf.Max(targetRadius, keepOut.Reach(agent.agentTypeID) + 0.2f);
         }
 
         /// <summary>

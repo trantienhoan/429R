@@ -150,6 +150,11 @@ namespace Game.Story
         [SerializeField] private Color jumpColour = new Color(0.62f, 1f, 0.55f, 1f);
         [Min(0.02f)]
         [SerializeField] private float jumpFade = 0.16f;
+        [Tooltip("Where the jump lands (user 2026-12-01: \"don't teleport player to center always, make it random a bit " +
+                 "+-2\"): up to this many metres off the next room's middle, sideways and forwards (x and z), on its " +
+                 "floor and clear of anything solid; the middle when no such spot is found. 0 = always the middle.")]
+        [Min(0f)]
+        [SerializeField] private float landingSpread = 2f;
         [Tooltip("Seconds the tube keeps running round them at the middle before it sinks away.")]
         [Min(0f)]
         [SerializeField] private float afterJump = 0.7f;
@@ -239,6 +244,7 @@ namespace Game.Story
         public float TubeSeconds => tubeSeconds;
         public Color JumpColour => jumpColour;
         public float JumpFade => jumpFade;
+        public float LandingSpread => landingSpread;
         public float AfterJump => afterJump;
         public float LightBack => lightBack;
         public float PoofSize => poofSize;

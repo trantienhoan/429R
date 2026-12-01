@@ -253,6 +253,7 @@ MonoBehaviour:
   biteReach: 0.6
   biteWindUp: 0.45
   biteLunge: {x: 0.7, y: 0.25}
+  lockAimAtWindUp: 1
   biteEvery: 1.6
   biteEvent: Damage
   biteShove: {x: 0.15, y: 0.6}
@@ -279,12 +280,23 @@ MonoBehaviour:
   stompPush: {x: 1, y: 3.5}
   edgeSearch: 12
   stompSound: {fileID: 8300000, guid: 1d7455106ecf9a146ab9b558857d9f2f, type: 3}
-  stompEffects: []
-  stompEffectSize: 0.8
+  stompEffects:
+  - {fileID: 770548201114248357, guid: b2b1434d9aaa2b740b78bd68299c5981, type: 3}
+  stompEffectSize: 0.32
+  leapEffects:
+  - {fileID: 8842881744654391097, guid: c5ec6bbc70bbe6644ac7b233e8ca7f7e, type: 3}
+  leapEffectSize: 0.6
+  giantKeepAway: 1.6
+  landFrontOnPlayer: 1
   health: 6
+  randomSize: 1
+  sizeRoll: {x: 0.75, y: 1.33}
+  sizeRollSpeed: {x: 1.2, y: 0.8}
   hitSettings: {fileID: 11400000, guid: a4bb7cba2ad24374b96f92f2938fdc52, type: 2}
   toughness: 2
+  smallToughness: 1
   hitCooldown: 0.2
+  shieldTag: Fairy_Shield
   knock: {x: 0.8, y: 0.5}
   hitSounds:
   - {fileID: 8300000, guid: 9f33a6c57f37b904caaa68322aa2e0eb, type: 3}

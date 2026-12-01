@@ -195,8 +195,32 @@ namespace Game.Bonus
         [Tooltip("Size of the +1 / MISS pop-ups over the heads (metres per point of font size).")]
         [Min(0.001f)]
         [SerializeField] private float popupScale = 0.02f;
-        [Tooltip("A sparkle on a gold or rainbow whack (e.g. confetti). Empty: the puff.")]
+        [Tooltip("A sparkle on a rainbow whack (e.g. confetti; a gold one has Gold Hit Effect). Empty: the puff.")]
         [SerializeField] private GameObject sparkleEffect;
+
+        [Header("Breaking (user 2026-12-01): a whacked head breaks into pieces, with a hit burst")]
+        [Tooltip("What a whacked pumpkin head breaks into: a broken pumpkin's pieces (pumpkin_0_drop). Only their meshes " +
+                 "are used, in the head's colours (none of its candies). Empty: the head squashes, as before.")]
+        [SerializeField] private GameObject pumpkinPieces;
+        [Tooltip("What a whacked skull breaks into (Skull_drop). Empty: it squashes.")]
+        [SerializeField] private GameObject skullPieces;
+        [Tooltip("How fast the pieces fly apart (metres per second, from .. to).")]
+        [SerializeField] private Vector2 pieceSpeed = new(0.7f, 1.4f);
+        [Tooltip("How long the pieces stay before they shrink away (seconds, from .. to).")]
+        [SerializeField] private Vector2 pieceSeconds = new(1.0f, 1.5f);
+        [Tooltip("The burst where a pumpkin head is hit (Whack_Hit_Pumpkin). Its 'Pulp' takes the head's colour: green on " +
+                 "a time head, every colour on a rainbow one. Empty: the puff.")]
+        [SerializeField] private GameObject hitEffect;
+        [Tooltip("The burst where a gold head is hit: a shinier one (Whack_Hit_Gold). Empty: the sparkle.")]
+        [SerializeField] private GameObject goldHitEffect;
+        [Tooltip("The burst where a skull is hit (Whack_Hit_Skull). Empty: the puff.")]
+        [SerializeField] private GameObject skullHitEffect;
+        [Tooltip("A gold frenzy's own gold heads get a gold burst this much smaller (they come thick and fast).")]
+        [Range(0.3f, 1f)]
+        [SerializeField] private float frenzyHitSize = 0.75f;
+        [Tooltip("The hit bursts are made for heads this tall (metres); taller or shorter heads get bigger or smaller bursts.")]
+        [Min(0.01f)]
+        [SerializeField] private float hitEffectHeadHeight = 0.1f;
 
         [Header("End")]
         [Tooltip("One of these, picked at random, per candy won.")]
@@ -378,6 +402,7 @@ namespace Game.Bonus
                 Puff(post.position, puffSize * 0.5f);
             }
             made.ShowRing(true);
+            WarmBreaking();
             made.ShowMessage("GRAB BOTH\nMALLETS!", Gold);
 
             // 4. Both taken: go.
@@ -578,6 +603,7 @@ namespace Game.Bonus
         {
             if (!playing) return;
             var top = whacked.Top;
+            bool burst = Shatter(whacked, top);
             if (whacked.Current == WhackHead.Kind.Skull)
             {
                 int lost = Mathf.Min(skullCost, Candies);
@@ -585,7 +611,7 @@ namespace Game.Bonus
                 Combo = 0;
                 Play(skullSound, top, 1f);
                 ShowPopup(top, lost > 0 ? "-" + lost : "OOPS", Red, 1.2f);
-                Puff(top, puffSize * 0.6f);
+                if (!burst) Puff(top, puffSize * 0.6f);
                 made.ShowCandies(Candies);
                 made.ShowCombo(0);
                 return;
@@ -603,7 +629,8 @@ namespace Game.Bonus
                     int got = fromFrenzy ? frenzyCandies : goldCandies;
                     Candies += got;
                     Play(goldSound, top, 1f);
-                    Sparkle(top);
+                    // (The shiny gold burst, when there is one, is its sparkle.)
+                    if (!burst || goldHitEffect == null) Sparkle(top);
                     ShowPopup(top, "+" + got, Gold, fromFrenzy ? 1.1f : 1.4f);
                     if (!fromFrenzy) StartFrenzy();
                     break;
@@ -631,7 +658,7 @@ namespace Game.Bonus
                     ShowPopup(top, "+" + normalCandies, Pale, 1f);
                     break;
             }
-            Puff(top, puffSize * 0.35f);
+            if (!burst) Puff(top, puffSize * 0.35f);
             if (Combo % comboEvery == 0)
             {
                 Play(comboSound, top, 1f);
@@ -851,6 +878,110 @@ namespace Game.Bonus
         {
             if (sparkleEffect != null) EffectPool.Play(sparkleEffect, at, 1f);
             else Puff(at, puffSize * 0.6f);
+        }
+
+        // ---------- Breaking (user 2026-12-01) ----------
+
+        private WhackPieces shards;
+        private static ParticleSystem.MinMaxGradient? rainbowPulp;
+        private static readonly Color PulpGreen = new(0.42f, 0.95f, 0.32f, 1f);
+        private static readonly Color PulpGreenLight = new(0.72f, 1f, 0.55f, 1f);
+
+        // The hit bursts and the pieces made ready as the mallets come out, so the first whack doesn't stutter. The
+        // pieces keep clear of the mallets.
+        private void WarmBreaking()
+        {
+            EffectPool.Warm(hitEffect, 3);
+            EffectPool.Warm(goldHitEffect, 3);
+            EffectPool.Warm(skullHitEffect, 1);
+            if (pumpkinPieces == null && skullPieces == null) return;
+            if (!TryGetComponent(out shards)) shards = gameObject.AddComponent<WhackPieces>();
+            var mallets = new List<Collider>();
+            foreach (var h in hammers) if (h != null) mallets.AddRange(h.GetComponentsInChildren<Collider>(true));
+            shards.Warm(24, mallets);
+        }
+
+        // The whacked head breaks into pieces (its look goes at once), with a hit burst at its top: the gold one shinier,
+        // the skull its own. True if a burst played (then no puff or gold sparkle on top of it).
+        private bool Shatter(WhackHead whacked, Vector3 top)
+        {
+            var kind = whacked.Current;
+            var look = whacked.CurrentLook;
+            bool skull = kind == WhackHead.Kind.Skull;
+            if (shards == null && !TryGetComponent(out shards)) shards = gameObject.AddComponent<WhackPieces>();
+
+            // (Its height: the world box's width grows when the head is turned, its height doesn't.)
+            float tall = hitEffectHeadHeight;
+            if (look != null && shards.LookBounds(look, out var lookBox)) tall = lookBox.size.y;
+            var effect = skull ? skullHitEffect : kind == WhackHead.Kind.Gold && goldHitEffect != null ? goldHitEffect : hitEffect;
+            bool burst = false;
+            if (effect != null)
+            {
+                float size = Mathf.Clamp(tall / hitEffectHeadHeight, 0.3f, 3f);
+                // A frenzy's gold heads come thick and fast: a smaller gold burst each, so the flashes don't hide the next.
+                if (effect == goldHitEffect && frenzyGold.Contains(whacked)) size *= frenzyHitSize;
+                var fx = EffectPool.Play(effect, top, size);
+                if (fx != null && effect == hitEffect) TintPulp(fx, kind);
+                burst = fx != null;
+            }
+
+            var model = skull ? skullPieces : pumpkinPieces;
+            if (model != null && look != null)
+            {
+                // A pumpkin's pieces in its look's colours (gold, green, rainbow); the skull's in its own.
+                Material material = null;
+                if (!skull)
+                {
+                    foreach (var r in look.GetComponentsInChildren<MeshRenderer>())
+                    {
+                        if (r.GetComponent<TMP_Text>() != null) continue;
+                        material = r.sharedMaterial;
+                        break;
+                    }
+                }
+                if (shards.Break(model, look, whacked.transform.rotation, material, kind == WhackHead.Kind.Rainbow, pieceSpeed, pieceSeconds))
+                    whacked.Break();
+            }
+            return burst;
+        }
+
+        // The pumpkin burst's pulp: the prefab's own colours (orange), green for a time head, every colour for a rainbow.
+        private void TintPulp(GameObject fx, WhackHead.Kind kind)
+        {
+            var pulp = fx.transform.Find("Pulp");
+            if (pulp == null || !pulp.TryGetComponent(out ParticleSystem ps)) return;
+            var main = ps.main;
+            switch (kind)
+            {
+                case WhackHead.Kind.Clock:
+                    main.startColor = new ParticleSystem.MinMaxGradient(PulpGreen, PulpGreenLight);
+                    break;
+                case WhackHead.Kind.Rainbow:
+                    main.startColor = RainbowPulp();
+                    break;
+                default:
+                {
+                    var own = hitEffect != null ? hitEffect.transform.Find("Pulp") : null;
+                    if (own != null && own.TryGetComponent(out ParticleSystem prefabPulp)) main.startColor = prefabPulp.main.startColor;
+                    break;
+                }
+            }
+        }
+
+        private static ParticleSystem.MinMaxGradient RainbowPulp()
+        {
+            if (rainbowPulp != null) return rainbowPulp.Value;
+            var g = new Gradient { mode = GradientMode.Fixed };
+            g.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.3f, 0.3f), 0.16f), new GradientColorKey(new Color(1f, 0.65f, 0.2f), 0.33f),
+                    new GradientColorKey(new Color(1f, 0.95f, 0.3f), 0.5f), new GradientColorKey(new Color(0.4f, 1f, 0.4f), 0.66f),
+                    new GradientColorKey(new Color(0.35f, 0.75f, 1f), 0.83f), new GradientColorKey(new Color(0.8f, 0.45f, 1f), 1f),
+                },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            rainbowPulp = new ParticleSystem.MinMaxGradient(g) { mode = ParticleSystemGradientMode.RandomColor };
+            return rainbowPulp.Value;
         }
 
         private static void Play(AudioClip clip, Vector3 at, float volume)

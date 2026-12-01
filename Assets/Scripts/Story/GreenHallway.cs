@@ -82,10 +82,24 @@ namespace Game.Story
         [SerializeField] private float wispSpacing = 7f;
         [SerializeField] private float wispHeight = 1f;
 
-        [Header("The carry (user 2026-11-27: on the arrows the player moves out by themself, slowly; the stick adds speed)")]
-        [Tooltip("Metres a second the floor carries the player out while they stand on the arrows (their own stick move " +
+        [Header("The carry (user 2026-11-27: on the arrows the player moves out by themself, the stick adds speed; 2026-12-01: faster and faster)")]
+        [Tooltip("Metres a second the floor carries the player out when they step on the arrows (their own stick move " +
                  "adds to it). It stops at the portal.")]
         [SerializeField] private float carrySpeed = 1.1f;
+        [Tooltip("The longer they stay on it, the faster it carries them (user 2026-12-01: \"move the player faster and " +
+                 "faster the longer player stand on it\"): up to this many metres a second ...")]
+        [Min(0f)]
+        [SerializeField] private float carryMaxSpeed = 5f;
+        [Tooltip("... after this many seconds on it, speeding up slowly at first, then quicker and quicker.")]
+        [Min(0.1f)]
+        [SerializeField] private float carryRampSeconds = 10f;
+        [Tooltip("Off the arrows longer than this (seconds), it starts slow again.")]
+        [Min(0f)]
+        [SerializeField] private float carryResetSeconds = 1f;
+        [Tooltip("Slowing down into the portal: at most this many metres a second for each metre still to go (2 = 5 m/s " +
+                 "from 2.5 m out, 2 m/s from 1 m), never under Carry Speed.")]
+        [Min(0.5f)]
+        [SerializeField] private float carryBrake = 2f;
         [Tooltip("Metres a second it eases them back to the middle when they stand more than Centre Free metres off it.")]
         [SerializeField] private float centreSpeed = 0.3f;
         [SerializeField] private float centreFree = 0.3f;
@@ -98,6 +112,12 @@ namespace Game.Story
         private Unity.XR.CoreUtils.XROrigin origin;
         private CharacterController body;
         private bool carrying;
+        // Seconds on the arrows so far (the speed-up), and off them since.
+        private float carriedFor;
+        private float offFor;
+
+        /// <summary>How fast the floor carries the player now (metres a second; 0 while it doesn't).</summary>
+        public float CarryingSpeed { get; private set; }
 
         private readonly List<Transform> posts = new List<Transform>();
         private readonly List<float> postAt = new List<float>();
@@ -449,10 +469,12 @@ namespace Game.Story
             r.SetPropertyBlock(block);
         }
 
-        // On the arrows the floor carries the player out, slowly, to the portal; their own stick move adds to it.
+        // On the arrows the floor carries the player out to the portal, slowly at first, then faster and faster the longer
+        // they stay on it; it slows them into the portal. Their own stick move adds to it.
         private void Carry(float dt)
         {
             bool want = false;
+            CarryingSpeed = 0f;
             if (!leaving && Formed && dt > 0f && carrySpeed > 0f && (GreenPathRun.Current == null || !GreenPathRun.Current.Teleporting))
             {
                 if (origin == null)
@@ -474,7 +496,15 @@ namespace Game.Story
                            && feet.y > -0.3f && feet.y < 1.2f; // (the rig stands ~0.45 m over the floor: its body sits under it)
                     if (want)
                     {
-                        var step = transform.forward * Mathf.Clamp(toEnd, -carrySpeed * dt, carrySpeed * dt);
+                        offFor = 0f;
+                        carriedFor += dt;
+                        // Faster and faster: an ease-in from Carry Speed up to Carry Max Speed over Carry Ramp Seconds ...
+                        float k = Mathf.Clamp01(carriedFor / carryRampSeconds);
+                        float speed = Mathf.Lerp(carrySpeed, Mathf.Max(carrySpeed, carryMaxSpeed), k * k);
+                        // ... and slowing down into the portal, never under Carry Speed.
+                        speed = Mathf.Min(speed, Mathf.Max(carrySpeed, Mathf.Abs(toEnd) * carryBrake));
+                        CarryingSpeed = speed;
+                        var step = transform.forward * Mathf.Clamp(toEnd, -speed * dt, speed * dt);
                         // Near the portal, right into its middle; on the way, only back off the edges.
                         float free = Mathf.Abs(toEnd) < 1.5f ? 0.03f : centreFree;
                         if (Mathf.Abs(head.x) > free)
@@ -483,6 +513,12 @@ namespace Game.Story
                         else origin.transform.position += step;
                     }
                 }
+            }
+            // Off it (stepped aside, or waiting at the portal) for a while: it starts slow again.
+            if (!want && dt > 0f)
+            {
+                offFor += dt;
+                if (offFor > carryResetSeconds) carriedFor = 0f;
             }
             if (want == carrying) return;
             carrying = want;

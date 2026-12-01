@@ -24,6 +24,14 @@ namespace HutongGames.PlayMaker.Actions
 
         public override void OnEnter()
         {
+            // A death that costs nothing (the back road runner's catch, Death Without Loss): the player keeps them.
+            if (Game.Combat.DeathWithoutLoss.On)
+            {
+                if (storeRemoved != null && !storeRemoved.IsNone) storeRemoved.Value = 0;
+                Finish();
+                return;
+            }
+
             var inventory = PlayerInventory.Instance;
             if (inventory == null) LogWarning("There is no PlayerInventory in the scene.");
 

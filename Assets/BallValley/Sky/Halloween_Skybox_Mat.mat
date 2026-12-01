@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Halloween_Skybox_Mat
-  m_Shader: {fileID: 108, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: ff0fea8ba183d2945abcd54ebd2f303e, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -31,12 +31,21 @@ Material:
     m_Ints: []
     m_Floats:
     - _Exposure: 1
+    - _GlowBlend: 1.5
+    - _GlowDown: 0.03
+    - _GlowHorizon: 0
+    - _GlowStrength: 0.75
+    - _GlowUp: 0.07
     - _ImageType: 0
     - _Layout: 0
     - _Mapping: 1
     - _MirrorOnBack: 0
     - _Rotation: 270
     m_Colors:
+    - _GlowEast: {r: 1, g: 0.45, b: 0.08, a: 1}
+    - _GlowNorth: {r: 0.55, g: 0.2, b: 0.9, a: 1}
+    - _GlowSouth: {r: 0.85, g: 0.06, b: 0.05, a: 1}
+    - _GlowWest: {r: 0.35, g: 0.95, b: 0.15, a: 1}
     - _Tint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -62,7 +62,8 @@ namespace Game.EditorTools
                 mat = new Material(shader) { name = "Halloween_Skybox_Mat" };
                 AssetDatabase.CreateAsset(mat, MaterialPath);
             }
-            mat.shader = shader;
+            // The skyline glow's shader (Skyline Glow On) is the same sky plus the glow: kept.
+            if (mat.shader == null || mat.shader.name != SkylineGlowMenu.GlowShader) mat.shader = shader;
             mat.SetTexture("_MainTex", picture);
             mat.SetFloat("_Mapping", 1f);       // Latitude Longitude Layout
             mat.DisableKeyword("_MAPPING_6_FRAMES_LAYOUT");

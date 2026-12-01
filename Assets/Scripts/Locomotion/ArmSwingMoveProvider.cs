@@ -110,6 +110,30 @@ namespace Game.Locomotion
             }
         }
 
+        /// <summary>
+        /// For a stage that turns arm swinging on by itself (the back road runner, user 2026-12-01: "swing arm auto On in
+        /// this stage"): this mode is used instead of the player's own while set, and isn't saved. Null = theirs.
+        /// </summary>
+        public SwingMode? TemporaryMode
+        {
+            get => temporaryMode;
+            set
+            {
+                if (temporaryMode == value) return;
+                temporaryMode = value;
+                ResetBuildUp();
+            }
+        }
+
+        /// <summary>While set, the swing walks along this transform's forward (e.g. down a road), not where you look.</summary>
+        public Transform TemporaryForward { get; set; }
+
+        private SwingMode? temporaryMode;
+        private Transform usedForward;
+
+        // The mode in use now: a stage's temporary one, else the player's.
+        private SwingMode Using => temporaryMode ?? mode;
+
         /// <summary>How far the walk has built up, from 0 (just started) to 1 (full speed allowed).</summary>
         public float BuildUp
         {
@@ -159,7 +183,7 @@ namespace Game.Locomotion
         {
             var origin = mediator != null ? mediator.xrOrigin : null;
             float deltaTime = Time.deltaTime;
-            if (mode == SwingMode.Off || deltaTime <= 0f || origin == null || !FindParts(origin))
+            if (Using == SwingMode.Off || deltaTime <= 0f || origin == null || !FindParts(origin))
             {
                 // Off, paused or no rig: measure afresh afterwards, so hands moved in the meantime don't count as a swing.
                 tracking = false;
@@ -174,7 +198,7 @@ namespace Game.Locomotion
             var left = originTransform.InverseTransformPoint(leftHand.position) - headPosition;
             var right = originTransform.InverseTransformPoint(rightHand.position) - headPosition;
 
-            bool held = mode != SwingMode.HoldButton || (swingButton.action != null && swingButton.action.IsPressed());
+            bool held = Using != SwingMode.HoldButton || (swingButton.action != null && swingButton.action.IsPressed());
             if (!held || Time.time - lastSwingTime > swingGap) ResetBuildUp();
 
             float target = 0f;
@@ -201,15 +225,25 @@ namespace Game.Locomotion
             amount = Mathf.Lerp(amount, target, 1f - Mathf.Exp(-deltaTime / settleTime));
             if (amount < 0.01f) amount = 0f;
 
-            if (direction == WalkDirection.Hands) AimAlongHands(originTransform);
-            else if (handsForward != null && forwardSource == handsForward) forwardSource = null;
+            if (TemporaryForward != null)
+            {
+                forwardSource = TemporaryForward;
+                usedForward = TemporaryForward;
+            }
+            else
+            {
+                if (usedForward != null && forwardSource == usedForward) forwardSource = null;
+                usedForward = null;
+                if (direction == WalkDirection.Hands) AimAlongHands(originTransform);
+                else if (handsForward != null && forwardSource == handsForward) forwardSource = null;
+            }
             return amount;
         }
 
         // Walking swings go forward and back, and up and down; sideways hand movement doesn't count.
         private float SwingSpeed(Vector3 leftVelocity, Vector3 rightVelocity, Vector3 forward)
         {
-            if (mode == SwingMode.HoldButton)
+            if (Using == SwingMode.HoldButton)
             {
                 float leftSpeed = new Vector2(Vector3.Dot(leftVelocity, forward), leftVelocity.y).magnitude;
                 float rightSpeed = new Vector2(Vector3.Dot(rightVelocity, forward), rightVelocity.y).magnitude;

@@ -29,6 +29,7 @@ namespace Game.Menus
         [SerializeField] private string closeLine = "Pull a trigger to go back";
 
         private bool active, inside;
+        private Game.Runner.BackRoadRunner runner;
 
         /// <summary>Whether this rooftop shows the note (it came at the start of a run).</summary>
         public bool Active => active;
@@ -42,6 +43,10 @@ namespace Game.Menus
         private void Update()
         {
             if (!active) return;
+            // The back road runner has the road's end now (user 2026-12-01: "instead of showing the 'nothing here..'
+            // notice, go with a big roar"): no note while it's there for the taking.
+            if (runner == null) runner = GetComponent<Game.Runner.BackRoadRunner>();
+            if (runner != null && runner.TakesTheRoadEnd) return;
             var cam = Camera.main;
             if (cam == null) return;
             var at = transform.InverseTransformPoint(cam.transform.position);

@@ -238,12 +238,16 @@ namespace Balls
             nextFloorAt = Time.time + FloorEvery;
             if (!floorCol) return;
             FloorMesh(floorMesh, HalfX, HalfZ, Cuts());
+            // 429R 2026-12-01: once the field has closed all the way the holes cover the whole lawn and the mesh is
+            // empty; a MeshCollider given an empty mesh logs an error every rebuild (~50 in the bot's gate 3 run).
+            // Nothing is left to stand on then, so the colliders just get no mesh.
+            bool any = floorMesh.vertexCount > 0;
             floorCol.sharedMesh = null;   // assigning it again makes the collider take the new shape
-            floorCol.sharedMesh = floorMesh;
+            if (any) floorCol.sharedMesh = floorMesh;
             if (teleportCol)
             {
                 teleportCol.sharedMesh = null;   // 429R: the teleport lawn keeps the floor's shape too
-                teleportCol.sharedMesh = floorMesh;
+                if (any) teleportCol.sharedMesh = floorMesh;
             }
         }
 

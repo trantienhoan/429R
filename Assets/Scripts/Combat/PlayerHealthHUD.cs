@@ -19,7 +19,9 @@ namespace Game.Combat
     /// is on (Player Buffs) the heart smokes white and stays in view, with a countdown under it for each
     /// buff (its colour, no name), blinking red over the last 10 seconds. Spider web on the player (Player Web) shows as
     /// white rings over the heart, one per 20%, each new ring with a little pop; webbed (a full web), the heart turns paler
-    /// and shakes, with a white countdown under it. The HUD stays in view while there's web. Poisoned (Player Poison: the
+    /// and shakes, with a white countdown under it. The HUD stays in view while there's web. Unable to teleport for
+    /// another reason (dazed by a Pumpkin boss hit, Player Slow), an orange countdown under it until they can, the HUD in
+    /// view meanwhile. Poisoned (Player Poison: the
     /// bee bosses' stings), the heart pulses purple (not green: that's health above the start), each poison tick pops in
     /// purple (a pop with a real hit in it stays in the hit colour), and the HUD stays in view until the poison is
     /// over. It only reads the FSM, so damage and heals still all happen there.
@@ -196,6 +198,10 @@ namespace Game.Combat
         // Spider web: the rings shown, when the last one popped in, where the heart rests when it isn't shaking, and the
         // web countdown's colour (the row after the buffs').
         private static readonly Color WebTimerColor = new(0.945f, 0.937f, 0.91f);
+        // Can't teleport (user 2026-12-01: dazed by a Pumpkin boss hit, also its thrown pumpkins or a stun): the seconds
+        // left in pumpkin orange, the last row, while the web's isn't up (being webbed has its own).
+        private static readonly Color NoTeleportTimerColor = new(1f, 0.58f, 0.15f);
+        private bool wasNoTeleport;
         private int webRings;
         private float webPoppedAt = -100f;
         private Vector2 heartHome;
@@ -532,12 +538,16 @@ namespace Game.Combat
             // And so does poison, until it's over.
             if (wasPoisoned && !poisoned) changedAt = time;
             wasPoisoned = poisoned;
+            // And not being able to teleport (a Pumpkin boss hit), with its countdown, until it's over.
+            bool noTeleport = !webbedNow && Game.Locomotion.PlayerSlow.NoTeleportSecondsLeft > 0f;
+            if (wasNoTeleport && !noTeleport) changedAt = time;
+            wasNoTeleport = noTeleport;
 
             float shown = time - changedAt;
-            group.alpha = !Shown ? 0f : alwaysShow || low || buffed || webbed || poisoned ? 1f : 1f - Mathf.Clamp01((shown - showSeconds) / fadeSeconds);
+            group.alpha = !Shown ? 0f : alwaysShow || low || buffed || webbed || poisoned || noTeleport ? 1f : 1f - Mathf.Clamp01((shown - showSeconds) / fadeSeconds);
             Sparkle(bonus && group.alpha > 0.01f, group.alpha);
             Smoke(buffed && group.alpha > 0.01f, group.alpha);
-            UpdateTimers(buffed, webbedNow);
+            UpdateTimers(buffed, webbedNow, noTeleport);
             if (effectsShown != Shown)
             {
                 effectsShown = Shown;
@@ -682,10 +692,10 @@ namespace Game.Combat
         }
 
         // The countdowns under the heart: one per buff that's on, in its colour, "0:57", blinking red near the end; and
-        // the web's while the player is webbed, last, in white.
-        private void UpdateTimers(bool buffed, bool webbed)
+        // the web's while the player is webbed, in white; then the seconds they can't teleport (not webbed), in orange.
+        private void UpdateTimers(bool buffed, bool webbed, bool noTeleport)
         {
-            if (!buffed && !webbed)
+            if (!buffed && !webbed && !noTeleport)
             {
                 if (timers != null && timers.gameObject.activeSelf) timers.gameObject.SetActive(false);
                 timerMask = -1;
@@ -701,6 +711,7 @@ namespace Game.Combat
                 if (Game.Leveling.PlayerBuffs.IsActive((Game.Leveling.Buff)i)) mask |= 1 << i;
             }
             if (webbed) mask |= 1 << buffs;
+            if (noTeleport) mask |= 1 << (buffs + 1);
             if (mask != timerMask) LayOutTimers(mask);
 
             bool blinkOn = Mathf.Repeat(Time.time * 2f, 1f) < 0.6f;
@@ -708,14 +719,17 @@ namespace Game.Combat
             {
                 if ((mask & (1 << i)) == 0) continue;
                 bool isWeb = i == buffs;
-                float left = isWeb ? Game.Locomotion.PlayerWeb.LockSecondsLeft : Game.Leveling.PlayerBuffs.SecondsLeft((Game.Leveling.Buff)i);
+                bool isNoTeleport = i == buffs + 1;
+                float left = isWeb ? Game.Locomotion.PlayerWeb.LockSecondsLeft
+                    : isNoTeleport ? Game.Locomotion.PlayerSlow.NoTeleportSecondsLeft
+                    : Game.Leveling.PlayerBuffs.SecondsLeft((Game.Leveling.Buff)i);
                 int seconds = Mathf.CeilToInt(left);
                 if (seconds != timerSeconds[i])
                 {
                     timerSeconds[i] = seconds;
                     timerTexts[i].SetText("{0}:{1:00}", seconds / 60, seconds % 60);
                 }
-                timerTexts[i].color = isWeb ? WebTimerColor
+                timerTexts[i].color = isWeb ? WebTimerColor : isNoTeleport ? NoTeleportTimerColor
                     : left <= TimerWarnSeconds && blinkOn ? TimerWarnColor : Game.Leveling.PlayerBuffs.ColorOf((Game.Leveling.Buff)i);
             }
         }
@@ -765,13 +779,14 @@ namespace Game.Combat
                 timerPlate.anchoredPosition = Vector2.zero;
             }
 
-            // One row per buff, then the web's.
-            timerTexts = new TMP_Text[Game.Leveling.PlayerBuffs.Count + 1];
+            // One row per buff, then the web's, then the no-teleport one.
+            int buffCount = Game.Leveling.PlayerBuffs.Count;
+            timerTexts = new TMP_Text[buffCount + 2];
             timerSeconds = new int[timerTexts.Length];
             for (int i = 0; i < timerTexts.Length; i++)
             {
                 var text = Instantiate(number, timers, false);
-                text.name = i < Game.Leveling.PlayerBuffs.Count ? ((Game.Leveling.Buff)i).ToString() : "Web";
+                text.name = i < buffCount ? ((Game.Leveling.Buff)i).ToString() : i == buffCount ? "Web" : "No Teleport";
                 text.enableAutoSizing = false;
                 text.fontSize = 40f;
                 text.alignment = TextAlignmentOptions.Center;

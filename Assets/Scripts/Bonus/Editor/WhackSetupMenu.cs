@@ -782,6 +782,16 @@ namespace Game.EditorTools
             Ref("frenzySound", Load<AudioClip>(Sfx + "Clear,_resonant_bell_2.wav"));
             Ref("font", Load<TMP_FontAsset>("Assets/Fonts/socake/Socake SDF.asset"));
             Ref("sparkleEffect", Load<GameObject>("Assets/Lana Studio/Hyper Casual FX/Prefabs/Confetti/Hit_Blast.prefab"));
+            // Breaking (user 2026-12-01): the heads' pieces (only the meshes of the broken models) and the hit bursts
+            // (Bonus > Build Whack Hit Effects makes them; made here if they aren't yet).
+            if (Load<GameObject>(WhackHitFxMenu.PumpkinPath) == null || Load<GameObject>(WhackHitFxMenu.GoldPath) == null ||
+                Load<GameObject>(WhackHitFxMenu.SkullPath) == null)
+                WhackHitFxMenu.BuildEffects(log);
+            Ref("pumpkinPieces", Load<GameObject>(WhackHitFxMenu.PumpkinPiecesPath));
+            Ref("skullPieces", Load<GameObject>(WhackHitFxMenu.SkullPiecesPath));
+            Ref("hitEffect", Load<GameObject>(WhackHitFxMenu.PumpkinPath));
+            Ref("goldHitEffect", Load<GameObject>(WhackHitFxMenu.GoldPath));
+            Ref("skullHitEffect", Load<GameObject>(WhackHitFxMenu.SkullPath));
             Ref("winFireworks", Load<GameObject>("Assets/Prefabs/Light/Firework_Win.prefab"));
             var whacks = so.FindProperty("whackSounds");
             whacks.arraySize = 3;

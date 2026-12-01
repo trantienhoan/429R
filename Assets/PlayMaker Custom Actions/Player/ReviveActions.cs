@@ -29,6 +29,15 @@ namespace HutongGames.PlayMaker.Actions
         public override void OnEnter()
         {
             flipping = false;
+            // A death that costs nothing (the back road runner's catch, user 2026-12-01: "no losing anything ... no revive
+            // here"): no coins, no revive used, the boong leftovers kept; straight to the game over and a new start.
+            if (Game.Combat.DeathWithoutLoss.On)
+            {
+                Game.Combat.DeathWithoutLoss.End();
+                Finish();
+                Fsm.Event(gameOver);
+                return;
+            }
             // The share of each run-out boong buff the player kept lasts until they die (user, 2026-11-02).
             Game.Leveling.PlayerBuffs.LoseLeftovers();
             var coins = ReviveCoins.Instance;

@@ -45,6 +45,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bonus.WhackRound
   machineScale: 0.8
+  machineSpread: 1.3
+  tableHeight: 0.5
   keepStill: 0
   stageSky: {fileID: 5936307086787590551, guid: 23c0623fbfde4004ea28b1e0397c399a,
     type: 3}
@@ -111,6 +113,20 @@ MonoBehaviour:
   popupScale: 0.02
   sparkleEffect: {fileID: 4774269423018728791, guid: 3c4f55c5d9be4b346857052d93e47c57,
     type: 3}
+  pumpkinPieces: {fileID: 2569234712113845669, guid: 82c499d865ac3c74eb62f96b6ba37a3d,
+    type: 3}
+  skullPieces: {fileID: 7063271974292600174, guid: 56811908d7e66ad449795a54fc2c2790,
+    type: 3}
+  pieceSpeed: {x: 0.7, y: 1.4}
+  pieceSeconds: {x: 1, y: 1.5}
+  hitEffect: {fileID: 3302900144021982270, guid: 6047e4be91360a34ca17553e8b8cfbed,
+    type: 3}
+  goldHitEffect: {fileID: 8831036301557854081, guid: d1066bf4aaec06440b3aedeab179993e,
+    type: 3}
+  skullHitEffect: {fileID: 830864570214788389, guid: d5345b234edc3fe42b9425c4e4f3405b,
+    type: 3}
+  frenzyHitSize: 0.75
+  hitEffectHeadHeight: 0.1
   candies:
   - {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
   - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}

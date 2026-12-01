@@ -214,6 +214,13 @@ namespace Game.Enemies
         [Tooltip("The player's Toughness (level-up points and candy) cuts its throws, but never below this share: 0.6 = a " +
                  "fully tough player still flies at least 60% as high and far. (Toughness alone would cut them to a tenth.)")]
         [Range(0f, 1f)] [SerializeField] private float minPushShare = 0.6f;
+        [Tooltip("Every blow of its own that lands (punch, slam, body slam, cyclone, hop, charge) slows the player's " +
+                 "walking to this share of their speed (0.5 = half) ... (user 2026-12-01). Its thrown pumpkins have their " +
+                 "own slow (Bug Pumpkin).")]
+        [Range(0.05f, 1f)] [SerializeField] private float hitSlowShare = 0.5f;
+        [Tooltip("... for this many seconds, and they can't teleport meanwhile (the teleport ray still shows, it just " +
+                 "can't land anywhere). A newer hit starts the time over. 0 = no slow and no teleport stop.")]
+        [Min(0f)] [SerializeField] private float hitSlowSeconds = 3f;
         [Tooltip("How long the whole cyclone lasts, in seconds: the length of its clip (wind-up, spin, hard stop).")]
         [SerializeField] private float cycloneSeconds = 3f;
         [Tooltip("After a cyclone it can't spin another for this many seconds (nor in the first half of that after it " +
@@ -1924,12 +1931,20 @@ namespace Game.Enemies
             if (IsChaos) share *= chaosDamage;
             bool shared = !Mathf.Approximately(share, 1f);
             if (shared) PlayerDamageShare.Next(share);
+            FsmFloat health = null;
             foreach (var fsm in fsmBuffer)
             {
-                if (fsm.FsmName == playerHealthFsm) fsm.SendEvent(healthEvent);
+                if (fsm.FsmName != playerHealthFsm) continue;
+                fsm.SendEvent(healthEvent);
+                health ??= fsm.FsmVariables.FindFsmFloat("PlayerHealth");
             }
             // Not used up (the player is down or getting up): thrown away, or the next spider bite would hurt more.
             if (shared) PlayerDamageShare.Take();
+            // Dazed by the blow (user 2026-12-01): slowed, and no teleporting away, for Hit Slow Seconds. Not when the
+            // blow put them down (or they were down already): they get up free.
+            bool down = (health != null && health.Value <= 0f) || Game.Saving.Checkpoints.IsDying ||
+                        (PlayerRevive.Instance != null && PlayerRevive.Instance.IsReviving);
+            if (hitSlowSeconds > 0f && !down) Game.Locomotion.PlayerSlow.Apply(hitSlowShare, hitSlowSeconds, true);
             // Push Power throws them further (as high: the same arc, faster); its cyclone has its own.
             float push = act == Act.Cyclone ? cyclonePushPower : pushPower;
             // Its own body (over or against the player as it hits) doesn't cut the throw short (user's play test 2026-11-11:

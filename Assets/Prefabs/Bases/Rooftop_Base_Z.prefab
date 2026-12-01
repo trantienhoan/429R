@@ -7686,6 +7686,7 @@ GameObject:
   - component: {fileID: 944045511699884305}
   - component: {fileID: 6093137949634956273}
   - component: {fileID: 1771367908682380477}
+  - component: {fileID: 4378686617783769401}
   m_Layer: 14
   m_Name: Rooftop_Base_Z
   m_TagString: Untagged
@@ -9386,6 +9387,120 @@ MonoBehaviour:
     Thank
     you for being here though. Love u and be safe!'
   closeLine: Pull a trigger to go back
+--- !u!114 &4378686617783769401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663660688018967467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec3b0d389f1853a45b5c651e5b74c8d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Runner.BackRoadRunner
+  onlyWhenSpawnedIn:
+  - Walk Tuttorial
+  runInStates:
+  - Stage 1 - The Start
+  openAtZ: -20
+  armHalfWidth: 5.15
+  armMouthZ: -8
+  end:
+    m_Center: {x: 0, y: 2, z: -31}
+    m_Extent: {x: 5.3, y: 3, z: 1.8}
+  roadStart: {x: 0, y: 0.02, z: -32.78}
+  roadOutward: {x: 0, y: 0, z: -1}
+  fairySpot: {x: 0, y: 0, z: 0}
+  wholeBattlements: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70,
+    type: 3}
+  openedBattlements: {fileID: 4300000, guid: e0445a116fc3c1c40858d4e214e12af1, type: 2}
+  wallMiddle: {fileID: 4300000, guid: 94740decdbb3c894ea11b55ab3b3e913, type: 2}
+  wallCollider: Wall South End
+  doorWidth: 5.2
+  sinkSeconds: 1.2
+  sinkDepth: 3.2
+  sinkSound: {fileID: 8300000, guid: 66f2cc9112289f94caf4de5330633e10, type: 3}
+  sinkVolume: 0.7
+  boardUnlock: Tutorial_Back_Road
+  boardTitle: THE BACK ROAD
+  boardBody: 'Something big is coming for you. RUN down the green road!
+
+    The
+    road carries you. Swing your arms or push the stick to go faster. No teleport
+    here.
+
+    Barrels block the way. Candies give points.'
+  boardCloseLine: Pull a trigger to go
+  roadWidth: 4.8
+  tileLength: 12
+  tilesAhead: 4
+  tilesBehind: 2
+  quietTiles: 2
+  roadFloor: {fileID: 2100000, guid: f7f67cb5344e5fb4ba16ca6d3bf2ea55, type: 2}
+  roadLights: {fileID: 2100000, guid: a7fcfb3b435c27c4ca55de1dfaaeff15, type: 2}
+  safeColour: {r: 0.55, g: 1, b: 0.45, a: 1}
+  dangerColour: {r: 1, g: 0.12, b: 0.08, a: 1}
+  dangerNear: 5
+  dangerFar: 18
+  barrelMesh: {fileID: 570164564442471325, guid: 42932107e843d41418ab2598a43600d2,
+    type: 3}
+  barrelMaterials:
+  - {fileID: 2100000, guid: 1b68ff1b8877fa041b835b8fdcdd38e2, type: 2}
+  - {fileID: 2100000, guid: 63c69c43ee4140e4f948a88a7c025416, type: 2}
+  barrelScale: {x: 1.1, y: 1.1, z: 1.1}
+  barrelRadius: 0.42842984
+  barrelHeight: 0.80519634
+  candiesOnBarrel: 2
+  candies:
+  - mesh: {fileID: 111510855114462325, guid: 179737cbc2c5fa0468011278f70eabef, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - mesh: {fileID: -5144967991853940985, guid: 5385e75c54713e8468800ba4084ce47a, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - mesh: {fileID: 8941799421727773069, guid: 78566c84cb0d6a74295edd974c55a2cd, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - mesh: {fileID: 6729461940651766809, guid: c1b24528f2e417b45a3f92cf745b99fc, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - mesh: {fileID: -1000113279606300714, guid: b7543db592ada49418fc24ac0842deb4, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - mesh: {fileID: 2990823984425082412, guid: 8342bfe4d127fb34aa1fec66a58f303e, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  candyScale: 1.4
+  candyHeight: 0.8
+  pickRadius: 0.6
+  candySound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+  candyVolume: 0.5
+  carrySpeed: 1.2
+  carryMaxSpeed: 2.2
+  carryRampSeconds: 60
+  armSwingOn: 1
+  stumbleShare: 0.35
+  stumbleSeconds: 0.7
+  bumpSound: {fileID: 8300000, guid: 9f33a6c57f37b904caaa68322aa2e0eb, type: 3}
+  bumpVolume: 0.8
+  giantPrefab: {fileID: 6345192275503346931, guid: 1111b7d7a9b4c5445b9de2f9b2e30156,
+    type: 3}
+  shakeNear: 3
+  shakeFar: 30
+  shakeHeight: 0.07
+  rumble: {fileID: 8300000, guid: 66f2cc9112289f94caf4de5330633e10, type: 3}
+  rumbleVolume: 0.8
+  candyPoints: 5
+  expPerMetre: 0.05
+  expPerCandy: 0.2
+  mostExp: 30
+  hudSize: 1.6
+  hudPlace: {x: 2.4, y: 0.6}
+  hudColour: {r: 0.75, g: 1, b: 0.6, a: 1}
+  boardSpot: {x: -4.55, y: 1.55, z: -18}
+  boardFacing: {x: 0.6, y: 0, z: 0.8}
+  boardMaterial: {fileID: 2100000, guid: e1113f76f7734824ea0c76c1a98b7ed0, type: 2}
 --- !u!1 &751101166415430539
 GameObject:
   m_ObjectHideFlags: 0
@@ -46213,6 +46328,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &3251477416648701014
 GameObject:
@@ -47458,6 +47574,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &3948185588322828479
 GameObject:
@@ -62719,6 +62836,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &4390992070961607337
 GameObject:
@@ -63971,6 +64089,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &4439320522808247564
 GameObject:
@@ -84244,6 +84363,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &6920255815017143933
 GameObject:
@@ -86049,6 +86169,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &7836632893775771028
 GameObject:
@@ -102748,6 +102869,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &8843820455812062096
 GameObject:
@@ -102965,6 +103087,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &8959826949525721647
 GameObject:

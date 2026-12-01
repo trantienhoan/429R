@@ -74,6 +74,26 @@ namespace Game.Bonus
         /// <summary>The top of the head, where things pop out of it (world space).</summary>
         public Vector3 Top => body != null ? body.position + transform.up * 0.08f : transform.position;
 
+        /// <summary>The look showing now (the kind it popped up as), or null while it's down.</summary>
+        public GameObject CurrentLook
+        {
+            get
+            {
+                int i = (int)Current;
+                if (state == State.Down || looks == null || i >= looks.Length || looks[i] == null || !looks[i].activeSelf) return null;
+                return looks[i];
+            }
+        }
+
+        /// <summary>
+        /// Just whacked and broken into pieces (see WhackPieces): its look goes at once, instead of squashing. It still
+        /// drops back into its hole, unseen, before it can pop again.
+        /// </summary>
+        public void Break()
+        {
+            if (state == State.Squashed) ShowLook(-1);
+        }
+
         private void Awake()
         {
             if (body == null && transform.childCount > 0) body = transform.GetChild(0);

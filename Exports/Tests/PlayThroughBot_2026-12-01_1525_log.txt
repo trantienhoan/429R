@@ -1,0 +1,197 @@
+[    0.0 |   0.0 min] bot started (profile _test_bot)
+[    0.9 |   0.0 min] new game in slot 1 of Saves/_test_bot
+[    1.5 |   0.1 min] playing from 'Walk Tuttorial', 122 GAMESTAGES states, 1767 objects at the start
+[    2.6 |   0.1 min] stage 'Walk Tuttorial' -> 'Move to Fairy' after 1.0 s (the game)
+[    7.7 |   0.2 min] stage 'Move to Fairy' -> 'Send death' after 5.2 s (the game)
+[    7.9 |   0.2 min] stage 'Send death' -> 'Stage 1 - The Start' after 0.1 s (the game)
+[   12.5 |   0.3 min] closed a notice
+[   23.8 |   0.5 min] opened Treasure_Chest_and_Seed_Bracer
+[   26.3 |   0.5 min] stage 'Stage 1 - The Start' -> 'Green Path - Start' after 18.5 s (bot: opened Treasure_Chest_and_Seed_Bracer)
+[   26.4 |   0.5 min] stage 'Green Path - Start' -> 'Green Path Out - Start' after 0.0 s (bot: opened Treasure_Chest_and_Seed_Bracer)
+[   43.9 |   0.8 min] stage 'Green Path Out - Start' -> 'Clean Stage 1' after 17.5 s (the game)
+[   46.9 |   0.9 min] stage 'Clean Stage 1' -> '2 - The BR' after 3.0 s (the game)
+[   46.9 |   0.9 min] leftover check: - **Room 1** (`Walk Tuttorial` ... cleaned by `Clean Stage 1`, next `2 - The BR`): 7 things it made are still here:   - 1 x Green_Hallway (under scene root), first seen in `Green Path Out - Start`   - 1 x Story_Seed_Voice (under scene root), first seen in `Green Path Out - Start`   - 1 x Green_Path_Run (under scene root), first seen in `Green Path Out - Start`   - 1 x Green_Path_Dark (under scene root), first seen in `Green Path Out - Start`   - 1 x Green_Path (under scene root), first seen in `Green Path Out - Start`   - (kept on purpose: 2 candies / room kits going on to the next room)
+[   47.4 |   0.9 min] stage '2 - The BR' -> 'BRM_COME' after 0.5 s (the game)
+[   49.9 |   0.9 min] stage 'BRM_COME' -> 'Green Path Arrive - Start' after 2.5 s (the game)
+[   53.6 |   1.0 min] stage 'Green Path Arrive - Start' -> 'MiniBR_MagicTable' after 3.7 s (the game)
+[   62.4 |   1.1 min] lifted Hat_Green
+[   63.5 |   1.1 min] stage 'MiniBR_MagicTable' -> 'Smoke Wait 3' after 9.9 s (bot: lifted Hat_Green)
+[   63.7 |   1.1 min] stage 'Smoke Wait 3' -> 'Mini Stuffs Chaos' after 0.2 s (bot: lifted Hat_Green)
+[   70.4 |   1.2 min] stage 'Mini Stuffs Chaos' -> 'Boss Escape Mini' after 6.6 s (bot: punched Pumpkin_1_Chaos)
+[   71.9 |   1.3 min] stage 'Boss Escape Mini' -> 'Mini Enemy' after 1.6 s (bot: punched Pumpkin_1_Chaos)
+[   79.2 |   1.4 min] teleported (stuck) towards fight Spider_Small
+[   82.0 |   1.4 min] teleported (stuck) towards fight Spider_Small
+[  126.9 |   2.2 min] stage 'Mini Enemy' -> 'Green Path - Storage' after 55.0 s (bot: punched Spider_Small)
+[  127.0 |   2.2 min] stage 'Green Path - Storage' -> 'Clean Mini' after 0.0 s (bot: punched Spider_Small)
+[  130.0 |   2.2 min] stage 'Clean Mini' -> 'Green Path Out - Storage' after 3.0 s (the game)
+[  130.0 |   2.2 min] leftover check: - **Room 2** (`2 - The BR` ... cleaned by `Clean Mini`, next `Green Path Out - Storage`): 9 things it made are still here:   - (kept on purpose: 9 candies / room kits going on to the next room)
+[  142.1 |   2.4 min] stage 'Green Path Out - Storage' -> 'BR_Mini_GO' after 12.2 s (the game)
+[  143.2 |   2.5 min] stage 'BR_Mini_GO' -> '2.5 - BR' after 1.0 s (the game)
+[  147.4 |   2.5 min] stage '2.5 - BR' -> 'Green Path Arrive - Storage' after 4.2 s (the game)
+[  151.1 |   2.6 min] stage 'Green Path Arrive - Storage' -> 'Pumpkin_5' after 3.7 s (the game)
+[  158.6 |   2.7 min] stage 'Pumpkin_5' -> 'BR_Magic_Table' after 7.6 s (the game)
+[  166.9 |   2.9 min] lifted Hat_Green
+[  167.2 |   2.9 min] lifted Hat_Black
+[  167.6 |   2.9 min] lifted Hat_Blue
+[  168.0 |   2.9 min] stage 'BR_Magic_Table' -> 'SmokeP Wait 2' after 9.4 s (bot: lifted Hat_Blue)
+[  168.2 |   2.9 min] stage 'SmokeP Wait 2' -> 'BR_Pumpkins' after 0.2 s (bot: lifted Hat_Blue)
+[  186.9 |   3.2 min] stage 'BR_Pumpkins' -> 'Boss Escape BR' after 18.7 s (bot: punched Pumpkin_2)
+[  189.0 |   3.2 min] stage 'Boss Escape BR' -> 'Enemy1 - Wait' after 2.1 s (bot: punched Pumpkin_2)
+[  276.5 |   4.7 min] gave up on 'Spider_Boss_PumpkinButt' for 30 s (fought it 25 s, still alive)
+[  339.0 |   5.7 min] STALL in 'Enemy1 - Wait' (150 s): true flags Pumpkin_0,Pumpkin_1,Pumpkin_2,Shield_Gear,Bracer_Gear,Pumpkin_5; enemies alive 2; goal fight Spider_Boss_PumpkinButt
+[  339.0 |   5.7 min] SHORTCUT: killed the enemies left
+[  340.2 |   5.7 min] opened Treasure_Chest_and_Seed_Head
+[  343.8 |   5.8 min] stage 'Enemy1 - Wait' -> 'Green Path - Bedroom' after 79.8 s (SHORTCUT: killed the enemies left)
+[  343.9 |   5.8 min] stage 'Green Path - Bedroom' -> 'Clean Enemy 1' after 0.0 s (the game)
+[  346.9 |   5.9 min] stage 'Clean Enemy 1' -> 'Green Path Out - Bedroom' after 3.0 s (the game)
+[  346.9 |   5.9 min] leftover check: - **Room 3** (`Green Path Out - Storage` ... cleaned by `Clean Enemy 1`, next `Green Path Out - Bedroom`): 2 things it made are still here:   - 1 x Knight_Armor_Helmet (under scene root), first seen in `Enemy1 - Wait`   - 1 x Boss_Ground_Blast (under Effect Pool), first seen in `Enemy1 - Wait`
+[  360.9 |   6.1 min] stage 'Green Path Out - Bedroom' -> 'BR_GO' after 14.0 s (the game)
+[  362.9 |   6.1 min] stage 'BR_GO' -> 'Green Path Arrive - Bedroom' after 2.0 s (the game)
+[  367.6 |   6.2 min] stage 'Green Path Arrive - Bedroom' -> 'Bonus Round BR' after 4.7 s (the game)
+[  370.4 |   6.2 min] opened Treasure_Chest_PUMPKIN_EXTRA
+[  401.3 |   6.8 min] stage 'Bonus Round BR' -> '3 - LivingRoom' after 33.7 s (the game)
+[  418.6 |   7.0 min] stage '3 - LivingRoom' -> 'Magic_Table' after 17.3 s (the game)
+[  426.0 |   7.2 min] lifted Hat_Green
+[  426.3 |   7.2 min] stage 'Magic_Table' -> 'Smoke S Wait' after 7.7 s (bot: lifted Hat_Green)
+[  426.6 |   7.2 min] stage 'Smoke S Wait' -> 'LR - Stuffs' after 0.2 s (bot: lifted Hat_Green)
+[  432.9 |   7.3 min] stage 'LR - Stuffs' -> 'Boss Escape LR' after 6.4 s (bot: punched Pumpkin_4)
+[  435.2 |   7.3 min] stage 'Boss Escape LR' -> 'Enemy2 - Wait' after 2.2 s (bot: punched Pumpkin_4)
+[  534.7 |   9.0 min] opened Treasure_Chest_and_Seed_Chest
+[  537.2 |   9.0 min] stage 'Enemy2 - Wait' -> 'Green Path - Living Room' after 102.1 s (bot: opened Treasure_Chest_and_Seed_Chest)
+[  537.3 |   9.0 min] stage 'Green Path - Living Room' -> 'Clean Enemy 2' after 0.0 s (bot: opened Treasure_Chest_and_Seed_Chest)
+[  540.3 |   9.1 min] stage 'Clean Enemy 2' -> 'Green Path Out - Living Room' after 3.0 s (the game)
+[  540.3 |   9.1 min] leftover check: - **Room 4** (`Green Path Out - Bedroom` ... cleaned by `Clean Enemy 2`, next `Green Path Out - Living Room`): 6 things it made are still here:   - 1 x Lair_Jar_Huddle (under CurrentlySpawnedStuffs), first seen in `LR - Stuffs`   - (kept on purpose: 5 candies / room kits going on to the next room)
+[  552.2 |   9.3 min] stage 'Green Path Out - Living Room' -> 'LR_GO' after 11.9 s (the game)
+[  554.2 |   9.3 min] stage 'LR_GO' -> 'Scale LR' after 2.0 s (the game)
+[  558.4 |   9.4 min] stage 'Scale LR' -> 'Green Path Arrive - Living Room' after 4.2 s (the game)
+[  562.1 |   9.4 min] stage 'Green Path Arrive - Living Room' -> 'Pumpkin_7' after 3.7 s (the game)
+[  567.0 |   9.5 min] stage 'Pumpkin_7' -> 'Smoke Stuffs' after 5.0 s (bot: punched Spider_Small)
+[  567.2 |   9.5 min] stage 'Smoke Stuffs' -> 'Jenga Tower' after 0.1 s (bot: punched Spider_Small)
+[  601.1 |  10.1 min] teleported (stuck) towards fight Rainbow_Slime
+[  604.6 |  10.1 min] teleported (stuck) towards fight Spider_Small
+[  616.1 |  10.3 min] stage 'Jenga Tower' -> 'Boss Escape Jenga' after 49.0 s (bot: punched Pumpkin_6)
+[  619.2 |  10.4 min] stage 'Boss Escape Jenga' -> 'Enemy 3 Stuffs' after 3.0 s (the game)
+[  738.1 |  12.4 min] gave up on 'Cockroach_Boss_PumpkinButt' for 30 s (fought it 25 s, still alive)
+[  769.2 |  12.9 min] STALL in 'Enemy 3 Stuffs' (150 s): true flags Chest_Gear,Head_Gear,Pumpkin_0,Pumpkin_1,Pumpkin_2,Pumpkin_4,Pumpkin_6,Shield_Gear,Bracer_Gear,Pumpkin_3,Pumpkin_5; enemies alive 1; goal fight Cockroach_Boss_PumpkinButt
+[  769.2 |  12.9 min] SHORTCUT: killed the enemies left
+[  773.8 |  13.0 min] opened Treasure_Chest_and_Seed_Boot
+[  777.9 |  13.0 min] stage 'Enemy 3 Stuffs' -> 'Green Path - Playroom' after 83.8 s (SHORTCUT: killed the enemies left)
+[  778.0 |  13.0 min] stage 'Green Path - Playroom' -> 'Clean Enemy 3' after 0.0 s (the game)
+[  781.0 |  13.1 min] stage 'Clean Enemy 3' -> 'Green Path Out - Playroom' after 3.0 s (the game)
+[  781.0 |  13.1 min] leftover check: - **Room 5** (`Green Path Out - Living Room` ... cleaned by `Clean Enemy 3`, next `Green Path Out - Playroom`): 17 things it made are still here:   - 3 x Wood_Box_Weapon_Drop (under CurrentlySpawnedStuffs), first seen in `Enemy 3 Stuffs`   - 3 x Broom_Broken_Part (under CurrentlySpawnedStuffs), first seen in `Enemy 3 Stuffs`   - 2 x Block_Gate_Pack_2 (under CurrentlySpawnedStuffs), first seen in `Jenga Tower`   - 1 x Block_Gate_Pack (under CurrentlySpawnedStuffs), first seen in `Jenga Tower`   - 1 x Candy Helmet (under scene root), first seen in `Jenga Tower`   - 1 x Player Buffs (under scene root), first seen in `Jenga Tower`   - 1 x Story_Cold (under Story_Laugh_Chill), first seen in `Jenga Tower`   - 1 x Jenga_Block (under CurrentlySpawnedStuffs), first seen in `Jenga Tower`   - 1 x Empty_Bottle_5_Drop (under CurrentlySpawnedStuffs), first seen in `Enemy 3 Stuffs`   - 1 x Hammer_Skull_drop (under CurrentlySpawnedStuffs), first seen in `Enemy 3 Stuffs`   - (kept on purpose: 2 candies / room kits going on to the next room)
+[  796.8 |  13.4 min] stage 'Green Path Out - Playroom' -> 'LR GO 4' after 15.8 s (the game)
+[  797.8 |  13.4 min] stage 'LR GO 4' -> 'Green Path Arrive - Playroom' after 1.0 s (the game)
+[  803.4 |  13.5 min] stage 'Green Path Arrive - Playroom' -> 'Bonus Round PR' after 5.6 s (the game)
+[  805.9 |  13.5 min] opened Treasure_Chest_PUMPKIN_EXTRA
+[  807.8 |  13.5 min] took a mallet in Left Controller
+[  807.9 |  13.5 min] took a mallet in Right Controller
+[  868.0 |  14.5 min] let go of what the hands held
+[  873.9 |  14.6 min] stage 'Bonus Round PR' -> 'Rooftop_ON' after 70.5 s (the game)
+[  876.1 |  14.7 min] stage 'Rooftop_ON' -> 'Prepare_Whack_6' after 2.1 s (the game)
+[  879.1 |  14.7 min] stage 'Prepare_Whack_6' -> 'Whack 6' after 3.0 s (the game)
+[  973.0 |  16.3 min] stage 'Whack 6' -> 'Just Wait' after 93.9 s (bot: punched -Wood_Barrels_Whack_Pumpkin_6-)
+[  974.5 |  16.3 min] stage 'Just Wait' -> 'Prepare_Whack_7' after 1.5 s (bot: punched -Wood_Barrels_Whack_Pumpkin_6-)
+[  976.6 |  16.4 min] stage 'Prepare_Whack_7' -> 'Whack 7' after 2.0 s (the game)
+[ 1126.6 |  18.9 min] STALL in 'Whack 7' (150 s): true flags Boots_Gear,Chest_Gear,Head_Gear,Pumpkin_0,Pumpkin_1,Pumpkin_2,Pumpkin_4,Pumpkin_6,Shield_Gear,whack_6,Bracer_Gear,Pumpkin_3,Pumpkin_5; enemies alive 6; goal fight Bee_Small
+[ 1126.6 |  18.9 min] SHORTCUT: broke -Wood_Barrels_Whack_Pumpkin_7-
+[ 1129.9 |  18.9 min] stage 'Whack 7' -> 'Damage The Lid' after 78.3 s (SHORTCUT: broke -Wood_Barrels_Whack_Pumpkin_7-)
+[ 1133.8 |  19.0 min] opened Treasure_Chest_and_Seed_Whack
+[ 1133.9 |  19.0 min] stage 'Damage The Lid' -> 'Wait For the Punch' after 4.0 s (bot: opened Treasure_Chest_and_Seed_Whack)
+[ 1224.3 |  20.5 min] teleported (stuck) towards fight Spider_Tree
+[ 1283.9 |  21.5 min] STALL in 'Wait For the Punch' (150 s): true flags Boots_Gear,Chest_Gear,Head_Gear,Pumpkin_0,Pumpkin_1,Pumpkin_2,Pumpkin_4,Pumpkin_6,Shield_Gear,whack_6,Bracer_Gear,Pumpkin_3,Pumpkin_5,whack_7,The_Seed; enemies alive 19; goal fight Spider_Tree
+[ 1283.9 |  21.5 min] SHORTCUT: BOSSPUNCH set
+[ 1284.0 |  21.5 min] stage 'Wait For the Punch' -> 'clean it' after 75.1 s (SHORTCUT: BOSSPUNCH set)
+[ 1284.4 |  21.5 min] stage 'clean it' -> 'BOSS' after 0.4 s (bot: punched Spider_Tree)
+[ 1284.4 |  21.5 min] leftover check: - **Room 6** (`Green Path Out - Playroom` ... cleaned by `clean it`, next `BOSS`): 124 things it made are still here (6 of them enemies still alive):   - 10 x Pumpkin_On_Tree (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 9 x pumpkin_growing (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 7 x Spider_Tree (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 2 x Hammer_Broom (under scene root), first seen in `Whack 7`   - 2 x Fat_Pumpkin_Enemy (under CurrentlySpawnedStuffs), first seen in `Whack 7`   - 1 x Elon_Boong (under CurrentlySpawnedStuffs), first seen in `Whack 6`   - 1 x Weapon_Baseball_Bat (under scene root), first seen in `Whack 7`   - 1 x Pumpkin_Tree (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 1 x Bedroom_Candy_Basket_P (under CurrentlySpawnedStuffs), first seen in `Prepare_Whack_6`   - 1 x Hammer_Boong (under CurrentlySpawnedStuffs), first seen in `Whack 6`   - 1 x Pumpkin_Tree - Keep Out (under scene root), first seen in `Wait For the Punch`   - (kept on purpose: 88 candies / room kits going on to the next room)
+[ 1434.4 |  24.0 min] STALL in 'BOSS' (150 s): true flags BOSSPUNCH,Boots_Gear,Chest_Gear,Head_Gear,Pumpkin_0,Pumpkin_1,Pumpkin_2,Pumpkin_4,Pumpkin_6,Shield_Gear,whack_6,Bracer_Gear,Pumpkin_3,Pumpkin_5,whack_7,The_Seed; enemies alive 0; goal punch pumpkin_boss_Z
+[ 1434.4 |  24.0 min] SHORTCUT: killed the boss
+[ 1437.7 |  24.0 min] stage 'BOSS' -> 'Thank For Playing' after 78.2 s (SHORTCUT: killed the boss)
+[ 1464.5 |  24.5 min] opened Treasure_Chest_GAMEOVER
+[ 1498.5 |  25.1 min] stage 'Thank For Playing' -> 'clean all' after 60.8 s (the game)
+[ 1502.7 |  25.1 min] stage 'clean all' -> 'Restart Loop' after 4.2 s (the game)
+[ 1502.7 |  25.1 min] leftover check: - **Room 7** (`BOSS` ... cleaned by `clean all`, next `Restart Loop`): 1 things it made are still here:   - 1 x Story Ending (under scene root), first seen in `Thank For Playing`
+[ 1504.0 |  25.2 min] stage 'Restart Loop' -> 'Recreate' after 1.3 s (the game)
+[ 1506.0 |  25.2 min] stage 'Recreate' -> 'Walk Tuttorial' after 1.9 s (the game)
+[ 1506.0 |  25.2 min] GATE 1: a fresh run first (Restart Loop), then 'Clean for Path 1'
+[ 1506.0 |  25.2 min] stage 'Walk Tuttorial' -> 'Restart Loop' after 0.1 s (the game)
+[ 1507.3 |  25.2 min] stage 'Restart Loop' -> 'Recreate' after 1.3 s (the game)
+[ 1509.3 |  25.2 min] stage 'Recreate' -> 'Walk Tuttorial' after 2.0 s (the game)
+[ 1509.3 |  25.2 min] GATE 1: jumping to 'Clean for Path 1'
+[ 1509.3 |  25.2 min] stage 'Walk Tuttorial' -> 'Clean for Path 1' after 0.1 s (the game)
+[ 1509.8 |  25.2 min] stage 'Clean for Path 1' -> 'Re-Create Stuffs Hodler' after 0.5 s (the game)
+[ 1509.8 |  25.2 min] leftover check: - **Room 8** (`Restart Loop` ... cleaned by `Clean for Path 1`, next `Re-Create Stuffs Hodler`): 5 things it made are still here:   - 2 x CurrentlySpawnedStuffs (under -LevelManger), first seen in `clean all`   - 1 x Skydome (under CurrentlySpawnedStuffs), first seen in `Restart Loop`   - 1 x Story_Dark_Walk (under scene root), first seen in `Restart Loop`   - (kept on purpose: 1 candies / room kits going on to the next room)
+[ 1510.3 |  25.3 min] stage 'Re-Create Stuffs Hodler' -> 'Path 1 ON' after 0.5 s (the game)
+[ 1511.9 |  25.3 min] closed a notice
+[ 1511.9 |  25.3 min] closed a notice
+[ 1586.6 |  26.5 min] teleported (stuck) towards fight PG_White_Slime
+[ 1607.5 |  26.9 min] teleported (stuck) towards take Pie_Knight_Bracer
+[ 1612.5 |  27.0 min] teleported (stuck) towards take Pie_Knight_Bracer
+[ 1615.9 |  27.0 min] teleported (stuck) towards take Pie_Knight_Bracer
+[ 1619.3 |  27.1 min] teleported (stuck) towards take Pie_Knight_Bracer
+[ 1622.8 |  27.1 min] teleported (stuck) towards take Pie_Knight_Bracer
+[ 1640.6 |  27.4 min] teleported (stuck) towards fight Slime_Bomber
+[ 1642.7 |  27.5 min] teleported (stuck) towards fight PG_White_Slime
+[ 1644.8 |  27.5 min] teleported (stuck) towards take Seed_Bracer_Cauldron
+[ 1660.4 |  27.8 min] STALL in 'Path 1 ON' (150 s): true flags Pumpkin_2,Bracer_Gear,Pumpkin_3; enemies alive 4; goal fight PG_White_Slime
+[ 1660.4 |  27.8 min] SHORTCUT (gate 1): Cauldron: Test: Put The Right Recipe In
+[ 1735.4 |  29.0 min] STALL in 'Path 1 ON' (150 s): true flags Pumpkin_2,Bracer_Gear,Pumpkin_3; enemies alive 9; goal fight PG_White_Slime
+[ 1735.4 |  29.0 min] SHORTCUT (gate 1): Cauldron: Test: Put The Right Recipe In
+[ 1756.2 |  29.4 min] closed a notice
+[ 1760.0 |  29.4 min] teleported (stuck) towards fight Slime_Hunter
+[ 1777.5 |  29.7 min] teleported (stuck) towards fight Slime_Bomber
+[ 1810.4 |  30.3 min] STALL in 'Path 1 ON' (150 s): true flags Pumpkin_2,Bracer_Gear,Pumpkin_3; enemies alive 15; goal fight PG_White_Slime
+[ 1810.4 |  30.3 min] SHORTCUT (gate 1): Cauldron: Test: Put The Right Recipe In
+[ 1885.5 |  31.5 min] STALL in 'Path 1 ON' (150 s): true flags Head_Gear,Pumpkin_2,Bracer_Gear,Pumpkin_3; enemies alive 17; goal fight Slime_Big_Red
+[ 1885.5 |  31.5 min] SHORTCUT (gate 1): Cauldron Defence: TestSkipTo(0.98)
+[ 1960.5 |  32.8 min] STALL in 'Path 1 ON' (150 s): true flags Head_Gear,Pumpkin_2,Bracer_Gear,Pumpkin_3; enemies alive 18; goal fight Spider_Small
+[ 1960.5 |  32.8 min] SHORTCUT (gate 1): Cauldron Defence: TestSkipTo(0.98)
+[ 2035.5 |  34.0 min] STALL in 'Path 1 ON' (150 s): true flags Chest_Gear,Head_Gear,Pumpkin_2,Bracer_Gear,Pumpkin_3; enemies alive 18; goal fight Cockroach_Small
+[ 2035.5 |  34.0 min] SHORTCUT (gate 1): Cauldron Defence: TestSkipTo(0.98)
+[ 2083.1 |  34.8 min] teleported (stuck) towards fight Slime_Bomber
+[ 2087.4 |  34.9 min] stage 'Path 1 ON' -> 'Tween PlayGroundZ' after 126.9 s (SHORTCUT (gate 1): Cauldron Defence: TestSkipTo(0.98))
+[ 2092.4 |  35.0 min] stage 'Tween PlayGroundZ' -> 'Rooftop_ON PG' after 5.0 s (the game)
+[ 2092.4 |  35.0 min] GATE 1 DONE: reached 'Rooftop_ON PG'
+[ 2092.4 |  35.0 min] GATE 2: a fresh run first (Restart Loop), then 'Clean for Path 2'
+[ 2092.6 |  35.0 min] stage 'Rooftop_ON PG' -> 'Restart Loop' after 0.2 s (the game)
+[ 2093.9 |  35.0 min] stage 'Restart Loop' -> 'Recreate' after 1.3 s (the game)
+[ 2095.8 |  35.1 min] stage 'Recreate' -> 'Walk Tuttorial' after 2.0 s (the game)
+[ 2095.8 |  35.1 min] GATE 2: jumping to 'Clean for Path 2'
+[ 2095.9 |  35.1 min] stage 'Walk Tuttorial' -> 'Clean for Path 2' after 0.1 s (the game)
+[ 2096.4 |  35.1 min] stage 'Clean for Path 2' -> 'Path 2 Holder' after 0.5 s (the game)
+[ 2096.4 |  35.1 min] leftover check: - **Room 9** (`Re-Create Stuffs Hodler` ... cleaned by `Clean for Path 2`, next `Path 2 Holder`): 11 things it made are still here:   - 2 x Skydome (under CurrentlySpawnedStuffs), first seen in `Restart Loop`   - 2 x Smoke_Blast (under scene root), first seen in `Path 1 ON`   - 2 x CurrentlySpawnedStuffs (under -LevelManger), first seen in `Recreate`   - 2 x Attach (under scene root), first seen in `Path 1 ON`   - 1 x Hammer_Broom (under scene root), first seen in `Path 1 ON`   - (kept on purpose: 2 candies / room kits going on to the next room)
+[ 2096.9 |  35.1 min] stage 'Path 2 Holder' -> 'Path 2 ON' after 0.5 s (the game)
+[ 2098.4 |  35.1 min] closed a notice
+[ 2099.4 |  35.1 min] closed a notice
+[ 2101.2 |  35.1 min] opened Treasure_Chest_and_Seed_Bracer
+[ 2246.9 |  37.6 min] STALL in 'Path 2 ON' (150 s): true flags Chest_Gear,Bracer_Gear; enemies alive 0; goal none
+[ 2246.9 |  37.6 min] SHORTCUT (gate 2): Bowling: Win This Round
+[ 2247.6 |  37.6 min] opened PG_Treasure_Chest_and_Seed_Head
+[ 2321.9 |  38.8 min] STALL in 'Path 2 ON' (150 s): true flags Chest_Gear,Head_Gear,Bracer_Gear; enemies alive 0; goal none
+[ 2321.9 |  38.8 min] SHORTCUT (gate 2): Bowling: Win This Round
+[ 2322.6 |  38.8 min] opened PG_Treasure_Chest_and_Seed_Shield
+[ 2396.9 |  40.1 min] STALL in 'Path 2 ON' (150 s): true flags Chest_Gear,Head_Gear,Shield_Gear,Bracer_Gear; enemies alive 0; goal punch Pumpkin_Ball_Boss_Bowling
+[ 2396.9 |  40.1 min] SHORTCUT (gate 2): Gate Run: Test: Stop Waiting For This Chest
+[ 2471.9 |  41.3 min] STALL in 'Path 2 ON' (150 s): true flags Chest_Gear,Head_Gear,Shield_Gear,Bracer_Gear; enemies alive 0; goal punch Pumpkin_Ball_Boss_Bowling
+[ 2471.9 |  41.3 min] SHORTCUT (gate 2): Gate Run: Test: Skip To The Finale + Bowling: Win Now
+[ 2473.6 |  41.3 min] stage 'Path 2 ON' -> 'Rooftop_ON PG' after 76.7 s (SHORTCUT (gate 2): Gate Run: Test: Skip To The Finale + Bowling: Win Now)
+[ 2473.6 |  41.3 min] GATE 2 DONE: reached 'Rooftop_ON PG'
+[ 2473.6 |  41.4 min] GATE 3: a fresh run first (Restart Loop), then 'Clean for Path 3'
+[ 2473.8 |  41.4 min] stage 'Rooftop_ON PG' -> 'Restart Loop' after 0.1 s (the game)
+[ 2475.1 |  41.4 min] stage 'Restart Loop' -> 'Recreate' after 1.3 s (the game)
+[ 2481.0 |  41.5 min] stage 'Recreate' -> 'Walk Tuttorial' after 5.9 s (the game)
+[ 2481.0 |  41.5 min] GATE 3: jumping to 'Clean for Path 3'
+[ 2481.1 |  41.5 min] stage 'Walk Tuttorial' -> 'Clean for Path 3' after 0.1 s (the game)
+[ 2481.6 |  41.5 min] stage 'Clean for Path 3' -> 'Path 3 Holder' after 0.5 s (the game)
+[ 2481.6 |  41.5 min] leftover check: - **Room 10** (`Path 2 Holder` ... cleaned by `Clean for Path 3`, next `Path 3 Holder`): 9 things it made are still here:   - 3 x Skydome (under CurrentlySpawnedStuffs), first seen in `Restart Loop`   - 2 x CurrentlySpawnedStuffs (under -LevelManger), first seen in `Recreate`   - 1 x Knight_Armor_Helmet (under scene root), first seen in `Path 2 ON`   - (kept on purpose: 3 candies / room kits going on to the next room)
+[ 2482.1 |  41.5 min] stage 'Path 3 Holder' -> 'Path 3 ON' after 0.5 s (the game)
+[ 2483.6 |  41.5 min] closed a notice
+[ 2484.1 |  41.5 min] closed a notice
+[ 2527.1 |  42.2 min] STALL in 'Path 3 ON' (45 s): true flags ; enemies alive 0; goal none
+[ 2527.1 |  42.2 min] SHORTCUT (gate 3): Ball Valley: Test: Pocket All Balls (15) + Break The Black Pumpkin
+[ 2533.1 |  42.3 min] teleported (stuck) towards take Seed_Chest
+[ 2549.6 |  42.6 min] STALL in 'Path 3 ON' (45 s): true flags Chest_Gear,Head_Gear,Shield_Gear,Bracer_Gear; enemies alive 0; goal none
+[ 2549.6 |  42.6 min] SHORTCUT (gate 3): Ball Valley: Test: Pocket All Balls (0) + Break The Black Pumpkin
+[ 2551.8 |  42.7 min] opened Treasure_Chest_and_Seed
+[ 2555.8 |  42.7 min] stage 'Path 3 ON' -> 'Rooftop_ON PG' after 28.7 s (SHORTCUT (gate 3): Ball Valley: Test: Pocket All Balls (0) + Break The Black Pumpkin)
+[ 2555.8 |  42.7 min] GATE 3 DONE: reached 'Rooftop_ON PG'
+[ 2555.8 |  42.7 min] finished: the main game and gates 1-3 played

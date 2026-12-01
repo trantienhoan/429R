@@ -46,7 +46,7 @@ namespace Game.EditorTools.Testing
         private const float PunchEvery = 0.35f;
         private const float PunchDamage = 5f;
         private const float StallSeconds = 150f;
-        private const float MaxMinutes = 40f;
+        private const float MaxMinutes = 60f;
 
         private static Runner runner;
 
@@ -244,6 +244,7 @@ namespace Game.EditorTools.Testing
                         File.WriteAllText(Path.Combine(ReportFolder, $"PlayThroughBot_{stamp}_log.txt"), log.ToString());
                     }
                     KeepAlive();
+                    if (Time.frameCount % 60 == 0) valleyHere = gate > 0 && Object.FindAnyObjectByType<Balls.BallValleyGate>() != null;
                     WatchStage();
                     WatchRooms();
                     if (done) return;
@@ -385,7 +386,7 @@ namespace Game.EditorTools.Testing
                 string now = gs.ActiveStateName;
                 if (now == state)
                 {
-                    if (Time.time - stateSince > StallSeconds) Unstick();
+                    if (Time.time - stateSince > StallLimit()) Unstick();
                     return;
                 }
                 if (state != null)
@@ -414,6 +415,7 @@ namespace Game.EditorTools.Testing
                 movedBy = null;
                 seen.Add(now);
                 touchedAt.Clear();
+                brokenThisStage.Clear();
                 shotsThisStage = 0;
                 nextShot = Time.time + 2.5f;
                 stallHooks = 0;
@@ -481,23 +483,47 @@ namespace Game.EditorTools.Testing
                 var defence = Game.PlayGround.CauldronDefence.Current;
                 var bowling = Object.FindAnyObjectByType<Game.Bowling.BowlingStage>();
                 var valley = Object.FindAnyObjectByType<Balls.BallValleyGate>();
-                if (stallHooks == 1)
+                // Each gate's own test buttons, as many times as it stalls (2026-12-01 run: gate 1 has 3 dishes and gate
+                // 2's giant is beaten with bowling balls, so one press each wasn't enough). The buttons do nothing when
+                // the gate isn't waiting for them.
+                if (valley != null)
                 {
-                    if (cauldron != null) { cauldron.TestPutRecipeIn(); did = "Cauldron: Test: Put The Right Recipe In"; }
-                    else if (bowling != null) { bowling.DebugWinRound(); did = "Bowling: Win This Round"; }
-                    else if (valley != null) { Invoke(valley, "TestPocketAll"); did = "Ball Valley: Test: Pocket All Balls"; }
+                    // Gate 3: the bot can't roll. Every ball on the lawn goes down as the player's (balls that drop in
+                    // again go at the next stall); the Black Pumpkin Ball breaks once it's out (after all 15).
+                    int n = valley.TestPocketAll();
+                    valley.TestBreakBlack();
+                    did = $"Ball Valley: Test: Pocket All Balls ({n}) + Break The Black Pumpkin";
                 }
-                else if (stallHooks == 2)
+                else if (cauldron != null && cauldron.TakingIngredients)
                 {
-                    if (defence != null) { defence.TestSkipTo(0.98f); did = "Cauldron Defence: TestSkipTo(0.98)"; }
-                    else if (bowling != null) { bowling.DebugWinRound(); did = "Bowling: Win This Round (again)"; }
-                    else if (valley != null) { valley.TestBreakBlack(); did = "Ball Valley: Test: Break The Black Pumpkin"; }
+                    // Gate 1: the bot can't cook; each dish needs its recipe.
+                    cauldron.TestPutRecipeIn();
+                    did = "Cauldron: Test: Put The Right Recipe In";
                 }
-                else if (run != null)
+                else if (cauldron != null && cauldron.IsCooking)
                 {
-                    Invoke(run, stallHooks == 3 ? "TestSkipChest" : "TestToFinale");
-                    did = stallHooks == 3 ? "Gate Run: Test: Stop Waiting For This Chest" : "Gate Run: Test: Skip To The Finale";
-                    if (stallHooks >= 5 && bowling != null) { bowling.DebugWin(); did += " + Bowling: Win Now"; }
+                    defence?.TestSkipTo(0.98f);
+                    did = "Cauldron Defence: TestSkipTo(0.98)";
+                }
+                // Gate 1 otherwise (a dish's mini boss to beat, or the pot broke and the chaos boss is out): nothing of
+                // the gate's own; the usual shortcuts below (2026-12-01 run: pressing the skip there did nothing, forever).
+                else if (bowling != null && stallHooks <= 2)
+                {
+                    bowling.DebugWinRound();
+                    did = "Bowling: Win This Round";
+                }
+                else if (run != null || bowling != null)
+                {
+                    var parts = new List<string>();
+                    if (run != null)
+                    {
+                        bool chest = stallHooks % 2 == 1;
+                        Invoke(run, chest ? "TestSkipChest" : "TestToFinale");
+                        parts.Add(chest ? "Gate Run: Test: Stop Waiting For This Chest" : "Gate Run: Test: Skip To The Finale");
+                    }
+                    // The bowling giant is beaten with bowling balls, which the bot can't throw.
+                    if (bowling != null && stallHooks >= 4) { bowling.DebugWin(); parts.Add("Bowling: Win Now"); }
+                    if (parts.Count > 0) did = string.Join(" + ", parts);
                 }
                 if (did == null) return false;
                 movedBy = "SHORTCUT (gate " + gate + "): " + did;
@@ -550,10 +576,11 @@ namespace Game.EditorTools.Testing
             // A stage that doesn't move on: the shortcut a test needs, said out loud.
             private void Unstick()
             {
-                stateSince = Time.time - StallSeconds * 0.5f;
+                float limit = StallLimit();
+                stateSince = Time.time - limit * 0.5f;
                 shortcuts++;
                 var flags = string.Join(",", gs.FsmVariables.BoolVariables.Where(b => b.Value).Select(b => b.Name));
-                Note($"STALL in '{state}' ({StallSeconds:F0} s): true flags {flags}; enemies alive {AliveEnemies().Count()}; goal {goalWhat ?? "none"}");
+                Note($"STALL in '{state}' ({limit:F0} s): true flags {flags}; enemies alive {AliveEnemies().Count()}; goal {goalWhat ?? "none"}");
                 Snap("STALL_" + state);
                 if (gate > 0 && GateShortcut()) return;
                 if (state == "Wait For the Punch")
@@ -563,10 +590,36 @@ namespace Game.EditorTools.Testing
                     Note(movedBy);
                     return;
                 }
+                // The boss's punches keep making spiders and roaches (user 2026-11-30), so "killed the enemies left"
+                // never ended a stalled boss fight (2026-12-01 run: looped until killed by hand): the boss goes first.
+                // Gates: only gate 1's chaos boss (pumpkin_boss_Z_Doom, out of a broken pot); the gate goes on once it's
+                // beaten. Any other pumpkin_boss_Z there is the early punishment boss, and its death is the game's Win
+                // (user 2026-10-15: keep), so killing it ended the gate at the ending (2026-12-01 run).
+                if (state == "BOSS" || gate > 0)
+                {
+                    bool killed = false;
+                    foreach (var e in Object.FindObjectsByType<EnemyHitDamage>(FindObjectsSortMode.None))
+                    {
+                        string n = Clean(e.name);
+                        if (e.IsDead || !n.StartsWith("pumpkin_boss_Z") || (gate > 0 && !n.StartsWith("pumpkin_boss_Z_Doom"))) continue;
+                        Game.Enemies.EnemyWave.Kill(e.gameObject);
+                        killed = true;
+                    }
+                    if (killed)
+                    {
+                        movedBy = "SHORTCUT: killed the boss";
+                        Note(movedBy);
+                        return;
+                    }
+                }
                 foreach (var target in StagePumpkins())
                 {
                     var h = HealthOf(target);
                     if (h == null || h.Value <= 0f) continue;
+                    // Once a stage: whack 6/7's barrel group re-arms its health, and each break lets out another swarm
+                    // with a boss bee (2026-12-01 run: 4 boss bees, the stage never went on); after the first break the
+                    // stage waits for its boss bee, so the enemies go next.
+                    if (!brokenThisStage.Add(target.GetInstanceID())) continue;
                     h.Value = 0f;
                     movedBy = "SHORTCUT: broke " + Clean(target.name);
                     Note(movedBy);
@@ -577,11 +630,16 @@ namespace Game.EditorTools.Testing
                     Game.Enemies.EnemyWave.Kill(e.gameObject);
                     movedBy = "SHORTCUT: killed the enemies left";
                 }
-                if (movedBy == null && state == "BOSS")
-                    foreach (var e in Object.FindObjectsByType<EnemyHitDamage>(FindObjectsSortMode.None))
-                        if (!e.IsDead && Clean(e.name).StartsWith("pumpkin_boss_Z")) { Game.Enemies.EnemyWave.Kill(e.gameObject); movedBy = "SHORTCUT: killed the boss"; }
                 if (movedBy != null) Note(movedBy);
             }
+
+            // Ball Valley's field closes over 300 s and a player still on it falls (Game Over), so its stalls come
+            // sooner (2026-12-01 run: the third 150 s stall came too late).
+            private const float ValleyStallSeconds = 45f;
+            private bool valleyHere;
+            private readonly HashSet<int> brokenThisStage = new();
+
+            private float StallLimit() => valleyHere ? ValleyStallSeconds : StallSeconds;
 
             // ---------- rooms and leftovers ----------
 
@@ -680,6 +738,12 @@ namespace Game.EditorTools.Testing
                 goalWhat = null;
             }
 
+            private const float FightGiveUpSeconds = 25f;
+            private const float WhackReach = 3.5f;
+            private int whacks;
+            private int fightId;
+            private float fightSince, lastFightAt;
+
             private bool TryFight(float dt, float within)
             {
                 EnemyHitDamage best = null;
@@ -692,6 +756,17 @@ namespace Game.EditorTools.Testing
                 }
                 if (best == null || bestD > within) return false;
                 int id = best.GetInstanceID();
+                // One enemy that won't die (2026-12-01 run: a Slime_Bomber flying outside the battlements held the bot
+                // 150 s in whack 7, away from the barrels): after Fight Give Up Seconds on it, leave it for 30 s.
+                if (id != fightId || Time.time - lastFightAt > 2f) { fightId = id; fightSince = Time.time; }
+                lastFightAt = Time.time;
+                if (Time.time - fightSince > FightGiveUpSeconds)
+                {
+                    giveUpUntil[id] = Time.time + 30f;
+                    Note($"gave up on '{Clean(best.name)}' for 30 s (fought it {FightGiveUpSeconds:F0} s, still alive)");
+                    fightId = 0;
+                    return false;
+                }
                 giveUp = () => giveUpUntil[id] = Time.time + 30f;
                 if (WalkTo(best.BodyCenter, ReachOf(best), dt, "fight " + Clean(best.name))) { Punch(best); Did("punched " + Clean(best.name)); }
                 return true;
@@ -717,6 +792,28 @@ namespace Game.EditorTools.Testing
                     var fairy = Global("Fairy");
                     if (fairy != null && fairy.activeInHierarchy) { WalkInto(fairy, dt, "the Fairy"); return true; }
                 }
+                // Whack 6/7: what a player hits is the pumpkin popping up out of a barrel (whack 7's takes 2 hits); a
+                // player's blast counts as a hit: its Damage FSM's "Blast" (2026-12-01 run: punching the barrel group
+                // never ended whack 7).
+                if (state.StartsWith("Whack") && inState > 3f)
+                {
+                    foreach (var f in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None))
+                    {
+                        if (f.FsmName != "Damage" || !Clean(f.gameObject.name).StartsWith("Pumpkin_Mob_Pumpkin")) continue;
+                        string what = Clean(f.gameObject.name);
+                        // A pumpkin is up about 4.3 s in whack 7; a player throws a flying jab at it from where they
+                        // stand rather than walking over (1.2 m reach never got there in time: 2026-12-01 run).
+                        if (WalkTo(Centre(f.gameObject), WhackReach, dt, "whack " + what) && Time.time >= nextPunch)
+                        {
+                            nextPunch = Time.time + PunchEvery;
+                            punches++;
+                            f.SendEvent("Blast");
+                            Did("whacked " + what);
+                            if (++whacks <= 4) Note("whacked " + what + " (a flying jab's Blast)");
+                        }
+                        return true;
+                    }
+                }
                 // The stage pumpkin: chase pumpkins are run into, the others are punched.
                 if (inState > 3f)
                 {
@@ -724,6 +821,10 @@ namespace Game.EditorTools.Testing
                     {
                         var h = HealthOf(p);
                         if (h == null || h.Value <= 0f) continue;
+                        // Whack 6/7's barrel group isn't something a player can hit (only its pop-up pumpkins, above);
+                        // punching its health down after the finale re-armed it set off the finale again: another bee
+                        // swarm and boss bee each time (2026-12-01 run 5). The stall shortcut still breaks it, once.
+                        if (Clean(p.name).StartsWith("-Wood_Barrels")) continue;
                         if (p.GetComponent<TouchOnlyDamage>() != null || p.GetComponent<Game.Enemies.BombPumpkin>() != null)
                             WalkInto(p, dt, "run into " + Clean(p.name));
                         else if (WalkTo(Centre(p), ReachOfThing(p), dt, "punch " + Clean(p.name))) { PunchThing(p); Did("punched " + Clean(p.name)); }
