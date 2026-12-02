@@ -43,7 +43,7 @@ namespace Game.EditorTools
         private const string DropFolder = "Assets/Prefabs/Items/Broken_Stuffs/Kit";
         private const string StoneFolder = "Assets/Prefabs/Items/Kit";
         private const string IronMat = "Assets/Materials/Bedroom_Metal_Mat.mat";
-        private const string FloorMat = "Assets/Materials/Rooftop_Cursed_Mat.mat";
+        private const string FloorMat = "Assets/Materials/Rooftop_Kit_Floor_Mat.mat";   // the kit's own floor (2026-12-02)
 
         public const float GateScale = 1.35f;   // the round gate (4.16 m) fills the plaza's 5.6 m arm mouths
         public const float Mouth = 7.47f;       // the plaza battlements' middle line (1 m thick, outer face on the 7.97 m edge)
@@ -450,40 +450,144 @@ namespace Game.EditorTools
 
         // ---- The floor cubes' texture ----
 
-        private static readonly Vector2[] FloorShift = { Vector2.zero, new(0.5f, 0f), new(0f, 0.5f), new(0.5f, 0.5f) };
+        // Floor UVs laid in the kit's own space (2026-12-02 evening; user, showing the old rooftop floor: "Try like this,
+        // but repaint so everything feel make sense more with the ring at the center", then "The center and arm path does
+        // not fit cleanly together", "not good enough"). The plaza (the 4 cubes round the ring stage) wears
+        // Rooftop_Kit_Plaza_Mat: ONE texture of the whole 16 m plaza with the ring in its middle (round paving, a threshold
+        // stone in each mouth), laid on a seamless Plaza Cover (PlazaCover) so the cubes' seams, bevels and joint strips
+        // no longer cut the rings; the cubes' own tops get the same UVs underneath. Every other floor cube wears the kit
+        // floor tile (8 m; 5 rows of 1.6 m plates along u) with the rows ACROSS its arm, so the arms read as paths to the
+        // ring and butt onto the thresholds; each cube is turned 180 degrees and/or slid along its rows for variety. One
+        // mesh per cube (Models/Rooftop/Kit/Rooftop_Kit_Block_0_At_<x>_<z>.asset, x/z = metres from the ring, m = minus).
+        // Re-run after moving floor cubes by hand (Build Kit Rooftop does; or Fit Old Gates To Kit Rooftop).
+        private const string PlazaMat = "Assets/Materials/Rooftop_Kit_Plaza_Mat.mat";
+        private const float FloorTile = 8f;      // the kit floor texture: one tile = one 8 m cube
+        private const float PlazaSize = 16f;     // the plaza texture: the whole plaza, the ring in its middle
+        private const float CoverHole = 2.2f;    // the cover's hole under the ring stage (its outer step reaches 2.25 m)
+        private const float CoverLift = 0.004f;  // over the plaza cubes' tops (the ring stage's middle disc is at +1 cm)
 
         private static void FloorVariety(Transform kit, List<string> notes)
         {
             var floor = kit.Find("Kit Floor");
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(KitPieces + "Block_0.prefab").GetComponentInChildren<MeshFilter>();
             var floorMat = AssetDatabase.LoadAssetAtPath<Material>(FloorMat);
+            var plazaMat = AssetDatabase.LoadAssetAtPath<Material>(PlazaMat);
             if (floor == null || source == null || floorMat == null) return;
-            var mats = source.GetComponent<MeshRenderer>().sharedMaterials;
-            int sub = System.Array.IndexOf(mats, floorMat);
+            var srcMesh = source.sharedMesh;
+            int sub = System.Array.IndexOf(source.GetComponent<MeshRenderer>().sharedMaterials, floorMat);
             if (sub < 0) return;
-            var looks = new Mesh[FloorShift.Length];
-            looks[0] = source.sharedMesh;
-            for (int k = 1; k < FloorShift.Length; k++)
+            var ring = kit.Find("Ring Stage");
+            var centre = ring != null ? kit.InverseTransformPoint(ring.position) : Vector3.zero;
+            var floorVerts = srcMesh.GetTriangles(sub).Distinct().ToArray();
+            var verts = srcMesh.vertices;
+            int n = 0, plaza = 0;
+            foreach (var f in floor.GetComponentsInChildren<MeshFilter>(true))
             {
-                var m = Object.Instantiate(source.sharedMesh);
-                m.name = "Rooftop_Kit_Block_0_Floor_" + (char)('A' + k);
+                // Every floor cube: the kit piece's model, an earlier look of it (Rooftop_Kit_Block_0_*), or the Block_0
+                // model dragged in on its own (the user's arm ends past the N/E/W gates, 2026-12-01).
+                var had = f.sharedMesh;
+                if (had == null || had.vertexCount != srcMesh.vertexCount ||
+                    (had != srcMesh && !had.name.StartsWith("Rooftop_Kit_Block_0_"))) continue;
+                var r = f.GetComponent<MeshRenderer>();
+                if (r == null) continue;
+                var cube = kit.InverseTransformPoint(f.transform.position) - centre;
+                bool isPlaza = plazaMat != null && Mathf.Abs(cube.x) < FloorTile && Mathf.Abs(cube.z) < FloorTile;
+                int gx = Mathf.RoundToInt(cube.x), gz = Mathf.RoundToInt(cube.z);
+                int hash = ((gx * 73856093) ^ (gz * 19349663)) & 0x7fffffff;
+                var m = Object.Instantiate(srcMesh);
+                m.name = $"Rooftop_Kit_Block_0_At_{(gx < 0 ? "m" + -gx : gx.ToString())}_{(gz < 0 ? "m" + -gz : gz.ToString())}";
                 var uv = m.uv;
-                foreach (var i in m.GetTriangles(sub).Distinct()) uv[i] += FloorShift[k];
+                foreach (var i in floorVerts)
+                {
+                    var p = kit.InverseTransformPoint(f.transform.TransformPoint(verts[i])) - centre;
+                    uv[i] = isPlaza ? PlazaUV(p) : ArmUV(p, cube, hash);
+                }
                 m.uv = uv;
-                looks[k] = SaveMesh(m, KitModels + m.name + ".asset");
-            }
-            int n = 0;
-            // Every floor cube's look: the kit piece's model, or the Block_0 model dragged in on its own (the user's arm
-            // ends past the N/E/W gates, 2026-12-01).
-            foreach (var look in floor.GetComponentsInChildren<MeshFilter>(true).Where(f => looks.Contains(f.sharedMesh)))
-            {
-                // Neighbours never share a look: across x the pattern steps by 1, along z by 2.
-                var p = kit.InverseTransformPoint(look.transform.position);
-                int i = Mathf.RoundToInt((p.x - 4f) / 8f), j = Mathf.RoundToInt((p.z - 4f) / 8f);
-                look.sharedMesh = looks[((i + 2 * j) % 4 + 4) % 4];
+                m.RecalculateTangents();
+                f.sharedMesh = SaveMesh(m, KitModels + m.name + ".asset");
+                var mats = r.sharedMaterials;
+                if (sub < mats.Length)
+                {
+                    mats[sub] = isPlaza ? plazaMat : floorMat;
+                    r.sharedMaterials = mats;
+                }
                 n++;
+                if (isPlaza) plaza++;
             }
-            notes.Add($"floor: {n} cubes in 4 texture shifts");
+            notes.Add($"floor: {n} cubes laid from kit space ({plaza} plaza cubes, the rest rows across their arm)");
+            if (plaza > 0) PlazaCover(kit, centre, plazaMat, floor, notes);
+        }
+
+        // One seamless surface over the plaza: 16 x 16 m with a hole under the ring stage, 4 mm over the cubes' tops,
+        // the plaza texture laid as on the cubes. No collider: the cubes' boxes stay the floor (teleport, NavMesh bake
+        // from colliders); the roof break hides it with the rest of the kit.
+        private static void PlazaCover(Transform kit, Vector3 centre, Material mat, Transform floor, List<string> notes)
+        {
+            const int segments = 64;                 // 5.6 degrees each: the square's corners (45 deg) are on a ray
+            float half = PlazaSize / 2f;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int i = 0; i < segments; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / segments, a1 = (i + 1) * Mathf.PI * 2f / segments;
+                var d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0));
+                var d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
+                var quad = new[]
+                {
+                    d0 * CoverHole, d0 * (half / Mathf.Max(Mathf.Abs(d0.x), Mathf.Abs(d0.z))),
+                    d1 * (half / Mathf.Max(Mathf.Abs(d1.x), Mathf.Abs(d1.z))), d1 * CoverHole,
+                };
+                int k = verts.Count;
+                foreach (var v in quad)
+                {
+                    verts.Add(v);
+                    uvs.Add(PlazaUV(v));
+                }
+                // Facing up (as Joints does it).
+                if (Vector3.Cross(quad[1] - quad[0], quad[2] - quad[0]).y > 0f)
+                    tris.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+                else tris.AddRange(new[] { k, k + 2, k + 1, k, k + 3, k + 2 });
+            }
+            var mesh = new Mesh { name = "Rooftop_Kit_Plaza_Cover" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            mesh = SaveMesh(mesh, KitModels + "Rooftop_Kit_Plaza_Cover.asset");
+            var cover = kit.Find("Plaza Cover");
+            if (cover == null)
+            {
+                cover = new GameObject("Plaza Cover").transform;
+                cover.SetParent(kit, false);
+            }
+            cover.localPosition = centre + Vector3.up * CoverLift;
+            cover.localRotation = Quaternion.identity;
+            cover.localScale = Vector3.one;
+            cover.gameObject.layer = floor.childCount > 0 ? floor.GetChild(0).gameObject.layer : floor.gameObject.layer;
+            var mf = cover.GetComponent<MeshFilter>();          // (no ??: Unity's fake-null components)
+            if (mf == null) mf = cover.gameObject.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            var r = cover.GetComponent<MeshRenderer>();
+            if (r == null) r = cover.gameObject.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = true;
+            notes.Add($"plaza cover: one {PlazaSize:0} m surface over the plaza cubes ({tris.Count / 3} triangles, hole {CoverHole} m under the ring stage)");
+        }
+
+        // The plaza texture covers the whole plaza with the ring in its middle (p = metres from the ring).
+        private static Vector2 PlazaUV(Vector3 p) => new Vector2(p.x + PlazaSize / 2f, p.z + PlazaSize / 2f) / PlazaSize;
+
+        // The floor tile's plate rows run along u: an arm along x gets u along z (rows across it), and the other way round.
+        private static Vector2 ArmUV(Vector3 p, Vector3 cube, int hash)
+        {
+            var ab = Mathf.Abs(cube.x) > Mathf.Abs(cube.z) ? new Vector2(p.z, -p.x) : new Vector2(p.x, p.z);
+            if ((hash & 1) != 0) ab = -ab;                                          // turned 180 degrees
+            ab += new Vector2(((hash >> 1) & 3) * 2f, ((hash >> 3) & 1) * 3.2f);    // slid along its rows / by 2 rows (1.6 m)
+            return ab / FloorTile;
         }
 
         // ---- The gate stones in 2 Game Scene ----

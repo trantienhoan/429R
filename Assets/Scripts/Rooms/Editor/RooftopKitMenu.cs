@@ -169,11 +169,14 @@ namespace Game.EditorTools
             return changed;
         }
 
-        // Export slot (Exports/Remodel/tools/export_rooftop_kit.py, look "stone") -> the material today's rooftop uses.
+        // Export slot (Exports/Remodel/tools/export_rooftop_kit.py, look "stone") -> the kit's material. Since 2026-12-02
+        // (user: "Quick fixes + repaint") the kit's own stone: textures painted for it (Assets/M_Textures/Rooftop_Kit: the
+        // floor tile is one 8 m cube, the wall in 0.4 m courses), copies of today's rooftop materials, so the old rooftop
+        // (Rooftop_Cursed_Mat, Rooftop_Wall_Mat) keeps its look.
         private static readonly (string slot, string material)[] TodaysLook =
         {
-            ("Rooftop_Floor", "Assets/Materials/Rooftop_Cursed_Mat.mat"),
-            ("Rooftop_Wall", "Assets/Materials/Rooftop_Wall_Mat.mat"),
+            ("Rooftop_Floor", "Assets/Materials/Rooftop_Kit_Floor_Mat.mat"),
+            ("Rooftop_Wall", "Assets/Materials/Rooftop_Kit_Wall_Mat.mat"),
             ("Rooftop_Metal", "Assets/Materials/Bedroom_Metal_Mat.mat"),
         };
 

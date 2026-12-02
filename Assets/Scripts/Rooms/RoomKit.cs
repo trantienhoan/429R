@@ -183,6 +183,37 @@ namespace Game.Rooms
             return anyUp;
         }
 
+        /// <summary>
+        /// The middle (from above, at the spot's height) of the house room standing now: the biggest one, so the secret
+        /// room next to it never counts as "the room" (user 2026-12-02: runner pumpkins outside the walls blink back to the
+        /// middle of the room). False when no kit room stands.
+        /// </summary>
+        public static bool RoomMiddle(Vector3 spot, out Vector3 middle)
+        {
+            middle = spot;
+            float biggest = -1f;
+            foreach (var kit in Kits)
+            {
+                if (kit == null) continue;
+                foreach (var s in kit.states.Values)
+                {
+                    if (!s.shown || s.running != null) continue;
+                    if (s.plan == null) kit.MakePlan(s);
+                    float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+                    foreach (var b in s.plan)
+                    {
+                        minX = Mathf.Min(minX, b.x); maxX = Mathf.Max(maxX, b.y);
+                        minZ = Mathf.Min(minZ, b.z); maxZ = Mathf.Max(maxZ, b.w);
+                    }
+                    float area = s.plan.Count > 0 ? (maxX - minX) * (maxZ - minZ) : 0f;
+                    if (area <= biggest) continue;
+                    biggest = area;
+                    middle = new Vector3(s.middle.x, spot.y, s.middle.y);   // (the plan's middle: x and z, from above)
+                }
+            }
+            return biggest >= 0f;
+        }
+
         // The set's walls from above: each piece's box (its meshes, standing), and the middle of them all.
         private void MakePlan(SetState s)
         {

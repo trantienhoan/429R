@@ -240,7 +240,7 @@ namespace Game.PlayGround
             var z = at.z + off.y;
             var turn = Quaternion.Euler(Random.Range(-tilt, tilt), Random.Range(0f, 360f), Random.Range(-tilt, tilt));
             // Made high up first (nothing under it is part of it while it's measured), then set down.
-            var piece = Instantiate(prefab, new Vector3(x, floor + 40f, z), turn, holder);
+            var piece = MakePiece(prefab, new Vector3(x, floor + 40f, z), turn, holder);
             Physics.SyncTransforms();
             float under = floor;
             if (Footprint(piece, out var box))
@@ -278,6 +278,41 @@ namespace Game.PlayGround
                 if (!body.isKinematic) body.constraints = RigidbodyConstraints.None;
                 body.maxDepenetrationVelocity = 1.5f;
             }
+        }
+
+        // No stage pumpkins out of the junk (user 2026-12-02: "what's with the pumpkin in gate 1?", "fix the junk
+        // pumpkins"). The metal bed, coffer and work table carry the bedroom's spawn spots (Pumpkin_2_Pos, Pumpkin_3_Pos,
+        // Pumpkin_1_Pos: a Create Object as the piece wakes up), so the junk let out Pumpkin_2 / Pumpkin_3 / a random
+        // stage pumpkin, and Pumpkin_1 / Pumpkin_2 turn into the pumpkin boss after 360 / 300 s, whose death is the game's
+        // Win (gate 1 once ended at the ending). Each piece is made under a switched-off holder, so nothing in it has woken
+        // up while those spots are taken out (removing them after it was made was too late: their FSMs had already fired);
+        // then it goes where it belongs. The other spots (boxes, skulls, candles, random weapons, gear) stay.
+        private GameObject staging;
+
+        private GameObject MakePiece(GameObject prefab, Vector3 at, Quaternion turn, Transform holder)
+        {
+            if (staging == null || staging.transform.parent != holder)
+            {
+                if (staging != null) Destroy(staging);
+                staging = new GameObject("Junk Staging");
+                staging.SetActive(false);
+                staging.transform.SetParent(holder, false);
+            }
+            var piece = Instantiate(prefab, at, turn, staging.transform);
+            foreach (var spot in piece.GetComponentsInChildren<Transform>(true))
+                if (spot != null && spot != piece.transform && IsStagePumpkinSpot(spot.name)) DestroyImmediate(spot.gameObject);
+            piece.transform.SetParent(holder, true);
+            return piece;
+        }
+
+        // "Pumpkin_<number>_Pos" (Pumpkin_bag_Pos and the like are not stage pumpkins).
+        private static bool IsStagePumpkinSpot(string name)
+        {
+            const string head = "Pumpkin_", tail = "_Pos";
+            if (!name.StartsWith(head) || !name.EndsWith(tail) || name.Length <= head.Length + tail.Length) return false;
+            for (int i = head.Length; i < name.Length - tail.Length; i++)
+                if (!char.IsDigit(name[i])) return false;
+            return true;
         }
 
         // The highest thing (the junk, the ground) under this point; not the player or a slime that walked in.
@@ -356,7 +391,7 @@ namespace Game.PlayGround
                 var flat = Random.insideUnitCircle * 0.8f;
                 var at = holeAt + new Vector3(flat.x, -0.5f, flat.y);
                 var turn = Quaternion.Euler(Random.Range(-30f, 30f), Random.Range(0f, 360f), Random.Range(-30f, 30f));
-                var piece = Instantiate(prefab, at, turn, holder);
+                var piece = MakePiece(prefab, at, turn, holder);
                 // A little sideways, so they spread into a heap instead of a tower; overlaps push out gently.
                 if (piece.TryGetComponent(out Rigidbody body) && !body.isKinematic)
                     body.linearVelocity = new Vector3(flat.x, 0f, flat.y) * 2.5f;

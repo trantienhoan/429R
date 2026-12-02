@@ -13,15 +13,16 @@ import bpy, os, sys, json, math
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = ARGS[0]
 # "stone" (default; user 2026-12-01: "Today's rooftop stone"): each piece gets material slots Rooftop_Floor /
-# Rooftop_Wall / Rooftop_Metal (Unity's Build Rooftop Kit Prefabs maps them onto today's Rooftop_Cursed_Mat,
-# Rooftop_Wall_Mat and Bedroom_Metal_Mat) and box-projected UVs at today's rooftop scale: the floor texture repeats every
-# 12.7 m, the wall texture every 6.4 m (measured on Rooftop_Base_Z). Only the exported copies change: the .blend (and
+# Rooftop_Wall / Rooftop_Metal (Unity's Build Rooftop Kit Prefabs maps them onto the kit's Rooftop_Kit_Floor_Mat,
+# Rooftop_Kit_Wall_Mat and Bedroom_Metal_Mat; before 2026-12-02 today's Rooftop_Cursed_Mat / Rooftop_Wall_Mat) and
+# box-projected UVs: the floor texture once every 8 m (one kit cube; it was the old rooftop's 12.7 m), the wall texture
+# every 6.4 m (measured on Rooftop_Base_Z). Only the exported copies change: the .blend (and
 # the user's own UVs in it) is never saved. "own": the user's UVs and grey-box materials as they are.
 LOOK = ARGS[1] if len(ARGS) > 1 else "stone"
 ONLY_CUTS = "cuts" in ARGS[2:]
 # "only:Block_0,Cube_2" after the look: export just those pieces (the layout JSON is left alone), e.g. after a UV fix.
 ONLY = next((set(a[5:].split(",")) for a in ARGS[2:] if a.startswith("only:")), None)
-FLOOR_REPEAT_M = 12.7
+FLOOR_REPEAT_M = 8.0   # 2026-12-02: the kit floor texture is one 8 m cube (was 12.7, the old rooftop's)
 WALL_REPEAT_M = 6.4
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 LAYOUT = os.path.join(HERE_DIR, "..", "Rooftop_Kit_Layout.json")
@@ -86,8 +87,12 @@ def slot_of(name, face, part):
     up = face.normal.z > 0.7
     if name in ("Block_0",):                # top AND bottom: the user lays some blocks upside down for variety
         return "Rooftop_Floor" if abs(face.normal.z) > 0.7 else "Rooftop_Wall"
-    if name == "Center":                    # the round base disk's top is floor, its 4 ring quarters stone wall
-        return "Rooftop_Floor" if part == 0 and up else "Rooftop_Wall"
+    if name == "Center":
+        # Remodelled 2026-12-02 (user: "You remodel it"): one piece, a middle disc 3.1 m across, 1 cm over the floor
+        # (floor stone on top; the seal, r 1.52 m with its top 2 cm up, and the tree stand on it) inside two low rings
+        # (wall stone). The user's old ring stage (a base disk + 4 ring quarters, "part == 0 and up" was its floor) is
+        # kept in the .blend as mesh Center_old_2026-12-02.
+        return "Rooftop_Floor" if up and face.calc_center_median().xy.length < 1.52 else "Rooftop_Wall"
     if name.startswith("Glowing_Rock"):
         return "Rooftop_Floor"
     if name == "Light_Pole":                # the post is stone; the arm, bracket and lantern are iron
@@ -109,6 +114,14 @@ def stone_look(o, name):
     # mossy dark band is its bottom edge), so pieces with the pivot in the middle (Block_0, Cube_2, Cube_3) had that band
     # across the middle of every side. Pieces with the pivot at the foot (battlements, gate, ring stage) are unchanged.
     foot = min(v.co.z for v in bm.verts)
+    # Wall-stone tops (2026-12-02): the wall texture's foot band means it doesn't tile top to bottom, so a top face mapped
+    # straight across (u, v = x, y) showed that band and a hard line wherever v wrapped (across the ring stage's middle).
+    # Tops now run the piece's longer side along u (which tiles) and centre the shorter side in the texture's clean middle
+    # (v 0.6): no wrap on any top up to ~4.5 m across.
+    xs = [v.co.x for v in bm.verts]
+    ys = [v.co.y for v in bm.verts]
+    mid_x, mid_y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    long_y = (max(ys) - min(ys)) > (max(xs) - min(xs))
     for f in bm.faces:
         slot = face_slot[f.index]
         f.material_index = slots.index(slot)
@@ -121,6 +134,10 @@ def stone_look(o, name):
                 u, v = (y if n.x > 0 else -y), z - foot
             elif ax == 1:
                 u, v = (-x if n.y > 0 else x), z - foot
+            elif slot == "Rooftop_Wall":
+                side = 1 if n.z > 0 else -1
+                u, v = (y, (mid_x - x) * side) if long_y else (x, (y - mid_y) * side)
+                v += 0.6 * repeat
             else:
                 u, v = x, (y if n.z > 0 else -y)
             loop[uv].uv = (u / repeat, v / repeat)

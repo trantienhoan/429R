@@ -166,5 +166,44 @@ namespace Game.PlayGround.Editor
             var stage = PrefabStageUtility.GetCurrentPrefabStage();
             return stage != null && stage.assetPath == path;
         }
+
+        private const string BlinkPuffPath = "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Small_Puff.prefab";
+
+        /// <summary>
+        /// Tools > 429 Game > Items > Stage Pumpkins: Blink Puff (user 2026-12-02: runner pumpkins made behind the room's
+        /// walls blink back to the room's middle and run). Gives the runners (Pumpkin_0, 1, 2, 4, 6) their Blink Effect,
+        /// the small smoke puff, where they vanish and where they show up. Only that field; running it again changes
+        /// nothing more.
+        /// </summary>
+        [MenuItem("Tools/429 Game/Items/Stage Pumpkins: Blink Puff")]
+        public static void BlinkPuff()
+        {
+            var puff = AssetDatabase.LoadAssetAtPath<GameObject>(BlinkPuffPath);
+            var log = new List<string>();
+            foreach (var (name, _, _) in Runners)
+            {
+                string path = Folder + name + ".prefab";
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) { log.Add(name + " missing"); continue; }
+                if (IsOpen(path)) { log.Add(name + " is open in Prefab Mode: skipped (close it and run again)"); continue; }
+                var root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    var runner = root.GetComponent<RunAwayPumpkin>();
+                    if (runner == null) { log.Add(name + ": no Run Away Pumpkin"); continue; }
+                    var so = new SerializedObject(runner);
+                    var effect = so.FindProperty("blinkEffect");
+                    if (effect.objectReferenceValue == puff) { log.Add(name + ": already"); continue; }
+                    effect.objectReferenceValue = puff;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    log.Add(name + ": blink puff set");
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+            Debug.Log("[Run Away Pumpkin] " + (puff == null ? "No " + BlinkPuffPath + "! " : "") + string.Join("; ", log));
+        }
     }
 }

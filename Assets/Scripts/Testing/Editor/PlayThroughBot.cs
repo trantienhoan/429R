@@ -255,6 +255,7 @@ namespace Game.EditorTools.Testing
                         Snap(state);
                     }
                     if (Time.timeScale == 0f) return;
+                    Fall(dt);
                     Act(dt);
                 }
                 catch (Exception e)
@@ -453,15 +454,19 @@ namespace Game.EditorTools.Testing
                     return;
                 }
                 gate++;
-                if (gate > 1 || sawEnding)
+                if (gate > 1)
                 {
                     // The last gate left its gear and seed flags set (the path would go straight to the rooftop): a fresh
-                    // run first, as after the ending (Restart Loop resets them), then the jump at its start.
+                    // run first, the game's own way after the ending ('clean all' clears Currently Spawned Stuffs, then
+                    // recreate -> Restart Loop resets the flags), then the jump at its start. A bare 'Restart Loop' made a new
+                    // Currently Spawned Stuffs without clearing the old one, and the rooftop in it stayed through the next
+                    // gates (user 2026-12-02: "gate 1 does not clean the rooftop?").
                     gatePending = gate;
-                    Note($"GATE {gate}: a fresh run first (Restart Loop), then 'Clean for Path {gate}'");
-                    gs.Fsm.SetState("Restart Loop");
+                    Note($"GATE {gate}: a fresh run first ('clean all'), then 'Clean for Path {gate}'");
+                    gs.Fsm.SetState("clean all");
                     return;
                 }
+                // Gate 1 comes after the main game's ending, which already started a fresh run (the bot is at its start).
                 JumpToGate();
             }
 
@@ -971,6 +976,40 @@ namespace Game.EditorTools.Testing
             private Vector3 Head() => Camera.main != null ? Camera.main.transform.position : origin.transform.position;
 
             private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+            // Falling (user 2026-12-02, watching: "bot stucks in the sky, drop down"). Walking keeps the rig's height (so it
+            // never steps up onto a pumpkin or a table) and the rig has no gravity of its own, so a knock-up left it hanging
+            // 3.4 m up in the bedroom fight, where it couldn't reach the seed piece. A player falls once they move: with
+            // nothing under the feet and no launch going on, it falls (9.8 m/s², through its Character Controller, so it
+            // lands on what's below; a fall edge puts it back as it does a player).
+            private const float FallGravity = 9.8f;
+            private const float FallMaxSpeed = 20f;
+            private float fallSpeed;
+            private float fallFrom;
+            private int falls;
+            private PlayerLaunch launch;
+
+            private void Fall(float dt)
+            {
+                if (origin == null || cc == null || !cc.enabled || dt <= 0f) return;
+                if (launch == null) launch = origin.GetComponentInChildren<PlayerLaunch>();
+                if (launch != null && launch.Flying) { fallSpeed = 0f; return; }
+                var p = origin.transform.position;
+                bool ground = Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, 0.65f, FloorMask, QueryTriggerInteraction.Ignore);
+                if (ground || cc.isGrounded)
+                {
+                    if (fallSpeed > 0f && fallFrom - p.y > 0.5f && ++falls <= 10)
+                        Note($"fell {fallFrom - p.y:F1} m (from y {fallFrom:F2} to {p.y:F2})");
+                    fallSpeed = 0f;
+                    return;
+                }
+                if (fallSpeed <= 0f) fallFrom = p.y;
+                fallSpeed = Mathf.Min(fallSpeed + FallGravity * dt, FallMaxSpeed);
+                cc.Move(Vector3.down * fallSpeed * dt);
+            }
+
+            private static int floorMask;
+            private static int FloorMask => floorMask != 0 ? floorMask : floorMask = LayerMask.GetMask("Teleport", "Default", "Wall");
 
             // Walks (at a walking pace, walls block it) until within Stop metres; true once there. Stuck for 2 s: a
             // teleport next to it, as a VR player would.

@@ -8,8 +8,8 @@ namespace Game.Story
     /// take her Green Power and grow on it). During the final boss fight she is shut in a glass jar (the lair jar, see
     /// through, the user's cork kept) floating just past the north edge of the arena, inside the purple lock she was in at
     /// the start (Fairy Lock Tower). She calls for help now and then (the user's FairyHelp / FairyCallHelp recordings),
-    /// and her green light flows out of the jar into the boss as a stream of sparks along a glowing arc: that is why it is
-    /// so big. When the boss is beaten (GAMESTAGES "wait": the Story Fairy Jar Break action) the lock breaks, the jar
+    /// and her green light could flow out of the jar into the boss as a stream of sparks along a glowing arc (Flow To Boss:
+    /// off since the user's 2026-12-02 "remove that green line on Pumpkin_Boss_Z's head"). When the boss is beaten (GAMESTAGES "wait": the Story Fairy Jar Break action) the lock breaks, the jar
     /// shatters and she flashes away (her teleport flash); she is the Fairy who then waits in the middle of the arena.
     /// Built by Tools > 429 Game > Story > Set Up Fairy Jar At The Boss, which puts it on the Boss_Area prefab.
     /// </summary>
@@ -30,6 +30,9 @@ namespace Game.Story
         public LineRenderer beam;
 
         [Header("Her light flowing into the boss")]
+        [Tooltip("Off (user 2026-12-02, picture of the boss: \"remove that green line on Pumpkin_Boss_Z's head\"): no sparks " +
+                 "and no glowing arc from the jar to the boss. The jar, her light in it and her calls stay.")]
+        public bool flowToBoss;
         [Tooltip("Where the stream leaves the jar (from this object).")]
         public Vector3 mouth = new Vector3(0f, 1.3f, 0f);
         [Tooltip("How high above the boss's feet the stream goes in (metres).")]
@@ -121,7 +124,7 @@ namespace Game.Story
                 FindBoss();
                 Call();
             }
-            bool flowing = !broken && boss != null && boss.gameObject.activeInHierarchy;
+            bool flowing = flowToBoss && !broken && boss != null && boss.gameObject.activeInHierarchy;
             Vector3 from = transform.TransformPoint(mouth);
             Vector3 to = flowing ? boss.position + Vector3.up * targetHeight : from;
             Vector3 bend = (from + to) * 0.5f + Vector3.up * arcHeight;

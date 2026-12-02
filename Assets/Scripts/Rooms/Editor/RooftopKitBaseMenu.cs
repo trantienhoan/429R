@@ -293,8 +293,11 @@ namespace Game.EditorTools
         // round the seal, shallow stone joints; no light poles) ----
 
         private const float EdgeLine = Cube - 0.03f - 0.5f;   // 7.47: a plaza battlement's middle, outside face on the edge
-        private const float RingScale = 0.8f;                 // the whack barrels stand 2.8 m out: the ring ends 2.26 m out
-        private const float RingSink = 0.2f - 0.63f * RingScale;   // its rims 0.2 m above the floor (bugs climb 0.4 m)
+        // The ring stage was remodelled at its real size 2026-12-02 (user: "You remodel it"): 4.5 m across (ends 2.25 m
+        // out; the whack barrels stand 2.8 m out), its z = 0 is the floor's top (rings 0.1 / 0.2 m up, the middle disc
+        // 4 cm up, 0.15 m sunk into the floor). The user's old one was scaled 0.8 and sunk 0.3 m here.
+        private const float RingScale = 1f;
+        private const float RingSink = 0f;
         private const float RockSink = -0.09f;                // 6 cm proud; no colliders (they'd block the teleport ray)
 
         private static void Finish(List<Piece> list, Quaternion south)
@@ -387,10 +390,10 @@ namespace Game.EditorTools
             notes.Add($"today's looks off ({off} renderers/colliders), old teleport boxes and fall edges off");
         }
 
-        private const string FloorMat = "Assets/Materials/Rooftop_Cursed_Mat.mat";
+        private const string FloorMat = "Assets/Materials/Rooftop_Kit_Floor_Mat.mat";   // the kit's own floor (2026-12-02)
         private const string GlowRockMat = "Assets/Materials/Rooftop_Glow_Rock_Mat.mat";
         private const string JointsMesh = "Assets/Models/Rooftop/Kit/Rooftop_Kit_Joints.asset";
-        private const float FloorRepeat = 12.7f;   // today's rooftop floor texture: once every 12.7 m (as the export)
+        private const float FloorRepeat = 8f;      // the kit floor texture: one tile = one 8 m cube (as the export, 2026-12-02)
         // 3 cm down: the cubes' 0.2 m bevels render black at night (they face away from the rooftop's light), so the strip
         // covers them all but their top 3 cm, a thin outline (tested 2026-12-01: 10 cm down left the black bars as they were).
         private const float JointTop = -0.03f, JointHalfWidth = 0.25f;

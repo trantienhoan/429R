@@ -1243,7 +1243,7 @@ MonoBehaviour:
         - 
         - 
         - 
-        actionEnabled: 00000001010101
+        actionEnabled: 00000001010100
         actionIsOpen: 00000000010101
         actionStartIndex: 0000000005000000090000000e00000013000000180000001d000000
         actionHashCodes: 876045022a6e8a0087604502b2cf10005978870081294e04bac44f04
@@ -1912,6 +1912,10 @@ MonoBehaviour:
   power: 1
   damage: 2
   thrownBonus: 1
+  stunSeconds: 0
+  knockBackTimes: 0
+  hitSounds: []
+  hitVolume: 0.9
 --- !u!114 &6359434095211999323
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1944,6 +1948,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 1
   wieldedShare: 1
   settleSeconds: 0

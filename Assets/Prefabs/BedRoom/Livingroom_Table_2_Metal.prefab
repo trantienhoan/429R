@@ -6960,16 +6960,7 @@ MonoBehaviour:
       isBreakpoint: 0
       isSequence: 0
       hideUnused: 0
-      transitions:
-      - fsmEvent:
-          name: FINISHED
-          isSystemEvent: 1
-          isGlobal: 0
-        toState: Deal 1 damage
-        linkStyle: 0
-        linkConstraint: 0
-        linkTarget: 0
-        colorIndex: 0
+      transitions: []
       actionData:
         actionNames:
         - HutongGames.PlayMaker.Actions.CollisionEvent
@@ -6979,7 +6970,7 @@ MonoBehaviour:
         - 
         - 
         - 
-        actionEnabled: 000100
+        actionEnabled: 000000
         actionIsOpen: 000001
         actionStartIndex: 000000000600000017000000
         actionHashCodes: beb33100910fc300beb33100
@@ -7297,7 +7288,7 @@ MonoBehaviour:
         - 
         - 
         - 
-        actionEnabled: 0000000101
+        actionEnabled: 0000000100
         actionIsOpen: 0000000101
         actionStartIndex: 0000000005000000090000000e00000013000000
         actionHashCodes: 876045022a6e8a0087604502b2cf1000bac44f04
@@ -7725,6 +7716,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 0
   wieldedShare: 1
   settleSeconds: 0

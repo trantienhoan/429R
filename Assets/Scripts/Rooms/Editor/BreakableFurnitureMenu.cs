@@ -158,7 +158,59 @@ namespace Game.EditorTools
 
         [MenuItem("Tools/429 Game/Rooms/Set Up Breakable Furniture", true)]
         [MenuItem("Tools/429 Game/Rooms/Remove Furniture Jiggle", true)]
+        [MenuItem("Tools/429 Game/Rooms/Quiet Metal Furniture Damage", true)]
         private static bool NotPlaying() => !EditorApplication.isPlaying;
+
+        /// <summary>
+        /// Tools > 429 Game > Rooms > Quiet Metal Furniture Damage (user 2026-12-02: "gate 1 has some prefab table metal that
+        /// is keep hitting itself, check and fix that also"). The *_Metal furniture in this folder (gate 1's junk piles use
+        /// it) was never in the table above: its Damage FSM had its Collision Events off but its Wait for Collision state
+        /// kept its FINISHED to "Deal 1 damage", so it finished at once and looped: smoke and a Tween Punch on the piece
+        /// every 0.7 s, shoving it into what's round it, never asleep. Each gets what the table's pieces get (Quiet Damage
+        /// Fsm: no owner tweens, the wait only waits, a hit that hurts plays "Deal 1 damage" through Damage); its health,
+        /// weight and the rest stay. Only pieces with Enemy Hit Damage (it counts their hits). Running it again changes
+        /// nothing more.
+        /// </summary>
+        [MenuItem("Tools/429 Game/Rooms/Quiet Metal Furniture Damage")]
+        public static void QuietMetalFurniture()
+        {
+            var lines = new List<string>();
+            var notes = new List<string>();
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { Folder.TrimEnd('/') }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string name = System.IO.Path.GetFileNameWithoutExtension(path);
+                if (!name.EndsWith("_Metal")) continue;
+                if (stage != null && stage.assetPath == path)
+                {
+                    notes.Add(name + " is open in Prefab Mode: skipped");
+                    continue;
+                }
+                var root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    var damageFsm = root.GetComponents<PlayMakerFSM>().FirstOrDefault(f => f.FsmName == "Damage");
+                    if (damageFsm == null) { lines.Add(name + ": no Damage FSM"); continue; }
+                    if (root.GetComponent<Game.Combat.EnemyHitDamage>() == null)
+                    {
+                        notes.Add(name + ": no Enemy Hit Damage (its Damage FSM is its only way to take hits): left alone");
+                        continue;
+                    }
+                    var waiting = damageFsm.Fsm.States.FirstOrDefault(s => s.Name == "Wait for Collision");
+                    bool looped = waiting != null && waiting.Transitions.Length > 0;
+                    QuietDamageFsm(damageFsm, name, notes);
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    lines.Add(name + (looped ? ": was looping, quiet now" : ": quiet (it wasn't looping)"));
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+            Debug.Log($"[Breakable Furniture] Metal furniture ({lines.Count}):\n{string.Join("\n", lines)}" +
+                      (notes.Count > 0 ? "\nNOTES: " + string.Join("; ", notes) : ""));
+        }
 
         /// <summary>
         /// Tools > 429 Game > Rooms > Remove Furniture Jiggle: the furniture stops wobbling when it's hit (things standing

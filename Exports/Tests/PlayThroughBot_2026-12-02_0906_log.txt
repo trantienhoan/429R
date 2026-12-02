@@ -1,0 +1,69 @@
+[    0.0 |   0.0 min] bot started (profile _test_bot)
+[    0.9 |   0.0 min] new game in slot 1 of Saves/_test_bot
+[    1.5 |   0.1 min] playing from 'Walk Tuttorial', 122 GAMESTAGES states, 1778 objects at the start
+[    1.5 |   0.1 min] GATE 1: jumping to 'Clean for Path 1'
+[    2.0 |   0.1 min] stage 'Clean for Path 1' -> 'Re-Create Stuffs Hodler' after 0.5 s (the game)
+[    2.0 |   0.1 min] leftover check: - **Room 1** (`Clean for Path 1` ... cleaned by `Clean for Path 1`, next `Re-Create Stuffs Hodler`): clean.
+[    2.5 |   0.1 min] stage 'Re-Create Stuffs Hodler' -> 'Path 1 ON' after 0.5 s (the game)
+[    4.0 |   0.1 min] closed a notice
+[   82.6 |   1.5 min] teleported (stuck) towards punch Pumpkin_4
+[   85.6 |   1.5 min] teleported (stuck) towards punch Pumpkin_4
+[  122.0 |   2.2 min] teleported (stuck) towards punch Pumpkin_2
+[  126.1 |   2.2 min] teleported (stuck) towards punch Pumpkin_2
+[  152.5 |   2.7 min] STALL in 'Path 1 ON' (150 s): true flags Pumpkin_2,Pumpkin_4,Bracer_Gear,Pumpkin_3; enemies alive 4; goal fight PG_White_Slime
+[  152.5 |   2.7 min] SHORTCUT (gate 1): Cauldron: Test: Put The Right Recipe In
+[  175.6 |   3.0 min] teleported (stuck) towards fight PG_White_Slime
+[  227.6 |   3.9 min] STALL in 'Path 1 ON' (150 s): true flags Pumpkin_2,Pumpkin_4,Bracer_Gear,Pumpkin_3; enemies alive 11; goal fight Slime_Big_Blue
+[  227.6 |   3.9 min] SHORTCUT (gate 1): Cauldron: Test: Put The Right Recipe In
+[  302.6 |   5.2 min] STALL in 'Path 1 ON' (150 s): true flags Pumpkin_2,Pumpkin_4,Bracer_Gear,Pumpkin_3; enemies alive 13; goal fight PG_White_Slime
+[  302.6 |   5.2 min] SHORTCUT (gate 1): Cauldron: Test: Put The Right Recipe In
+[  377.6 |   6.4 min] STALL in 'Path 1 ON' (150 s): true flags Pumpkin_2,Pumpkin_4,Bracer_Gear,Pumpkin_3; enemies alive 20; goal fight Slime_Bomber
+[  377.6 |   6.4 min] SHORTCUT: killed the enemies left
+[  384.5 |   6.5 min] closed a notice
+[  402.4 |   6.8 min] stage 'Path 1 ON' -> 'Tween PlayGroundZ' after 99.8 s (SHORTCUT: killed the enemies left)
+[  407.4 |   6.9 min] stage 'Tween PlayGroundZ' -> 'Rooftop_ON PG' after 5.0 s (the game)
+[  407.4 |   6.9 min] GATE 1 DONE: reached 'Rooftop_ON PG'
+[  407.4 |   6.9 min] GATE 2: a fresh run first ('clean all'), then 'Clean for Path 2'
+[  407.5 |   6.9 min] stage 'Rooftop_ON PG' -> 'clean all' after 0.1 s (the game)
+[  411.7 |   7.0 min] stage 'clean all' -> 'Restart Loop' after 4.2 s (the game)
+[  411.7 |   7.0 min] leftover check: - **Room 2** (`Re-Create Stuffs Hodler` ... cleaned by `clean all`, next `Restart Loop`): clean.
+[  413.0 |   7.0 min] stage 'Restart Loop' -> 'Recreate' after 1.3 s (the game)
+[  414.9 |   7.0 min] stage 'Recreate' -> 'Walk Tuttorial' after 1.9 s (the game)
+[  414.9 |   7.0 min] GATE 2: jumping to 'Clean for Path 2'
+[  415.0 |   7.0 min] stage 'Walk Tuttorial' -> 'Clean for Path 2' after 0.1 s (the game)
+[  415.5 |   7.0 min] stage 'Clean for Path 2' -> 'Path 2 Holder' after 0.5 s (the game)
+[  415.5 |   7.0 min] leftover check: - **Room 3** (`Restart Loop` ... cleaned by `Clean for Path 2`, next `Path 2 Holder`): 1 things it made are still here:   - 1 x CurrentlySpawnedStuffs (under -LevelManger), first seen in `clean all`
+[  416.0 |   7.1 min] stage 'Path 2 Holder' -> 'Path 2 ON' after 0.5 s (the game)
+[  417.5 |   7.1 min] closed a notice
+[  417.5 |   7.1 min] closed a notice
+[  418.5 |   7.1 min] closed a notice
+[  420.2 |   7.1 min] opened Treasure_Chest_and_Seed_Bracer
+[  566.0 |   9.6 min] STALL in 'Path 2 ON' (150 s): true flags Chest_Gear,Bracer_Gear; enemies alive 2; goal fight Slime_Pin_Flyer
+[  566.0 |   9.6 min] SHORTCUT (gate 2): Bowling: Win This Round
+[  641.0 |  10.8 min] STALL in 'Path 2 ON' (150 s): true flags Chest_Gear,Head_Gear,Bracer_Gear; enemies alive 3; goal fight Slime_Pin_Flyer
+[  641.0 |  10.8 min] SHORTCUT (gate 2): Bowling: Win This Round
+[  662.2 |  11.2 min] stage 'Path 2 ON' -> 'Rooftop_ON PG' after 96.2 s (SHORTCUT (gate 2): Bowling: Win This Round)
+[  662.2 |  11.2 min] GATE 2 DONE: reached 'Rooftop_ON PG'
+[  662.2 |  11.2 min] GATE 3: a fresh run first ('clean all'), then 'Clean for Path 3'
+[  662.3 |  11.2 min] stage 'Rooftop_ON PG' -> 'clean all' after 0.1 s (bot: punched Pumpkin_Ball_Boss_Bowling)
+[  666.5 |  11.2 min] stage 'clean all' -> 'Restart Loop' after 4.2 s (the game)
+[  666.5 |  11.2 min] leftover check: - **Room 4** (`Path 2 Holder` ... cleaned by `clean all`, next `Restart Loop`): 4 things it made are still here:   - 1 x Bowling_Arena (under Gate Boss Finale), first seen in `Path 2 ON`   - 1 x Hit_Blast (under scene root), first seen in `Path 2 ON`   - 1 x Gate Boss Finale (under scene root), first seen in `Path 2 ON`   - 1 x Bowling_Arena Line (under scene root), first seen in `Path 2 ON`
+[  667.8 |  11.3 min] stage 'Restart Loop' -> 'Recreate' after 1.3 s (the game)
+[  669.7 |  11.3 min] stage 'Recreate' -> 'Walk Tuttorial' after 2.0 s (the game)
+[  669.7 |  11.3 min] GATE 3: jumping to 'Clean for Path 3'
+[  669.8 |  11.3 min] stage 'Walk Tuttorial' -> 'Clean for Path 3' after 0.1 s (the game)
+[  670.3 |  11.3 min] stage 'Clean for Path 3' -> 'Path 3 Holder' after 0.5 s (the game)
+[  670.3 |  11.3 min] leftover check: - **Room 5** (`Restart Loop` ... cleaned by `Clean for Path 3`, next `Path 3 Holder`): 2 things it made are still here:   - 2 x CurrentlySpawnedStuffs (under -LevelManger), first seen in `clean all`
+[  670.8 |  11.3 min] stage 'Path 3 Holder' -> 'Path 3 ON' after 0.5 s (the game)
+[  672.3 |  11.3 min] closed a notice
+[  672.8 |  11.4 min] closed a notice
+[  715.8 |  12.1 min] STALL in 'Path 3 ON' (45 s): true flags ; enemies alive 0; goal none
+[  715.8 |  12.1 min] SHORTCUT (gate 3): Ball Valley: Test: Pocket All Balls (11) + Break The Black Pumpkin
+[  738.3 |  12.4 min] STALL in 'Path 3 ON' (45 s): true flags Chest_Gear,Head_Gear,Shield_Gear,Bracer_Gear; enemies alive 0; goal none
+[  738.3 |  12.4 min] SHORTCUT (gate 3): Ball Valley: Test: Pocket All Balls (1) + Break The Black Pumpkin
+[  760.8 |  12.8 min] STALL in 'Path 3 ON' (45 s): true flags Chest_Gear,Head_Gear,Shield_Gear,Bracer_Gear; enemies alive 0; goal none
+[  760.8 |  12.8 min] SHORTCUT (gate 3): Ball Valley: Test: Pocket All Balls (0) + Break The Black Pumpkin
+[  763.1 |  12.9 min] opened Treasure_Chest_and_Seed
+[  765.7 |  12.9 min] stage 'Path 3 ON' -> 'Rooftop_ON PG' after 27.3 s (SHORTCUT (gate 3): Ball Valley: Test: Pocket All Balls (0) + Break The Black Pumpkin)
+[  765.7 |  12.9 min] GATE 3 DONE: reached 'Rooftop_ON PG'
+[  765.7 |  12.9 min] finished: the main game and gates 1-3 played

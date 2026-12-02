@@ -206,7 +206,8 @@ namespace Game.PlayGround
         [Tooltip("In a house room (its kit walls standing) it never hides behind the walls, and if it gets behind them " +
                  "anyway (user: \"if the laughing pumpkin get outside of walls, make it find its way into the room, if " +
                  "can't, drop its health to 0\") it runs back in along the NavMesh; with no way in, or not in within Come " +
-                 "Back Seconds, its health runs out (no EXP), so the stage goes on.")]
+                 "Back Seconds, it blinks back into the room (2026-12-02, below); only with no room floor to land on does " +
+                 "its health run out (no EXP), so the stage goes on.")]
         [SerializeField] private bool stayInRoom = true;
         [Tooltip("Seconds behind a wall before it heads back in.")]
         [Min(0f)]
@@ -214,6 +215,20 @@ namespace Game.PlayGround
         [Tooltip("Seconds it has to get back in.")]
         [Min(1f)]
         [SerializeField] private float comeBackSeconds = 8f;
+        [Tooltip("Blink back in (user 2026-12-02: \"if they at start already spawn outside the room's walls, blink them back " +
+                 "to middle of the room (+-3 x y z) and let them run instead of just killing them right away\"). Behind the " +
+                 "walls within this many seconds of being made (after Start Delay), it blinks back in at once; later, when " +
+                 "it can't run back in (no way, or not within Come Back Seconds), it blinks back in too instead of its health " +
+                 "running out. Then it runs off from the player as usual.")]
+        [Min(0f)]
+        [SerializeField] private float startBlinkSeconds = 6f;
+        [Tooltip("Where it blinks to: the room's middle, up to this many metres off it each way (x and z), set on the floor.")]
+        [Min(0f)]
+        [SerializeField] private float blinkSpread = 3f;
+        [Tooltip("The puff where it vanishes and where it shows up again (pooled). Empty: none.")]
+        [SerializeField] private GameObject blinkEffect;
+        [Min(0.05f)]
+        [SerializeField] private float blinkEffectSize = 1f;
 
         [Header("PlayMaker")]
         [Tooltip("The FSM whose float \"health\" breaks it at 0: it stops running for good then.")]
@@ -444,13 +459,17 @@ namespace Game.PlayGround
                 else GetTired();
             }
 
+            var head = Camera.main != null ? Camera.main.transform : null;
             if (mood == Mood.Waiting)
             {
+                // Made behind the walls: blinks back in straight away, even before it starts to watch (user 2026-12-02;
+                // a pumpkin left out there for its Start Delay could fall off the edge first).
+                StartBlink(head);
+                if (mood != Mood.Waiting) return;
                 if (Time.time - bornAt < startDelay) return;
                 mood = Mood.Watching;
             }
 
-            var head = Camera.main != null ? Camera.main.transform : null;
             KeepInRoom(head);
             if (mood == Mood.Done) return;
             float distance = head != null ? Flat(head.position - body.position).magnitude : float.MaxValue;
@@ -967,15 +986,21 @@ namespace Game.PlayGround
                 return;
             }
             if (outsideSince < 0f) outsideSince = Time.time;
+            // Made out there (its spot behind a wall): straight back in.
+            if (Time.time - bornAt < startDelay + startBlinkSeconds)
+            {
+                BlinkIn(head, "it started out there");
+                return;
+            }
             if (comingBack)
             {
-                if (Time.time > comeBackUntil) GiveUp("it didn't get back in");
+                if (Time.time > comeBackUntil) BlinkIn(head, "it didn't get back in");
                 return;
             }
             if (Time.time - outsideSince < outsideGrace) return;
             if (!WayIn(out var spot))
             {
-                GiveUp("no way back in");
+                BlinkIn(head, "no way back in");
                 return;
             }
             comingBack = true;
@@ -1015,6 +1040,61 @@ namespace Game.PlayGround
                 spot = onMesh.position;
             }
             return best < float.MaxValue;
+        }
+
+        // While it waits to start (Start Delay): behind the walls of a room standing now = blink in at once. (Rooms still
+        // rising don't count yet, so it keeps looking every half second.)
+        private void StartBlink(Transform head)
+        {
+            if (!stayInRoom || arena != null || Time.time < nextRoomCheck) return;
+            nextRoomCheck = Time.time + 0.5f;
+            if (Game.Rooms.RoomKit.BehindWall(body.position)) BlinkIn(head, "it was made out there");
+        }
+
+        // Back to the room's middle (up to Blink Spread off it, on the floor, not behind a wall), with a puff where it goes
+        // and where it shows up, and off it runs. Only when there's no room or no floor to land on does its health run
+        // out as before.
+        private void BlinkIn(Transform head, string why)
+        {
+            comingBack = false;
+            outsideSince = -1f;
+            if (!Game.Rooms.RoomKit.RoomMiddle(body.position, out var middle))
+            {
+                GiveUp(why + " (no room to blink into)");
+                return;
+            }
+            bool found = false;
+            var land = middle;
+            for (int i = 0; i < 20 && !found; i++)
+            {
+                var guess = i == 19 ? middle : middle + new Vector3(Random.Range(-blinkSpread, blinkSpread), 0f, Random.Range(-blinkSpread, blinkSpread));
+                if (!NavMesh.SamplePosition(guess, out var onMesh, 2f, NavMesh.AllAreas)) continue;
+                if (Game.Rooms.RoomKit.BehindWall(onMesh.position) || IsBad(onMesh.position)) continue;
+                land = onMesh.position;
+                found = true;
+            }
+            if (!found)
+            {
+                GiveUp(why + " (no floor in the room to blink to)");
+                return;
+            }
+            var from = Middle();
+            // Its bottom just over the floor there.
+            var to = new Vector3(land.x, body.position.y + (land.y + 0.05f - Floor()), land.z);
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.position = to;
+            transform.position = to;
+            Physics.SyncTransforms();
+            if (blinkEffect != null)
+            {
+                EffectPool.Play(blinkEffect, from, blinkEffectSize);
+                EffectPool.Play(blinkEffect, Middle(), blinkEffectSize);
+            }
+            staminaLeft = stamina;
+            nextRoomCheck = Time.time + 0.5f;
+            StartFleeing(head);
+            Debug.Log($"[Run Away Pumpkin] {name} was behind the room's walls ({why}): it blinks back in to {land} and runs.");
         }
 
         private void GiveUp(string why)
