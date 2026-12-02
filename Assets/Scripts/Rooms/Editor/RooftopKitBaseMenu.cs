@@ -16,16 +16,16 @@ namespace Game.EditorTools
     /// - the kit, as the user laid it out: the 2 x 2 plaza of 8 m cubes, the west arm (1 cube, battlements on both sides,
     ///   the gate at its end); the user's answers for the rest: the north and east arms are copies of the west arm, the
     ///   start arm is 3 cubes (to z -32) with battlements on both sides and the user's end battlement, and the 4th (south)
-    ///   gate stands at the plaza's south edge;
+    ///   gate stands at the start arm's far end (the user moved it there by hand; it stood at the plaza's south edge);
     /// - today's looks off (the cross model, its battlements, pebbles and wall colliders; the old teleport boxes), the
     ///   kit's floor cubes are the rooftop's teleport area now;
-    /// - the 4 monster gates (trigger, round door with its bars and stone pumpkin, spawner with torches, spawn circle and
-    ///   idle spots) moved whole into the kit gates: north, west and east at the arm ends, south at the plaza's edge;
+    /// - the 4 stone pumpkin gates, the gate stones' looks, the seal and the roof break fitted to the kit by
+    ///   RooftopKitFitMenu (the gates 1.35x in the plaza's 4 arm mouths, as on the old rooftop);
     /// - new fall edges round the kit's cross (today's are turned off);
     /// - finished (user 2026-12-01, see Finish): the plaza's corners walled with cut copies of the battlement, the start
     ///   arm's wall holes filled, the user's ring stage round the seal, cube piles by the N/E/W gates, glowing stepping
-    ///   stones up every arm, the floor joints filled (Kit Joints); Use Kit Rooftop also moves the seed-lock stones and
-    ///   EnemyManager 4's ghost spots in the scene (SceneSpots).
+    ///   stones up every arm, the floor joints filled (Kit Joints); Use Kit Rooftop also moves the gate stones
+    ///   (RooftopKitFitMenu.StonesInScene) and EnemyManager 4's ghost spots in the scene (SceneSpots).
     /// Kept as it is: the lid (the seal, the tree's spot), the Info FSM, the light, the Animator, the back road runner and
     /// the road end note (their spots are today's: see Exports/Remodel/ROOFTOP_KIT_PLAN.md step 5).
     /// Use Kit Rooftop / Use Old Rooftop: which one the scene's Room_Bases/Rooftop_Base_Pos makes (the scene is marked
@@ -41,7 +41,7 @@ namespace Game.EditorTools
         private const float Cube = 8f;            // a kit floor cube's top
         private const float ArmEnd = 2f * Cube;   // the N/E/W arms end 16 m out
         private const int StartCubes = 3;         // the start arm: 3 cubes (user), to z -32
-        private const float DoorAtArmEnd = 15.4f; // today's round door, inside the kit gate at the arm's end
+        private const float SouthGateZ = -31.78f; // the south gate at the start arm's far end (where the user put it)
         private const float Margin = 0.25f;       // fall edges start this far past the floor's edge
         private const float FarOut = 40f;
 
@@ -54,15 +54,6 @@ namespace Game.EditorTools
             public Piece Turned(Quaternion q, string newName) => new Piece(kit, newName, q * pos, q * rot);
             public Piece Moved(Vector3 by, string newName) => new Piece(kit, newName, pos + by, rot);
         }
-
-        // Today's gates: name suffix, the arm it faces out to, its spawner.
-        private static readonly (string id, Vector3 dir, string spawner, string arm)[] Gates =
-        {
-            ("000", Vector3.forward, "Spider_Gate_Spawn", "North"),
-            ("001", Vector3.left, "Flea_Gate_Spawn", "West"),
-            ("002", Vector3.back, "Roach_Gate_Spawn", "South"),
-            ("003", Vector3.right, "Tick_Gate_Spawn", "East"),
-        };
 
         [MenuItem("Tools/429 Game/Rooftop/Build Kit Rooftop")]
         public static void Build()
@@ -109,24 +100,22 @@ namespace Game.EditorTools
                     go.name = p.name;
                     made[p.name] = go;
                 }
-                // The south gate stands at the plaza's south edge, clear of the start arm's first battlements.
+                // The south gate closes the start arm's far end (the user moved it there by hand, 2026-12-01; it stood at
+                // the plaza's south edge before). The plaza's south mouth is the old south stone pumpkin gate's now.
                 if (made.TryGetValue("Gate South", out var southGate))
-                {
-                    var b = BoundsIn(root.transform, southGate);
-                    float firstBattlement = -Cube - (Cube / 2f - 3.32f);       // their plaza ends, ~ -8.68
-                    southGate.transform.localPosition += Vector3.forward * (firstBattlement + 0.05f - b.min.z);
-                }
+                    southGate.transform.localPosition = new Vector3(0f, 0f, SouthGateZ);
                 made.TryGetValue("Ring Stage", out var ring);
                 if (ring != null) ring.transform.localScale = Vector3.one * RingScale;
                 GlowRocks(made.Values, notes);
                 Joints(kit, floor, notes);
                 SeamlessFloor(floor, notes);
                 TeleportArea(teleport, floor, ring, notes);
-                MoveGates(root, made, notes);
                 FallEdges(root, notes);
                 made.TryGetValue("Start Arm End Battlement", out var endWall);
                 StartArmFits(root, endWall, notes);
                 GreenPathExits(root, notes);
+                // Today's gates, gate stones' looks, seal and roof break fitted to the kit (RooftopKitFitMenu).
+                RooftopKitFitMenu.FitPrefab(root, notes);
                 PrefabUtility.SaveAsPrefabAsset(root, KitRooftop);
                 notes.Insert(0, $"{KitRooftop}: {pieces.Count} kit pieces");
             }
@@ -592,30 +581,6 @@ namespace Game.EditorTools
             notes.Add($"teleport area = the {cols.Length} kit floor cubes");
         }
 
-        // Each of today's gate groups moves whole along its arm into the kit gate.
-        private static void MoveGates(GameObject root, Dictionary<string, GameObject> made, List<string> notes)
-        {
-            foreach (var g in Gates)
-            {
-                var door = Find(root, "Round_Gate." + g.id);
-                if (door == null) { notes.Add("WARNING: no Round_Gate." + g.id); continue; }
-                float now = Vector3.Dot(door.position, g.dir);
-                float want = DoorAtArmEnd;
-                if (g.arm == "South" && made.TryGetValue("Gate South", out var kitGate))
-                    want = Vector3.Dot(BoundsIn(root.transform, kitGate).center, g.dir);
-                var by = g.dir * (want - now);
-                int moved = 0;
-                foreach (var name in new[] { "Gate." + g.id + "_Trigger", "Stone_Pumpkin_Gate." + g.id, g.spawner })
-                {
-                    var t = Find(root, name);
-                    if (t == null) { notes.Add("WARNING: no " + name); continue; }
-                    t.position += by;
-                    moved++;
-                }
-                notes.Add($"gate {g.id} ({g.arm}, {g.spawner}): {moved} parts moved {by.magnitude:0.##} m out, door {want:0.##} m from the middle");
-            }
-        }
-
         // Fall edges round the kit's cross: past the arm ends, and the 4 corners between the arms (each an L of 2 boxes).
         private static void FallEdges(GameObject root, List<string> notes)
         {
@@ -645,29 +610,6 @@ namespace Game.EditorTools
                 ComponentUtility.PasteComponentAsNew(go);
             }
             notes.Add($"{boxes.Count} fall edges round the kit's cross");
-        }
-
-        private static Transform Find(GameObject root, string name) =>
-            root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-
-        private static Bounds BoundsIn(Transform space, GameObject go)
-        {
-            var bounds = new Bounds();
-            bool any = false;
-            foreach (var f in go.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (f.sharedMesh == null) continue;
-                var b = f.sharedMesh.bounds;
-                var m = space.worldToLocalMatrix * f.transform.localToWorldMatrix;
-                for (int i = 0; i < 8; i++)
-                {
-                    var p = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents,
-                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
-                    if (!any) { bounds = new Bounds(p, Vector3.zero); any = true; }
-                    else bounds.Encapsulate(p);
-                }
-            }
-            return bounds;
         }
 
         // ---- Which rooftop the game makes ----
@@ -738,9 +680,12 @@ namespace Game.EditorTools
                 spot.localPosition = want;
                 moved++;
             }
+            // The 3 gate stones: 5.5 m kit copies in the kit's arm mouths, or the old ones at the old spots.
+            var stoneNotes = new List<string>();
+            moved += RooftopKitFitMenu.StonesInScene(kit, stoneNotes);
             if (changed > 0 || moved > 0) EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log($"[Kit Rooftop] {SpawnName} makes {prefab.name} ({changed} action(s) changed, {moved} spot(s) moved)." +
-                      (changed > 0 || moved > 0 ? " Save the scene to keep it." : ""));
+            Debug.Log($"[Kit Rooftop] {SpawnName} makes {prefab.name} ({changed} action(s) changed, {moved} spot(s) moved; " +
+                      string.Join("; ", stoneNotes) + ")." + (changed > 0 || moved > 0 ? " Save the scene to keep it." : ""));
         }
 
         private static string PathOf(Transform t)
@@ -752,16 +697,13 @@ namespace Game.EditorTools
 
         // Spots in 2 Game Scene (local, under their parent; named by the end of their path) on today's rooftop and on the
         // kit rooftop.
-        // - The 3 seed-lock stones (Stone_Cube_Dice 1/2/3) stand in the arms' mouths on the kit (user 2026-12-01: "Arm
-        //   mouths"), 9 m out, 1.7 m open each side so bugs still reach the tree; today: 6.5 m out.
+        // - The 3 seed-lock stones (Stone_Cube_Dice 1/2/3) are RooftopKitFitMenu.StonesInScene's (user 2026-12-01: they
+        //   block the 3 paths in the tutorial: 5.5 m kit copies filling the arm mouths).
         // - EnemyManager 4's ghost spots: 5 of today's 7 are in a kit wall or over the drop (today's arms are 10.3 m wide,
         //   the kit's 5.6 m): those move onto the kit's floor nearby.
         private static readonly (string name, Vector3 old, Vector3 kit)[] SceneSpots =
         {
-            ("Fairy_Pos/Stone_Cube_Dice_Pos_1", new Vector3(-6.51f, 1.17f, -0.02f), new Vector3(-9f, 1.17f, 0f)),
-            ("Fairy_Pos/Stone_Cube_Dice_Pos_2", new Vector3(6.5f, 1.17f, 0.05f), new Vector3(9f, 1.17f, 0f)),
-            ("Fairy_Pos/Stone_Cube_Dice_Pos_3", new Vector3(-0.049f, 1.16476071f, 6.57f), new Vector3(0f, 1.16476071f, 9f)),
-            ("-EnemyManager 4/GhostSpawns/IdleSpawn", new Vector3(8.69f, 1.21f, 4.18f), new Vector3(11.5f, 1.21f, 1.5f)),
+            ("-EnemyManager 4/GhostSpawns/IdleSpawn",new Vector3(8.69f, 1.21f, 4.18f), new Vector3(11.5f, 1.21f, 1.5f)),
             ("-EnemyManager 4/GhostSpawns/IdleSpawn (4)", new Vector3(-1.33f, 0.42f, 7.74f), new Vector3(-2f, 0.42f, 7f)),
             ("-EnemyManager 4/GhostSpawns/IdleSpawn (5)", new Vector3(-9.11f, 0.29f, 4.16f), new Vector3(-11.5f, 0.29f, 1.5f)),
             ("-EnemyManager 4/GhostSpawns/IdleSpawn (1)", new Vector3(9.7f, 0.29f, -3.63f), new Vector3(9.7f, 0.29f, -1.9f)),

@@ -4,6 +4,7 @@ names kept inside. Also writes the user's assembled layout (the copies at x >= 1
 Exports/Remodel/Rooftop_Kit_Layout.json for building the rooftop later. Never saves the .blend.
   blender -b Exports/Remodel/Rooftop_Cubes_Blockout.blend --python Exports/Remodel/tools/export_rooftop_kit.py -- <out_dir> [stone|own]
   Add "cuts" after the look to export only the cut battlements (CUTS below) and leave the 12 pieces and the layout alone.
+  Add "only:Block_0,Cube_2,Cube_3" after the look to export just those pieces (the layout JSON stays as it is).
   (out_dir = Assets/Models/Rooftop/Kit to update Unity; then run Tools > 429 Game > Rooftop > Build Rooftop Kit Prefabs)
 FBX settings = the bedroom kit's: -Z forward, Y up, Apply Transform, FBX_SCALE_ALL, modifiers applied (Center's Smooth
 by Angle), no smoothing groups."""
@@ -18,6 +19,8 @@ OUT = ARGS[0]
 # the user's own UVs in it) is never saved. "own": the user's UVs and grey-box materials as they are.
 LOOK = ARGS[1] if len(ARGS) > 1 else "stone"
 ONLY_CUTS = "cuts" in ARGS[2:]
+# "only:Block_0,Cube_2" after the look: export just those pieces (the layout JSON is left alone), e.g. after a UV fix.
+ONLY = next((set(a[5:].split(",")) for a in ARGS[2:] if a.startswith("only:")), None)
 FLOOR_REPEAT_M = 12.7
 WALL_REPEAT_M = 6.4
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -102,6 +105,10 @@ def stone_look(o, name):
     face_slot = {f.index: slot_of(name, f, part[f.index]) for f in bm.faces}
     slots = [s for s in ("Rooftop_Floor", "Rooftop_Wall", "Rooftop_Metal") if s in face_slot.values()]  # used ones only
     uv = bm.loops.layers.uv.active or bm.loops.layers.uv.new("UVMap")
+    # Side faces count their height from the piece's foot (2026-12-01): the wall texture doesn't tile top to bottom (its
+    # mossy dark band is its bottom edge), so pieces with the pivot in the middle (Block_0, Cube_2, Cube_3) had that band
+    # across the middle of every side. Pieces with the pivot at the foot (battlements, gate, ring stage) are unchanged.
+    foot = min(v.co.z for v in bm.verts)
     for f in bm.faces:
         slot = face_slot[f.index]
         f.material_index = slots.index(slot)
@@ -111,9 +118,9 @@ def stone_look(o, name):
         for loop in f.loops:
             x, y, z = loop.vert.co
             if ax == 0:
-                u, v = (y if n.x > 0 else -y), z
+                u, v = (y if n.x > 0 else -y), z - foot
             elif ax == 1:
-                u, v = (-x if n.y > 0 else x), z
+                u, v = (-x if n.y > 0 else x), z - foot
             else:
                 u, v = x, (y if n.z > 0 else -y)
             loop[uv].uv = (u / repeat, v / repeat)
@@ -189,12 +196,15 @@ for o in here.objects:
                    "blender_rotation_deg": [round(math.degrees(a), 2) for a in o.rotation_euler],
                    "blender_scale": [round(v, 4) for v in o.scale]})
 layout.sort(key=lambda e: e["object"])
-with open(LAYOUT, "w", encoding="utf-8") as f:
-    json.dump({"note": "User's assembled rooftop (Rooftop_Cubes_Blockout.blend, Here, x >= 15). Blender space, Z up; "
-                       "plaza middle at (41, 0); block tops at z = 0.", "pieces": layout}, f, indent=1)
-print("LAYOUT", len(layout), "copies ->", os.path.abspath(LAYOUT))
+if ONLY is None:
+    with open(LAYOUT, "w", encoding="utf-8") as f:
+        json.dump({"note": "User's assembled rooftop (Rooftop_Cubes_Blockout.blend, Here, x >= 15). Blender space, Z up; "
+                           "plaza middle at (41, 0); block tops at z = 0.", "pieces": layout}, f, indent=1)
+    print("LAYOUT", len(layout), "copies ->", os.path.abspath(LAYOUT))
 
 for name, fbx in PIECES.items():
+    if ONLY is not None and name not in ONLY:
+        continue
     o = bpy.data.objects[name]
     for x in bpy.data.objects:
         x.select_set(False)

@@ -82,5 +82,11 @@ Today (Rooftop_Base_Z, measured): floor x -15.6..15.6, z -34..15.6; the 4 gates 
    Rooftop_Glow_Rock_Mat), Kit Joints strips 3 cm down. Use Kit Rooftop also moves the 3 seed-stone spots and 6 EM4 ghost
    spots in the scene. The green path sinks the corner battlement it leaves through. Details + test numbers:
    Assets/NOTES_Next_Time.md RESUME HERE.
+5d. **OLD GATES FITTED 2026-12-01 night** (user: "re-use the stones and gates for now, re-scale them, make them fit with
+   the new rooftop kit"): Tools > 429 Game > Rooftop > Fit Old Gates To Kit Rooftop (`Scripts/Rooms/Editor/RooftopKitFitMenu.cs`,
+   re-runnable, Build Kit Rooftop calls it): the 4 stone pumpkin gates 1.35x in the plaza's arm mouths, the 3 gate stones
+   5.5 m kit copies there (scene spots), the seal into the ring stage, the user's bars grouped + iron + own UVs (south ones =
+   the back road's end wall), the roof break hides the kit (Stages/ShowRenderers), 4 floor texture shifts. Export UV fix:
+   side faces count v from the foot (Block_0/Cube_2/Cube_3 re-exported with `only:`). Details: Assets/NOTES_Next_Time.md.
 6. **Test**: Play-Through Bot through tutorial -> whack 6/7 -> tree -> punch -> boss; pictures from the start path
    and the plaza; frame times on the rooftop.
