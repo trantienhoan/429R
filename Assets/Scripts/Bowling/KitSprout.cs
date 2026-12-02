@@ -3,9 +3,11 @@ using UnityEngine;
 namespace Game.Bowling
 {
     /// <summary>
-    /// A SlimeBowl kit ball vine (gate 2, 2026-11-23: balls wait in its leafy cup at hand height, not on the floor). Hidden
-    /// until the Bowling Ball Supply opens its spot (a chest seed eaten), then it pops up out of the dirt. Its cradle (three
-    /// small colliders under the cup) holds the ball. Put on each vine by Tools > 429 Game > Bowling > Build SlimeBowl Kit.
+    /// A SlimeBowl kit ball vine (gate 2). Hidden until the Bowling Ball Supply opens its spot (a chest seed eaten), then it
+    /// pops up out of the dirt. Its cradle (three small colliders) holds the ball: in the cup at hand height (2026-11-23,
+    /// v1/v2 vines) or, with the low v3 vine (2026-12-02), on the dirt in the vine's coil (Tools > 429 Game > Bowling >
+    /// Hand Set Up > the ball vine items move the cradles). Put on each vine by Tools > 429 Game > Bowling > Build
+    /// SlimeBowl Kit.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class KitSprout : MonoBehaviour

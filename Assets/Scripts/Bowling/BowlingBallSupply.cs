@@ -10,7 +10,9 @@ namespace Game.Bowling
     /// Grows bowling pumpkins out of the pad's sprout spots: at most Max On Pad on the pad at once, and only at the first
     /// Open Spots spots (the vines grown so far). When there are fewer, it waits Regrow Delay, then grows a new one at
     /// the free open spot most in front of the player (never right under them): it starts tiny with a puff and a whoosh
-    /// and grows over Grow Seconds, and can only be picked up once grown. No new ball while Max Alive of its balls exist
+    /// and grows over Grow Seconds, and can only be picked up once grown. With a Growing Pumpkin set, it grows the way
+    /// the Pumpkin_Tree grows its pumpkins: the tree's green pumpkin grows at the spot, then a puff and the ball is there.
+    /// No new ball while Max Alive of its balls exist
     /// (on the pad or rolling). A ball stuck off the pad (on a lane, too slow to reach anything) pops after Stall
     /// Seconds. Put it on a child aligned with the pad (its local X/Z run along the pad's sides); the balls become its
     /// children. Begin starts it; Stop And Clear pops every ball it made.
@@ -38,6 +40,17 @@ namespace Game.Bowling
         [Tooltip("Seconds to wait, once there are too few balls on the pad, before the next one starts growing.")]
         [Min(0f)]
         [SerializeField] private float regrowDelay = 1f;
+
+        [Header("Grows like the Pumpkin Tree's pumpkins")]
+        [Tooltip("Optional (2026-12-02, user: \"check Pumpkin_Tree, see how normal pumpkin grow, reuse it\"): the Pumpkin_Tree's " +
+                 "growing pumpkin, Prefabs/Items/Breakable/pumpkin_growing. Only its look is used (mesh and materials; not its " +
+                 "FSM, collider or the tree pumpkin it turns into). As on the tree, the green pumpkin grows at the spot, " +
+                 "straight from Growing From of its size to the ball's (the tree's Tween Scale), then a puff and the real ball " +
+                 "takes its place (as the ripe Pumpkin_On_Tree does on the tree). Empty: the ball itself grows, as before.")]
+        [SerializeField] private GameObject growingPumpkin;
+        [Tooltip("The growing pumpkin starts at this share of its full size (the tree's: 0.1).")]
+        [Range(0.01f, 1f)]
+        [SerializeField] private float growingFrom = 0.1f;
 
         [Header("Pad")]
         [Tooltip("Half the pad's width, in metres, along this object's local X and Z (dirt 5 m: 2.5 + 0.1 = 2.6). " +
@@ -269,7 +282,10 @@ namespace Game.Bowling
             return true;
         }
 
-        // From tiny to full size, sitting on the floor, with a little overshoot (PlayGroundField.GrowIn's curve).
+        // From tiny to full size, sitting on the floor. With a Growing Pumpkin: the tree's way (its green pumpkin grows
+        // straight at the spot, then the ball takes its place with a puff); the hidden ball grows with it, so it is as
+        // solid as what shows and pushes things aside gently (a ball turning up full size in a chest would be shot off).
+        // Without: the ball itself grows, with a little overshoot (PlayGroundField.GrowIn's curve).
         private IEnumerator Grow(Ball ball, Vector3 floor)
         {
             var go = ball.go;
@@ -287,21 +303,40 @@ namespace Game.Bowling
                 ball.body.isKinematic = true;
             }
             if (ball.grab != null) ball.grab.enabled = false;
-            go.transform.localScale = full * 0.05f;
-            go.transform.position = floor + Vector3.up * (lift * 0.05f);
             Puff(floor + Vector3.up * 0.2f);
             Sound(growSound, floor);
 
-            for (float t = 0f; t < growSeconds; t += Time.deltaTime)
+            var look = TreeLook(go, floor);
+            if (look != null)
             {
+                for (float t = 0f; t < growSeconds; t += Time.deltaTime)
+                {
+                    if (go == null) yield break;
+                    float s = Mathf.Lerp(growingFrom, 1f, t / growSeconds);
+                    go.transform.localScale = full * s;
+                    go.transform.position = floor + Vector3.up * (lift * s);
+                    look.Place(s);
+                    yield return null;
+                }
                 if (go == null) yield break;
-                float k = t / growSeconds;
-                float s = Mathf.SmoothStep(0.05f, 1f, k) + Mathf.Sin(k * Mathf.PI) * 0.08f;
-                go.transform.localScale = full * s;
-                go.transform.position = floor + Vector3.up * (lift * s);
-                yield return null;
+                look.Ripe();
+                Puff(go.transform.position);
             }
-            if (go == null) yield break;
+            else
+            {
+                go.transform.localScale = full * 0.05f;
+                go.transform.position = floor + Vector3.up * (lift * 0.05f);
+                for (float t = 0f; t < growSeconds; t += Time.deltaTime)
+                {
+                    if (go == null) yield break;
+                    float k = t / growSeconds;
+                    float s = Mathf.SmoothStep(0.05f, 1f, k) + Mathf.Sin(k * Mathf.PI) * 0.08f;
+                    go.transform.localScale = full * s;
+                    go.transform.position = floor + Vector3.up * (lift * s);
+                    yield return null;
+                }
+                if (go == null) yield break;
+            }
 
             go.transform.localScale = full;
             go.transform.position = floor + Vector3.up * lift;
@@ -317,6 +352,80 @@ namespace Game.Bowling
             ball.growing = false;
             ball.stillFor = 0f;
             Grown?.Invoke(go);
+        }
+
+        // The Pumpkin_Tree's growing pumpkin as a look only: a child of the ball (it goes when the ball goes), turned as
+        // the ball, its bottom on the floor at the spot, as wide as the ball at full size. The ball's own renderers are
+        // off until Ripe (its colliders stay: it grows with the look). Null without a Growing Pumpkin (or one with no mesh).
+        private GrowingLook TreeLook(GameObject ball, Vector3 floor)
+        {
+            if (growingPumpkin == null || !growingPumpkin.TryGetComponent(out MeshFilter filter) || filter.sharedMesh == null ||
+                !growingPumpkin.TryGetComponent(out MeshRenderer source)) return null;
+            var mesh = filter.sharedMesh;
+            var b = mesh.bounds;
+            float width = Mathf.Max(b.size.x, b.size.z) * Mathf.Abs(growingPumpkin.transform.localScale.x);
+            float radius = Radius(ball);
+            if (width < 0.001f || radius <= 0f) return null;
+
+            var look = new GrowingLook
+            {
+                ball = ball.transform,
+                floor = floor,
+                bottom = new Vector3(b.center.x, b.min.y, b.center.z) * Mathf.Abs(growingPumpkin.transform.localScale.x),
+                fullScale = 2f * radius / width,
+                renderers = ball.GetComponentsInChildren<Renderer>(),
+            };
+            look.rendererOn = new bool[look.renderers.Length];
+            for (int i = 0; i < look.renderers.Length; i++)
+            {
+                look.rendererOn[i] = look.renderers[i].enabled;
+                look.renderers[i].enabled = false;
+            }
+            look.go = new GameObject("Growing Pumpkin (Pumpkin Tree look)");
+            look.go.transform.SetParent(ball.transform, false);
+            look.go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var shown = look.go.AddComponent<MeshRenderer>();
+            shown.sharedMaterials = source.sharedMaterials;
+            shown.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            look.Place(growingFrom);
+            return look;
+        }
+
+        private sealed class GrowingLook
+        {
+            public GameObject go;
+            public Transform ball;
+            public Vector3 floor, bottom;
+            public float fullScale;
+            public Renderer[] renderers;
+            public bool[] rendererOn;
+
+            // Its size as this share of full, its bottom kept on the floor.
+            public void Place(float share)
+            {
+                if (go == null || ball == null) return;
+                float s = fullScale * share;
+                go.transform.position = floor - ball.rotation * (bottom * s);
+                go.transform.localScale = Vector3.one * (s / Mathf.Max(0.0001f, Mathf.Abs(ball.lossyScale.x)));
+            }
+
+            // The green pumpkin goes; the ball shows.
+            public void Ripe()
+            {
+                if (go != null) Destroy(go);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (renderers[i] != null) renderers[i].enabled = rendererOn[i];
+                }
+            }
+        }
+
+        // The ball's radius at full size (its sphere), or 0.
+        private static float Radius(GameObject go)
+        {
+            if (!go.TryGetComponent(out SphereCollider sphere)) return 0f;
+            var scale = go.transform.lossyScale;
+            return sphere.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
         }
 
         // How far above the floor the ball's pivot sits when it rests on it, at full size.

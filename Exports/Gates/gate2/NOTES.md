@@ -239,10 +239,38 @@ Measured (editor, `_claude_test`, deleted after):
   Bowling Look) are unchanged.
 - Play check (`_claude_test`, deleted): `DECK_CLOUDS_before_after.jpg`, `VINE_before_after.jpg`, `VINE_v2_unity.png` here.
 
+## 12. Low vine, balls on the dirt, tree-style growth (2026-12-02, second PC; user: "make the vine to go near to floor
+## instead of growing high like a flower", picked "On the dirt"; then "check Pumpkin_Tree, see how normal pumpkin grow,
+## reuse it")
+
+- **Vine v3:** `Assets/Models/Gates/SlimeBowl/SlimeBowl_Kit_Vine_v3.fbx` (own FBX, mesh SlimeBowl_Kit_Vine, 1,234 tris, tops
+  under 0.2 m), made by `tools/vine3_low.py` (headless; its model + preview stand-ins: `SlimeBowl_Kit_Vine_v3.blend`). A
+  5-sided vine comes out of a dirt mound 0.57 m towards the island's middle, creeps along the dirt in an S and coils round
+  the ball's foot (r 0.14 m); 3 big low pumpkin leaves (one behind the ball), 2 young ones, a gold flower with a glowing
+  throat, a coiled tendril. Nothing spreads sideways near the ball: each approach stone is 0.48 m beside it (script
+  checks: 0 vertices over either stone, 0 inside the ball).
+- **Balls on the dirt:** the 8 cradles sit at the holder (0.00 m, was 0.83), the spots at 0.036 m: a ball lies in its coil,
+  its middle 0.20 m up (was 1.03).
+- **Grows like the Pumpkin_Tree's pumpkins:** the tree drops `pumpkin_growing` at a branch slot, Tween Scale 0.1 -> 1 over
+  15 s, then a ripe Pumpkin_On_Tree takes its place. `BowlingBallSupply` now has **Growing Pumpkin** (= that prefab; only
+  its mesh + material are used) and Growing From 0.1: the green pumpkin grows straight at the spot over Grow Seconds (3 s
+  kept for the pace; the tree's 15 s would slow bowling), the hidden ball grows with it (solid, pushes things aside), then
+  a puff and the orange ball is there. Empty field = the old growth.
+- Menu `Tools > 429 Game > Bowling > Hand Set Up > Low Ball Vine On The Dirt (v3)` (`BowlingVineMenu.cs`) does all three;
+  `New Ball Vine (lively, v2)` / `Back To Old Ball Vine` put the cradles back at hand height and clear Growing Pumpkin.
+  Backups of both prefabs each run (`backups/*_before_vine.prefab`). Run once 2026-12-02.
+- **Play test** (`_claude_test`, deleted; "Clean for Path 2", seeds by `GrowMore`, player kept alive): 8 balls grown under
+  8 test crates (0.3 m, 3 kg): crates pushed aside at 0.37 m/s at most, every ball ripe on its spot (0.00 m off, ball pivot
+  0.178 m) and still (0.00 m/s); grab, collider, renderer on; regrowth seen green -> puff -> ball; 0 game errors; editor
+  frame 5.6 ms. Pictures: `VINE_v3_low_before_after.jpg` (+ `Documents/429R_claude_backups/2026-12-02/gate2_vine3/`).
+- Seen, not changed: the round-1 divers' blasts at the island's middle throw balls off their cradles (they did at hand
+  height too); an idle test player gets killed by them and the run resets to "Move to Fairy".
+- Not done: the headset (picking a ball up from the dirt; the vines from 1.6 m).
+
 ## Headset checklist (draft)
 
 - The card and the HUD line (STRIKES n/3, n/4) readable; chests land on the dirt in front of you.
-- Balls waiting in the vine cups at hand height: easy to grab, don't fall off by themselves.
+- Balls lying in the low vines' coils on the dirt (v3): easy enough to pick up, don't roll off by themselves.
 - The night look: bright enough? the violet fog, the flames, the rune rings, the pumpkin arches.
 - Bowling feel at 18 m; balls rolling into the lane from beside its mouth; round 3's pops feel quick.
 - Fighting what hatches while bowling (too many flyers in round 3?).
