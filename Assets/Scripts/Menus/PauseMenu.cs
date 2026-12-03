@@ -52,6 +52,9 @@ namespace Game.Menus
         [Tooltip("Each press switches High Eye on or off: the gentle dreamy look while high on a boong.")]
         [SerializeField] private Button highEyeButton;
         [SerializeField] private TMP_Text highEyeText;
+        [Tooltip("Each press shows or hides the frame rate in the corner of the view (FpsCounter).")]
+        [SerializeField] private Button fpsButton;
+        [SerializeField] private TMP_Text fpsText;
         [Tooltip("Lower and raise the whole game's volume, 10% a press.")]
         [SerializeField] private Button volumeDownButton;
         [SerializeField] private Button volumeUpButton;
@@ -243,6 +246,7 @@ namespace Game.Menus
             if (damageNumbersButton != null) damageNumbersButton.onClick.AddListener(ToggleDamageNumbers);
             if (healthButton != null) healthButton.onClick.AddListener(ToggleHealth);
             if (highEyeButton != null) highEyeButton.onClick.AddListener(ToggleHighEye);
+            if (fpsButton != null) fpsButton.onClick.AddListener(ToggleFps);
             if (volumeDownButton != null) volumeDownButton.onClick.AddListener(() => ChangeVolume(-1));
             if (volumeUpButton != null) volumeUpButton.onClick.AddListener(() => ChangeVolume(1));
             if (resetHold != null) resetHold.Held += AskResetProgress;
@@ -370,6 +374,7 @@ namespace Game.Menus
             DamageNumbers.ForgetChoice();
             PlayerHealthHUD.ForgetChoice();
             Game.VFX.HighEye.ForgetChoice();
+            FpsCounter.ForgetChoice();
             GameVolume.ForgetChoice();
             HutongGames.PlayMaker.Actions.ShowNotice.ForgetShown();
             TipBoard.ForgetShown();
@@ -483,6 +488,12 @@ namespace Game.Menus
             ShowOptions();
         }
 
+        private void ToggleFps()
+        {
+            FpsCounter.Enabled = !FpsCounter.Enabled;
+            ShowOptions();
+        }
+
         private void ChangeVolume(int steps)
         {
             GameVolume.Level += steps * GameVolume.Step;
@@ -519,6 +530,7 @@ namespace Game.Menus
             if (damageNumbersText != null) damageNumbersText.text = DamageNumbers.Label();
             if (healthText != null) healthText.text = PlayerHealthHUD.Label();
             if (highEyeText != null) highEyeText.text = Game.VFX.HighEye.Label();
+            if (fpsText != null) fpsText.text = FpsCounter.Label();
 
             if (volumeDownButton != null) volumeDownButton.interactable = GameVolume.Level > 0.001f;
             if (volumeUpButton != null) volumeUpButton.interactable = GameVolume.Level < 0.999f;

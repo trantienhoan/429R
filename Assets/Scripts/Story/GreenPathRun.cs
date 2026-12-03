@@ -157,6 +157,7 @@ namespace Game.Story
             if (tube != null) tube.End(0.3f);
             // The walk's dark or the teleport's: back to the light.
             GreenPathDarkness.End(0.4f);
+            ShowWorld();
             if (faded && fader != null)
             {
                 fader.FadeIn(0.2f);
@@ -191,8 +192,60 @@ namespace Game.Story
             return path.End;
         }
 
+        // ---------- the black behind (user 2026-12-03: "when I travel on the green path and looking back, I can still see
+        // the room moving and changing, I want them to be black out like infront") ----------
+
+        private readonly List<Renderer> blacked = new List<Renderer>();
+        private readonly List<Canvas> blackedCanvases = new List<Canvas>();
+        private bool canvasesDone;
+        private float nextBlack;
+
+        // Once the player is out (the rooms change from then on): every look in the world but the path, the hallway, the
+        // tube and the player's own goes, and what comes up later (the next room rising) too, every quarter second.
+        private void BlackOutBehind()
+        {
+            if (Time.time < nextBlack) return;
+            nextBlack = Time.time + 0.25f;
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (r == null || !r.enabled || GreenPathDarkness.IsKept(r.transform) || Ours(r.transform)) continue;
+                r.enabled = false;
+                blacked.Add(r);
+            }
+            // The world's signs (world-space canvases) too, once only: a notice that pops up later stays seen.
+            if (canvasesDone) return;
+            canvasesDone = true;
+            foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (c == null || !c.enabled || !c.isRootCanvas || c.renderMode != RenderMode.WorldSpace ||
+                    GreenPathDarkness.IsKept(c.transform) || Ours(c.transform)) continue;
+                c.enabled = false;
+                blackedCanvases.Add(c);
+            }
+        }
+
+        // The run's own looks (the path, the hallway, the tube), whatever the dark keeps.
+        private bool Ours(Transform t)
+        {
+            return t.IsChildOf(transform) || (path != null && t.IsChildOf(path.transform)) ||
+                   (hall != null && t.IsChildOf(hall.transform)) || (tube != null && t.IsChildOf(tube.transform));
+        }
+
+        // Every look blacked out comes back.
+        private void ShowWorld()
+        {
+            foreach (var r in blacked)
+                if (r != null) r.enabled = true;
+            blacked.Clear();
+            foreach (var c in blackedCanvases)
+                if (c != null) c.enabled = true;
+            blackedCanvases.Clear();
+            canvasesDone = false;
+        }
+
         private void OnDestroy()
         {
+            ShowWorld();
             CloseNow();
             if (Current == this) Current = null;
         }
@@ -224,6 +277,8 @@ namespace Game.Story
             // Out of the room: on the hallway past every room's walls, and 70% of the whole walk behind them (Room Change At).
             if (!PlayerOut && onHall && hall.Formed && Flat(head - centre) >= settings.RoomReach && WalkedShare(head) >= settings.RoomChangeAt)
                 PlayerOut = true;
+            // Out of the room, it changes behind them: blacked out like the dark ahead (user 2026-12-03).
+            if (PlayerOut && kind == Kind.ExitZone) BlackOutBehind();
             // Let go, the zone works once the next room is ready (or after Ready Anyway, so the player is never stuck).
             bool zoneWorks = !Released || RoomReady || Time.time - releasedAt >= settings.ReadyAnyway;
             if (kind == Kind.ExitZone && path.Drawn && (hall == null || hall.Formed) && zoneWorks && Flat(head - path.ZoneAt) <= settings.ZoneRadius)
@@ -333,6 +388,8 @@ namespace Game.Story
             }
             yield return new WaitForSeconds(settings.JumpFade + 0.02f);
             LandedAt = LandingSpot();
+            // The world back while the view is out (the next room is ready by now).
+            ShowWorld();
             MovePlayer(LandedAt);
             PlayAt(settings.JumpSound, settings.JumpVolume, origin.Camera.transform.position);
             if (path != null) path.Leave(0.6f);

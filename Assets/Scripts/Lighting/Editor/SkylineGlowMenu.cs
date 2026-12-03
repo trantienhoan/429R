@@ -7,10 +7,12 @@ namespace Game.EditorTools
     /// Tools > 429 Game > Look > Skyline Glow On (user 2026-12-01: "I want something like gradient light at the end of
     /// skyline, each SWNE has different light color"; colours: "Halloween"): the main game's sky material
     /// (Halloween_Skybox_Mat, the midnight sky) gets the shader 429/Skybox/Panoramic Horizon Glow: the same picture, plus a
-    /// soft band of light along the horizon, purple to the north (+Z), pumpkin orange to the east (+X), blood red to the
-    /// south (-Z) and slime green to the west (-X), blending in between. A material change only (no scene change): every
-    /// place that shows this sky gets it. Tune it on the material: the 4 colours, Strength, how far it reaches up and down.
+    /// soft band of light along the horizon, a colour of its own to the north (+Z), east (+X), south (-Z) and west (-X),
+    /// blending in between. A material change only (no scene change): every place that shows this sky gets it. Tune it on
+    /// the material: the 4 colours, Strength, how far it reaches up and down, the horizon haze.
     /// Running On again keeps tuned colours; Skyline Glow Off puts Skybox/Panoramic back (the colours stay stored).
+    /// 2026-12-03 (user: "we are almost a horror game, the sky light are too lovely, make it scarier, colder"): the first
+    /// pick ("Halloween": purple, pumpkin orange, blood red, slime green) became cold and dim (the colours below).
     /// </summary>
     public static class SkylineGlowMenu
     {
@@ -19,11 +21,11 @@ namespace Game.EditorTools
         private const string MaterialPath = "Assets/BallValley/Sky/Halloween_Skybox_Mat.mat";
         private const string Log = "[Skyline Glow]";
 
-        // The user's pick, "Halloween": north purple, east pumpkin orange, south blood red, west slime green.
-        private static readonly Color North = new(0.55f, 0.2f, 0.9f, 1f);
-        private static readonly Color East = new(1f, 0.45f, 0.08f, 1f);
-        private static readonly Color South = new(0.85f, 0.06f, 0.05f, 1f);
-        private static readonly Color West = new(0.35f, 0.95f, 0.15f, 1f);
+        // Cold and dim (2026-12-03): north cold blue, east grey-cyan, south dark blood red, west sickly green.
+        private static readonly Color North = new(0.16f, 0.3f, 0.5f, 1f);
+        private static readonly Color East = new(0.3f, 0.46f, 0.5f, 1f);
+        private static readonly Color South = new(0.32f, 0.05f, 0.09f, 1f);
+        private static readonly Color West = new(0.12f, 0.32f, 0.26f, 1f);
 
         [MenuItem("Tools/429 Game/Look/Skyline Glow On")]
         public static void On()

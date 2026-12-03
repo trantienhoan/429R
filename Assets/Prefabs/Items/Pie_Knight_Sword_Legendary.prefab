@@ -204,6 +204,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 2359753173079707768}
+    - targetCorrespondingSourceObject: {fileID: 2637194590290240005, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6032410131578903879}
   m_SourcePrefab: {fileID: 100100000, guid: ef8365187c46a5f4a89ca65f4ce66f18, type: 3}
 --- !u!1 &1267125770971812513 stripped
 GameObject:
@@ -234,11 +238,15 @@ MonoBehaviour:
   showWhileBig:
   - {fileID: 1267125770971812513}
   growSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+  sparklesOffWhenPicked: 1
   blocks: 0
   blockMargin: 12
   blockSound: {fileID: 0}
   blockEffect: {fileID: 0}
   blockEffectSize: 0.15
+  sparksWhenHit: 0
+  hitSpeed: 2
+  hitCooldown: 0.15
   lifeSeconds: 210
   warnSeconds: 30
   candies:
@@ -292,3 +300,38 @@ MonoBehaviour:
   wearBoost: 2
   secondHandReach: 0.3
   keepGripWhenOneLetsGo: 1
+--- !u!114 &6032410131578903879
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2754509034827852370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fe2ca4dea125e941b3dca6ac62e7854, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.SwordAirBlade
+  minTipSpeed: 3.5
+  cooldown: 0.6
+  facing: 0.2
+  maxDown: 20
+  maxUp: 15
+  settleSeconds: 0.5
+  aimAngle: 35
+  aimReach: 9
+  flySpeed: 12
+  flySeconds: 0.5
+  radius: 0.45
+  lineWidth: 0.12
+  bigSize: 1.6
+  material: {fileID: 2100000, guid: 7429d611867fe1d408e4245c8f85792f, type: 2}
+  power: 0.65
+  damage: 1
+  damageBig: 2
+  hitBurst: {fileID: 1435561274057776367, guid: 8033e59e2ec9b884684ace659fb1dd85,
+    type: 3}
+  hitSound: {fileID: 8300000, guid: 7772bd4aa18158641b12d1ca573746f9, type: 3}
+  hitVolume: 0.8
+  throwSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+  throwVolume: 0.7

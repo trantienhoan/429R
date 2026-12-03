@@ -63,6 +63,7 @@ namespace Game.EditorTools
             if (AddDamageNumbersOption(menu, font)) notes.Add("added the Damage numbers option");
             if (AddHealthOption(menu, font)) notes.Add("added the Health (show/hide) option");
             if (AddHighEyeOption(menu, font)) notes.Add("added the High Eye (on/off) option");
+            if (AddFpsOption(menu, font)) notes.Add("added the FPS (on/off) option");
             if (AddVolumeOption(menu, font)) notes.Add("added the Volume - / + option");
             if (AddResetProgress(menu, font)) notes.Add("added Reset Progress (hold the title for 7 s)");
             if (AddQuitChoice(menu, font)) notes.Add("Quit now asks: Re-Dream or Get a Rest");
@@ -293,6 +294,36 @@ namespace Game.EditorTools
             if (volumeRow != null) toggle.transform.SetSiblingIndex(volumeRow.GetSiblingIndex());
             SetupUtility.SetReference(menu, "highEyeButton", toggle);
             SetupUtility.SetReference(menu, "highEyeText", toggle.GetComponentInChildren<TMP_Text>(true));
+            return true;
+        }
+
+        // Adds the FPS on/off row (user 2026-12-03: "add it in menu a fps show on and off"), the same way as the High Eye
+        // row, under it and above the Volume row.
+        private static bool AddFpsOption(PauseMenu menu, TMP_FontAsset font)
+        {
+            var serialized = new SerializedObject(menu);
+            if (serialized.FindProperty("fpsButton").objectReferenceValue != null) return false;
+            if (serialized.FindProperty("panel").objectReferenceValue is not GameObject panelObject ||
+                panelObject.transform is not RectTransform panel) return false;
+            var options = panel.Find("Options") as RectTransform;
+            if (options == null)
+            {
+                Debug.LogWarning("[Pause Menu Setup] The Pause Menu panel has no Options group, so the FPS option wasn't added.", menu);
+                return false;
+            }
+
+            const float grow = OptionRowHeight + OptionSpacing;
+            Undo.RecordObject(panel, "Add FPS Option");
+            panel.sizeDelta = new Vector2(panel.sizeDelta.x, panel.sizeDelta.y + grow);
+            Undo.RecordObject(options, "Add FPS Option");
+            options.offsetMin = new Vector2(options.offsetMin.x, options.offsetMin.y - grow);
+
+            var toggle = SetupUtility.CreateButton("FPS", options, "FPS: off", 24f, font, OptionColor);
+            Undo.RegisterCreatedObjectUndo(toggle.gameObject, "Add FPS Option");
+            var volumeRow = options.Find("Volume");
+            if (volumeRow != null) toggle.transform.SetSiblingIndex(volumeRow.GetSiblingIndex());
+            SetupUtility.SetReference(menu, "fpsButton", toggle);
+            SetupUtility.SetReference(menu, "fpsText", toggle.GetComponentInChildren<TMP_Text>(true));
             return true;
         }
 

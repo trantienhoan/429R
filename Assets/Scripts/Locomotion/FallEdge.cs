@@ -250,6 +250,8 @@ namespace Game.Locomotion
             if (!Contains(center)) return;
 
             if (Kept(thing.name)) BringBack(thing);
+            // A young laughing (stage) pumpkin that fell with no help from the player: back in the room instead.
+            else if (Game.Rooms.StagePumpkinRescue.TrySave(thing, "over a fall edge")) return;
             else Lose(thing, agent);
         }
 

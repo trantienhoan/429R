@@ -281,7 +281,9 @@ namespace Game.Runner
         private void Update()
         {
             if (!spawnedOk) return;
-            if (boardRoot != null) boardRoot.gameObject.SetActive(phase != Phase.Waiting || Available());
+            // Only once there's a run on it (user 2026-12-03: "Only show when Player does it at least 1 time").
+            if (boardRoot != null)
+                boardRoot.gameObject.SetActive(RunnerScores.Best.Count > 0 && (phase != Phase.Waiting || Available()));
             if (!FindPlayer()) return;
             var head = cam.transform.position;
             var local = transform.InverseTransformPoint(head);

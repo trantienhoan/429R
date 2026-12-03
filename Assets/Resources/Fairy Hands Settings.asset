@@ -27,15 +27,27 @@ MonoBehaviour:
   punchSpeed: 1.5
   flySpeed: 12
   flySeconds: 1.5
+  shapePower: 0.65
   metresPerDamage: 0.4
   maxShapeDamage: 5
-  palmCharge: 1
+  palmCharge: 0
   chargeSeconds: 2
   minCharge: 0.2
   keepSeconds: 3
   maxDamageTimes: 2
   maxStunSeconds: 1.5
   palmSize: 1
+  beam: 1
+  beamTouch: 0.2
+  beamChargeSeconds: 2
+  beamMinCharge: 0.35
+  beamSeconds: 3
+  beamBreakGap: 0.45
+  beamRange: 15
+  beamRadius: 0.15
+  beamWidth: 0.2
+  beamDamage: 1
+  beamTick: 0.2
   lightPrefab: {fileID: 8678939530983115758, guid: 1366738f41aca8640b328ceeffd77b4a,
     type: 3}
   lineMaterial: {fileID: 2100000, guid: 7429d611867fe1d408e4245c8f85792f, type: 2}

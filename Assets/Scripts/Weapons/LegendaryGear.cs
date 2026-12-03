@@ -45,6 +45,13 @@ namespace Game.Weapons
         [SerializeField] private GameObject blockEffect;
         [Min(0f)]
         [SerializeField] private float blockEffectSize = 0.15f;
+        [Tooltip("2026-12-03 (user: \"When shield get hit, few particle fly out\"): while held, anything (not the player) " +
+                 "that meets it at Hit Speed or more also throws the Block Effect off its face, with the block sound.")]
+        [SerializeField] private bool sparksWhenHit;
+        [Min(0f)]
+        [SerializeField] private float hitSpeed = 2f;
+        [Min(0f)]
+        [SerializeField] private float hitCooldown = 0.15f;
 
         [Header("Time limit")]
         [Tooltip("Seconds of play it lasts from the first time it's picked up, then it bursts into candies. 0 = forever.")]
@@ -330,6 +337,51 @@ namespace Game.Weapons
             return any;
         }
 
+        private float lastSparks = -10f;
+
+        // The block sound and effect at a point, the effect thrown off the face towards 'outward' (its thinnest side).
+        private void Sparks(Vector3 point, Vector3 outward)
+        {
+            if (Time.time - lastSparks < 0.05f) return;
+            lastSparks = Time.time;
+            if (blockSound != null) AudioSource.PlayClipAtPoint(blockSound, point);
+            if (blockEffect == null) return;
+            var face = FaceNormal();
+            if (face != Vector3.zero && Vector3.Dot(face, outward) < 0f) face = -face;
+            var direction = face != Vector3.zero ? face : (outward.sqrMagnitude > 1e-6f ? outward.normalized : Vector3.up);
+            EffectPool.Play(blockEffect, point, Quaternion.LookRotation(direction), blockEffectSize, 1.5f);
+        }
+
+        // Its face's normal (world): the thinnest axis of its biggest solid box, or zero.
+        private Vector3 FaceNormal()
+        {
+            BoxCollider best = null;
+            foreach (var box in GetComponentsInChildren<BoxCollider>())
+            {
+                if (box.isTrigger || !box.enabled) continue;
+                if (best == null || Vector3.Scale(box.size, box.transform.lossyScale).sqrMagnitude >
+                    Vector3.Scale(best.size, best.transform.lossyScale).sqrMagnitude) best = box;
+            }
+            if (best == null) return Vector3.zero;
+            var size = Vector3.Scale(best.size, best.transform.lossyScale);
+            var x = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+            var local = x.x <= x.y && x.x <= x.z ? Vector3.right : x.y <= x.z ? Vector3.up : Vector3.forward;
+            return best.transform.TransformDirection(local).normalized;
+        }
+
+        // Held, hit at Hit Speed or more by anything but the player: sparks off its face.
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (!sparksWhenHit || !blocks || !grab.isSelected || collision.relativeVelocity.magnitude < hitSpeed) return;
+            if (Time.time - lastSparks < hitCooldown) return;
+            var other = collision.collider;
+            if (other == null || other.GetComponentInParent<Unity.XR.CoreUtils.XROrigin>() != null) return;
+            if (collision.rigidbody != null && Game.Combat.Fist.IsFistBall(collision.rigidbody)) return;
+            var point = collision.contactCount > 0 ? collision.GetContact(0).point : other.ClosestPoint(transform.position);
+            var from = collision.rigidbody != null ? collision.rigidbody.worldCenterOfMass : other.bounds.center;
+            Sparks(point, from - point);
+        }
+
         // Held, and seen from the head, the attack comes from behind it (within its size plus the margin).
         private bool Covers(Vector3 headPosition, Vector3 from)
         {
@@ -348,13 +400,7 @@ namespace Game.Weapons
         private void Blocked(Vector3 from)
         {
             var point = TrySolidBounds(out var bounds) ? bounds.ClosestPoint(from) : transform.position;
-            if (blockSound != null) AudioSource.PlayClipAtPoint(blockSound, point);
-            if (blockEffect != null)
-            {
-                var effect = Instantiate(blockEffect, point, Quaternion.identity);
-                effect.transform.localScale = Vector3.one * blockEffectSize;
-                Destroy(effect, 2f);
-            }
+            Sparks(point, from - point);
             foreach (var interactor in grab.interactorsSelecting)
             {
                 if (interactor is XRBaseInputInteractor hand) Game.Combat.HitBuzz.Other(hand, 0.8f, 0.15f);

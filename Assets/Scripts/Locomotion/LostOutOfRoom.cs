@@ -25,6 +25,8 @@ namespace Game.Locomotion
         private bool done, runner;
         private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grab;
 
+        private void Awake() => Game.Rooms.StagePumpkinRescue.Ensure(gameObject);
+
         private void Start()
         {
             startY = transform.position.y;
@@ -60,6 +62,13 @@ namespace Game.Locomotion
                 if (behindSince < 0f) behindSince = Time.time;
                 if (Time.time - behindSince < behindWallSeconds) return;
                 why = "behind the room's walls, no way in";
+            }
+            // Young and the player had no part in it: back in the room instead (Stage Pumpkin Rescue).
+            if (Game.Rooms.StagePumpkinRescue.TrySave(gameObject, why))
+            {
+                behindSince = -1f;
+                startY = transform.position.y;
+                return;
             }
             done = true;
             Debug.Log($"[Lost Out Of Room] {name} got out of the room ({why}): its health runs out.");

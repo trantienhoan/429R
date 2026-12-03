@@ -186,10 +186,10 @@ MonoBehaviour:
   seeingDistance: 240
   skyRadius: 200
   sunAngles: {x: 32, y: 20, z: 0}
-  sunColour: {r: 1, g: 0.8, b: 0.58, a: 1}
+  sunColour: {r: 0.7, g: 0.82, b: 1, a: 1}
   sunIntensity: 1.15
   sunShadows: 1
-  ambient: {r: 0.36, g: 0.31, b: 0.48, a: 1}
+  ambient: {r: 0.28, g: 0.33, b: 0.45, a: 1}
   kitMaterial: {fileID: 2100000, guid: 2aca69eeef4597f4faa649fe6456400d, type: 2}
   kitRim: {fileID: 351748469280785491, guid: 9d3ada26c98cf9444ad264aec9faf9fa, type: 3}
   kitHoleCorner: {fileID: 4071562826335433887, guid: d5ba1370c05371845b3f515b8cf75218,
@@ -416,7 +416,8 @@ MonoBehaviour:
   - {fileID: 3101255149643869238, guid: 3b1910b99bc0e5a428ac722494c93e58, type: 3}
   seedBallSize: 1.25
   seedBallAura: {r: 1, g: 0.12, b: 0.08, a: 1}
-  seedBallAuraLook: {fileID: 7477810676398532062, guid: ca52c50c82102644f9036d162775e98b, type: 3}
+  seedBallAuraLook: {fileID: 7477810676398532062, guid: ca52c50c82102644f9036d162775e98b,
+    type: 3}
   ballsLine: BALLS {0}/{1}
   blackLine: BLACK PUMPKIN {0}
   showTimeUnder: 60

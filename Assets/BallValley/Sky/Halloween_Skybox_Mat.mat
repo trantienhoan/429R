@@ -32,20 +32,22 @@ Material:
     m_Floats:
     - _Exposure: 1
     - _GlowBlend: 1.5
-    - _GlowDown: 0.03
+    - _GlowDown: 0.06
     - _GlowHorizon: 0
-    - _GlowStrength: 0.75
-    - _GlowUp: 0.07
+    - _GlowStrength: 0.6
+    - _GlowUp: 0.12
+    - _HazeStrength: 1
+    - _HazeUp: 0.08
     - _ImageType: 0
     - _Layout: 0
     - _Mapping: 1
     - _MirrorOnBack: 0
     - _Rotation: 270
     m_Colors:
-    - _GlowEast: {r: 1, g: 0.45, b: 0.08, a: 1}
-    - _GlowNorth: {r: 0.55, g: 0.2, b: 0.9, a: 1}
-    - _GlowSouth: {r: 0.85, g: 0.06, b: 0.05, a: 1}
-    - _GlowWest: {r: 0.35, g: 0.95, b: 0.15, a: 1}
+    - _GlowEast: {r: 0.3, g: 0.46, b: 0.5, a: 1}
+    - _GlowNorth: {r: 0.16, g: 0.3, b: 0.5, a: 1}
+    - _GlowSouth: {r: 0.32, g: 0.05, b: 0.09, a: 1}
+    - _GlowWest: {r: 0.12, g: 0.32, b: 0.26, a: 1}
     - _Tint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

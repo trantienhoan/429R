@@ -22,6 +22,26 @@ namespace Game.Combat
     {
         // Fingertips lit now, for the boongs.
         private static readonly List<FairyHand> lit = new();
+        // Both hands (for the two-hand beam).
+        private static readonly List<FairyHand> hands = new();
+
+        /// <summary>The fairy hands now (enabled ones).</summary>
+        public static IReadOnlyList<FairyHand> All => hands;
+
+        /// <summary>This hand is empty in the trigger-only pose right now (whether or not the beam is using it).</summary>
+        public bool PalmPose { get; private set; }
+
+        /// <summary>This hand is empty and open (grip and trigger both let go).</summary>
+        public bool IsOpen { get; private set; }
+
+        /// <summary>The left hand (by its controller's name).</summary>
+        public bool IsLeft => name.IndexOf("Left", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>Just out of the palm, in world space.</summary>
+        public Vector3 PalmPoint => (palm != null ? palm.position : transform.position) + Facing * 0.045f;
+
+        /// <summary>Which way the palm faces (world).</summary>
+        public Vector3 Facing => fist != null ? fist.PalmFacing : transform.forward;
 
         // The player's palm charge, kept after the pose (one at a time).
         private static float stored;
@@ -123,6 +143,7 @@ namespace Game.Combat
         private static void ResetStatics()
         {
             lit.Clear();
+            hands.Clear();
             stored = 0f;
             storedUntil = -1f;
             storedBy = null;
@@ -138,10 +159,19 @@ namespace Game.Combat
                 else if (indexTip == null && boneName.StartsWith("f_index.03")) indexTip = bone;
                 else if (palm == null && boneName.StartsWith("palm.02")) palm = bone;
             }
+            FairyBeam.Ensure(transform);
+        }
+
+        private void OnEnable()
+        {
+            if (!hands.Contains(this)) hands.Add(this);
         }
 
         private void OnDisable()
         {
+            hands.Remove(this);
+            PalmPose = false;
+            IsOpen = false;
             StopPointing();
             charging = false;
             charge = 0f;
@@ -162,12 +192,19 @@ namespace Game.Combat
             bool working = fist != null && fist.isActiveAndEnabled;
             float grip = working ? fist.GripValue : 0f;
             float trigger = working ? fist.TriggerValue : 0f;
-            bool empty = working && !fist.IsHolding;
+            // Paused (a menu or a notice up): the trigger is clicking buttons, so nothing charges or lights (2026-12-03:
+            // the palm light stayed on through menus, and a kept charge's clock stands still while paused).
+            bool paused = Time.timeScale <= 0f;
+            bool empty = working && !fist.IsHolding && !paused;
             bool pointing = empty && settings.FingerLight && grip >= settings.Squeeze && trigger <= settings.Loose;
-            bool palming = empty && settings.PalmCharge && trigger >= settings.Squeeze && grip <= settings.Loose;
+            PalmPose = empty && trigger >= settings.Squeeze && grip <= settings.Loose;
+            IsOpen = empty && trigger <= settings.Loose && grip <= settings.Loose;
+            // While the two-hand beam charges or fires, the palms are its: no single-palm charge (and nothing kept).
+            bool beamBusy = FairyBeam.Busy;
+            bool palming = PalmPose && settings.PalmCharge && !beamBusy;
 
             WatchFinger(settings, pointing);
-            WatchPalm(settings, palming);
+            WatchPalm(settings, palming, beamBusy);
             if (IsLit) { if (!lit.Contains(this)) lit.Add(this); }
             else lit.Remove(this);
         }
@@ -176,11 +213,12 @@ namespace Game.Combat
         private void LateUpdate()
         {
             var settings = FairyHandsSettings.Instance;
-            if (finger != null) finger.Show(FingerTip, finger.level);
+            bool paused = Time.timeScale <= 0f;
+            if (finger != null) finger.Show(FingerTip, paused ? 0f : finger.level);
             if (palmGlow != null)
             {
                 var centre = palm != null ? palm.position : transform.position;
-                palmGlow.Show(centre + fist.PalmFacing * 0.045f, palmGlow.level * settings.PalmSize);
+                palmGlow.Show(centre + fist.PalmFacing * 0.045f, paused ? 0f : palmGlow.level * settings.PalmSize);
             }
             if (shape != null) shape.Add(FingerTip);
         }
@@ -252,7 +290,7 @@ namespace Game.Combat
 
         // ------------------------------------------------------------------ the palm
 
-        private void WatchPalm(FairyHandsSettings settings, bool palming)
+        private void WatchPalm(FairyHandsSettings settings, bool palming, bool beamBusy)
         {
             if (palming)
             {
@@ -275,7 +313,7 @@ namespace Game.Combat
             {
                 // Out of the pose (let go, or closed into a fist): the charge is kept a while, or lost if it's small.
                 charging = false;
-                if (charge >= settings.MinCharge)
+                if (charge >= settings.MinCharge && !beamBusy)
                 {
                     stored = charge;
                     storedUntil = Time.time + settings.KeepSeconds;

@@ -245,12 +245,16 @@ MonoBehaviour:
   showWhileBig:
   - {fileID: 8221678606069479806}
   growSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+  sparklesOffWhenPicked: 1
   blocks: 1
   blockMargin: 12
   blockSound: {fileID: 8300000, guid: 693c989e9dcc7c2439a5fc1361c295ed, type: 3}
-  blockEffect: {fileID: 4774269423018728791, guid: 3c4f55c5d9be4b346857052d93e47c57,
+  blockEffect: {fileID: 815159460802534094, guid: b971e4bd06e34e4429dc4aa281dac309,
     type: 3}
-  blockEffectSize: 0.15
+  blockEffectSize: 1
+  sparksWhenHit: 1
+  hitSpeed: 2
+  hitCooldown: 0.15
   lifeSeconds: 210
   warnSeconds: 30
   candies:

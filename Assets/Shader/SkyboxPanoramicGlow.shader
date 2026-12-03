@@ -3,6 +3,10 @@
 // blending in between (user 2026-12-01: "I want something like gradient light at the end of skyline, each SWNE has
 // different light color"). Tools > 429 Game > Lighting > Skyline Glow On puts it on Halloween_Skybox_Mat (Off: back to
 // Skybox/Panoramic); the sky's own settings (_MainTex, _Tint, _Exposure, _Rotation) carry over by name.
+// 2026-12-03 (user: "do the soft skyline for all sky used in the game" + "we are almost a horror game, the sky light are
+// too lovely, make it scarier, colder"): a horizon haze (under the horizon the sky is the fog's own colour, thinning out
+// going up, so far ground that fades into the fog, or the opening's dark ground, meets the sky with no line) and cold,
+// dim glow colours.
 Shader "429/Skybox/Panoramic Horizon Glow"
 {
     Properties
@@ -12,15 +16,18 @@ Shader "429/Skybox/Panoramic Horizon Glow"
         _Rotation ("Rotation", Range(0, 360)) = 0
         [NoScaleOffset] _MainTex ("Spherical  (HDR)", 2D) = "grey" {}
         [Header(Horizon glow)]
-        [HDR] _GlowNorth ("North (+Z)", Color) = (0.55, 0.2, 0.9, 1)
-        [HDR] _GlowEast ("East (+X)", Color) = (1, 0.45, 0.08, 1)
-        [HDR] _GlowSouth ("South (-Z)", Color) = (0.85, 0.06, 0.05, 1)
-        [HDR] _GlowWest ("West (-X)", Color) = (0.35, 0.95, 0.15, 1)
-        _GlowStrength ("Strength", Range(0, 4)) = 0.75
-        _GlowUp ("Reach above the horizon", Range(0.01, 1)) = 0.07
-        _GlowDown ("Reach below the horizon", Range(0.002, 1)) = 0.03
+        [HDR] _GlowNorth ("North (+Z)", Color) = (0.16, 0.3, 0.5, 1)
+        [HDR] _GlowEast ("East (+X)", Color) = (0.3, 0.46, 0.5, 1)
+        [HDR] _GlowSouth ("South (-Z)", Color) = (0.32, 0.05, 0.09, 1)
+        [HDR] _GlowWest ("West (-X)", Color) = (0.12, 0.32, 0.26, 1)
+        _GlowStrength ("Strength", Range(0, 4)) = 0.6
+        _GlowUp ("Reach above the horizon", Range(0.01, 1)) = 0.12
+        _GlowDown ("Reach below the horizon", Range(0.002, 1)) = 0.06   // user 2026-12-03: 0.06 (was 0.03), a soft edge under the horizon
         _GlowHorizon ("Horizon height", Range(-0.5, 0.5)) = 0
         _GlowBlend ("Colour blend (higher = sharper)", Range(0.5, 8)) = 1.5
+        [Header(Horizon haze (the fog colour))]
+        _HazeUp ("Haze reach above the horizon", Range(0.001, 0.5)) = 0.08
+        _HazeStrength ("Haze strength (0 = off)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -43,6 +50,7 @@ Shader "429/Skybox/Panoramic Horizon Glow"
             float _Rotation;
             half4 _GlowNorth, _GlowEast, _GlowSouth, _GlowWest;
             half _GlowStrength, _GlowUp, _GlowDown, _GlowHorizon, _GlowBlend;
+            half _HazeUp, _HazeStrength;
 
             inline float2 ToRadialCoords(float3 coords)
             {
@@ -104,6 +112,11 @@ Shader "429/Skybox/Panoramic Horizon Glow"
                 float w = pow(saturate(-flat.x), _GlowBlend);
                 half3 glow = (_GlowNorth.rgb * n + _GlowEast.rgb * e + _GlowSouth.rgb * s + _GlowWest.rgb * w) / max(n + e + s + w, 1e-4);
                 c += glow * (band * _GlowStrength);
+
+                // Under the horizon the sky is the fog's colour (what far ground fades into; the opening's dark ground is
+                // the same colour), thinning out over _HazeUp above it: no line where the ground's far edge meets the sky.
+                float haze = (1.0 - smoothstep(0.0, _HazeUp, d.y)) * _HazeStrength;
+                c = lerp(c, unity_FogColor.rgb, haze);
                 return half4(c, 1);
             }
             ENDCG

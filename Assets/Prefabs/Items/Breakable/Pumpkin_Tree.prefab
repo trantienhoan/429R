@@ -12426,6 +12426,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1290029021686181467}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6f79a690977f953468de116b7a904e71,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6161423589296236484}
     - targetCorrespondingSourceObject: {fileID: 7728299111888508900, guid: 6f79a690977f953468de116b7a904e71,
         type: 3}
       insertIndex: -1
@@ -14865,6 +14869,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.NavMeshKeepOut
   radius: 1.2
   height: 2.5
+--- !u!114 &6161423589296236484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3669239750392371536}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29321a51fb19fe24da81b21178c003c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Story.SeedTreeHealth
+  normalPieces: 5
+  perExtraPiece: 0.2
+  freshSeconds: 30
 --- !u!4 &4152339405024068586 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6f79a690977f953468de116b7a904e71,

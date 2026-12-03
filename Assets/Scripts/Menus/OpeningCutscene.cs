@@ -51,6 +51,10 @@ namespace Game.Menus
         [Tooltip("How far the camera sees while it plays, in metres (the boss is far off and there's no fog meanwhile).")]
         [Min(10f)]
         [SerializeField] private float seeingDistance = 220f;
+        [Tooltip("The far ground and the bottom of the sky while it plays: the camera's background (what the Dream Floor's " +
+                 "ground shows past its glow) and the fog colour (the sky's horizon haze; the fog itself stays off). One " +
+                 "colour, so the ground and the sky meet with no dark line (user 2026-12-03: \"blur out a bit, like in real life\").")]
+        [SerializeField] private Color horizon = new(0.09f, 0.07f, 0.18f);
         [SerializeField] private Light fightLight;
 
         [Header("Boss")]
@@ -588,6 +592,8 @@ namespace Game.Menus
         private Color ambientBefore;
         private bool fogBefore;
         private float farBefore;
+        private Color fogColourBefore;
+        private Color backgroundBefore;
 
         private static readonly int OpenId = Shader.PropertyToID("_Open");
         private static readonly int FadeId = Shader.PropertyToID("_Fade");
@@ -1562,8 +1568,12 @@ namespace Game.Menus
             ambientBefore = RenderSettings.ambientLight;
             fogBefore = RenderSettings.fog;
             farBefore = eyes.farClipPlane;
+            fogColourBefore = RenderSettings.fogColor;
+            backgroundBefore = eyes.backgroundColor;
             RenderSettings.ambientLight = ambient;
             RenderSettings.fog = false;
+            RenderSettings.fogColor = horizon;
+            eyes.backgroundColor = horizon;
             eyes.farClipPlane = seeingDistance;
 
             // The ground is a little under their eyes, whatever their height: they're sitting on it. Their view stays theirs.
@@ -1986,7 +1996,12 @@ namespace Game.Menus
             {
                 RenderSettings.ambientLight = ambientBefore;
                 RenderSettings.fog = fogBefore;
-                if (eyes != null) eyes.farClipPlane = farBefore;
+                RenderSettings.fogColor = fogColourBefore;
+                if (eyes != null)
+                {
+                    eyes.farClipPlane = farBefore;
+                    eyes.backgroundColor = backgroundBefore;
+                }
             }
             HideStage();
             foreach (var (interactor, select, hover) in interactors)

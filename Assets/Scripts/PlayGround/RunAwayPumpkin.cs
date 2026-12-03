@@ -391,6 +391,13 @@ namespace Game.PlayGround
             }
             hitDamage = GetComponent<EnemyHitDamage>();
             if (hitDamage != null) ownDamageTaken = hitDamage.damageTaken;
+            // A second chance when it's lost early with no help from the player (user 2026-12-03).
+            Game.Rooms.StagePumpkinRescue.Ensure(gameObject);
+            if (Game.Rooms.StagePumpkinRescue.Puff == null && blinkEffect != null)
+            {
+                Game.Rooms.StagePumpkinRescue.Puff = blinkEffect;
+                Game.Rooms.StagePumpkinRescue.PuffSize = blinkEffectSize;
+            }
             path = new NavMeshPath();
             staminaLeft = stamina;
             foreach (var fsm in GetComponents<PlayMakerFSM>())
@@ -1134,6 +1141,13 @@ namespace Game.PlayGround
         private void GiveUp(string why)
         {
             comingBack = false;
+            // Young and the player had no part in it: somewhere else in the room instead (Stage Pumpkin Rescue).
+            if (Game.Rooms.StagePumpkinRescue.TrySave(gameObject, "behind the room's walls, " + why))
+            {
+                outsideSince = -1f;
+                nextRoomCheck = Time.time + 0.5f;
+                return;
+            }
             Debug.Log($"[Run Away Pumpkin] {name} is behind the room's walls and {why}: its health runs out.");
             Game.Locomotion.FallEdge.RunOut(gameObject);
         }

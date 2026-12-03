@@ -39,6 +39,9 @@ namespace Game.Combat
         private float since;
         private Rigidbody body;
         private bool stopPending;
+        private Vector3 flyVelocity;
+        private bool restoreVelocity;
+        private static readonly List<Collider> fistColliders = new();
 
         /// <summary>How much more line it may still take, in metres.</summary>
         public float InkLeft => settings != null ? settings.Ink - length : 0f;
@@ -194,7 +197,8 @@ namespace Game.Combat
             weapon.Power = settings.ShapePower;
             weapon.Damage = settings.ShapeDamage(length);
             IgnorePlayer();
-            body.linearVelocity = direction * settings.FlySpeed;
+            flyVelocity = direction * settings.FlySpeed;
+            body.linearVelocity = flyVelocity;
 
             var sounds = settings.ShotSounds;
             if (sounds != null && sounds.Length > 0)
@@ -243,9 +247,15 @@ namespace Game.Combat
             pieces.Add(capsule);
         }
 
-        // The player's body, hands and fists never stop it.
+        // The player's body, hands and fists never stop it: every fist's ball and flying fists (also the ones waiting
+        // switched off in their pool, which a nearby search can't find: a hard punch throws one right after the shape,
+        // and it used to hit the shape and burst it at once), and the player's parts near the eyes.
         private void IgnorePlayer()
         {
+            fistColliders.Clear();
+            Fist.CollidersOfAllFists(fistColliders);
+            foreach (var other in fistColliders)
+                if (other != null) foreach (var piece in pieces) Physics.IgnoreCollision(piece, other);
             var eyes = Camera.main;
             if (eyes == null) return;
             int count = Physics.OverlapSphereNonAlloc(eyes.transform.position, PlayerSearchRadius, nearby, Physics.AllLayers, QueryTriggerInteraction.Ignore);
@@ -262,6 +272,15 @@ namespace Game.Combat
         private void OnCollisionEnter(Collision collision)
         {
             if (state != State.Flying || stopPending) return;
+            // A fist (or flying fist) made after the launch, or a part of the player: fly on through it.
+            var other = collision.collider;
+            if (other != null && (Fist.IsFistBall(other) || other.GetComponentInParent<XROrigin>() != null ||
+                                  (collision.rigidbody != null && collision.rigidbody.TryGetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(out var held) && held.isSelected)))
+            {
+                foreach (var piece in pieces) Physics.IgnoreCollision(piece, other);
+                restoreVelocity = true;
+                return;
+            }
             var at = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
             if (settings.Burst != null) EffectPool.Play(settings.Burst, at, 1.2f);
             if (settings.HitSound != null) AudioSource.PlayClipAtPoint(settings.HitSound, at, settings.HitVolume);
@@ -271,6 +290,11 @@ namespace Game.Combat
 
         private void FixedUpdate()
         {
+            if (restoreVelocity && !stopPending && state == State.Flying && body != null)
+            {
+                restoreVelocity = false;
+                body.linearVelocity = flyVelocity;
+            }
             if (!stopPending || state == State.Done) return;
             state = State.Done;
             foreach (var piece in pieces) piece.enabled = false;

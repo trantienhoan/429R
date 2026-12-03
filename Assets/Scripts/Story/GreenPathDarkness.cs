@@ -35,6 +35,17 @@ namespace Game.Story
             if (root != null && !kept.Contains(root)) kept.Add(root);
         }
 
+        /// <summary>Whether this is kept in the light: under a Keep root (the path, the hallway, the tube) or the player's.</summary>
+        public static bool IsKept(Transform t)
+        {
+            for (; t != null; t = t.parent)
+            {
+                if (kept.Contains(t)) return true;
+                if (t.GetComponent<Unity.XR.CoreUtils.XROrigin>() != null) return true;
+            }
+            return false;
+        }
+
         /// <summary>Fade into the dark over these seconds.</summary>
         public static void Begin(float seconds)
         {

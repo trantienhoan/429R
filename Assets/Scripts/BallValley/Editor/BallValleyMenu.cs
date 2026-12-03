@@ -39,7 +39,7 @@ namespace Balls.EditorTools
             "Assets/BallValley/Resources/BALLS/Map/Rock_Border.fbx",
             "Assets/BallValley/Resources/BALLS/BALLS_Palette.png",
             "Assets/BallValley/Resources/BALLS/Slime_Mat.mat",
-            "Assets/BallValley/Resources/BALLS/Models/Giant_Slime.fbx",
+            BallValleyMySlimeMenu.ModelPrefab,   // a variant of the user's Models/Enemies/Giant_Slime.fbx (2026-12-03)
             SkyPicturePath,
         };
 

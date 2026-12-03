@@ -98,6 +98,31 @@ namespace Game.Combat
         [Min(0.05f)]
         [SerializeField] private float palmSize = 1f;
 
+        [Header("Two-hand beam (palms together, trigger only, then open both hands)")]
+        [Tooltip("User 2026-12-03: both empty hands in the trigger-only pose with the palms this close (metres) charge a " +
+                 "green ball between them; opening both hands while they're still together shoots a beam from the palms. " +
+                 "No name, no tutorial: a fun extra that does real damage.")]
+        [SerializeField] private bool beam = true;
+        [Tooltip("Palms at most this far apart (metres) to charge.")]
+        [Min(0.05f)] [SerializeField] private float beamTouch = 0.2f;
+        [Tooltip("Seconds from empty to a full charge.")]
+        [Min(0.1f)] [SerializeField] private float beamChargeSeconds = 2f;
+        [Tooltip("Opening the hands below this charge (0-1) just lets it fade, no beam.")]
+        [Range(0f, 1f)] [SerializeField] private float beamMinCharge = 0.35f;
+        [Tooltip("How long a full charge's beam lasts (seconds); a smaller charge lasts less (at least 1 s).")]
+        [Min(0.2f)] [SerializeField] private float beamSeconds = 3f;
+        [Tooltip("Hands further apart than this (metres) end the beam at once.")]
+        [Min(0.1f)] [SerializeField] private float beamBreakGap = 0.45f;
+        [Tooltip("How far the beam reaches (metres), and how thick it is (its hit radius and look, at full charge).")]
+        [Min(1f)] [SerializeField] private float beamRange = 15f;
+        [Min(0.02f)] [SerializeField] private float beamRadius = 0.15f;
+        [Min(0.02f)] [SerializeField] private float beamWidth = 0.2f;
+        [Tooltip("Damage to the first thing in the beam every Beam Tick seconds (the blast rule: Toughness counts).")]
+        [Min(1)] [SerializeField] private int beamDamage = 1;
+        [Min(0.05f)] [SerializeField] private float beamTick = 0.2f;
+        [Tooltip("The beam turned up this many degrees from its aim (user 2026-12-03: it pointed at the ground; 'rotate is up 35 degree').")]
+        [Range(0f, 60f)] [SerializeField] private float beamLift = 35f;
+
         [Header("Looks and sounds")]
         [Tooltip("The light (Prefabs/Player/Fairy_Light): fingertip and palm.")]
         [SerializeField] private GameObject lightPrefab;
@@ -124,6 +149,18 @@ namespace Game.Combat
 
         private static FairyHandsSettings instance;
 
+        public bool Beam => beam;
+        public float BeamTouch => beamTouch;
+        public float BeamChargeSeconds => beamChargeSeconds;
+        public float BeamMinCharge => beamMinCharge;
+        public float BeamSeconds => beamSeconds;
+        public float BeamBreakGap => beamBreakGap;
+        public float BeamRange => beamRange;
+        public float BeamRadius => beamRadius;
+        public float BeamWidth => beamWidth;
+        public int BeamDamage => beamDamage;
+        public float BeamTick => beamTick;
+        public float BeamLift => beamLift;
         public float Squeeze => squeeze;
         public float Loose => loose;
         public bool FingerLight => fingerLight;

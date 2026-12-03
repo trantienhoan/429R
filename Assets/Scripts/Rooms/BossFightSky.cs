@@ -112,7 +112,10 @@ namespace Game.Rooms
             var origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
             player = origin != null ? origin.transform : null;
             head = origin != null && origin.Camera != null ? origin.Camera.transform : Camera.main != null ? Camera.main.transform : null;
-            float floor = player != null ? player.position.y : transform.position.y;
+            // The arena's floor, never above it: the fight starts while the giant smash has the player ~5 m up in the air,
+            // and the ground mask (depth only, it hides the sky) made up there was a black roof (user 2026-12-03: "there is
+            // a black roof when the Pumpkin_Boss_Z comes").
+            float floor = player != null ? Mathf.Min(player.position.y, transform.position.y) : transform.position.y;
 
             if (sky != null)
             {

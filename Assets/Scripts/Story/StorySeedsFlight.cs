@@ -47,6 +47,20 @@ namespace Game.Story
         public static int LastSpent { get; private set; }
 
         /// <summary>
+        /// The seed pieces the player had at the seal (the inventory's pieces, at least this run's taken ones) and when, for
+        /// the tree that grows from them (SeedTreeHealth). -1: none yet.
+        /// </summary>
+        public static int LastPieces { get; private set; } = -1;
+        public static float LastPiecesAt { get; private set; } = -1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            LastPieces = -1;
+            LastPiecesAt = -1f;
+        }
+
+        /// <summary>
         /// Plays the flight to Soil over Seconds: Count pieces (the seeds taken this run); the inventory's pieces are spent.
         /// </summary>
         public static void Play(Vector3 soil, GameObject piece, GameObject puff, int count, float seconds)
@@ -68,6 +82,8 @@ namespace Game.Story
                 int collected = inventory != null ? inventory.GetCount(settings.PieceItem) : 0;
                 if (collected > 0 && inventory.TryRemove(settings.PieceItem, collected)) LastSpent = collected;
             }
+            LastPieces = Mathf.Max(count, LastSpent);
+            LastPiecesAt = Time.time;
             new GameObject("Story_Seeds_Into_Soil").AddComponent<StorySeedsFlight>()
                 .Begin(head, soil, piece, puff, shown, seconds, settings);
         }

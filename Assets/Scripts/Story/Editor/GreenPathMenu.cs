@@ -28,8 +28,9 @@ namespace Game.EditorTools
     /// 3. GAMESTAGES (the open 2 Game Scene; SAVE IT after): each room's fight state, where it waited for the seed piece
     ///    and then went straight to its clean-up, now goes to a new "Green Path - ..." state first (Story Green Path, To
     ///    Exit Zone: the zone at the spot below, the player sent to the room's middle), and that state's FINISHED goes on
-    ///    to the clean-up (the purple hole, the room goes, the next comes, as before). "Move to Fairy" gets a Story Green
-    ///    Path (Lead To Target: Fairy_Pos) last, so the walk to the Fairy has the path too.
+    ///    to the clean-up (the purple hole, the room goes, the next comes, as before). The walk to the Fairy ("Move to
+    ///    Fairy") had a Story Green Path (Lead To Target: Fairy_Pos) until 2026-12-03: the user took it out ("no one
+    ///    need that line"); a re-run takes it out, as does Story > Green Path: No Line To The Fairy.
     /// 4. The room changes on the way (user 2026-11-28: "when ever the path is show up, the purple hole should come and
     ///    clean everything ... when player reach to teleport point and get teleported back to the room, the new room
     ///    should already be ready"): each Story Green Path finishes Once It Shows, so the clean-up (the purple hole)
@@ -62,6 +63,41 @@ namespace Game.EditorTools
         private const string SciFi = "Assets/Audio/Kenney Audio/kenney_sci-fi-sounds/Audio/";
         private const string LeadState = "Move to Fairy";
         private const string FairyPoint = "Fairy_Pos";
+        // The tutorial's path to the Fairy: off (user 2026-12-03, "no one need that line"); Story > Green Path: No Line To
+        // The Fairy takes it out of the scene without a full Set Up.
+        private const bool LeadToFairy = false;
+
+        [MenuItem("Tools/429 Game/Story/Green Path: No Line To The Fairy")]
+        public static void NoFairyLine()
+        {
+            var scene = SceneManager.GetActiveScene();
+            int removed = 0;
+            foreach (var fsm in Resources.FindObjectsOfTypeAll<PlayMakerFSM>())
+            {
+                if (fsm.gameObject.scene != scene || fsm.hideFlags != HideFlags.None || fsm.FsmName != "GAMESTAGES") continue;
+                if (!fsm.Fsm.Initialized) fsm.Fsm.Init(fsm);
+                var lead = fsm.Fsm.GetState(LeadState);
+                if (lead == null) continue;
+                lead.LoadActions();
+                if (lead.ActionData.ActionCount != lead.Actions.Length)
+                {
+                    Debug.LogError($"{Tag} '{LeadState}' has an action that could not be read: left alone (saving would drop it).");
+                    return;
+                }
+                int before = lead.Actions.Length;
+                lead.Actions = lead.Actions.Where(a => !(a is StoryGreenPath)).ToArray();
+                if (lead.Actions.Length == before) continue;
+                removed += before - lead.Actions.Length;
+                Undo.RecordObject(fsm, "No line to the Fairy");
+                lead.SaveActions();
+                EditorUtility.SetDirty(fsm);
+            }
+            if (removed > 0) EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log($"{Tag} " + (removed > 0 ? $"{removed} path(s) to the Fairy taken out of '{LeadState}'. SAVE 2 Game Scene." : $"no path to the Fairy in '{LeadState}': nothing changed."));
+        }
+
+        [MenuItem("Tools/429 Game/Story/Green Path: No Line To The Fairy", true)]
+        private static bool CanNoFairyLine() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
         // The fight state, its event to the clean-up, the clean-up, the new state, the zone's spot.
         private static readonly (string fight, string ev, string clean, string name, Vector3 exit)[] Rooms =
@@ -323,14 +359,16 @@ namespace Game.EditorTools
                 else
                 {
                     bool has = lead.Actions.OfType<StoryGreenPath>().Any();
-                    if (undo && has)
+                    // User 2026-12-03: "remove the green light go to the Fairy in tutorial stage, no one need that line":
+                    // not added any more, and taken out by a re-run.
+                    if ((undo || !LeadToFairy) && has)
                     {
                         lead.Actions = lead.Actions.Where(a => !(a is StoryGreenPath)).ToArray();
                         lead.SaveActions();
                         notes.Add($"path to the Fairy out of '{LeadState}'");
                         changed = true;
                     }
-                    else if (!undo && !has)
+                    else if (!undo && LeadToFairy && !has)
                     {
                         var fairy = SceneObject(stages.gameObject.scene, FairyPoint);
                         if (fairy == null) notes.Add($"no {FairyPoint} in the scene: no path to the Fairy");

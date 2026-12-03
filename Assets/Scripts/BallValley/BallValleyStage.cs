@@ -66,14 +66,17 @@ namespace Balls
         // 429R: Halloween dusk (user, 2026-11-16: "more 429R style, halloween vibe"): the light comes from the sky picture's
         // harvest moon (32 degrees up, longitude 200: tools/halloween_sky.py), warm orange; a violet ambient. BALLS' day
         // sun was (52, -35, 0), (1, 0.95, 0.86) x 1.3, ambient (0.46, 0.5, 0.58).
-        [Tooltip("The valley's light: from the sky picture's moon (keep them together if either moves), warm dusk orange.")]
+        // 2026-12-03 (user: "we are almost a horror game, the sky light are too lovely, make it scarier, colder"): the sky
+        // picture is a cold night now (pale moon, sickly teal horizon), so the light is cold moonlight and a cold slate
+        // ambient, as bright as the warm ones were (warm: sun (1, 0.8, 0.58), ambient (0.36, 0.31, 0.48)).
+        [Tooltip("The valley's light: from the sky picture's moon (keep them together if either moves), cold moonlight.")]
         public Vector3 sunAngles = new Vector3(32f, 20f, 0f);
-        public Color sunColour = new Color(1f, 0.8f, 0.58f);
+        public Color sunColour = new Color(0.7f, 0.82f, 1f);
         public float sunIntensity = 1.15f;
         [Tooltip("The sun's shadows: None is cheapest on Quest; balls sit on the lawn better with Hard (BALLS: Soft).")]
         public LightShadows sunShadows = LightShadows.Hard;
-        [Tooltip("Flat ambient light while the stage runs: dusk violet, so the shadow sides stay readable.")]
-        public Color ambient = new Color(0.36f, 0.31f, 0.48f);
+        [Tooltip("Flat ambient light while the stage runs: cold slate, so the shadow sides stay readable.")]
+        public Color ambient = new Color(0.28f, 0.33f, 0.45f);
 
         [Header("429R: kit (gate 3's own look; Tools > 429 Game > Ball Valley > Build Ball Valley Kit fills these; empty = BALLS' models)")]
         [Tooltip("BallValley_Kit_Mat (the kit's palette): with it set the valley wears the kit. The lawn, its cliffs and the " +

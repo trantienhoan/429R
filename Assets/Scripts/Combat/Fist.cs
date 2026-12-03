@@ -404,6 +404,21 @@ namespace Game.Combat
         /// <summary>The fists on the controllers now (enabled ones).</summary>
         public static IReadOnlyList<Fist> All => fists;
 
+        /// <summary>
+        /// Every collider of every fist: its ball (glove shape included) and all its flying fists, flying or waiting
+        /// switched off in the pool (2026-12-03: a punched Fairy shape or a sword air blade must fly through them).
+        /// </summary>
+        public static void CollidersOfAllFists(List<Collider> into)
+        {
+            foreach (var fist in fists)
+            {
+                if (fist == null) continue;
+                if (fist.body != null) into.AddRange(fist.body.GetComponentsInChildren<Collider>(true));
+                foreach (var flyer in fist.flyers)
+                    if (flyer != null) into.AddRange(flyer.GetComponentsInChildren<Collider>(true));
+            }
+        }
+
         private InputAction gripAction;
         private InputAction triggerAction;
         private readonly List<IXRSelectInteractor> interactors = new();
