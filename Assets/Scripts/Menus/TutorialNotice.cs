@@ -3,17 +3,20 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace Game.Menus
 {
     /// <summary>
     /// A tutorial in pages: each page has a title, a picture (or none) and a few lines. A page can float above something
     /// in the world (Above, e.g. the enemy it's about), facing the player, with an arrow bobbing under it that points down
-    /// at it; the other pages show in front of the player (like the Level Up notice), gliding back if they look away. The
-    /// game pauses while it's up (time and sound). A trigger turns the page once it has been read for a moment; on the
-    /// last page it closes the tutorial. While the pause menu is open it hides and waits. The Show Notice action
-    /// (PlayMaker, Menus) shows it, e.g. when StartGamePumpkin lands. Tools > 429 Game > Menu > Set Up Tutorial Notice
-    /// builds it.
+    /// at it; the other pages show in front of the player and follow the head round (smoothly, upright, a little under the
+    /// eye line, always as far away; user 2026-12-03: one sat inside the start pumpkin when the player ran up to it), and
+    /// come in front of anything solid in the way (an enemy, a pumpkin, a wall) instead of sitting inside it. The game
+    /// pauses while it's up (time and sound). A trigger turns the page once it has been read for a moment; on the last
+    /// page it closes the tutorial. While the pause menu is open it hides and waits. A title too long for one line wraps
+    /// onto two. The Show Notice action (PlayMaker, Menus) shows it, e.g. when StartGamePumpkin lands. Tools > 429 Game >
+    /// Menu > Set Up Tutorial Notice builds it.
     /// </summary>
     public class TutorialNotice : MonoBehaviour
     {
@@ -68,6 +71,9 @@ namespace Game.Menus
         [Tooltip("Where the text starts, down from the top, with a picture and without one.")]
         [SerializeField] private float bodyTopTall = 542f;
         [SerializeField] private float bodyTopShort = 104f;
+        [Tooltip("A title too long for one line (even at its smallest size) wraps onto a second line: the page grows by this " +
+                 "much and everything under the title moves down.")]
+        [SerializeField] private float titleSecondLine = 56f;
 
         [Header("Timing")]
         [Tooltip("Seconds a page shows before a trigger can turn it, so it gets read.")]
@@ -78,19 +84,39 @@ namespace Game.Menus
         [SerializeField] private float pageSeconds = 90f;
         [Tooltip("Defaults to either trigger, and Enter or Space on the keyboard.")]
         [SerializeField] private InputActionProperty continueButton = new(CreateDefaultButton());
-        [Tooltip("Where a page in front of the player sits, in metres from the head (x right, y up, z forward).")]
-        [SerializeField] private Vector3 panelOffset = new(0f, 0f, 1.4f);
-        [Tooltip("Looking further away than this (degrees), a page in front of the player glides back in front of them.")]
-        [SerializeField] private float followAngle = 35f;
         [Tooltip("Seconds to fade in and out.")]
         [SerializeField] private float fadeTime = 0.35f;
+
+        [Header("In front of the player (follows the head)")]
+        [Tooltip("Where a page in front of the player sits, in metres from the head (x right, y up, z forward).")]
+        [SerializeField] private Vector3 panelOffset = new(0f, 0f, 1.4f);
+        [Tooltip("Metres under the eye line (added to Panel Offset), so it's read with the eyes a little down.")]
+        [SerializeField] private float belowEyes = 0.15f;
+        [Tooltip("How quickly it follows the head round, per second (4 = most of the way in a quarter of a second). It " +
+                 "turns round the head only: it stays upright at the same height and distance, whatever the head's tilt.")]
+        [Min(0.1f)]
+        [SerializeField] private float followSpeed = 4f;
+        [Tooltip("Something solid between the eyes and the page (an enemy, a pumpkin, a wall): the page comes in front of " +
+                 "it at once, as big to the eye as before, but never nearer than this (metres). It goes back out smoothly.")]
+        [Min(0.2f)]
+        [SerializeField] private float closestDistance = 0.5f;
+        [Tooltip("Metres kept between the page and what it comes in front of.")]
+        [Min(0f)]
+        [SerializeField] private float keepClear = 0.12f;
+        [Tooltip("How quickly it goes back out to its distance once nothing is in the way, per second.")]
+        [Min(0.1f)]
+        [SerializeField] private float backOutSpeed = 3f;
 
         [Header("Floating above something")]
         [Tooltip("Metres between the top of what a page floats above and the tip of the arrow.")]
         [SerializeField] private float aboveGap = 0.15f;
-        [Tooltip("A page further away is made bigger, so it reads as if it were this far away (metres). Up to Most Growth times.")]
-        [SerializeField] private float readsLikeAt = 2f;
-        [SerializeField] private float mostGrowth = 3f;
+        [Tooltip("A board further away than this is made bigger, so it looks as big as it does from here (metres). Up to " +
+                 "Board Most Growth times. User 2026-12-03 (\"hard to read from far\"): 1.3 m, up to 8 times (= that size out to " +
+                 "10 m); was 2 m, up to 3 times (smaller again past 6 m).")]
+        [Min(0.1f)]
+        [SerializeField] private float boardReadsLikeAt = 1.3f;
+        [Min(1f)]
+        [SerializeField] private float boardMostGrowth = 8f;
 
         [Header("Sound (heard while the game's sound is paused)")]
         [SerializeField] private AudioClip pageSound;
@@ -111,11 +137,21 @@ namespace Game.Menus
         private bool closing;
         // Fading out to show the next page somewhere else (above something / in front of the player).
         private bool moving;
-        private bool gliding;
         private bool holding;
         private AudioSource sound;
         private Vector3 baseScale;
         private Vector2 arrowHome;
+        // The title's band as built (one line) and the picture's place under it.
+        private Vector2 titleMin;
+        private Vector2 titleMax;
+        private Vector2 pictureHome;
+        // In front of the player: the way the page is (yaw round the head, degrees) and how much of its distance it is
+        // out (1 = all; less while something is in the way).
+        private float followYaw;
+        private float followShare = 1f;
+        private readonly RaycastHit[] hits = new RaycastHit[16];
+        // Whether a collider can be seen (has a renderer); invisible blockers don't push the page in.
+        private readonly Dictionary<Collider, bool> seen = new();
 
         /// <summary>Whether the tutorial is up (or still fading out).</summary>
         public bool IsShowing => showing;
@@ -143,6 +179,12 @@ namespace Game.Menus
                 PunchToShatter.Add((RectTransform)panel.transform, () => { panel.alpha = 0f; Close(); });
             }
             if (arrow != null) arrowHome = arrow.anchoredPosition;
+            if (title != null)
+            {
+                titleMin = title.rectTransform.offsetMin;
+                titleMax = title.rectTransform.offsetMax;
+            }
+            if (picture != null) pictureHome = picture.rectTransform.anchoredPosition;
             sound = gameObject.AddComponent<AudioSource>();
             sound.playOnAwake = false;
             sound.spatialBlend = 0f;
@@ -177,6 +219,7 @@ namespace Game.Menus
             pages.Clear();
             pages.AddRange(newPages);
             page = 0;
+            seen.Clear();
             ShowPage();
             showing = true;
             closing = false;
@@ -221,22 +264,25 @@ namespace Game.Menus
             var p = pages[page];
             if (title != null) title.text = p.Title;
             if (body != null) body.text = p.Body;
+            float extra = FitTitle(p.Title);
             bool hasPicture = p.Picture != null;
             if (picture != null)
             {
                 picture.texture = p.Picture;
                 picture.enabled = hasPicture;
+                picture.rectTransform.anchoredPosition = pictureHome + Vector2.down * extra;
             }
             // Without a picture the panel is short and the text moves up.
             var rect = (RectTransform)panel.transform;
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, hasPicture ? tallHeight : string.IsNullOrEmpty(p.Body) ? titleOnlyHeight : shortHeight);
+            float height = hasPicture ? tallHeight : string.IsNullOrEmpty(p.Body) ? titleOnlyHeight : shortHeight;
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height + extra);
             if (body != null)
             {
                 var b = body.rectTransform;
-                float height = b.offsetMax.y - b.offsetMin.y;
-                float top = hasPicture ? bodyTopTall : bodyTopShort;
+                float tall = b.offsetMax.y - b.offsetMin.y;
+                float top = (hasPicture ? bodyTopTall : bodyTopShort) + extra;
                 b.offsetMax = new Vector2(b.offsetMax.x, -top);
-                b.offsetMin = new Vector2(b.offsetMin.x, -top - height);
+                b.offsetMin = new Vector2(b.offsetMin.x, -top - tall);
             }
             // Above something it's a wooden sign with an arrow; in front of the player, the dark panel.
             bool board = p.Above != null;
@@ -251,7 +297,25 @@ namespace Game.Menus
                 continueText.enabled = false;
             }
             shownAt = Time.unscaledTime;
-            gliding = false;
+        }
+
+        // A title that won't go on one line even at its smallest size (e.g. a whole sentence) wraps onto a second line:
+        // its band grows by Title Second Line, and that is returned (0 for a title that fits on one line, as before).
+        private float FitTitle(string text)
+        {
+            if (title == null) return 0f;
+            var band = title.rectTransform;
+            band.offsetMin = titleMin;
+            band.offsetMax = titleMax;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            if (string.IsNullOrEmpty(text)) return 0f;
+            // With auto size on, the preferred width is at its biggest size; it shrinks down to its smallest.
+            float oneLine = title.GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity).x;
+            if (title.enableAutoSizing && title.fontSizeMax > 0f) oneLine *= title.fontSizeMin / title.fontSizeMax;
+            if (oneLine <= band.rect.width) return 0f;
+            title.textWrappingMode = TextWrappingModes.Normal;
+            band.offsetMin = titleMin + Vector2.down * titleSecondLine;
+            return titleSecondLine;
         }
 
         private void Unpause()
@@ -306,8 +370,8 @@ namespace Game.Menus
                 arrow.anchoredPosition = arrowHome + Vector2.down * (18f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3.5f)));
         }
 
-        // A page above something stays above it, facing the player. A page in front of the player stays put while it's
-        // read and glides back (no snapping, which is uncomfortable in VR) once they look away. 'now' puts it there at once.
+        // A page above something stays above it, facing the player. A page in front of the player follows the head.
+        // 'now' puts it there at once (as it comes up).
         private void Place(bool now)
         {
             if (head == null && Camera.main != null) head = Camera.main.transform;
@@ -318,28 +382,90 @@ namespace Game.Menus
                 PlaceAbove(above);
                 return;
             }
-
-            panel.transform.localScale = baseScale;
-            if (!TryGetPlacement(out var position, out var rotation)) return;
-            if (now)
-            {
-                panel.transform.SetPositionAndRotation(position, rotation);
-                return;
-            }
-            var toPanel = panel.transform.position - head.position;
-            var wanted = position - head.position;
-            if (!gliding && (Vector3.Angle(toPanel, wanted) > followAngle || Mathf.Abs(toPanel.magnitude - wanted.magnitude) > 0.5f))
-                gliding = true;
-            if (!gliding) return;
-
-            float blend = 1f - Mathf.Exp(-4f * Time.unscaledDeltaTime);
-            panel.transform.SetPositionAndRotation(
-                Vector3.Lerp(panel.transform.position, position, blend),
-                Quaternion.Slerp(panel.transform.rotation, rotation, blend));
-            if (Vector3.Distance(panel.transform.position, position) < 0.02f) gliding = false;
+            FollowHead(now);
         }
 
-        // Over the top of its meshes, turned to the player, as big as if it were Reads Like At metres away.
+        // Round the head at the head's yaw (trailing it smoothly; unscaled time, the game is paused), upright, Panel Offset
+        // and Below Eyes from the eyes. Anything solid in the way: in front of it, scaled so it looks just as big.
+        private void FollowHead(bool now)
+        {
+            float headYaw = HeadYaw();
+            followYaw = now ? headYaw : Mathf.LerpAngle(followYaw, headYaw, 1f - Mathf.Exp(-followSpeed * Time.unscaledDeltaTime));
+            var yaw = Quaternion.Euler(0f, followYaw, 0f);
+            var offset = panelOffset + Vector3.down * belowEyes;
+
+            // The way it is now, at its full distance and size: what's in the way?
+            panel.transform.localScale = baseScale;
+            float clear = ClearShare(yaw, offset);
+            // In at once (never inside what's in the way), back out smoothly.
+            if (now || clear < followShare) followShare = clear;
+            else followShare = Mathf.MoveTowards(followShare, clear, backOutSpeed * Time.unscaledDeltaTime);
+
+            // A world-space canvas is readable when its forward points away from the viewer.
+            panel.transform.SetPositionAndRotation(head.position + yaw * (offset * followShare), yaw);
+            panel.transform.localScale = baseScale * followShare;
+        }
+
+        // The way the head looks, flat (looking down, the head's up points forward).
+        private float HeadYaw()
+        {
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f) return followYaw;
+            return Quaternion.LookRotation(forward.normalized, Vector3.up).eulerAngles.y;
+        }
+
+        // How much of its distance the page can be out (1 = all of it): rays from the eyes to its middle, corners and edge
+        // middles at full distance; the nearest solid thing one hits, less Keep Clear, is as far as it may come. Not the
+        // player or what they hold, not triggers or invisible blockers. Never under Closest Distance.
+        private float ClearShare(Quaternion yaw, Vector3 offset)
+        {
+            var rect = ((RectTransform)panel.transform).rect;
+            var lossy = panel.transform.lossyScale;
+            float halfWidth = rect.width * 0.5f * lossy.x;
+            float halfHeight = rect.height * 0.5f * lossy.y;
+            var middle = new Vector3(rect.center.x * lossy.x, rect.center.y * lossy.y, 0f);
+            var eyes = head.position;
+            var player = head.root;
+            float share = 1f;
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    var point = eyes + yaw * (offset + middle + new Vector3(x * halfWidth, y * halfHeight, 0f));
+                    var toPoint = point - eyes;
+                    float length = toPoint.magnitude;
+                    if (length < 0.01f) continue;
+                    int count = Physics.RaycastNonAlloc(eyes, toPoint / length, hits, length + keepClear,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    for (int i = 0; i < count; i++)
+                    {
+                        var hit = hits[i];
+                        if (!InTheWay(hit.collider, player)) continue;
+                        share = Mathf.Min(share, (hit.distance - keepClear) / length);
+                    }
+                }
+            }
+            float closest = offset.z > 0.01f ? Mathf.Clamp01(closestDistance / offset.z) : 1f;
+            return Mathf.Clamp(share, closest, 1f);
+        }
+
+        private bool InTheWay(Collider collider, Transform player)
+        {
+            if (collider == null || collider.transform.IsChildOf(player) || collider.transform.IsChildOf(transform)) return false;
+            var body = collider.attachedRigidbody;
+            // What the player holds (a weapon in front of the face) doesn't count.
+            if (body != null && body.TryGetComponent(out XRBaseInteractable grab) && grab.isSelected) return false;
+            if (!seen.TryGetValue(collider, out bool visible))
+            {
+                visible = collider.GetComponentInChildren<Renderer>() != null
+                          || (body != null && body.GetComponentInChildren<Renderer>() != null);
+                seen[collider] = visible;
+            }
+            return visible;
+        }
+
+        // Over the top of its meshes, turned to the player, as big as if it were Board Reads Like At metres away.
         private void PlaceAbove(Transform target)
         {
             float top = target.position.y;
@@ -360,7 +486,7 @@ namespace Game.Menus
 
             var flat = Vector3.ProjectOnPlane(middle - head.position, Vector3.up);
             float distance = Mathf.Max(0.5f, flat.magnitude);
-            float grow = Mathf.Clamp(distance / Mathf.Max(0.1f, readsLikeAt), 1f, Mathf.Max(1f, mostGrowth));
+            float grow = Mathf.Clamp(distance / Mathf.Max(0.1f, boardReadsLikeAt), 1f, Mathf.Max(1f, boardMostGrowth));
             panel.transform.localScale = baseScale * grow;
 
             // The panel's pivot is its middle; the arrow hangs under its bottom edge.
@@ -373,24 +499,6 @@ namespace Game.Menus
             var away = Vector3.ProjectOnPlane(position - head.position, Vector3.up);
             if (away.sqrMagnitude < 0.0001f) away = Vector3.forward;
             panel.transform.SetPositionAndRotation(position, Quaternion.LookRotation(away.normalized, Vector3.up));
-        }
-
-        private bool TryGetPlacement(out Vector3 position, out Quaternion rotation)
-        {
-            position = default;
-            rotation = default;
-            if (head == null) return false;
-
-            // Face the way the head looks, ignoring up/down tilt (looking down, the head's up points forward).
-            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
-            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
-
-            var yaw = Quaternion.LookRotation(forward.normalized, Vector3.up);
-            position = head.position + yaw * panelOffset;
-            // A world-space canvas is readable when its forward points away from the viewer.
-            rotation = Quaternion.LookRotation(position - head.position, Vector3.up);
-            return true;
         }
     }
 }

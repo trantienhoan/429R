@@ -265,6 +265,8 @@ namespace Game.Enemies
                 // hurts more).
                 if (shooter != null && shooter.TryGetComponent(out SpiderBrain brain)) brain.ShotLanded();
                 SendToPlayer(playerEvent, playerFsm);
+                // Its web on the view lands on this side (Web On View shows the web meter on the view too).
+                if (webAdded > 0f) Game.VFX.WebOnView.ReportHit(shooter != null ? shooter.position : point);
                 PlayerWeb.Add(webAdded);
                 if (poisonSeconds > 0f && poisonPerSecond > 0f) PlayerPoison.Add(poisonPerSecond, poisonSeconds);
                 Splat(point, hitSound != null ? hitSound : splatSound);

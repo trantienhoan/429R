@@ -717,6 +717,10 @@ namespace Game.PlayGround
                     nextHurt = Time.time + HurtCooldown;
                     // The hand holding what hit it buzzes as hard as it hurt.
                     HitBuzz.Dealt(collision, hit.Damage);
+                    // Its orange splash where it was hit (Hit Settings' Hit Splash, as on every enemy).
+                    var settings = hitSettings != null ? hitSettings : HitSettings.Shared;
+                    var at = collision.contactCount > 0 ? collision.GetContact(0).point : collision.transform.position;
+                    if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit, 1f, this);
                 }
             }
 

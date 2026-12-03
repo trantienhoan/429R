@@ -156,8 +156,8 @@ namespace Game.Combat
         [SerializeField] private float blastPushScale = 1.5f;
 
         [Header("Hit effect (every enemy)")]
-        [Tooltip("The small pop shown where a hit hurts an enemy (Enemy_Hit_Pop). Empty: none. Tools > 429 Game > " +
-                 "Enemies > Build Enemy Hit FX makes it.")]
+        [Tooltip("The small pop shown where a hit hurts an enemy (Enemy_Hit_Pop), when there's no Hit Splash (below) or " +
+                 "Keep Pop With Splash is on. Empty: none. Tools > 429 Game > Enemies > Build Enemy Hit FX makes it.")]
         [SerializeField] private GameObject hitEffect;
         [Tooltip("The bigger pop for a big hit or a knock-out (Enemy_Hit_Big). Empty: the normal pop.")]
         [SerializeField] private GameObject bigHitEffect;
@@ -169,6 +169,32 @@ namespace Game.Combat
         [SerializeField] private bool effectOnlyPlayerHits = true;
         [Tooltip("How big the pop is: x for a 1-damage hit, y for a 4-damage hit (in between, in proportion).")]
         [SerializeField] private Vector2 effectSize = new(0.8f, 1.3f);
+
+        [Header("Hit splash (every enemy; user 2026-12-03)")]
+        [Tooltip("The coloured splash shown where a hit hurts an enemy (Enemy_Hit_Splash: the Cartoon Splat the user picked). " +
+                 "It plays instead of the pop above. Empty: the pop as before. Tools > 429 Game > Enemies > Build Enemy Hit " +
+                 "Splash makes it; the other examples are in Prefabs/Enemies/Hit_FX/Splash_Examples.")]
+        [SerializeField] private GameObject splashEffect;
+        [Tooltip("Off (user 2026-12-03): the splash replaces the pop. On: the pop plays too.")]
+        [SerializeField] private bool keepPopWithSplash;
+        [Tooltip("How big the splash is: x for a 1-damage hit, y for a 4-damage hit (in between, in proportion), times the " +
+                 "enemy's own Hit Effect Size.")]
+        [SerializeField] private Vector2 splashSize = new(0.9f, 1.15f);
+        [Tooltip("A big hit or a knock-out splashes this many times bigger (a smash: Smash Effect Size instead).")]
+        [Min(1f)]
+        [SerializeField] private float splashBigSize = 1.25f;
+        [Tooltip("Pumpkins (and anything not named below) splash this colour. An enemy with a Hit Splash Colour " +
+                 "component splashes that one's colour instead.")]
+        [SerializeField] private Color pumpkinSplash = new(1f, 0.52f, 0.02f, 1f);
+        [Tooltip("Bugs (spiders, cockroaches, bees, fleas) splash this colour.")]
+        [SerializeField] private Color bugSplash = new(0.55f, 0.95f, 0.12f, 1f);
+        [Tooltip("Ghost balloons splash this colour.")]
+        [SerializeField] private Color ghostSplash = new(0.82f, 0.95f, 1f, 1f);
+        [Tooltip("On: a slime splashes its own colour (its paint or its material's, made bright), a rainbow one a new colour " +
+                 "every hit. Off: Slime Splash.")]
+        [SerializeField] private bool slimesOwnColour = true;
+        [Tooltip("Slimes, when Slimes Own Colour is off.")]
+        [SerializeField] private Color slimeSplash = new(0.45f, 0.9f, 1f, 1f);
 
         [Header("Stunned (mini bosses and the pumpkin boss)")]
         [Tooltip("Stars circling over the head while a mini boss is knocked back and stunned, or the pumpkin boss is " +
@@ -336,11 +362,17 @@ namespace Game.Combat
         }
 
         /// <summary>
-        /// Shows the hit pop at a point: the big one for a big hit, sized by the damage, times Size (the enemy's own
-        /// Hit Effect Size).
+        /// Shows the hit effect at a point, sized by the damage, times Size (the enemy's own Hit Effect Size): the Hit
+        /// Splash in the colour of Enemy (the one that was hit; see Hit Splash Colour), or, with no splash set (or Keep Pop
+        /// With Splash on), the pop: the big one for a big hit.
         /// </summary>
-        public void PlayEffect(Vector3 at, HitResult hit, float size = 1f)
+        public void PlayEffect(Vector3 at, HitResult hit, float size = 1f, Component enemy = null)
         {
+            if (splashEffect != null)
+            {
+                PlaySplash(at, hit, size, enemy);
+                if (!keepPopWithSplash) return;
+            }
             var effect = hit.IsBig && bigHitEffect != null ? bigHitEffect : hitEffect;
             if (effect == null) return;
 
@@ -350,6 +382,31 @@ namespace Game.Combat
             if (eyes != null) at = Vector3.MoveTowards(at, eyes.transform.position, EffectTowardsEyes);
             EffectPool.Play(effect, at, scale, EffectSeconds);
         }
+
+        // The splash: off the enemy's surface where it was hit, turned half towards the player's eyes, so its ring of drops
+        // opens across the view; coloured for the enemy.
+        private void PlaySplash(Vector3 at, HitResult hit, float size, Component enemy)
+        {
+            float scale = Mathf.Lerp(splashSize.x, splashSize.y, Mathf.InverseLerp(1f, 4f, hit.Damage)) * size;
+            scale *= hit.IsSmash ? smashEffectSize : hit.IsBig ? splashBigSize : 1f;
+            var eyes = Camera.main;
+            var outward = eyes != null ? (eyes.transform.position - at).normalized : Vector3.up;
+            if (enemy != null)
+            {
+                var off = at - HitSplashColour.MiddleOf(enemy);
+                if (off.sqrMagnitude > 0.0001f) outward = (off.normalized + outward).normalized;
+            }
+            if (outward.sqrMagnitude < 0.0001f) outward = Vector3.up;
+            if (eyes != null) at = Vector3.MoveTowards(at, eyes.transform.position, EffectTowardsEyes);
+            var copy = EffectPool.Play(splashEffect, at, Quaternion.LookRotation(outward), scale, EffectSeconds);
+            if (copy != null && copy.TryGetComponent(out Game.VFX.HitSplashTint tint)) tint.Tint(HitSplashColour.Of(enemy, this));
+        }
+
+        public Color PumpkinSplash => pumpkinSplash;
+        public Color BugSplash => bugSplash;
+        public Color GhostSplash => ghostSplash;
+        public Color SlimeSplash => slimeSplash;
+        public bool SlimesOwnColour => slimesOwnColour;
 
         /// <summary>
         /// What a blast of this Damage (in its middle) does to something Edge of the way out (0 = in the middle, 1 = at
@@ -395,9 +452,11 @@ namespace Game.Combat
             if (clip != null) AudioSource.PlayClipAtPoint(clip, at, headshotVolume);
         }
 
-        /// <summary>Gets the pops ready, so the first hit doesn't stutter (once; more calls do nothing).</summary>
+        /// <summary>Gets the hit splash (or the pops) ready, so the first hit doesn't stutter (once; more calls do nothing).</summary>
         public void WarmEffects()
         {
+            EffectPool.Warm(splashEffect, 4);
+            if (splashEffect != null && !keepPopWithSplash) return;
             EffectPool.Warm(hitEffect, 4);
             EffectPool.Warm(bigHitEffect, 2);
         }

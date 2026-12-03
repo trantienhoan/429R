@@ -792,6 +792,8 @@ namespace Game.Combat
             fists.Add(this);
             // Both fists up in front of the face make a guard shield (user 2026-11-29).
             GuardShield.Ensure(this);
+            // The fairy hands: grip only = Fairy Finger, trigger only = Fairy Light (user 2026-12-03).
+            FairyHand.Ensure(this);
             foreach (var nearFar in nearFars) nearFar.selectFilters.Add(this);
             if (body != null) body.gameObject.SetActive(true);
             Gloves.PickedUp += OnGlovesPickedUp;
@@ -853,6 +855,13 @@ namespace Game.Combat
         /// </summary>
         [System.NonSerialized] public float manualGrip = -1f;
         [System.NonSerialized] public float manualTrigger = -1f;
+
+        /// <summary>How far the grip is squeezed now, 0 to 1 (the PC controls' value in the Editor).</summary>
+        public float GripValue => GripNow;
+        /// <summary>How far the trigger is squeezed now, 0 to 1 (the PC controls' value in the Editor).</summary>
+        public float TriggerValue => TriggerNow;
+        /// <summary>Whether this hand holds something (a weapon, a lollipop, ...).</summary>
+        public bool IsHolding => Holding();
 
         private float GripNow => manualGrip >= 0f ? manualGrip : Read(gripAction);
         private float TriggerNow => manualTrigger >= 0f ? manualTrigger : Read(triggerAction);

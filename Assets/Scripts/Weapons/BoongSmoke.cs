@@ -9,7 +9,7 @@ namespace Game.Weapons
     /// <summary>
     /// Smoking a boong. Hold it the right way up (its bowl facing up: Up Axis within Max Tilt of straight up), with its
     /// mouthpiece (Inhale) at your mouth and a lit candle's flame at its bowl (Burn), all at the same moment: the candle
-    /// goes out and the boong catches fire. It plays its Fire animation slowly (the hammer boongs grow their head), or swells and shakes
+    /// goes out and the boong catches fire. A Fairy Light (Fairy Hand: trigger only, an empty hand) lights it too, and stays on. It plays its Fire animation slowly (the hammer boongs grow their head), or swells and shakes
     /// (Elon, Bus), keeps its flame on and bubbles for Fire Seconds (no smoke at the lit bowl unless Smoke While Burning),
     /// then explodes: a bang that hurts bugs
     /// close by (never the player), and the player gets the boong's bonus (Buff) for Buff Seconds. The boong is let go
@@ -275,8 +275,16 @@ namespace Game.Weapons
             uprightNow = up.sqrMagnitude < 1e-6f || Vector3.Dot(up.normalized, Vector3.up) >= Mathf.Cos(maxTilt * Mathf.Deg2Rad);
             inhaleNow = inhale != null && AtMouth(inhale.position, Reach(inhale, inhaleRadius));
             Lighter lighter = null;
-            burnNow = burn != null && Lighter.TryFindFlame(burn.position, Reach(burn, burnRadius), out lighter);
-            if (uprightNow && inhaleNow && burnNow) CatchFire(lighter);
+            Game.Combat.FairyHand fairy = null;
+            // A candle's flame, or a Fairy Light in the other hand (user 2026-12-03: "use that light to light up the boong").
+            burnNow = burn != null && (Lighter.TryFindFlame(burn.position, Reach(burn, burnRadius), out lighter) ||
+                                       Game.Combat.FairyHand.TryLight(burn.position, Reach(burn, burnRadius), out fairy));
+            if (uprightNow && inhaleNow && burnNow)
+            {
+                bool wasBurning = burning;
+                CatchFire(lighter);
+                if (!wasBurning && burning && lighter == null && fairy != null) fairy.LitSomething(burn.position);
+            }
             else if (uprightNow && inhaleNow) DryPull();
             else if (uprightNow && burnNow) Wisp();
         }

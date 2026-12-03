@@ -433,7 +433,7 @@ namespace Game.Enemies
             if (way.sqrMagnitude < 0.0001f) way = phase == Phase.Roll ? -direction : -transform.forward;
             nextPunch = Time.time + PunchCooldown;
             var settings = HitSettings.Shared;
-            if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit);
+            if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit, 1f, this);
             HitBuzz.Dealt(collision, hit.Damage);
             bool rolling = phase == Phase.Roll;
             // Knocked off before its warning was over: the warning stops.

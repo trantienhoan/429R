@@ -11,7 +11,9 @@ namespace Game.Bonus
     /// so the values here are only what it has when used on its own. Its Health FSM still does the laughing, the
     /// crack and the break (pieces and smoke), its Jiggle wobbles it at every hit that hurts, and Enemy Hit Damage gives
     /// its EXP (with the gold orbs). The giant comes out of the bonus stage's chest (the chest makes it; the round running
-    /// takes it as its first pumpkin and grows it out of the chest); the others pop out where the last one broke.
+    /// takes it as its first pumpkin and grows it out of the chest); the others pop out where the last one broke, or, with
+    /// the round's tower start, stand stacked on it from the start, waiting (Wait) till the one under them breaks and
+    /// they've dropped down (Wake).
     /// Its FSMs wait until it's set up, so whatever made it can't start them with the prefab's values.
     /// </summary>
     [DisallowMultipleComponent]
@@ -48,12 +50,20 @@ namespace Game.Bonus
         [SerializeField] private string entranceState = "Compare Health";
         [Tooltip("The state after it that only laughs (its health isn't checked there): one that pops out leaves it at once.")]
         [SerializeField] private string laughState = "End 1";
+        [Tooltip("Its pumpkin's mesh: a tower floor sits on the one below, its green stem inside (Bonus Round's tower start).")]
+        [SerializeField] private string shapeName = "pumpkin_0";
 
         /// <summary>Candies it drops when it breaks.</summary>
         public int Candies => candies;
 
         /// <summary>Its pumpkin (the child with the FSMs), where it stands.</summary>
         public Transform Body { get; private set; }
+
+        /// <summary>Its pumpkin's mesh (Shape Name), or null.</summary>
+        public Transform Shape { get; private set; }
+
+        /// <summary>A floor of the tower waiting for its turn (see Wait): it takes no hits and its FSMs don't run.</summary>
+        public bool Waiting { get; private set; }
 
         /// <summary>Broken (its health ran out) or gone.</summary>
         public bool IsBroken => this == null || hits == null || hits.IsDead;
@@ -87,6 +97,8 @@ namespace Game.Bonus
         // A burst comes up from this far under the floor, in metres, and lands with a wobble this strong (1 = a hit's).
         private const float BurstDepth = 0.5f;
         private const float LandingWobble = 2.5f;
+        // A tower floor's turn: its entrance takes this long (it's already there, full size).
+        private const float WakeSeconds = 0.05f;
         // Its FSMs, held off until it's set up.
         private readonly List<PlayMakerFSM> held = new();
 
@@ -94,6 +106,12 @@ namespace Game.Bonus
         {
             Body = transform.Find(bodyName);
             if (Body == null) Body = transform;
+            foreach (var mesh in GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mesh.name != shapeName) continue;
+                Shape = mesh.transform;
+                break;
+            }
             // Whatever made it (a chest's Create Object) can't start them with the prefab's size and drop: Start lets them go.
             foreach (var fsm in Body.GetComponents<PlayMakerFSM>())
             {
@@ -112,11 +130,47 @@ namespace Game.Bonus
                 var round = BonusRound.Running;
                 if (round == null || !round.TakeGiant(this)) Setup();
             }
+            // A tower floor waits for its turn (Wake).
+            if (!Waiting) Release();
+        }
+
+        private void Release()
+        {
             foreach (var fsm in held)
             {
                 if (fsm != null) fsm.enabled = true;
             }
             held.Clear();
+        }
+
+        /// <summary>
+        /// Called by Bonus Round before Setup: a floor of the pumpkin tower, sitting on the one below till its turn. Its
+        /// FSMs stay held (no laugh, no turning) and hits don't hurt it (its Enemy Hit Damage doesn't start, so it has no
+        /// health to take them off) until Wake.
+        /// </summary>
+        public void Wait() => Waiting = true;
+
+        /// <summary>
+        /// Its turn (the floor under it broke and it landed): its FSMs start right where it is, with no pop, and hits hurt it.
+        /// </summary>
+        public void Wake()
+        {
+            if (!Waiting) return;
+            Waiting = false;
+            InstantEntrance();
+            Release();
+            if (hits != null) hits.enabled = true;
+        }
+
+        /// <summary>A tower floor still waiting when time's up: it bursts where it is (no EXP: it never took hits).</summary>
+        public void BurstWaiting()
+        {
+            StopTakingHits();
+            InstantEntrance();
+            Waiting = false;
+            // Only its Health FSM is still held now: it starts with no health and bursts.
+            Release();
+            Burst();
         }
 
         /// <summary>
@@ -157,6 +211,8 @@ namespace Game.Bonus
             Body = transform.Find(bodyName);
             if (Body == null) Body = transform;
             hits = Body.GetComponent<Game.Combat.EnemyHitDamage>();
+            // Waiting in the tower: off before it starts, so it finds no health and no hit hurts (Wake turns it on).
+            if (Waiting && hits != null) hits.enabled = false;
             foreach (var fsm in Body.GetComponents<PlayMakerFSM>())
             {
                 if (fsm.FsmName == healthFsm) healthMachine = fsm;
@@ -245,6 +301,24 @@ namespace Game.Bonus
                     SetFloat(action, "time", popSeconds);
                     if (burst) SetEase(action, HutongGames.EasingFunction.Ease.EaseOutBack);
                 }
+            }
+        }
+
+        // The entrance state's tweens with no fall and no grow (a tower floor that landed: it's there, full size), so its FSM
+        // goes straight on to its laughing.
+        private void InstantEntrance()
+        {
+            if (healthMachine == null) return;
+            var state = healthMachine.Fsm.GetState(entranceState);
+            if (state == null) return;
+            foreach (var action in state.Actions)
+            {
+                string type = action.GetType().Name;
+                if (type == "TweenPosition") SetVector(action, "fromPosition", Vector3.zero);
+                else if (type == "TweenScale") SetVector(action, "fromScale", Body.localScale);
+                else continue;
+                SetFloat(action, "startDelay", 0f);
+                SetFloat(action, "time", WakeSeconds);
             }
         }
 

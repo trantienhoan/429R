@@ -1,0 +1,282 @@
+using System.Collections.Generic;
+using Unity.XR.CoreUtils;
+using UnityEngine;
+
+namespace Game.Combat
+{
+    /// <summary>
+    /// A glowing shape painted in the air by a fully charged fairy finger (Fairy Hand; user, 2026-12-03: "draw thing on
+    /// air and that drawed shape will stay on air for a few seconds before disappears, hit that drawed shape with a punch
+    /// will turn that shape into a projectile"). While it's drawn it follows the fingertip (Add) up to Ink metres; once
+    /// finished it floats where it is for Shape Seconds, fading at the end. A fist (either hand) moving at Punch Speed
+    /// or more that touches it sends it flying as one piece, along the punch, at Fly Speed: it hurts what it hits like a
+    /// thrown thing (Weapon Power, Damage by its length) and bursts green on the first thing it hits, or goes out after
+    /// Fly Seconds. It never hits the player. Numbers: Fairy Hands Settings.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class FairyShape : MonoBehaviour
+    {
+        // Pieces (capsules) a flying shape is made of, at most, and how long one is.
+        private const int MaxPieces = 12;
+        private const float PieceLength = 0.12f;
+        // Its end fades over this many seconds.
+        private const float FadeSeconds = 0.6f;
+        // The player's own parts are looked for this far around the eyes.
+        private const float PlayerSearchRadius = 2.5f;
+        // How much farther than the fist ball and the line's own width a punch still counts, in metres.
+        private const float PunchSlack = 0.03f;
+
+        private enum State { Drawing, Floating, Flying, Done }
+
+        private static readonly Collider[] nearby = new Collider[64];
+
+        private FairyHandsSettings settings;
+        private LineRenderer line;
+        private readonly List<Vector3> points = new();
+        private readonly List<Collider> pieces = new();
+        private float length;
+        private State state;
+        private float since;
+        private Rigidbody body;
+        private bool stopPending;
+
+        /// <summary>How much more line it may still take, in metres.</summary>
+        public float InkLeft => settings != null ? settings.Ink - length : 0f;
+
+        /// <summary>A new shape, its first point at 'at' (world space).</summary>
+        public static FairyShape Begin(Vector3 at, FairyHandsSettings settings)
+        {
+            var go = new GameObject("Fairy Shape");
+            go.transform.SetPositionAndRotation(at, Quaternion.identity);
+            var shape = go.AddComponent<FairyShape>();
+            shape.settings = settings;
+            shape.MakeLine();
+            shape.points.Add(Vector3.zero);
+            shape.line.positionCount = 1;
+            shape.line.SetPosition(0, Vector3.zero);
+            return shape;
+        }
+
+        /// <summary>While it's drawn: the fingertip is at 'world' now (a point is added once it has moved far enough).</summary>
+        public void Add(Vector3 world)
+        {
+            if (state != State.Drawing || settings == null) return;
+            var point = transform.InverseTransformPoint(world);
+            var last = points[points.Count - 1];
+            float step = (point - last).magnitude;
+            if (step < settings.PointSpacing) return;
+            float left = settings.Ink - length;
+            if (left <= 0f) return;
+            if (step > left)
+            {
+                point = last + (point - last) * (left / step);
+                step = left;
+            }
+            points.Add(point);
+            length += step;
+            line.positionCount = points.Count;
+            line.SetPosition(points.Count - 1, point);
+        }
+
+        /// <summary>Drawing's over: it floats for Shape Seconds (or is dropped if it's too short).</summary>
+        public void Finish()
+        {
+            if (state != State.Drawing) return;
+            if (length < settings.MinShapeLength)
+            {
+                state = State.Done;
+                Destroy(gameObject);
+                return;
+            }
+            state = State.Floating;
+            since = Time.time;
+        }
+
+        private void MakeLine()
+        {
+            line = gameObject.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.widthMultiplier = settings.LineWidth;
+            line.numCapVertices = 4;
+            line.numCornerVertices = 3;
+            line.alignment = LineAlignment.View;
+            line.textureMode = LineTextureMode.Stretch;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            if (settings.LineMaterial != null) line.sharedMaterial = settings.LineMaterial;
+            line.startColor = line.endColor = Color.white;
+        }
+
+        private void Update()
+        {
+            switch (state)
+            {
+                case State.Floating:
+                    float age = Time.time - since;
+                    Fade(age, settings.ShapeSeconds);
+                    if (age >= settings.ShapeSeconds)
+                    {
+                        state = State.Done;
+                        Destroy(gameObject);
+                        return;
+                    }
+                    WatchPunches();
+                    break;
+                case State.Flying:
+                    float flown = Time.time - since;
+                    Fade(flown, settings.FlySeconds);
+                    if (flown >= settings.FlySeconds)
+                    {
+                        state = State.Done;
+                        Destroy(gameObject);
+                    }
+                    break;
+            }
+        }
+
+        // Thinner and fainter over the last Fade Seconds of its life.
+        private void Fade(float age, float life)
+        {
+            float left = Mathf.Clamp01((life - age) / FadeSeconds);
+            line.widthMultiplier = settings.LineWidth * (0.4f + 0.6f * left);
+            var colour = new Color(1f, 1f, 1f, left);
+            line.startColor = line.endColor = colour;
+        }
+
+        // A closed fist moving fast enough that touches the line sends it flying.
+        private void WatchPunches()
+        {
+            foreach (var fist in Fist.All)
+            {
+                if (fist == null || !fist.isActiveAndEnabled || !fist.IsFist) continue;
+                var parent = fist.transform.parent;
+                var velocity = parent != null ? parent.TransformDirection(fist.HandVelocity) : fist.HandVelocity;
+                if (velocity.magnitude < settings.PunchSpeed) continue;
+                if (Distance(fist.Knuckles) > fist.BallSize + settings.LineWidth * 0.5f + PunchSlack) continue;
+                Launch(velocity.normalized);
+                return;
+            }
+        }
+
+        // From a world point to the nearest point of the line.
+        private float Distance(Vector3 world)
+        {
+            var p = transform.InverseTransformPoint(world);
+            if (points.Count == 1) return (p - points[0]).magnitude;
+            float best = float.MaxValue;
+            for (int i = 1; i < points.Count; i++)
+            {
+                var a = points[i - 1];
+                var ab = points[i] - a;
+                float t = ab.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                best = Mathf.Min(best, (p - (a + ab * t)).magnitude);
+            }
+            return best;
+        }
+
+        private void Launch(Vector3 direction)
+        {
+            state = State.Flying;
+            since = Time.time;
+            line.startColor = line.endColor = Color.white;
+            line.widthMultiplier = settings.LineWidth;
+            gameObject.tag = "Weapon";
+            MakePieces();
+            body = gameObject.AddComponent<Rigidbody>();
+            body.mass = 0.3f;
+            body.useGravity = false;
+            body.linearDamping = 0f;
+            body.angularDamping = 0f;
+            body.freezeRotation = true;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            var weapon = gameObject.AddComponent<WeaponPower>();
+            weapon.Power = settings.ShapePower;
+            weapon.Damage = settings.ShapeDamage(length);
+            IgnorePlayer();
+            body.linearVelocity = direction * settings.FlySpeed;
+
+            var sounds = settings.ShotSounds;
+            if (sounds != null && sounds.Length > 0)
+            {
+                var clip = sounds[Random.Range(0, sounds.Length)];
+                if (clip != null) AudioSource.PlayClipAtPoint(clip, transform.position, settings.ShotVolume);
+            }
+        }
+
+        // Capsules along the line, each covering an equal share of it.
+        private void MakePieces()
+        {
+            int count = Mathf.Clamp(Mathf.CeilToInt(length / PieceLength), 1, MaxPieces);
+            float share = length / count;
+            float radius = Mathf.Max(settings.LineWidth, 0.02f);
+            float walked = 0f, target = share;
+            var start = points[0];
+            for (int i = 1; i < points.Count; i++)
+            {
+                float step = (points[i] - points[i - 1]).magnitude;
+                while (step > 0f && walked + step >= target - 1e-5f && pieces.Count < count)
+                {
+                    float t = Mathf.Clamp01((target - walked) / step);
+                    var end = Vector3.Lerp(points[i - 1], points[i], t);
+                    AddPiece(start, end, radius);
+                    start = end;
+                    target += share;
+                }
+                walked += step;
+            }
+            // The rest of the line (rounding can leave the last share short).
+            if (pieces.Count < count) AddPiece(start, points[points.Count - 1], radius);
+        }
+
+        private void AddPiece(Vector3 a, Vector3 b, float radius)
+        {
+            var go = new GameObject("Piece");
+            go.transform.SetParent(transform, false);
+            var axis = b - a;
+            go.transform.localPosition = (a + b) * 0.5f;
+            if (axis.sqrMagnitude > 1e-8f) go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, axis);
+            var capsule = go.AddComponent<CapsuleCollider>();
+            capsule.direction = 1;
+            capsule.radius = radius;
+            capsule.height = axis.magnitude + radius * 2f;
+            pieces.Add(capsule);
+        }
+
+        // The player's body, hands and fists never stop it.
+        private void IgnorePlayer()
+        {
+            var eyes = Camera.main;
+            if (eyes == null) return;
+            int count = Physics.OverlapSphereNonAlloc(eyes.transform.position, PlayerSearchRadius, nearby, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var other = nearby[i];
+                if (other == null) continue;
+                var otherBody = other.attachedRigidbody;
+                if (other.GetComponentInParent<XROrigin>() == null && (otherBody == null || !Fist.IsFistBall(otherBody))) continue;
+                foreach (var piece in pieces) Physics.IgnoreCollision(piece, other);
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (state != State.Flying || stopPending) return;
+            var at = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+            if (settings.Burst != null) EffectPool.Play(settings.Burst, at, 1.2f);
+            if (settings.HitSound != null) AudioSource.PlayClipAtPoint(settings.HitSound, at, settings.HitVolume);
+            // Stopped on the next physics step, so what it hit still hears about the hit.
+            stopPending = true;
+        }
+
+        private void FixedUpdate()
+        {
+            if (!stopPending || state == State.Done) return;
+            state = State.Done;
+            foreach (var piece in pieces) piece.enabled = false;
+            if (body != null) body.isKinematic = true;
+            if (line != null) line.enabled = false;
+            Destroy(gameObject, 0.5f);
+        }
+    }
+}

@@ -414,6 +414,15 @@ namespace Game.Combat
             bool bare = Fist.IsBareFist(collision.rigidbody);
             if (bare) judged = BareTap(judged);
             var hit = Taken(judged, byPlayer && !bare ? HotHandsBonus(collision) : 0);
+            // A Fairy palm charge (Fairy Hand, user 2026-12-03): the player's next hit that hurts an enemy uses it all,
+            // more damage and a longer stun.
+            float charged = 0f;
+            if (byPlayer && !furniture && hit.Damage > 0f && FairyHand.StoredCharge > 0f)
+            {
+                charged = FairyHand.SpendCharge(collision.contactCount > 0 ? collision.GetContact(0).point : transform.position);
+                float times = FairyHandsSettings.Instance.DamageTimes(charged);
+                hit = hit.WithDamage(Mathf.Max(hit.Damage + 1f, HitSettings.Whole(hit.Damage * times)));
+            }
             LastHit = hit;
             // Punches are the last resort (user, 2026-10-27): little damage, but every one shoves the enemy back and stuns
             // it; a flying jab shoves it much farther.
@@ -487,6 +496,16 @@ namespace Game.Combat
             // A thrown thing that hurt it on the head: a headshot (it's knocked out, instead of the big hit's knock-back).
             bool headshot = !furniture && !stray && Settings.Headshots && IsThrown(collision) && (IsHead(at) || IsFace(at));
             if (headshot) Headshot();
+            // A charged hit (Fairy Hand): knocked back and stunned for its charge's Stun Seconds, with stars (not bosses).
+            else if (charged > 0f && knockBack && !stray)
+            {
+                scaledUntil = Time.time + 0.1f;
+                scaledDistance = 1f + charged;
+                scaledHop = 1f;
+                scaledStun = Mathf.Max(knockBackStun, FairyHandsSettings.Instance.StunSeconds(charged));
+                KnockBackFromPlayer();
+                if (!dead && brain != null && !brain.IsBoss) ShowStunned(knockBackTime + scaledStun);
+            }
             else if (tricked)
             {
                 float hard = hit.IsBig ? 1.5f : 1f;
@@ -1004,7 +1023,7 @@ namespace Game.Combat
         private void ShowHitEffect(Vector3 at, HitResult hit, bool byPlayer)
         {
             if (furniture || hideHitEffect || !Settings.ShowsEffect(hit, byPlayer)) return;
-            Settings.PlayEffect(at, hit, hitEffectSize > 0f ? hitEffectSize : 1f);
+            Settings.PlayEffect(at, hit, hitEffectSize > 0f ? hitEffectSize : 1f, this);
         }
 
         private void KnockBackFromPlayer()

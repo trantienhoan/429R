@@ -32,6 +32,7 @@ namespace Game.Combat
         /// </summary>
         public static void Judge(GameObject hit, Collision collision, float force)
         {
+            bool charged = false;
             foreach (var fsm in hit.GetComponents<PlayMakerFSM>())
             {
                 if (!fsm.enabled || fsm.FsmName != DamageFsm) continue;
@@ -39,9 +40,53 @@ namespace Game.Combat
                 if (variable == null || Array.Find(fsm.FsmStates, state => state.Name == CheckState) == null) continue;
                 // Already hurt by this hit (or by one just before): not twice.
                 if (!Waiting(fsm) && !JustJudged(fsm, variable.Value, collision)) continue;
+                // A Fairy palm charge (Fairy Hand, user 2026-12-03): the player's next hit counts harder.
+                if (!charged && FairyHand.StoredCharge > 0f && HeldThings.ByPlayer(collision))
+                {
+                    charged = true;
+                    var spot = collision.contactCount > 0 ? collision.GetContact(0).point : hit.transform.position;
+                    force *= FairyHandsSettings.Instance.DamageTimes(FairyHand.SpendCharge(spot));
+                }
                 variable.Value = force;
                 fsm.SetState(CheckState);
+                // A whack that counts splashes (Hit Settings' Hit Splash), on Fair Hits' enemies (the whack pumpkins)
+                // only, not the old breakables a punch also judges here.
+                if (Counts(fsm, force) && hit.TryGetComponent<FairHits>(out var enemy))
+                {
+                    var at = collision.contactCount > 0 ? collision.GetContact(0).point : hit.transform.position;
+                    HitSettings.Shared.PlayEffect(at, new HitResult(force, 1f, false), WhackSplashSize, enemy);
+                }
             }
+        }
+
+        // The whack pumpkins are big: their splash is this much bigger than a spider's.
+        private const float WhackSplashSize = 1.25f;
+
+        // Each Damage FSM's threshold: the float its Check Force state compares the force with (null: none found).
+        private static readonly Dictionary<int, HutongGames.PlayMaker.Actions.FloatCompare> thresholds = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetThresholds() => thresholds.Clear();
+
+        // Force passes the FSM's own threshold (Whack 6: over 12, Whack 7: over 15): one whack.
+        private static bool Counts(PlayMakerFSM fsm, float force)
+        {
+            int id = fsm.GetInstanceID();
+            if (!thresholds.TryGetValue(id, out var compare))
+            {
+                var check = Array.Find(fsm.FsmStates, state => state.Name == CheckState);
+                if (check != null)
+                {
+                    foreach (var action in check.Actions)
+                    {
+                        if (action is HutongGames.PlayMaker.Actions.FloatCompare found && found.float1 != null &&
+                            found.float1.Name == ForceVariable && found.float2 != null) { compare = found; break; }
+                    }
+                }
+                if (thresholds.Count >= 256) thresholds.Clear();
+                thresholds[id] = compare;
+            }
+            return compare != null && force > compare.float2.Value + (compare.tolerance != null ? compare.tolerance.Value : 0f);
         }
 
         // Waiting for a hit, or checking one (the whack pumpkins' "wait for collision" too), or in any state that listens

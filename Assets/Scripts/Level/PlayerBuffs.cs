@@ -43,6 +43,8 @@ namespace Game.Leveling
     ///   punches 0.75 m further and 1.05 Fist Size points bigger; Bus: walking 1.075x. A leftover doesn't make the player
     ///   high and has no countdown. Smoking that boong again gives the whole buff; the leftover after it is 15% again
     ///   (leftovers don't add up). Not the Candy Helmet.
+    /// - Hold High (2026-12-03): something can make the player high without a boong (the same high rules and High Eye; no
+    ///   buff, countdown or leftover) until it lets go: the end chest's smoke during the Thank You For Playing.
     /// The extra points are never saved and never count as a stat's big last point; the Level Up menu keeps showing the
     /// player's own points. The health HUD shows them: while any is on the heart smokes white and stays in view, with a
     /// countdown under it for each (in the buff's colour, no names). With no buff on, everything is exactly as without this.
@@ -101,6 +103,8 @@ namespace Game.Leveling
         private static readonly float[] easeFrom = new float[Count];
         private static readonly float[] easeTo = new float[Count];
         private static readonly float[] eased = new float[Count];
+        // Things holding the player high without a boong (Hold High); destroyed ones drop out by themselves.
+        private static readonly System.Collections.Generic.List<UnityEngine.Object> highHolders = new();
         private static Runner runner;
 
         /// <summary>Raised when a buff starts or is refreshed.</summary>
@@ -113,6 +117,9 @@ namespace Game.Leveling
         private static void ResetStatics()
         {
             ClearState();
+            highHolders.Clear();
+            HeldHighColour = new Color(0.45f, 1f, 0.45f);
+            HeldHighStrength = 1f;
             runner = null;
             Given = null;
             Ended = null;
@@ -197,11 +204,55 @@ namespace Game.Leveling
         }
 
         /// <summary>
-        /// The player is high: a smoked boong's buff is on (Elon, Bone, Green or Bus; not the bonus round's Candy Helmet).
-        /// They take more damage, candy heals them more and they walk slower, once however many boongs are on.
+        /// The player is high: a smoked boong's buff is on (Elon, Bone, Green or Bus; not the bonus round's Candy Helmet), or
+        /// something holds them high without a boong (Hold High: the end chest's smoke). They take more damage, candy
+        /// heals them more and they walk slower, once however many boongs are on.
         /// </summary>
-        public static bool High =>
+        public static bool High => BoongHigh || HeldHigh;
+
+        /// <summary>High from a smoked boong's buff (not from Hold High).</summary>
+        public static bool BoongHigh =>
             IsActive(Buff.ElonBoong) || IsActive(Buff.BoneBoong) || IsActive(Buff.GreenBoong) || IsActive(Buff.BusBoong);
+
+        /// <summary>Something holds the player high without a boong (Hold High).</summary>
+        public static bool HeldHigh
+        {
+            get
+            {
+                for (int i = highHolders.Count - 1; i >= 0; i--)
+                    if (highHolders[i] == null) highHolders.RemoveAt(i);
+                return highHolders.Count > 0;
+            }
+        }
+
+        /// <summary>High Eye's edge colour while the player is held high with no boong on (the holder may change it).</summary>
+        public static Color HeldHighColour = new Color(0.45f, 1f, 0.45f);
+
+        /// <summary>How strong High Eye is while the player is held high with no boong on (1 = as on a boong; the end
+        /// chest makes it stronger).</summary>
+        public static float HeldHighStrength = 1f;
+
+        /// <summary>
+        /// Makes the player high without a boong (the same rules: 1.5x damage taken and heals, slower walk, High Eye) until
+        /// 'by' lets go (Release High) or is destroyed. No buff, no countdown, no leftover. E.g. the end chest's smoke.
+        /// </summary>
+        public static void HoldHigh(UnityEngine.Object by)
+        {
+            if (by == null || highHolders.Contains(by)) return;
+            bool was = High;
+            highHolders.Add(by);
+            if (!was) PlayerLevel.BuffsChanged();
+            Debug.Log($"[Player Buffs] High (held by {by.name}).");
+        }
+
+        /// <summary>'by' no longer holds the player high (see Hold High).</summary>
+        public static void ReleaseHigh(UnityEngine.Object by)
+        {
+            bool was = High;
+            if (!highHolders.Remove(by)) return;
+            if (was && !High) PlayerLevel.BuffsChanged();
+            Debug.Log("[Player Buffs] No longer held high" + (High ? " (still high)." : "."));
+        }
 
         /// <summary>A smoked boong's buff (Elon, Bone, Green or Bus), which makes the player high; not the Candy Helmet.</summary>
         public static bool MakesHigh(Buff buff) =>

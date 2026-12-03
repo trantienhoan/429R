@@ -277,7 +277,8 @@ MonoBehaviour:
   stompEvery: {x: 1.6, y: 2.6}
   stompReach: 0.4
   stompEvent: DamageHeavy
-  stompPush: {x: 1, y: 3.5}
+  stompDamageShare: 1.25
+  stompPush: {x: 1.5, y: 5.5}
   edgeSearch: 12
   stompSound: {fileID: 8300000, guid: 1d7455106ecf9a146ab9b558857d9f2f, type: 3}
   stompEffects:
@@ -288,6 +289,9 @@ MonoBehaviour:
   leapEffectSize: 0.6
   giantKeepAway: 1.6
   landFrontOnPlayer: 1
+  stompBlastReach: 1.2
+  stompBlastDamage: 16
+  stompBlastPush: 10
   health: 6
   randomSize: 1
   sizeRoll: {x: 0.75, y: 1.33}

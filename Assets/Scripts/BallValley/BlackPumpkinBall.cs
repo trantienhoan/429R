@@ -50,7 +50,7 @@ namespace Balls
             var settings = HitSettings.Shared;
             if (settings != null)
             {
-                if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit, 2f);
+                if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit, 2f, this);
                 if (hit.IsSmash) settings.PlaySmash(at);
             }
             float damage = Mathf.Max(1f, HitSettings.Whole(hit.Damage));

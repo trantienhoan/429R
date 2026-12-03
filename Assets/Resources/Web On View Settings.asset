@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ed3de6f2f45d3c4f80befd4a1ccd627, type: 3}
+  m_Name: Web On View Settings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.VFX.WebOnViewSettings
+  show: 1
+  splatMaterial: {fileID: 2100000, guid: 0ce3741086bb99d4e8ea9e0489043545, type: 2}
+  frameMaterial: {fileID: 2100000, guid: 91208ec8fa3cb4249baa32e821c0ef5d, type: 2}
+  splatPictures:
+  - {fileID: 2800000, guid: bf5499fe71fd3f649bf332a893935c27, type: 3}
+  - {fileID: 2800000, guid: 23be7d276f81a3345ad4bfd21c8cd21a, type: 3}
+  - {fileID: 2800000, guid: 5545b36a392abe243ac0e7e9e9d17754, type: 3}
+  framePictures:
+  - {fileID: 2800000, guid: cbcb1f9c3a34c044cbae8f1f95990a85, type: 3}
+  - {fileID: 2800000, guid: 97424203b68a30042be95e4332000dd9, type: 3}
+  - {fileID: 2800000, guid: f6b5bd40c908aa54d8ef2a3a8c5cc4c1, type: 3}
+  distance: 0.5
+  splatDegrees: 21
+  spots:
+  - {x: 33, y: 1}
+  - {x: 24, y: -17}
+  - {x: -2, y: -27}
+  - {x: -27, y: -16}
+  - {x: 25, y: 17}
+  frameInnerDegrees: 22
+  frameOuterDegrees: 68
+  splatOpacity: 0.8
+  webbedSplatOpacity: 0.9
+  frameOpacity: 0.62
+  webbedFrameOpacity: 0.82
+  frameFromRings: 3
+  growSeconds: 0.06
+  popSeconds: 0.25
+  popSize: 0.15
+  giantStagger: 0.06
+  meltSeconds: 0.5
+  meltSlide: 0.02
+  frameFadeSeconds: 0.3
+  tearSeconds: 0.4
+  tearPush: 0.5
+  clearSeconds: 0.3
+  hitReportSeconds: 0.5

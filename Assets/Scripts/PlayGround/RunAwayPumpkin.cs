@@ -117,6 +117,10 @@ namespace Game.PlayGround
         [Tooltip("How fast it turns round (its back to the player, or back to face them), in degrees per second.")]
         [Min(1f)]
         [SerializeField] private float turnAwaySpeed = 240f;
+        [Tooltip("Shown off (Show Face, e.g. the Runner Show Face action as Pumpkin_0 jumps out for its tutorial): how " +
+                 "fast it turns its face to the player, in degrees per second.")]
+        [Min(1f)]
+        [SerializeField] private float showFaceSpeed = 900f;
 
         [Header("Hits")]
         [Tooltip("Something hitting it at least this much faster (metres per second) than it was moving itself takes " +
@@ -272,6 +276,8 @@ namespace Game.PlayGround
         private bool turnedAway;
         // Hit by the player: it shows its face (looks at them) wherever they are, until it runs again.
         private bool revealed;
+        // Show Face: it turns its face to the player, wherever they are, until then (Time.time).
+        private float showFaceUntil = -1f;
         // While it turns its back (sulking, or the player beyond Face Range) and while it turns round to face them again:
         // the way it faces, eased round.
         private bool easing;
@@ -349,6 +355,16 @@ namespace Game.PlayGround
         public float MaxStamina => stamina;
         public bool KeepingUpright => upright;
         public bool TurnedAway => turnedAway;
+
+        /// <summary>
+        /// It turns its face to the player (Show Face Speed), wherever they are, for this many more seconds of game time
+        /// (a paused game keeps it facing them); then it hides its face again as before. E.g. as Pumpkin_0 jumps out of the
+        /// start pumpkin for its tutorial (the Runner Show Face action).
+        /// </summary>
+        public void ShowFace(float seconds)
+        {
+            showFaceUntil = Mathf.Max(showFaceUntil, Time.time + Mathf.Max(0f, seconds));
+        }
 
         private void Awake()
         {
@@ -736,6 +752,24 @@ namespace Game.PlayGround
             {
                 easing = false;
                 return;
+            }
+            // Showing its face (Show Face): round to the player, wherever they are; then it eases on from there.
+            if (Time.time < showFaceUntil && mood != Mood.Fleeing)
+            {
+                var toHead = Flat(head.position - transform.position);
+                if (toHead.sqrMagnitude > 0.0001f)
+                {
+                    if (!easing)
+                    {
+                        easing = true;
+                        shownYaw = transform.eulerAngles.y;
+                    }
+                    float facing = Quaternion.LookRotation(toHead, Vector3.up).eulerAngles.y;
+                    shownYaw = Mathf.MoveTowardsAngle(shownYaw, facing, showFaceSpeed * Time.deltaTime);
+                    transform.rotation = Quaternion.Euler(0f, shownYaw, 0f);
+                    if (!body.isKinematic) body.angularVelocity = Vector3.zero;
+                    return;
+                }
             }
             if (mood == Mood.Fleeing && spinWhileRunning > 0f)
             {

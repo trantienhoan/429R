@@ -201,9 +201,16 @@ namespace Game.Enemies
         [SerializeField] private float stompReach = 0.4f;
         [Tooltip("Sent to the player's Damage FSM when it lands on them: Damage (6-9), DamageHeavy (40-50).")]
         [SerializeField] private string stompEvent = "DamageHeavy";
+        [Tooltip("...doing this many times that event's damage (the PlayerHealth FSM's own roll, then the player's Toughness, " +
+                 "guard and armor as for every hit: Player Damage Share). User 2026-12-03: \"one good hit from a Giant Pumpkin " +
+                 "should do serious damage\": DamageHeavy 40-50 x 1.25 = 50-62 of the 120 start health (was x1 = 40-50). " +
+                 "Thrown over a Fall Edge too (55): 105-117, so a full-health player still lives. 1 = the event as it is.")]
+        [Range(0.1f, 3f)]
+        [SerializeField] private float stompDamageShare = 1.25f;
         [Tooltip("How it throws a player it landed on: x = how high, y = how far, in metres, towards the nearest Fall Edge " +
-                 "within Edge Search metres (away from it with none).")]
-        [SerializeField] private Vector2 stompPush = new(1f, 3.5f);
+                 "within Edge Search metres (away from it with none). Their Toughness cuts it, to 60% at the least. User " +
+                 "2026-12-03 (a strong push you can read): 1.5 / 5.5, was 1 / 3.5.")]
+        [SerializeField] private Vector2 stompPush = new(1.5f, 5.5f);
         [Min(0f)]
         [SerializeField] private float edgeSearch = 12f;
         [Tooltip("Its landing thud, and the dust it kicks up (none: Break Out Effects), this big times its size.")]
@@ -223,6 +230,21 @@ namespace Game.Enemies
         [Tooltip("Its leap lands with its front, not its middle, on the spot the player stood (same hit: within its body " +
                  "plus Stomp Reach), so its body comes down in front of their eyes instead of round their head.")]
         [SerializeField] private bool landFrontOnPlayer = true;
+        [Tooltip("Every landing hits what's under it and this close round its body, in metres (user 2026-12-03: more power " +
+                 "against props and enemies in its way): by the one rule, as a blast that isn't the player's (Enemy Hit " +
+                 "Damage's Take Blast: Toughness, Stray Toughness for mini bosses, furniture's Bump Share, thrown back and " +
+                 "stunned, no EXP; a breakable's Health FSM loses it in full; another Fat Pumpkin by its own Toughness). " +
+                 "Never candy (it would break), a Seed, Coin or Chest, the player or what they hold. 0 = none.")]
+        [Min(0f)]
+        [SerializeField] private float stompBlastReach = 1.2f;
+        [Tooltip("...this much damage (16: a normal spider killed, a roach (Toughness 2) takes 8, a small Fat Pumpkin bursts, " +
+                 "a stool takes 6 (Bump Share), a wooden box breaks; tree pumpkins take only the player's hits, so they're " +
+                 "only pushed; test 2026-12-03)...")]
+        [Min(0f)]
+        [SerializeField] private float stompBlastDamage = 16f;
+        [Tooltip("...and loose things in reach pushed away this hard (a blast's Push: the bowling pumpkin's is 10).")]
+        [Min(0f)]
+        [SerializeField] private float stompBlastPush = 10f;
 
         [Header("Breaking")]
         [Tooltip("Its health, in the game's whole-number damage (a closed-fist punch does 1, hard 2; a flying jab 1 + the " +
@@ -953,7 +975,9 @@ namespace Game.Enemies
         {
             bitten = true;
             SendToPlayer(biteEvent);
-            if (biteShove.y > 0f) PlayerLaunch.Launch(transform.position, biteShove.x, biteShove.y, false);
+            // Its own body (a player standing against or half inside it) doesn't cut the shove short: flown through, as
+            // the stomp's throw (2026-12-03; in the Editor's short capsule it shoved 0.52-0.56 m either way).
+            if (biteShove.y > 0f) PlayerLaunch.Launch(transform.position, biteShove.x, biteShove.y, false, true, 0f, gameObject);
         }
 
         private void Stand()
@@ -1164,11 +1188,14 @@ namespace Game.Enemies
             }
             if (stompSound != null && speaker != null) speaker.PlayOneShot(stompSound);
             if (jiggle != null) jiggle.Hit(HitWobble);
+            StompBlast();
             var feet = PlayerFeet();
             var gap = feet - transform.position;
             gap.y = 0f;
             if (gap.magnitude <= radius * Size + stompReach)
             {
+                // A good hit (user 2026-12-03): Stomp Damage Share times the event's damage, through the PlayerHealth FSM.
+                if (!Mathf.Approximately(stompDamageShare, 1f)) PlayerDamageShare.Next(stompDamageShare);
                 SendToPlayer(stompEvent);
                 ThrowToEdge(feet);
             }
@@ -1191,6 +1218,83 @@ namespace Game.Enemies
         private const float HopBackSeconds = 0.45f;
         private const float HopBackHeight = 0.35f;
 
+        private static readonly Collider[] blastHits = new Collider[128];
+        private static readonly HashSet<Object> blasted = new();
+        private static readonly HashSet<Rigidbody> shoved = new();
+        private static readonly List<FatPumpkin> stompedOn = new();
+        private const float BlastUp = 0.2f;
+        private const float BlastLift = 0.5f;
+
+        /// <summary>Test hook: what the last giant landing hit (things hurt, loose things pushed, Fat Pumpkins hit).</summary>
+        public static Vector3Int LastStompBlast { get; private set; }
+
+        // What it lands on and next to (Stomp Blast Reach), by the one rule (Blast.Damage: Take Blast or the Health FSM),
+        // not the player's; loose things pushed away as by a blast. The player is the stomp's own business.
+        private void StompBlast()
+        {
+            if (stompBlastReach <= 0f || (stompBlastDamage <= 0f && stompBlastPush <= 0f)) return;
+            var at = transform.position + Vector3.up * BlastUp;
+            float reach = radius * Size + stompBlastReach;
+            int hurt = 0, pushed = 0, fat = 0;
+            blasted.Clear();
+            shoved.Clear();
+            int count = Physics.OverlapSphereNonAlloc(at, reach, blastHits, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            float push = stompBlastPush * HitSettings.Shared.BlastPushScale;
+            for (int i = 0; i < count; i++)
+            {
+                var part = blastHits[i];
+                if (part == null || part.transform.IsChildOf(transform) || Game.Weapons.Blast.IsPlayer(part)) continue;
+                var body = part.attachedRigidbody;
+                var thing = body != null ? body.gameObject : part.gameObject;
+                if (Spared(thing, body)) continue;
+                // Fat Pumpkins take hits themselves (a blast that isn't the player's passes them by): below.
+                if (part.GetComponentInParent<FatPumpkin>() != null) continue;
+                var enemy = part.GetComponentInParent<EnemyHitDamage>();
+                Object key = enemy != null ? enemy : body != null ? body : part.transform.root;
+                if (stompBlastDamage > 0f && blasted.Add(key))
+                {
+                    Game.Leveling.PlayerLevel.NoRewardFor(enemy != null ? enemy.gameObject : thing);
+                    Game.Weapons.Blast.Damage(part, part.bounds.ClosestPoint(at), stompBlastDamage, false);
+                    hurt++;
+                }
+                if (push > 0f && body != null && !body.isKinematic && shoved.Add(body) && !PushWeight.IsImmovable(body))
+                {
+                    body.AddExplosionForce(push, at, reach, BlastLift, ForceMode.VelocityChange);
+                    pushed++;
+                }
+            }
+            if (stompBlastDamage > 0f)
+            {
+                stompedOn.Clear();
+                stompedOn.AddRange(everyone);
+                foreach (var other in stompedOn)
+                {
+                    if (other == null || other == this || other.phase == Phase.Gone || other.beingEaten) continue;
+                    var gap = other.transform.position - transform.position;
+                    if (Mathf.Abs(gap.y) > Height) continue;
+                    gap.y = 0f;
+                    if (gap.magnitude - other.radius * other.Size > reach) continue;
+                    other.noReward = true;
+                    other.Hit(stompBlastDamage, other.Middle());
+                    fat++;
+                }
+            }
+            LastStompBlast = new Vector3Int(hurt, pushed, fat);
+        }
+
+        // Left alone by the stomp: candy (it would break), what the player holds, anything Fall Edge keeps (Seed, Coin) and
+        // the reward chests, the bosses and other giants, the heaviest blocks.
+        private static bool Spared(GameObject thing, Rigidbody body)
+        {
+            string name = thing.name;
+            if (name.StartsWith("Candy") || name.IndexOf("Seed", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("Coin", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("Chest", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (body != null && body.TryGetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(out var grab) && grab.isSelected) return true;
+            if (thing.GetComponentInParent<PumpkinBossBrain>() != null || thing.GetComponentInParent<GiantPumpkin>() != null) return true;
+            return false;
+        }
+
         // Towards the nearest Fall Edge (away from it with none near).
         private void ThrowToEdge(Vector3 feet)
         {
@@ -1199,7 +1303,10 @@ namespace Game.Enemies
             else way = feet - transform.position;
             way.y = 0f;
             way = way.sqrMagnitude > 0.0001f ? way.normalized : transform.forward;
-            PlayerLaunch.Launch(feet - way, stompPush.x, stompPush.y, true, true, 0.6f);
+            // Its own body (it lands right on them) doesn't cut the throw short: flown through until they land. Without
+            // it the throw ended after 0.02 s on top of its kinematic body, 0.44 m up (test 2026-12-03), as the boss's did
+            // (2026-11-11).
+            PlayerLaunch.Launch(feet - way, stompPush.x, stompPush.y, true, true, 0.6f, gameObject);
         }
 
         // A camera shake event sent to the main camera's Info FSM (ShakeSmall, ShakeMed, ShakeBigger).
@@ -1304,7 +1411,7 @@ namespace Game.Enemies
             }
             var at = collision.contactCount > 0 ? collision.GetContact(0).point : collision.transform.position;
             var settings = hitSettings != null ? hitSettings : HitSettings.Shared;
-            if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit);
+            if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit, 1f, this);
             if (hit.IsSmash) settings.PlaySmash(at);
             HitBuzz.Dealt(collision, hit.Damage);
             bool breaks = health - hit.Damage <= 0f;

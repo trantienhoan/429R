@@ -374,6 +374,8 @@ namespace Game.Enemies
             TakeHit(speed, hitPoint);
             // A good hit from something held buzzes the hand: a pop the most.
             if (good) HitBuzz.Dealt(collision, mood == Mood.Popped ? 6f : 3f);
+            // And splashes where it was hit (Hit Settings' Hit Splash, in Ghost Splash): a pop is a big hit.
+            if (good) HitSettings.Shared.PlayEffect(hitPoint, new HitResult(speed, 1f, mood == Mood.Popped), 1f, this);
         }
 
         /// <summary>

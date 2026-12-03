@@ -628,7 +628,7 @@ namespace Game.Gates
             if (key != null) nextHitBy[key] = Time.time + hitCooldown;
             var at = collision.contactCount > 0 ? collision.GetContact(0).point : collision.transform.position;
             var settings = hitSettings != null ? hitSettings : HitSettings.Shared;
-            if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit, 2f);
+            if (settings.ShowsEffect(hit, true)) settings.PlayEffect(at, hit, 2f, this);
             if (hit.IsSmash) settings.PlaySmash(at);
             float damage = Mathf.Max(1f, HitSettings.Whole(hit.Damage * (IsDizzy ? dizzyDamageTimes : 1f)));
             HitBuzz.Dealt(collision, damage);

@@ -91,6 +91,7 @@ namespace Game.VFX
         private Vignette edge;
         private ChromaticAberration aberration;
         private float weight;
+        private float strength = 1f;
         private Color boongColour = Color.black;
 
         private void Awake()
@@ -134,14 +135,18 @@ namespace Game.VFX
             if (weight <= 0f) return;
 
             float t = Time.unscaledTime;
-            colour.saturation.value = saturation;
-            colour.hueShift.value = hueSwing * Mathf.Sin(t * 2f * Mathf.PI / hueSeconds);
-            edge.intensity.value = vignette;
+            // Fading out after the last boong ran out, it keeps that boong's colour. Held high with no boong on (the end
+            // chest's smoke): the holder's colour and strength (it keeps them while fading out).
+            if (PlayerBuffs.BoongHigh) boongColour = BoongColour();
+            else if (PlayerBuffs.High) boongColour = PlayerBuffs.HeldHighColour;
+            float want = PlayerBuffs.BoongHigh ? 1f : PlayerBuffs.High ? Mathf.Max(0f, PlayerBuffs.HeldHighStrength) : strength;
+            strength = Mathf.MoveTowards(strength, want, Time.unscaledDeltaTime);
+            colour.saturation.value = Mathf.Min(60f, saturation * strength);
+            colour.hueShift.value = Mathf.Min(30f, hueSwing * strength) * Mathf.Sin(t * 2f * Mathf.PI / hueSeconds);
+            edge.intensity.value = Mathf.Min(0.6f, vignette * strength);
             edge.smoothness.value = vignetteSmoothness;
-            // Fading out after the last boong ran out, it keeps that boong's colour.
-            if (PlayerBuffs.High) boongColour = BoongColour();
-            edge.color.value = Color.Lerp(Color.black, boongColour, tint);
-            aberration.intensity.value = fringe + fringeBreath * (0.5f + 0.5f * Mathf.Sin(t * 2f * Mathf.PI / breathSeconds));
+            edge.color.value = Color.Lerp(Color.black, boongColour, Mathf.Min(1f, tint * strength));
+            aberration.intensity.value = Mathf.Min(0.6f, (fringe + fringeBreath * (0.5f + 0.5f * Mathf.Sin(t * 2f * Mathf.PI / breathSeconds))) * strength);
         }
 
         // The colour of the boong with the most time left.
