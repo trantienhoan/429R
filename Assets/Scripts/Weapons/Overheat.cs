@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -13,6 +14,14 @@ namespace Game.Weapons
     /// hurt, the player too if they still hold it or stand close, and the gun breaks into its pieces. The last shots
     /// before that buzz the hand as a warning. Counts trigger pulls (the grab's Activate). Goes on the gun's root, next
     /// to its XR Grab Interactable; Tools > 429 Game > Weapons > Make Boong Gun Overheat adds it.
+    /// User 2026-12-04 ("the broken stage comes too late even when the gun breaks in the player's hand", "lack of red
+    /// blinking before the gun explodes"):
+    /// - Red blink: the game's hit blink (Hit Settings > Hit Blink, the red an enemy goes when a hit hurts it) once on
+    ///   each warning shot, then over and over while it burns, faster and faster (like the bee's ticking bomb).
+    /// - Break At Once: when its health reaches 0 (worn out or blown up) the whole gun goes in that frame: out of the
+    ///   hand, hidden, its colliders off, so only its falling pieces are seen. Before, its Health FSM's Activate Parts
+    ///   showed the pieces inside the still-whole gun, which stayed in the hand and shrank away over 1 s (90% size at
+    ///   0.35 s, half at 0.76 s); the FSM still removes it after that second, now unseen.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(XRGrabInteractable))]
@@ -57,6 +66,12 @@ namespace Game.Weapons
         [Tooltip("Size of each puff. The Hyper Casual FX smoke is about 13 m wide, so 0.04 makes it about half a metre.")]
         [Min(0f)]
         [SerializeField] private float smokeScale = 0.04f;
+        [Tooltip("Blinks red, the game's hit blink (Hit Settings > Hit Blink sets the colour and how strong): once, short, " +
+                 "on each warning shot (Warn From), then over and over while it burns. Off: no blink.")]
+        [SerializeField] private bool blinkRed = true;
+        [Tooltip("Red blinks a second while it burns: x as it starts to burn, y just before it explodes (faster and " +
+                 "faster, like the bee's ticking bomb). 3 to 8 makes 7 blinks in a 1.5 s fuse.")]
+        [SerializeField] private Vector2 burnBlinks = new(3f, 8f);
 
         [Header("Blast")]
         [Tooltip("How far the blast reaches, in metres.")]
@@ -73,6 +88,12 @@ namespace Game.Weapons
         [SerializeField] private string playerEvent = "Damage";
         [Tooltip("On: it breaks the way it normally breaks (its Health FSM drops its pieces). Off: it just vanishes.")]
         [SerializeField] private bool breakApart = true;
+
+        [Header("Breaking")]
+        [Tooltip("When it breaks (its Health FSM's health reaches 0: worn out by hits, or blown up) the whole gun goes at " +
+                 "once: it leaves the hand, hides, and its colliders go off, so only its pieces are left. Off: it stays in " +
+                 "the hand, whole, and shrinks away over its Health FSM's second (the old way).")]
+        [SerializeField] private bool breakAtOnce = true;
 
         [Header("Effects")]
         [Tooltip("Particle effects that appear where it explodes.")]
@@ -100,6 +121,15 @@ namespace Game.Weapons
         private float nextBeep, nextPuff, nextBuzz;
         private Vector3 shakeOffset;
         private bool exploded;
+        // How far to the next red blink while it burns (1 = blink now).
+        private float blinkPhase;
+        // Its Health FSM's health (found at Start), and whether it has broken (Break At Once done).
+        private HutongGames.PlayMaker.FsmFloat health;
+        private bool broken;
+        // The gun's own body: its meshes and colliders, the ones on at load. Its pieces and break smoke start switched
+        // off, so they're not in these.
+        private readonly List<Renderer> ownRenderers = new();
+        private readonly List<Collider> ownColliders = new();
 
         private void Awake()
         {
@@ -110,9 +140,23 @@ namespace Game.Weapons
             for (int i = 0; i < shotTimes.Length; i++) shotTimes[i] = float.NegativeInfinity;
             grab.activated.AddListener(OnShot);
             grab.selectEntered.AddListener(OnGrabbed);
+            foreach (var r in GetComponentsInChildren<Renderer>())
+            {
+                if (r.enabled && !(r is ParticleSystemRenderer)) ownRenderers.Add(r);
+            }
+            foreach (var c in GetComponentsInChildren<Collider>())
+            {
+                if (c.enabled) ownColliders.Add(c);
+            }
             // Ready at load, so the first explosion doesn't stutter.
             Blast.Warm(effects);
             EffectPool.Warm(smoke);
+        }
+
+        // After every Awake, so its FSMs are set up.
+        private void Start()
+        {
+            if (breakAtOnce) Blast.HasHealth(gameObject, out health, out _);
         }
 
         private void OnDestroy()
@@ -141,7 +185,7 @@ namespace Game.Weapons
 
         private void OnShot(ActivateEventArgs args)
         {
-            if (!isActiveAndEnabled || exploded) return;
+            if (!isActiveAndEnabled || exploded || broken) return;
             // The gun still fires while it burns (the shot is the launcher's), so the shot is heard then too.
             var clip = PickShot();
             if (clip != null)
@@ -169,15 +213,25 @@ namespace Game.Weapons
             {
                 blowAt = Time.time + fuse;
                 nextBeep = nextPuff = nextBuzz = Time.time;
+                // The first red blink at once.
+                blinkPhase = 1f;
             }
             else if (warnFrom > 0 && recent >= warnFrom)
             {
                 Buzz(Mathf.Lerp(0.3f, 0.7f, (recent - warnFrom) / (float)Mathf.Max(1, shotTimes.Length - 1 - warnFrom)), 0.1f);
+                // It's getting hot: one short blink (a normal hit's).
+                BlinkRed(false);
             }
         }
 
         private void Update()
         {
+            // Broken (worn out, blown up, any blast): the whole gun goes now (its Health FSM is on its way too).
+            if (!broken && health != null && health.Value <= 0f)
+            {
+                BreakNow();
+                return;
+            }
             if (blowAt < 0f) return;
             StopShaking();
 
@@ -211,6 +265,26 @@ namespace Game.Weapons
                 Buzz(Mathf.Lerp(0.3f, 1f, heat), BuzzEvery);
                 nextBuzz = now + BuzzEvery;
             }
+            // Red blinks, faster and faster (a hard hit's blink each).
+            blinkPhase += Mathf.Lerp(burnBlinks.x, burnBlinks.y, heat * heat) * Time.deltaTime;
+            if (blinkPhase >= 1f)
+            {
+                blinkPhase -= Mathf.Floor(blinkPhase);
+                BlinkRed(true);
+            }
+        }
+
+        // The game's red hit blink on the gun (Hit Settings > Hit Blink): a normal hit's, or a hard hit's (a bit longer).
+        private void BlinkRed(bool strong)
+        {
+            if (!blinkRed) return;
+            Game.Combat.HitSettings.Shared.Blink(this, new Game.Combat.HitResult(0f, 1f, strong));
+        }
+
+        // Back to its own colours (a blink running when it blows up would turn its pieces red too).
+        private void StopBlink()
+        {
+            if (TryGetComponent(out Game.Combat.HitBlink blink) && blink.enabled) blink.enabled = false;
         }
 
         // Shaken after the Animator has posed it, and put back before it does again.
@@ -234,6 +308,7 @@ namespace Game.Weapons
             blowAt = -1f;
             exploded = true;
             StopShaking();
+            StopBlink();
 
             // The player is hurt if they're in the blast, or still holding it.
             // The player's weapon going off (Hot Hands gives blasts no bonus).
@@ -249,8 +324,34 @@ namespace Game.Weapons
                 // It broke itself, not a hit: no damage number.
                 Game.Combat.DamageNumbers.Quiet(gameObject);
                 ownHealth.Value = 0f;
+                if (breakAtOnce) BreakNow();
             }
             else Destroy(gameObject);
+        }
+
+        // Broken: the gun itself goes in this frame and only its pieces are left (its Health FSM shows them now, then
+        // shrinks the gun away and removes it a second later; that part is unseen now). Before, it stayed in the hand,
+        // whole, around its own pieces until it had shrunk.
+        private void BreakNow()
+        {
+            broken = true;
+            blowAt = -1f;
+            StopShaking();
+            StopBlink();
+            // Out of the hand, and nobody can take it again.
+            if (grab.isSelected && grab.interactionManager != null)
+                grab.interactionManager.CancelInteractableSelection((IXRSelectInteractable)grab);
+            grab.enabled = false;
+            foreach (var r in ownRenderers)
+            {
+                if (r != null) r.enabled = false;
+            }
+            foreach (var c in ownColliders)
+            {
+                if (c != null) c.enabled = false;
+            }
+            // Stays where it broke (no colliders now: it would fall through the floor).
+            if (body != null) body.constraints = RigidbodyConstraints.FreezeAll;
         }
 
         // The hand holding it, or failing that the last one that did.

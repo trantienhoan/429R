@@ -14,6 +14,8 @@ namespace Game.VFX
     /// - Webbed (all five): the splats link up and the edge web closes in, for as long as the player is stuck.
     /// - When being webbed ends it all tears away outwards. As the web melts, the oldest splat fades first.
     /// - Going down or a new run clears it.
+    /// - Each splat has the colour of the web that made it (Player Web's Tint: white for a spider's, purple for the bees'
+    ///   poison web, user 2026-12-04); the edge web has the colour of the last web that hit.
     /// It has no rules of its own: it only shows Player Web, so it always matches the heart. The middle of the view stays
     /// clear and nothing on the view shakes (a head-locked shake is unpleasant in VR). It draws over walls like the heart
     /// HUD, just under it. Puts itself on the XR Origin when the game starts. Its pictures, materials and numbers are in
@@ -42,6 +44,7 @@ namespace Game.VFX
             public float alpha;
             public float spin;
             public int picture;
+            public Color tint = Color.white;
         }
 
         private static Vector3 hitFrom;
@@ -177,6 +180,7 @@ namespace Game.VFX
                 best.bornAt = now + n * settings.giantStagger;
                 best.spin = Random.Range(0f, 360f);
                 best.picture = settings.splatPictures.Length > 0 ? Random.Range(0, settings.splatPictures.Length) : 0;
+                best.tint = PlayerWeb.Tint;
             }
         }
 
@@ -324,7 +328,7 @@ namespace Game.VFX
             s.transform.localScale = new Vector3(size, size, 1f);
             s.alpha = alpha;
             var picture = settings.splatPictures.Length > 0 ? settings.splatPictures[Mathf.Clamp(s.picture, 0, settings.splatPictures.Length - 1)] : null;
-            Paint(s.renderer, picture, alpha);
+            Paint(s.renderer, picture, alpha, s.tint);
             return true;
         }
 
@@ -346,10 +350,10 @@ namespace Game.VFX
                 if (frame.enabled) frame.enabled = false;
                 return;
             }
-            Paint(frame, picture, alpha);
+            Paint(frame, picture, alpha, PlayerWeb.Tint);
         }
 
-        private void Paint(MeshRenderer part, Texture picture, float alpha)
+        private void Paint(MeshRenderer part, Texture picture, float alpha, Color tint)
         {
             if (picture == null || alpha <= 0.001f)
             {
@@ -359,7 +363,7 @@ namespace Game.VFX
             block ??= new MaterialPropertyBlock();
             part.GetPropertyBlock(block);
             block.SetTexture(MainTexId, picture);
-            block.SetColor(ColorId, new Color(1f, 1f, 1f, alpha));
+            block.SetColor(ColorId, new Color(tint.r, tint.g, tint.b, alpha));
             part.SetPropertyBlock(block);
             if (!part.enabled) part.enabled = true;
         }

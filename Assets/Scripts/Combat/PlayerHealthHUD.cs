@@ -203,6 +203,9 @@ namespace Game.Combat
         private static readonly Color NoTeleportTimerColor = new(1f, 0.58f, 0.15f);
         private bool wasNoTeleport;
         private int webRings;
+        // The web picture's own colour, tinted by the web's (Player Web's Tint).
+        private Color webColour = Color.white;
+        private bool webColourKnown;
         private float webPoppedAt = -100f;
         private Vector2 heartHome;
         private bool heartHomeKnown;
@@ -659,7 +662,7 @@ namespace Game.Combat
         }
 
         // Spider web over the heart: the picture with as many rings as the player has web, popping a little when one is
-        // added; hidden with no web.
+        // added; hidden with no web. In the colour of the last web that hit (purple for the bees' poison web).
         private void UpdateWeb(float time)
         {
             if (web == null) return;
@@ -670,6 +673,13 @@ namespace Game.Combat
             if (web.enabled != on) web.enabled = on;
             if (!on) return;
             if (web.sprite != webSprites[rings - 1]) web.sprite = webSprites[rings - 1];
+            if (!webColourKnown)
+            {
+                webColour = web.color;
+                webColourKnown = true;
+            }
+            var tint = webColour * Game.Locomotion.PlayerWeb.Tint;
+            if (web.color != tint) web.color = tint;
             float t = (time - webPoppedAt) / webPopSeconds;
             web.rectTransform.localScale = Vector3.one * (1f + (t >= 0f && t < 1f ? webPop * Mathf.Sin(t * Mathf.PI) : 0f));
         }
@@ -729,9 +739,17 @@ namespace Game.Combat
                     timerSeconds[i] = seconds;
                     timerTexts[i].SetText("{0}:{1:00}", seconds / 60, seconds % 60);
                 }
-                timerTexts[i].color = isWeb ? WebTimerColor : isNoTeleport ? NoTeleportTimerColor
+                timerTexts[i].color = isWeb ? WebTimerTint() : isNoTeleport ? NoTeleportTimerColor
                     : left <= TimerWarnSeconds && blinkOn ? TimerWarnColor : Game.Leveling.PlayerBuffs.ColorOf((Game.Leveling.Buff)i);
             }
+        }
+
+        // The webbed countdown: off-white for a spider's web, a light shade of the web's colour for another (the bees'
+        // purple poison web).
+        private static Color WebTimerTint()
+        {
+            var tint = Game.Locomotion.PlayerWeb.Tint;
+            return tint == Color.white ? WebTimerColor : Color.Lerp(tint, Color.white, 0.35f);
         }
 
         // One row per buff that's on, top down under the heart; the plate behind them as tall as they need.

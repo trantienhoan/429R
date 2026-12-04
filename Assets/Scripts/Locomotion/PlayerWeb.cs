@@ -12,6 +12,9 @@ namespace Game.Locomotion
     /// Giant Web fills it at once. Web melts away once the player hasn't been hit for Melt Delay seconds, so one spider
     /// is only a nuisance and a group is the danger. Hits while webbed or on the break still hurt but add nothing, and
     /// never make either longer. Going down (dying, reviving) or a new run clears it all; a pause freezes it.
+    /// The bees' purple poison web (user 2026-12-04) adds more per hit, and when it's the hit that fills the web the player
+    /// stays webbed longer (the Web Ball's Web Hold Times: 1.4 = 7 s). The web takes the colour of the last web that hit
+    /// (Tint: white for a spider's, purple for a bee's), for the heart and the view.
     /// Puts itself on the XR Origin when the game starts, with the numbers below. To change them, add Player Web to the
     /// XR Origin yourself (Add Component > Player Web) and set them there: that one is used instead.
     /// </summary>
@@ -40,6 +43,7 @@ namespace Game.Locomotion
         private const float Full = 0.999f;
 
         private static PlayerWeb instance;
+        private static Color tint = Color.white;
 
         // The web right after the last hit and when that was: it melts from there (worked out when asked, so a pause,
         // which stops the game's clock, stops the melting too).
@@ -69,6 +73,12 @@ namespace Game.Locomotion
             }
         }
 
+        /// <summary>
+        /// The colour of the web on the player: the colour of the last web that added any (white for a spider's, purple
+        /// for the bees' poison web). For the heart and Web On View.
+        /// </summary>
+        public static Color Tint => tint;
+
         /// <summary>True while the player is webbed (slowed, no teleporting).</summary>
         public static bool Locked => instance != null && instance.locked;
 
@@ -82,16 +92,27 @@ namespace Game.Locomotion
         /// Adds <paramref name="share"/> of a full web (0.2 = 20%), e.g. a web ball hit the player. Nothing while they're
         /// webbed, on the break after it, or down. A full web webs them.
         /// </summary>
-        public static void Add(float share)
+        public static void Add(float share) => Add(share, 1f, Color.white);
+
+        /// <summary>
+        /// Adds <paramref name="share"/> of a full web, of this colour; if it fills the web the player is stuck for
+        /// <paramref name="holdTimes"/> times Lock Seconds (the bees' poison web holds longer). Nothing while they're
+        /// webbed, on the break after it, or down.
+        /// </summary>
+        public static void Add(float share, float holdTimes, Color colour)
         {
-            if (instance != null && share > 0f) instance.AddNow(Mathf.Clamp01(share));
+            if (instance != null && share > 0f) instance.AddNow(Mathf.Clamp01(share), Mathf.Max(0.1f, holdTimes), colour);
         }
 
         /// <summary>Fills the web at once (a spider boss's Giant Web), as long as Add would add anything.</summary>
         public static void Fill() => Add(1f);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => instance = null;
+        private static void ResetStatics()
+        {
+            instance = null;
+            tint = Color.white;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AddToPlayer()
@@ -157,15 +178,18 @@ namespace Game.Locomotion
 
         private float Melted() => Mathf.Max(0f, hitLevel - Mathf.Max(0f, Time.time - hitAt - meltDelay) * meltPerSecond);
 
-        private void AddNow(float share)
+        private void AddNow(float share, float holdTimes, Color colour)
         {
             if (locked || OnBreakNow || IsDown()) return;
+            tint = colour;
             hitLevel = Mathf.Min(1f, Melted() + share);
             hitAt = Time.time;
             if (hitLevel < Full) return;
+            // The hit that fills it decides how long it holds (a bee's poison web: longer).
+            float seconds = lockSeconds * holdTimes;
             locked = true;
-            lockUntil = Time.time + lockSeconds;
-            PlayerSlow.Apply(lockSpeed, lockSeconds, true);
+            lockUntil = Time.time + seconds;
+            PlayerSlow.Apply(lockSpeed, seconds, true);
         }
 
         // The same "down" as Hurt Slow's: no health, the revive coins in the air, or getting back up.

@@ -48,6 +48,21 @@ MonoBehaviour:
   beamWidth: 0.2
   beamDamage: 1
   beamTick: 0.2
+  beamLift: 35
+  beamGlow: {fileID: 5033183229031375451, guid: a820496d0aff02d4389ce26e32467d88,
+    type: 3}
+  seedPowerCap: 6
+  seedBeamRange: 1
+  seedBeamWidth: 0.1
+  seedBeamSeconds: 0.25
+  seedPiecesPerBeamDamage: 2
+  seedShapeDamage: 1
+  seedFlash: {fileID: 3426791916484668763, guid: 2608bf73f07c2794f8fe834bfde188e1,
+    type: 3}
+  seedLoss: {fileID: 6476007528727201621, guid: 524d72f363b911540b9d19c4367ddb75,
+    type: 3}
+  seedSound: {fileID: 8300000, guid: c0d5ff39c13937e4c9e06bc9efaa39bf, type: 3}
+  seedVolume: 0.5
   lightPrefab: {fileID: 8678939530983115758, guid: 1366738f41aca8640b328ceeffd77b4a,
     type: 3}
   lineMaterial: {fileID: 2100000, guid: 7429d611867fe1d408e4245c8f85792f, type: 2}

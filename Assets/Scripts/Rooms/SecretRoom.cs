@@ -13,8 +13,9 @@ namespace Game.Rooms
     /// - The door breaks: a big smoke puff in the doorway, and the room pops up behind it like the kit rooms do (its walls
     ///   unfold, its roof flies in; its floor grows in). The north fall edge moves back to the new floor's edge.
     /// - It stays dark until the player walks in; then its lamp comes on.
-    /// - In its middle stands a giant pumpkin, almost up to the ceiling. Broken (its own health, 2), it either bursts
-    ///   into Candy Count random candies, or a Giant Spider climbs out (Spider Chance).
+    /// - In its middle stands a giant pumpkin, almost up to the ceiling. Broken (its own health, 2), it lets out a chest
+    ///   with a piece of the Seed (Seed Chest Chance, user 2026-12-04), or else bursts into Candy Count random candies,
+    ///   or a Giant Spider climbs out (Spider Chance).
     /// - When the bedroom goes (the fight starts: Enemy1 - Wait turns EnemyManager 1 on and plays Bedroom_GO), the secret
     ///   room breaks away whole (user: "when the EnemyManager is on, break the secret room"): smoke, its walls and roof
     ///   go, then its floor; the fall edges come back over where it was, so anything left in it (candies, a Giant
@@ -99,6 +100,19 @@ namespace Game.Rooms
         [SerializeField] private AudioClip candySound;
         [SerializeField] private AudioClip spiderSound;
 
+        [Header("The seed chest (user, 2026-12-04)")]
+        [Tooltip("Chance (0 to 1) that the broken giant pumpkin lets out a chest with a piece of the Seed. Rolled first; " +
+                 "otherwise the giant boss bug or the candies, as before (Spider Chance).")]
+        [Range(0f, 1f)]
+        [SerializeField] private float seedChestChance = 0.25f;
+        [Tooltip("The chest (Treasure_Chest_and_Seed_Secret): it pops up on the floor where the pumpkin stood and opens " +
+                 "when something bumps it (the pumpkin's flying pieces, or the player's touch or punch); the piece " +
+                 "(Seed_Secret: like a room's seed, without the room's GAMESTAGES parts) comes out over it. Set by Tools > " +
+                 "429 Game > Rooms > Set Up Secret Room Seed Chest. Empty: no seed chest.")]
+        [SerializeField] private GameObject seedChest;
+        [Tooltip("The piece's name (its prefab's): one still in the room when the fight starts goes with the room.")]
+        [SerializeField] private string seedPieceName = "Seed_Secret";
+
         [Header("Hatching shake (user, 2026-11-20: \"like an egg about to hatch\")")]
         [Tooltip("Seconds between shakes (random in this range); after its first hit, half as long.")]
         [SerializeField] private Vector2 shakeEvery = new(2f, 4.5f);
@@ -112,6 +126,8 @@ namespace Game.Rooms
 
         /// <summary>Test hook: the next giant pumpkin gives the spider (true) or the candies (false); null rolls.</summary>
         public static bool? ForceSpider;
+        /// <summary>Test hook: the next giant pumpkin gives the seed chest (true) or not (false); null rolls (unless Force Spider is set).</summary>
+        public static bool? ForceSeedChest;
 
         /// <summary>Whether the secret room has opened.</summary>
         public bool IsOpen => opened;
@@ -119,10 +135,12 @@ namespace Game.Rooms
         public bool IsLit => lit;
         /// <summary>The giant pumpkin while it stands.</summary>
         public GameObject Pumpkin => pumpkin;
-        /// <summary>What the giant pumpkin gave: "", "spider" or "candies".</summary>
+        /// <summary>What the giant pumpkin gave: "", "spider", "candies" or "seed" (the seed chest).</summary>
         public string Outcome { get; private set; } = "";
         /// <summary>The Giant Spider it let out, if any.</summary>
         public GameObject Spider { get; private set; }
+        /// <summary>The seed chest it let out, while it's there (it opens into the piece and goes).</summary>
+        public GameObject SeedChest { get; private set; }
 
         private bool hostWasUp, opened, lit, folded;
         private GameObject pumpkin;
@@ -374,9 +392,23 @@ namespace Game.Rooms
                 var pieces = Instantiate(brokenPieces, pumpkinAt + Vector3.up * 0.2f, Quaternion.identity, Holder());
                 pieces.transform.localScale *= scale;
             }
-            bool spider = ForceSpider ?? Random.value < spiderChance;
+            // The seed chest first (user, 2026-12-04: "a chest that gives a piece of a seed ... with a chance"), then the
+            // giant boss bug or the candies.
+            bool seed = seedChest != null && (ForceSeedChest ?? (ForceSpider == null && Random.value < seedChestChance));
+            ForceSeedChest = null;
+            bool spider = !seed && (ForceSpider ?? Random.value < spiderChance);
             ForceSpider = null;
-            if (spider && giantSpider != null)
+            if (seed)
+            {
+                Outcome = "seed";
+                // On the floor where the pumpkin stood (Pumpkin At is its middle; the chest's pivot is its bottom and it
+                // doesn't fall: its body is kinematic, like every seed chest's).
+                var floorSpot = transform.TransformPoint(pumpkinSpot);
+                SeedChest = Instantiate(seedChest, new Vector3(pumpkinAt.x, floorSpot.y, pumpkinAt.z), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Holder());
+                SeedChest.name = seedChest.name;
+                if (candySound != null) AudioSource.PlayClipAtPoint(candySound, pumpkinAt);
+            }
+            else if (spider && giantSpider != null)
             {
                 Outcome = "spider";
                 var at = pumpkinAt;
@@ -416,7 +448,25 @@ namespace Game.Rooms
                 // What it held hides again in the next room.
                 Game.Combat.KnightArmorHider.Instance?.SecretPumpkinGone(this);
             }
+            if (Outcome == "seed") TakeAwaySeed();
             StartCoroutine(BreakFloor());
+        }
+
+        // The seed chest, or its piece, still in the room as the fight starts goes with it in a puff (a piece taken once the
+        // room's waves are on would count as the room's own seed for the bonus round).
+        private void TakeAwaySeed()
+        {
+            if (SeedChest != null)
+            {
+                if (breakPuff != null) EffectPool.Play(breakPuff, SeedChest.transform.position, breakPuffSize * 0.3f);
+                Destroy(SeedChest);
+            }
+            foreach (var piece in FindObjectsByType<Game.Story.StorySeed>(FindObjectsSortMode.None))
+            {
+                if (piece == null || !piece.name.StartsWith(seedPieceName) || !inside.Contains(transform.InverseTransformPoint(piece.transform.position))) continue;
+                if (breakPuff != null) EffectPool.Play(breakPuff, piece.transform.position, breakPuffSize * 0.3f);
+                Destroy(piece.gameObject);
+            }
         }
 
         private IEnumerator BreakFloor()

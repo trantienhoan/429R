@@ -15,9 +15,14 @@ namespace Game.Combat
     ///   other), up to Beam Range, stopping at the first thing in it. That thing takes Beam Damage every Beam Tick (the
     ///   blast rule: Toughness counts, drops and breaking as usual), with a green burst. It lasts Beam Seconds x the
     ///   charge (at least 1 s) and ends at once when the hands are more than Beam Break Gap apart.
+    /// - Seed Power (user 2026-12-04): every seed piece picked up since the last HEE HEE makes it reach further, wider,
+    ///   last longer and hit harder (Fairy Hands Settings' Seed Power numbers; up to Seed Power Cap pieces).
     /// Numbers: Resources/Fairy Hands Settings. Made by the first Fairy Hand; one for both hands. No buzz, no words.
     /// </summary>
     [DisallowMultipleComponent]
+    // After the Fairy Hands (0): both palms' poses are this frame's (2026-12-04: a hand's last-frame pose let one palm
+    // start a charge when the hands swapped poses).
+    [DefaultExecutionOrder(100)]
     public class FairyBeam : MonoBehaviour
     {
         private enum State { Idle, Charging, Firing }
@@ -31,6 +36,8 @@ namespace Game.Combat
 
         private State state;
         private float charge, fireCharge, fireUntil, nextTick, nextSound, waitSince = -1f;
+        // Seed Power when it was fired (picking a piece up mid-beam waits for the next one).
+        private int fireSeeds;
         private bool cued;
         private LineRenderer line;
         private GameObject glow;
@@ -38,6 +45,8 @@ namespace Game.Combat
         private ParticleSystem glowSparkles;
         private Vector3 glowScale = Vector3.one;
         private float glowIntensity = 1f;
+        // The beam's own look (Fairy Beam Glow), when the settings have one: the plain light ball and line otherwise.
+        private FairyBeamGlow fx;
 
         /// <summary>The beam is charging or firing (the palms are its: no single-palm charge).</summary>
         public static bool Busy => instance != null && instance.state != State.Idle;
@@ -102,7 +111,8 @@ namespace Game.Combat
 
                 case State.Charging:
                     if (gap > settings.BeamTouch * 1.6f) { Stop(); break; }
-                    if (left.PalmPose && right.PalmPose)
+                    bool both = left.PalmPose && right.PalmPose;
+                    if (both)
                     {
                         waitSince = -1f;
                         charge = Mathf.Min(1f, charge + Time.deltaTime / settings.BeamChargeSeconds);
@@ -125,8 +135,17 @@ namespace Game.Combat
                         if (waitSince < 0f) waitSince = Time.time;
                         if (Time.time - waitSince > OpenGrace) { Stop(); break; }
                     }
-                    // Big enough to show past the cupped hands (the light's own orb is 8.5 cm).
-                    ShowGlow(middle, Mathf.Lerp(0.6f, 2.6f, charge) * (1f + 0.08f * Mathf.Sin(Time.time * 18f)));
+                    // Only while BOTH palms are in the pose (user 2026-12-04: "that effect only show between both palms
+                    // and won't show on only 1 palm"): waiting for the other hand, it's out of sight (the charge kept).
+                    if (!both)
+                    {
+                        if (fx != null) fx.Out();
+                        if (glow != null) glow.SetActive(false);
+                    }
+                    // Weak at first, flashy when full (user 2026-12-04), with the Fairy Beam Glow; else the light ball,
+                    // big enough to show past the cupped hands (the light's own orb is 8.5 cm).
+                    else if (Fx(settings) != null) fx.ShowCharge(middle, charge, charge >= 1f);
+                    else ShowGlow(middle, Mathf.Lerp(0.6f, 2.6f, charge) * (1f + 0.08f * Mathf.Sin(Time.time * 18f)));
                     break;
 
                 case State.Firing:
@@ -140,10 +159,13 @@ namespace Game.Combat
         {
             state = State.Firing;
             fireCharge = charge;
-            fireUntil = Time.time + Mathf.Lerp(1f, settings.BeamSeconds, charge);
+            fireSeeds = SeedPower.Level;
+            fireUntil = Time.time + Mathf.Lerp(1f, settings.BeamSecondsFor(fireSeeds), charge);
             nextTick = Time.time;
+            // The Fairy Beam Glow plays its own shot, roar, zaps and power-down (user 2026-12-04: "make the beam sound
+            // flashier too"); the old sounds only without it.
             var shots = settings.ShotSounds;
-            if (shots != null && shots.Length > 0)
+            if (!OwnSounds && shots != null && shots.Length > 0)
             {
                 var clip = shots[Random.Range(0, shots.Length)];
                 if (clip != null) AudioSource.PlayClipAtPoint(clip, middle, settings.ShotVolume);
@@ -156,10 +178,14 @@ namespace Game.Combat
         {
             var direction = Lift(Direction(left, right, middle), settings.BeamLift);
             var from = middle + direction * 0.06f;
-            float radius = settings.BeamRadius * Mathf.Lerp(0.6f, 1f, fireCharge);
-            Vector3 end = from + direction * settings.BeamRange;
+            float thick = settings.BeamWidthTimes(fireSeeds);
+            float range = settings.BeamRangeFor(fireSeeds);
+            float radius = settings.BeamRadius * thick * Mathf.Lerp(0.6f, 1f, fireCharge);
+            Vector3 end = from + direction * range;
             Collider target = null;
-            int count = Physics.SphereCastNonAlloc(from, radius, direction, hits, settings.BeamRange, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            // The surface it hits faces this way (for the splash lying on it).
+            var normal = -direction;
+            int count = Physics.SphereCastNonAlloc(from, radius, direction, hits, range, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
@@ -169,23 +195,35 @@ namespace Game.Combat
                 best = hit.distance;
                 target = hit.collider;
                 end = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(from);
+                normal = hit.distance > 0f ? hit.normal : -direction;
             }
 
-            line.enabled = true;
-            line.SetPosition(0, from);
-            line.SetPosition(1, end);
-            float width = settings.BeamWidth * Mathf.Lerp(0.6f, 1f, fireCharge);
-            float flicker = 1f + 0.15f * Mathf.Sin(Time.time * 45f) + 0.05f * Mathf.Sin(Time.time * 97f);
             // Thins out over its last half second.
             float fade = Mathf.Clamp01((fireUntil - Time.time) / 0.5f);
-            line.widthMultiplier = width * flicker * Mathf.Lerp(0.3f, 1f, fade);
-            ShowGlow(from, Mathf.Lerp(0.8f, 1.6f, fireCharge) * flicker);
+            if (Fx(settings) != null)
+            {
+                // A white-hot core inside the green, flares at both ends: all of it bigger the more it was charged.
+                if (line != null) line.enabled = false;
+                fx.ShowBeam(from, end, target != null, fireCharge, fade, settings.BeamWidth * thick, normal);
+            }
+            else
+            {
+                line.enabled = true;
+                line.SetPosition(0, from);
+                line.SetPosition(1, end);
+                float width = settings.BeamWidth * thick * Mathf.Lerp(0.6f, 1f, fireCharge);
+                float flicker = 1f + 0.15f * Mathf.Sin(Time.time * 45f) + 0.05f * Mathf.Sin(Time.time * 97f);
+                line.widthMultiplier = width * flicker * Mathf.Lerp(0.3f, 1f, fade);
+                ShowGlow(from, Mathf.Lerp(0.8f, 1.6f, fireCharge) * flicker);
+            }
 
             if (target == null || Time.time < nextTick) return;
             nextTick = Time.time + settings.BeamTick;
-            Weapons.Blast.Damage(target, end, settings.BeamDamage);
+            Weapons.Blast.Damage(target, end, settings.BeamDamageFor(fireSeeds));
+            // Every damage tick flashes the impact bigger (lightning, embers).
+            if (fx != null) fx.ImpactPop(end, fireCharge);
             if (settings.Burst != null) EffectPool.Play(settings.Burst, end, 0.8f + 0.6f * fireCharge);
-            if (settings.HitSound != null && Time.time >= nextSound)
+            if (!OwnSounds && settings.HitSound != null && Time.time >= nextSound)
             {
                 nextSound = Time.time + HitSoundEvery;
                 AudioSource.PlayClipAtPoint(settings.HitSound, end, settings.HitVolume * 0.6f);
@@ -235,6 +273,7 @@ namespace Game.Combat
             waitSince = -1f;
             if (line != null) line.enabled = false;
             if (glow != null) glow.SetActive(false);
+            if (fx != null) fx.Hide();
         }
 
         private void MakeLine(FairyHandsSettings settings)
@@ -252,6 +291,18 @@ namespace Game.Combat
             if (settings.LineMaterial != null) line.sharedMaterial = settings.LineMaterial;
             line.startColor = line.endColor = Color.white;
             line.enabled = false;
+        }
+
+        private bool OwnSounds => fx != null && fx.HasSounds;
+
+        // The beam's look, made the first time it's needed (none without the settings' Beam Glow).
+        private FairyBeamGlow Fx(FairyHandsSettings settings)
+        {
+            if (fx != null || settings.BeamGlow == null) return fx;
+            fx = Instantiate(settings.BeamGlow, transform);
+            fx.name = "Fairy Beam Glow";
+            fx.Hide();
+            return fx;
         }
 
         // The green ball between the palms (the Fairy light, bigger).

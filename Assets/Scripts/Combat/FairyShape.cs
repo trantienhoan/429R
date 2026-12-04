@@ -195,7 +195,8 @@ namespace Game.Combat
             body.interpolation = RigidbodyInterpolation.Interpolate;
             var weapon = gameObject.AddComponent<WeaponPower>();
             weapon.Power = settings.ShapePower;
-            weapon.Damage = settings.ShapeDamage(length);
+            // Seed Power: +1 per seed piece picked up since the last HEE HEE (user 2026-12-04).
+            weapon.Damage = settings.ShapeDamage(length, SeedPower.Level);
             IgnorePlayer();
             flyVelocity = direction * settings.FlySpeed;
             body.linearVelocity = flyVelocity;

@@ -26523,6 +26523,7 @@ MonoBehaviour:
   - {fileID: 2848637684363420503}
   clearTag: Fairy_Shield
   closeSeconds: 0.6
+  hungPropReach: 0.75
   spawnBurst: {fileID: 3836155196743841921}
   spawnSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   spawnVolume: 0.8
@@ -56566,6 +56567,7 @@ MonoBehaviour:
   - {fileID: 3716884114882440481}
   clearTag: Fairy_Shield
   closeSeconds: 0.6
+  hungPropReach: 0.75
   spawnBurst: {fileID: 6983153953176027879}
   spawnSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   spawnVolume: 0.8
@@ -67351,6 +67353,7 @@ MonoBehaviour:
   - {fileID: 7471796899381255566}
   clearTag: Fairy_Shield
   closeSeconds: 0.6
+  hungPropReach: 0.75
   spawnBurst: {fileID: 483369988232349035}
   spawnSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   spawnVolume: 0.8
@@ -117736,6 +117739,7 @@ MonoBehaviour:
   - {fileID: 308147978959876769}
   clearTag: Fairy_Shield
   closeSeconds: 0.6
+  hungPropReach: 0.75
   spawnBurst: {fileID: 3465176251904437420}
   spawnSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   spawnVolume: 0.8
@@ -182357,6 +182361,10 @@ MonoBehaviour:
   breakPuffSize: 3
   candySound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
   spiderSound: {fileID: 8300000, guid: a4b58480c18e0374e9c1d2b386d637a0, type: 3}
+  seedChestChance: 0.25
+  seedChest: {fileID: 1466195575395978692, guid: 44db3481dc813f24ea9c92488f0bb326,
+    type: 3}
+  seedPieceName: Seed_Secret
   shakeEvery: {x: 2, y: 4.5}
   shakeSeconds: 0.7
   shakeDegrees: 6

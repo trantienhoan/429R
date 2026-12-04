@@ -238,7 +238,8 @@ namespace Game.Bonus
         {
             if (!Whackable) return;
             var hammer = other.GetComponentInParent<WhackHammer>();
-            if (hammer == null) return;
+            // Only a mallet in a hand whacks: not one flying back to its post (let go, or knocked away by a skull).
+            if (hammer == null || !hammer.Held) return;
             var v = hammer.Velocity;
             // Quick enough, and not swinging up (a mallet brought up from under the head doesn't count).
             if (v.magnitude < minWhackSpeed || v.y > 0.25f * v.magnitude) return;

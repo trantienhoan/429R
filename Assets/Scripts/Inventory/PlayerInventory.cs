@@ -52,6 +52,12 @@ namespace Game.Inventory
         /// <summary>Raised after every change: the item, the change (+ added, - removed) and its new count.</summary>
         public event Action<ItemDefinition, int, int> Changed;
 
+        /// <summary>
+        /// Raised when items are picked up or given (Add): the item and how many. Not when a save is loaded (Seed Power
+        /// counts the seed pieces picked up with it).
+        /// </summary>
+        public event Action<ItemDefinition, int> Added;
+
         public ItemDatabase Database => database;
         public IReadOnlyDictionary<ItemDefinition, int> Counts => counts;
 
@@ -105,6 +111,7 @@ namespace Game.Inventory
             counts[item] = after;
             AddTo(collected, item, after - before);
             OnChanged(item, after - before, after);
+            Added?.Invoke(item, after - before);
             return after - before;
         }
 

@@ -167,7 +167,7 @@ PrefabInstance:
     - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
       propertyPath: radius
-      value: 0.6
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
@@ -182,12 +182,33 @@ PrefabInstance:
     - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
       propertyPath: webAdded
-      value: 0
+      value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
       propertyPath: splatScale
-      value: 0.02
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
+        type: 3}
+      propertyPath: splatEffect
+      value: 
+      objectReference: {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0,
+        type: 3}
+    - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
+        type: 3}
+      propertyPath: webColour.g
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
+        type: 3}
+      propertyPath: webColour.r
+      value: 0.72
+      objectReference: {fileID: 0}
+    - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
+        type: 3}
+      propertyPath: webHoldTimes
+      value: 1.4
       objectReference: {fileID: 0}
     - target: {fileID: 1708121332098621628, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
@@ -202,17 +223,17 @@ PrefabInstance:
     - target: {fileID: 2416261332532784424, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.1
+      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 2416261332532784424, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.1
+      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 2416261332532784424, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.1
+      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 2416261332532784424, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
@@ -268,7 +289,8 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: 10200, guid: 0000000000000000e000000000000000, type: 0}
+      objectReference: {fileID: 6848197342017289122, guid: 395de5969f0629641a0a413dab4371f8,
+        type: 3}
     - target: {fileID: 6150295160977680806, guid: 9eaf3d3347c3e0b4c817dd6887f816a6,
         type: 3}
       propertyPath: m_Name
@@ -288,7 +310,7 @@ PrefabInstance:
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 55b720e84673e844fbdd827c03a7cdfc, type: 2}
+      objectReference: {fileID: 2100000, guid: 6969f42a7ebf0ed468b821f9da0e1cad, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:

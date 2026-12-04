@@ -11,8 +11,9 @@ namespace Game.Combat
     public static class PlayerDamageShare
     {
         private const float KeepSeconds = 0.5f;
-        // At most three times the damage (a chaos boss asks for 1.3).
-        private const float MostShare = 3f;
+        // At most ten times the damage (a chaos boss asks for 1.3; a cockroach's bite that gets through half of a big
+        // Toughness asks for up to about x8: Spider Brain's Toughness Pierce, 2026-12-04).
+        private const float MostShare = 10f;
         private static float share = 1f;
         private static float until = -1f;
 

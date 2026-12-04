@@ -7,7 +7,9 @@ namespace Game.Bonus
     /// A whack-a-pumpkin mallet (Special Stage Type 4, see WhackRound). It knows how fast its striking head moves (a
     /// pumpkin head counts a whack only from a quick, not-upward blow: see WhackHead), and it floats: it waits on its
     /// post until grabbed, and when let go it stays in the air a moment, then flies back to the post (Return After), so
-    /// it can't be lost. The round makes two and takes them away at the end.
+    /// it can't be lost. The round makes two and takes them away at the end. Knocked Away (a skull whacked with it, user
+    /// 2026-12-04): it leaves the hand and flies straight back to its post, spinning, and can't be taken until it's
+    /// there; the player grabs it again to go on.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(XRGrabInteractable))]
@@ -24,6 +26,14 @@ namespace Game.Bonus
         [Tooltip("How far it bobs up and down on its post (metres), and how fast (bobs per second).")]
         [SerializeField] private float bob = 0.02f;
         [SerializeField] private float bobSpeed = 0.6f;
+        [Tooltip("Knocked away (a skull whacked): the flight back to its post takes this long (seconds), this high an arc " +
+                 "(metres) and this many whole spins.")]
+        [Min(0.05f)]
+        [SerializeField] private float knockedSeconds = 0.6f;
+        [Min(0f)]
+        [SerializeField] private float knockedArc = 0.35f;
+        [Min(0)]
+        [SerializeField] private int knockedSpins = 2;
 
         // The speed is measured over about this long (seconds): a blow that stops on the head still counts its swing.
         private const float SpeedWindow = 0.06f;
@@ -43,12 +53,16 @@ namespace Game.Bonus
         private float returnStart;
         private Vector3 returnFrom;
         private Quaternion returnFromTurn;
+        private bool knocked;
 
         /// <summary>The striking head's speed now (metres per second, world space).</summary>
         public Vector3 Velocity { get; private set; }
 
         /// <summary>Whether a hand holds it.</summary>
         public bool Held => grab != null && grab.isSelected;
+
+        /// <summary>Knocked out of the hand and still on its way back to its post (it can't be taken meanwhile).</summary>
+        public bool Knocked => knocked;
 
         /// <summary>Where the striking head is now (world space).</summary>
         public Vector3 StrikePoint => transform.TransformPoint(strikePoint);
@@ -91,6 +105,30 @@ namespace Game.Bonus
             grab.selectExited.RemoveListener(OnLetGo);
         }
 
+        /// <summary>
+        /// Out of the hand (if held), and straight back to its post in an arc, spinning; it can't be taken until it's
+        /// there (then the player grabs it again).
+        /// </summary>
+        public void KnockAway()
+        {
+            if (!hasHome) return;
+            if (grab != null && grab.isSelected && grab.interactionManager != null)
+                grab.interactionManager.CancelInteractableSelection((UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)grab);
+            // (Switched off, no hand can take it on the way.)
+            if (grab != null) grab.enabled = false;
+            if (body != null)
+            {
+                body.isKinematic = true;
+                body.useGravity = false;
+            }
+            knocked = true;
+            letGoAt = -1f;
+            returning = true;
+            returnStart = Time.time;
+            returnFrom = transform.position;
+            returnFromTurn = transform.rotation;
+        }
+
         private void OnGrabbed(UnityEngine.XR.Interaction.Toolkit.SelectEnterEventArgs args)
         {
             returning = false;
@@ -110,11 +148,26 @@ namespace Game.Bonus
 
             if (returning)
             {
-                float t = Mathf.Clamp01((Time.time - returnStart) / returnSeconds);
+                float t = Mathf.Clamp01((Time.time - returnStart) / (knocked ? knockedSeconds : returnSeconds));
                 float ease = t * t * (3f - 2f * t);
-                transform.SetPositionAndRotation(Vector3.Lerp(returnFrom, homePosition, ease),
-                                                 Quaternion.Slerp(returnFromTurn, homeRotation, ease));
-                if (t >= 1f) returning = false;
+                var at = Vector3.Lerp(returnFrom, homePosition, ease);
+                var turn = Quaternion.Slerp(returnFromTurn, homeRotation, ease);
+                if (knocked)
+                {
+                    // An arc up and over, spinning end over end round its own side axis, landing upright on the post.
+                    at += Vector3.up * (Mathf.Sin(t * Mathf.PI) * knockedArc);
+                    turn = Quaternion.AngleAxis(360f * knockedSpins * ease, homeRotation * Vector3.right) * turn;
+                }
+                transform.SetPositionAndRotation(at, turn);
+                if (t >= 1f)
+                {
+                    returning = false;
+                    if (knocked)
+                    {
+                        knocked = false;
+                        if (grab != null) grab.enabled = true;
+                    }
+                }
                 return;
             }
             if (letGoAt >= 0f)

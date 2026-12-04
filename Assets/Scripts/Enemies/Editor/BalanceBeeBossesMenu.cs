@@ -13,7 +13,8 @@ namespace Game.EditorTools
     /// at chest height). Sets these on the prefabs; they're absolute, so running it again gives the same result:
     /// - Bee_Poison_Sting (made once, a variant of Spider_Web_Ball): a bright violet ball with a short trail that flies
     ///   straight (no gravity); it hurts like a bug bite (Damage), adds no web, and poisons the player 2 a second for 5 s
-    ///   (Player Poison);
+    ///   (Player Poison). Since 2026-12-04 the shot is the bees' purple poison web instead (it adds web too): this menu
+    ///   ends by running Tools > 429 Game > Enemies > Bee Poison Web, which puts the web ball model and the web back;
     /// - Bee_Boss: Stays High, Cruise Height 3-3.6 m, circling 3.5 m out at 45 degrees a second, High Wait 12-18 s (the
     ///   rare dive), wings kept all fight (Ground Below Health 0), and it shoots the poison sting every 2.5-4 s from
     ///   2.5-14 m (never point-blank right after a dive); its dive Sting poisons too (3 a second for 4 s, on top of its hit);
@@ -136,6 +137,9 @@ namespace Game.EditorTools
                 return changed;
             }));
             log.Add(CheckInherits(PumpkinButtPath, Inherited));
+
+            // The shot is the bees' purple poison web now (user 2026-12-04): its look and web set again over the sphere above.
+            BeePoisonWebMenu.Apply(log);
 
             AssetDatabase.SaveAssets();
             Debug.Log(LogTitle + "\n" + string.Join("\n", log));

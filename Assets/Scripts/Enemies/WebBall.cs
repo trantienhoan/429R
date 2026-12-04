@@ -10,9 +10,11 @@ namespace Game.Enemies
 {
     /// <summary>
     /// A spider's web shot (Spider Brain launches it). It flies with gravity (straight, with its Rigidbody's Use Gravity
-    /// off: the bee bosses' poison sting, Bee_Poison_Sting); reaching the player's body it hurts them (Player Event, sent
+    /// off: the bees' purple poison web, Bee_Poison_Sting); reaching the player's body it hurts them (Player Event, sent
     /// to their Damage FSM), adds web to them (Web Added; a full web slows them and stops teleporting for a while, Player
-    /// Web) and poisons them if it carries Poison (Player Poison). A weapon held in its way, or a fist, swats it: no web,
+    /// Web) and poisons them if it carries Poison (Player Poison). The bees' poison web (user 2026-12-04: "make the bee
+    /// spit out purple web ... stronger than the spider's web") adds more web than a spider's, holds the player longer
+    /// once full (Web Hold Times) and shows purple on the view and the heart (Web Colour). A weapon held in its way, or a fist, swats it: no web,
     /// no poison. Anything else just splats it (its splat comes from the shared Effect Pool). It has no collider of its
     /// own and finds what it hits by sweeping
     /// along its flight, so it never knocks things over, hurts other enemies, or sets off other objects' trigger FSMs.
@@ -32,7 +34,14 @@ namespace Game.Enemies
                  "and stops teleporting for a while (Player Web on the XR Origin).")]
         [Range(0f, 1f)]
         [SerializeField] private float webAdded = 0.2f;
-        [Tooltip("Poison (the bee bosses' sting shot; user, 2026-11-10): when it hits the player they also lose this much " +
+        [Tooltip("A full web it finishes holds the player this many times as long as a spider's (Player Web's Lock " +
+                 "Seconds, 5 s): the bees' poison web 1.4 = 7 s. 1 = a spider's.")]
+        [Min(0.1f)]
+        [SerializeField] private float webHoldTimes = 1f;
+        [Tooltip("The colour of its web on the player, on the view (Web On View) and over the heart: white for a spider's " +
+                 "web, purple for the bees' poison web.")]
+        [SerializeField] private Color webColour = Color.white;
+        [Tooltip("Poison (the bees' poison web; user, 2026-11-10): when it hits the player they also lose this much " +
                  "health every second for Poison Seconds (Player Poison: cut by Toughness like any hit, never below 1 " +
                  "health). Only with Poison Seconds above 0.")]
         [Min(0f)]
@@ -59,9 +68,11 @@ namespace Game.Enemies
         [Header("Effects")]
         [Tooltip("Appears where it splats, e.g. a puff.")]
         [SerializeField] private GameObject splatEffect;
-        [Tooltip("Size of the splat effect. The Hyper Casual FX smoke is about 13 m wide, so 0.03 makes it about 40 cm.")]
+        [Tooltip("Size of the splat effect for a ball at its prefab's size; a bigger ball (a boss's, a giant web) splats " +
+                 "bigger in step. Smoke_Flash_Small_Puff: 0.03 is a dot (about 7 cm across at most), 0.3 a puff about as " +
+                 "wide as the 26 cm web ball, 0.4 (user 2026-12-04: \"bigger\") a little wider than it.")]
         [Min(0f)]
-        [SerializeField] private float splatScale = 0.03f;
+        [SerializeField] private float splatScale = 0.4f;
         [Tooltip("Played when it sticks to the player.")]
         [SerializeField] private AudioClip hitSound;
         [Tooltip("Played when it splats anywhere else or is swatted.")]
@@ -76,6 +87,8 @@ namespace Game.Enemies
         private static int wallLayer = -2;
 
         private Rigidbody body;
+        // Its prefab's size (before Spider Brain sizes it): the splat grows with the ball from there.
+        private float baseSize = 1f;
         // A giant web smashes through things; each is smashed once.
         private bool smashes;
         private readonly System.Collections.Generic.HashSet<Object> smashed = new();
@@ -92,6 +105,7 @@ namespace Game.Enemies
         {
             body = GetComponent<Rigidbody>();
             body.interpolation = RigidbodyInterpolation.Interpolate;
+            baseSize = Mathf.Max(0.0001f, transform.localScale.x);
             lastPosition = body.position;
             dieAt = Time.time + lifetime;
             // Its splat ready before the first one (a bee boss shoots every few seconds).
@@ -130,14 +144,14 @@ namespace Game.Enemies
         /// <summary>
         /// Makes it a boss's giant web: on the player it sends <paramref name="eventName"/> to their FSM called
         /// <paramref name="fsmName"/> and fills their web at once (they're webbed); fists and held weapons don't stop it
-        /// (a legendary shield still does). Its splat is <paramref name="size"/> times as big.
+        /// (a legendary shield still does). Its splat is as much bigger as the ball is (Spider Brain makes it
+        /// <paramref name="size"/> times as big).
         /// </summary>
         public void MakeGiant(string eventName, string fsmName, float size)
         {
             playerEvent = eventName;
             playerFsm = fsmName;
             webAdded = 1f;
-            splatScale *= size;
             swattable = false;
             smashes = smashDamage > 0f;
         }
@@ -267,7 +281,7 @@ namespace Game.Enemies
                 SendToPlayer(playerEvent, playerFsm);
                 // Its web on the view lands on this side (Web On View shows the web meter on the view too).
                 if (webAdded > 0f) Game.VFX.WebOnView.ReportHit(shooter != null ? shooter.position : point);
-                PlayerWeb.Add(webAdded);
+                PlayerWeb.Add(webAdded, webHoldTimes, webColour);
                 if (poisonSeconds > 0f && poisonPerSecond > 0f) PlayerPoison.Add(poisonPerSecond, poisonSeconds);
                 Splat(point, hitSound != null ? hitSound : splatSound);
                 return;
@@ -283,13 +297,15 @@ namespace Game.Enemies
             Destroy(gameObject);
         }
 
-        // Its splat effect at Splat Scale (times Times), from the shared pool instead of a new copy each time: the same
-        // size as before, whatever the effect prefab's own root scale (Smoke_Flash_Small_Puff's is 3).
+        // Its splat effect at Splat Scale (times Times), as much bigger as the ball is than its prefab (a boss's ball, a
+        // giant web; a half-made one that bursts is smaller), from the shared pool instead of a new copy each time:
+        // whatever the effect prefab's own root scale (Smoke_Flash_Small_Puff's is 3).
         private void PlaySplat(Vector3 point, float times)
         {
             if (splatEffect == null) return;
             float rootScale = Mathf.Max(0.0001f, splatEffect.transform.localScale.x);
-            EffectPool.Play(splatEffect, point, splatScale * times / rootScale);
+            float ballSize = Mathf.Max(0.05f, transform.lossyScale.x / baseSize);
+            EffectPool.Play(splatEffect, point, splatScale * times * ballSize / rootScale);
         }
 
         private static bool IsPlayer(Collider other)

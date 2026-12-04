@@ -381,8 +381,8 @@ namespace Game.Rooms
             // Gone: folded and tiny, unseen; its floor parts stay.
             Pose(s, 1f, false);
             Show(s, false, true);
-            // A wall portal (a broken playroom brick wall) closes with its walls: the old room swung it under the floor.
-            foreach (var portal in s.set.root.GetComponentsInChildren<Game.Enemies.WallPortal>()) portal.gameObject.SetActive(false);
+            // A wall portal (a broken playroom brick wall) no longer closes with its walls: it hangs on the kit room
+            // itself and stays through the fight (user 2026-12-04), until the Fairy Shield clears it or the room goes.
             s.running = null;
         }
 

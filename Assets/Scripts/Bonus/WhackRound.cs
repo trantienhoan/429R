@@ -14,13 +14,15 @@ namespace Game.Bonus
     /// Whack-a-pumpkin, Special Stage Type 4 (user, 2026-11-23), the bonus after the Playroom: the Play Bonus Round action
     /// makes it at the bonus stage when the player earned it (every enemy killed before taking the Yellow Seed).
     /// - The chest (the nesting round's, Treasure_Chest_PUMPKIN_EXTRA) comes; touching or punching it open makes the
-    ///   machine rise out of the floor where it was, facing away from the player: a half-ring table with 20 holes round
-    ///   a spot to stand on, two mallets waiting on posts and a scoreboard behind it.
+    ///   machine rise out of the floor where it was, facing away from the player: a table with holes in front of a spot
+    ///   to stand on (since 2026-12-04 a 90 deg fan with 13 holes in 3 rows, all in view without turning the head; it
+    ///   was a half-ring with 20, then 8), two mallets waiting on posts and a scoreboard behind it.
     /// - Taking BOTH mallets starts the countdown (Seconds). (Walking and teleporting stayed off until it was over; Keep
     ///   Still is off since 2026-11-26: the player walks as usual, and the machine is Machine Scale 0.8 of its size.)
     /// - Pumpkin heads pop up and go back down. A quick downward blow with a mallet whacks one (hands do nothing):
     ///   normal 1 candy, gold 5 (rare, spinning), rainbow 8, time +1 to +3 seconds (rare, the head shows how many),
-    ///   skull: don't (it takes 3 candies and the combo). A gold head whacked starts a gold frenzy: for 3 s every head
+    ///   skull: don't (it takes 3 candies and the combo, and blows the mallet that hit it out of the hand, back to its
+    ///   post: user 2026-12-04, grab it again). A gold head whacked starts a gold frenzy: for 3 s every head
     ///   is gold (1 candy each, faster, more at once, missing one costs nothing). (Halved 2026-11-27 from 10 / 15 / 3,
     ///   user: "the reward for that game is a bit too much".)
     /// - Every whack in a row makes the heads come faster, stay up shorter, and more at once. A head that goes back
@@ -48,7 +50,7 @@ namespace Game.Bonus
         [Range(1f, 1.6f)]
         [SerializeField] private float machineSpread = 1.3f;
         [Tooltip("How high the table top is above the floor, in metres (user 2026-11-30: \"the machine is too high\"; it " +
-                 "was 0.82 x Machine Scale = 0.66). 0 = as built.")]
+                 "was 0.82 x Machine Scale = 0.66, then 0.5; user 2026-12-04: 80% of that = 0.4). 0 = as built.")]
         [Min(0f)]
         [SerializeField] private float tableHeight = 0.5f;
         [Tooltip("Walking and teleporting stay off while the countdown runs. Off (user 2026-11-26: \"Player can't move, I " +
@@ -221,6 +223,22 @@ namespace Game.Bonus
         [Tooltip("The hit bursts are made for heads this tall (metres); taller or shorter heads get bigger or smaller bursts.")]
         [Min(0.01f)]
         [SerializeField] private float hitEffectHeadHeight = 0.1f;
+
+        [Header("Skull knocks the mallet away (user 2026-12-04)")]
+        [Tooltip("On: a skull whacked blows up on the mallet that hit it (the blast below; it doesn't hurt), and the mallet " +
+                 "leaves the hand and flies back to its post; the player grabs it again to go on. Off: the mallet stays in " +
+                 "the hand.")]
+        [SerializeField] private bool skullKnocksMallet = true;
+        [Tooltip("The blast on the mallet's head, all played together (Flash_round_yellow, Hit_Blast, Smoke_Flash_Small_Puff). " +
+                 "Only a look: no damage, no push.")]
+        [SerializeField] private GameObject[] malletBlastEffects = System.Array.Empty<GameObject>();
+        [Tooltip("How big the blast is (1 = as the effects are made; a pumpkin's break blast is 1.2).")]
+        [Min(0.05f)]
+        [SerializeField] private float malletBlastSize = 0.6f;
+        [Tooltip("Played with the blast (an explosion).")]
+        [SerializeField] private AudioClip malletBlastSound;
+        [Range(0f, 1f)]
+        [SerializeField] private float malletBlastVolume = 0.8f;
 
         [Header("End")]
         [Tooltip("One of these, picked at random, per candy won.")]
@@ -614,6 +632,7 @@ namespace Game.Bonus
                 if (!burst) Puff(top, puffSize * 0.6f);
                 made.ShowCandies(Candies);
                 made.ShowCombo(0);
+                if (skullKnocksMallet && by != null) KnockMallet(by);
                 return;
             }
             Whacked++;
@@ -816,6 +835,17 @@ namespace Game.Bonus
 
         // ---------- The mallets ----------
 
+        // A skull whacked with it (user 2026-12-04): a blast on its head (only a look), and it leaves the hand and flies
+        // back to its post, to be grabbed again.
+        private void KnockMallet(WhackHammer h)
+        {
+            var at = h.StrikePoint;
+            foreach (var effect in malletBlastEffects)
+                if (effect != null) EffectPool.Play(effect, at, malletBlastSize);
+            Play(malletBlastSound, at, malletBlastVolume);
+            h.KnockAway();
+        }
+
         // Out of the hands (if held) and gone, with a puff.
         private void RemoveHammer(WhackHammer h, bool puff)
         {
@@ -894,6 +924,8 @@ namespace Game.Bonus
             EffectPool.Warm(hitEffect, 3);
             EffectPool.Warm(goldHitEffect, 3);
             EffectPool.Warm(skullHitEffect, 1);
+            if (skullKnocksMallet)
+                foreach (var effect in malletBlastEffects) EffectPool.Warm(effect, 1);
             if (pumpkinPieces == null && skullPieces == null) return;
             if (!TryGetComponent(out shards)) shards = gameObject.AddComponent<WhackPieces>();
             var mallets = new List<Collider>();

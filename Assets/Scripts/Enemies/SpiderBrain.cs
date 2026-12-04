@@ -286,6 +286,22 @@ namespace Game.Enemies
             [Tooltip("...and this far away along the floor, in metres.")]
             [Min(0f)]
             public float launchDistance;
+            [Tooltip("Multiplies the damage its bites do to the player: bites, claws, face leaps and cling bites, dive " +
+                     "bombs, stings, a bite a bare fist half blocks, and its web balls and sting shots. Not its special " +
+                     "move (Bull Charge, Ticking Bomb), stuck leap or kamikaze blast. User 2026-12-04: the run meets " +
+                     "spiders first, then cockroaches, then bees, each time with more candy health and Toughness, so " +
+                     "spiders 1, cockroaches and bees 1.5; mini bosses: roach 1.2, bee 1.4 (Tools > 429 Game > Enemies > " +
+                     "Bug Bite Damage). 0 counts as 1.")]
+            [Min(0f)]
+            public float damageTimes = 1f;
+            [Tooltip("The share of the player's Toughness its bites get through (same bites as Damage Times): 0.5 = " +
+                     "Toughness cuts them only half as much (user 2026-12-04: cockroaches 0.5, bees 0.25). 0 = Toughness " +
+                     "cuts them fully, as any hit.")]
+            [Range(0f, 1f)]
+            public float toughnessPierce;
+
+            /// <summary>Damage Times as used: 0 (sizes saved before it existed) counts as 1.</summary>
+            public float DamageTimes => damageTimes > 0f ? damageTimes : 1f;
         }
 
         private enum State
@@ -579,6 +595,16 @@ namespace Game.Enemies
                  "still there is hit as before (user, 2026-11-20). A homing sting darts at that spot, not at the player. " +
                  "Off: it follows the player until it strikes, the old way.")]
         [SerializeField] private bool lockAimAtWindUp = true;
+        [Tooltip("With Lock Aim At Wind-Up: a player who is walking (thumbstick or arm swing) as the wind-up starts is " +
+                 "led. It locks the spot where they'll be when the strike lands if they keep walking the same way, times " +
+                 "this share. 0 = where they are, the old way. A player who stops, turns or steps aside during the wind-up " +
+                 "still makes it miss; one who just walks on doesn't. Bites, leaps, dives and the Bull Charge (user " +
+                 "2026-12-04, the cockroach mini bosses: \"increase their accuracy\").")]
+        [Range(0f, 1f)]
+        [SerializeField] private float leadWalkingPlayer;
+        [Tooltip("It leads a walking player by this many metres at most (never past the NavMesh's edge).")]
+        [Min(0f)]
+        [SerializeField] private float leadReach = 2.5f;
         [Tooltip("After a sting, a hit or a dodge it flies around up high for this many seconds (random between) " +
                  "before it dives again.")]
         [SerializeField] private Vector2 highWait = new(2f, 4f);
@@ -2178,12 +2204,31 @@ namespace Game.Enemies
         private Vector3 lockedFloor;
         private float lockedHeadY;
 
-        private void LockAim()
+        // A bite, leap or dive lands about this long after its wind-up ends (Lead Walking Player).
+        private const float LeadStrikeSeconds = 0.6f;
+
+        // Strike In: seconds from now till the strike lands, for Lead Walking Player (0 = no lead).
+        private void LockAim(float strikeIn = 0f)
         {
             aimLocked = lockAimAtWindUp && player != null && player.Camera != null;
             if (!aimLocked) return;
             lockedFloor = PlayerFloor();
             lockedHeadY = player.Camera.transform.position.y;
+            if (leadWalkingPlayer > 0f && strikeIn > 0f && !GoesForObject) lockedFloor = LedSpot(lockedFloor, strikeIn);
+        }
+
+        // Lead Walking Player: where a walking player will be in this many seconds if they keep on the same way (a share
+        // of it, at most Lead Reach, never past the NavMesh's edge). Not walking: where they are. Like the web shot's
+        // lead, only while a move provider walks them this frame (a shove's stale Character Controller speed isn't).
+        private Vector3 LedSpot(Vector3 floor, float seconds)
+        {
+            if (!PlayerWalking() || !player.TryGetComponent(out CharacterController body) || !body.enabled) return floor;
+            var ahead = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(body.velocity, Vector3.up) * (seconds * leadWalkingPlayer), leadReach);
+            if (ahead.sqrMagnitude < 0.0025f) return floor;
+            var to = floor + ahead;
+            if (NavMesh.SamplePosition(floor, out var from, 1f, NavMesh.AllAreas) && NavMesh.Raycast(from.position, from.position + ahead, out var edge, NavMesh.AllAreas))
+                to = new Vector3(edge.position.x, floor.y, edge.position.z);
+            return new Vector3(to.x, floor.y, to.z);
         }
 
         // Where it aims: the locked spot (at its own height, like Player Floor) while a strike is locked, else the player.
@@ -2196,8 +2241,9 @@ namespace Game.Enemies
         private void StartPrepare()
         {
             // A feinting flier's strike-back winds up quickly, while the arm that swung is still out.
-            Enter(State.Prepare, prepareSeconds * kind.windUp * (quickWindUp ? feintWindUp : 1f));
-            LockAim();
+            float windUp = prepareSeconds * kind.windUp * (quickWindUp ? feintWindUp : 1f);
+            Enter(State.Prepare, windUp);
+            LockAim(windUp + LeadStrikeSeconds);
             quickWindUp = false;
             Stop();
             Play(AlertLook);
@@ -2789,7 +2835,7 @@ namespace Game.Enemies
         private void BitePlayer(bool shove, bool landSound)
         {
             DamageVignette.HitFrom(transform);
-            LandOnPlayer();
+            LandOnPlayer(BiteShare());
             if (BossAttacking && !string.IsNullOrEmpty(unstoppablePlayerEvent)) SendToPlayer(unstoppablePlayerEvent, PlayerHealthFsm);
             else SendToPlayer(BiteEvent);
             if (move.slowSeconds > 0f) Game.Locomotion.PlayerSlow.Apply(move.slowPlayerTo, move.slowSeconds);
@@ -2838,7 +2884,7 @@ namespace Game.Enemies
         private void FistBlocked()
         {
             if (fistBlockShare <= 0f) return;
-            LandOnPlayer(fistBlockShare);
+            LandOnPlayer(fistBlockShare * BiteShare());
             DamageVignette.HitFrom(transform);
             SendToPlayer(BiteEvent);
         }
@@ -3140,7 +3186,10 @@ namespace Game.Enemies
         {
             specialPhase = SpecialPhase.WindUp;
             Stop();
-            LockAim();
+            // A charge lands after its wind-up and its run to the player (Lead Walking Player).
+            var toPlayer = PlayerFloor() - transform.position;
+            toPlayer.y = 0f;
+            LockAim(special == SpecialMove.BullCharge ? chargeWindUp + toPlayer.magnitude / chargeSpeed : 0f);
             if (special == SpecialMove.BullCharge)
             {
                 Enter(State.Special, chargeWindUp);
@@ -4958,7 +5007,23 @@ namespace Game.Enemies
         }
 
         /// <summary>Its web ball or sting hit the player (Web Ball tells its shooter).</summary>
-        public void ShotLanded() => LandOnPlayer();
+        public void ShotLanded() => LandOnPlayer(BiteShare());
+
+        // The share of a bite's damage its size asks for (Damage Times, user 2026-12-04), and the part of the player's
+        // Toughness it gets through (Toughness Pierce): the PlayerHealth FSM cuts every hit by Toughness, so the share also
+        // gives back what the bite pierces. E.g. Toughness 20 points (only 20% of a hit left), pierce 0.5: the bite keeps
+        // 60%, so the share is x3.
+        private float BiteShare()
+        {
+            if (kind == null) return 1f;
+            float share = kind.DamageTimes;
+            if (kind.toughnessPierce > 0f)
+            {
+                float cut = Game.Leveling.PlayerLevel.DamageShare;
+                if (cut > 0.01f && cut < 1f) share *= Mathf.Lerp(cut, 1f, Mathf.Clamp01(kind.toughnessPierce)) / cut;
+            }
+            return share;
+        }
 
         // Its health ran out (Enemy Hit Damage's Died: the moment the killing blow lands, before anything waiting for it
         // looks again). A mini boss the player beat without it ever hurting them comes back at once, Chance of the time, as

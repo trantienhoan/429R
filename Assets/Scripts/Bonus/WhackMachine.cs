@@ -5,11 +5,13 @@ using UnityEngine;
 namespace Game.Bonus
 {
     /// <summary>
-    /// The whack-a-pumpkin machine (Special Stage Type 4, see WhackRound): a half-ring table round the spot the player
-    /// stands on (this object's origin, facing +Z), with 20 holes (a pumpkin head in each: Heads), two posts the mallets
+    /// The whack-a-pumpkin machine (Special Stage Type 4, see WhackRound): a table in front of the spot the player
+    /// stands on (this object's origin, facing +Z) with holes (a pumpkin head in each: Heads), two posts the mallets
     /// wait on (Hammer Spots) and the scoreboard behind the far row (its texts). It rises out of the floor when the chest
-    /// opens and sinks back when the round is over. The setup menu (Tools > 429 Game > Bonus > Set Up Whack-a-Pumpkin)
-    /// builds it: a stand-in model, or the user's model with empties Hole_00 ... Hole_19 at the hole tops.
+    /// opens and sinks back when the round is over. Since 2026-12-04 the table is Whack_Cabinet_Fan_13 (the user's
+    /// half-ring squeezed to a 90 deg fan, 13 holes in 3 rows, heads Hole_00 ... Hole_12; made by make_fan.py from
+    /// Exports/Whack/Whack_Machine.blend). The old setup menu (Tools > 429 Game > Bonus > Set Up Whack-a-Pumpkin) would
+    /// build the 20-hole half-ring again: don't run it.
     /// </summary>
     [DisallowMultipleComponent]
     public class WhackMachine : MonoBehaviour

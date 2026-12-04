@@ -158,22 +158,30 @@ namespace Game.Bonus
                  "over the one below, so it all drops straight down.")]
         [Range(0.01f, 0.5f)]
         [SerializeField] private float towerShrink = 0.14f;
-        [Tooltip("Each floor up has this share of the giant's health more than the one under it (0.25: 70, 88, 105, " +
-                 "122, 140, 158).")]
+        [Tooltip("The bottom floor's health (user 2026-12-04: \"at least 300 good punches to break all floors\"; a normal " +
+                 "punch takes 1, a hard one 2, red hands 1 more, a bare fist always 1. It was the giant's 70, rising to " +
+                 "158, 683 for all 6). Giant Health is the old way's.")]
+        [Min(1f)]
+        [SerializeField] private float towerHealth = 40f;
+        [Tooltip("Each floor up has this share of the bottom one's health more than the one under it (0.1: 40, 44, 48, " +
+                 "52, 56, 60 = 300 for 6 floors).")]
         [Range(0f, 1f)]
-        [SerializeField] private float towerHealthEach = 0.25f;
-        [Tooltip("... and this much more Toughness (0.5: 1, 1.5, 2, 2.5, 3, 3.5).")]
+        [SerializeField] private float towerHealthEach = 0.1f;
+        [Tooltip("... and this much more Toughness than the one under it (0.1: 1, 1.1 ... 1.5; it was 0.5, up to 3.5). " +
+                 "Every punch still counts; Toughness only decides how many are hard ones that do double.")]
         [Range(0f, 2f)]
-        [SerializeField] private float towerToughnessEach = 0.5f;
+        [SerializeField] private float towerToughnessEach = 0.1f;
         [Tooltip("Candies each floor drops (the top one: Last Candies). 6 floors: 5 x 6 + 15 = 45 (and the hat's).")]
         [Min(0)]
         [SerializeField] private int towerCandiesEach = 6;
         [Tooltip("EXP each floor gives (the top one: Last Exp). 6 floors: 5 x 6 + 25 = 55.")]
         [Min(0)]
         [SerializeField] private int towerExpEach = 6;
-        [Tooltip("Seconds added for every floor broken.")]
+        [Tooltip("Seconds added for every floor broken (user 2026-12-04: a time bonus for each broken floor, and the whole " +
+                 "round 90 s at the most: Seconds 30 + 5 floors x 12 = 90; the 6th floor's bonus comes after the last " +
+                 "break). At 2.5 punches a second that's ~220 punches, so 300 health needs red hands part of the time.")]
         [Min(0f)]
-        [SerializeField] private float towerBonusSeconds = 5f;
+        [SerializeField] private float towerBonusSeconds = 12f;
         [Tooltip("How much the bottom one jiggles when hit, as a share of the old way's (the floors above sway with it).")]
         [Range(0f, 1f)]
         [SerializeField] private float towerJiggle = 0.6f;
@@ -536,8 +544,9 @@ namespace Game.Bonus
         }
 
         /// <summary>Pumpkin number 'index''s health: the smaller, the tougher (Tougher Per Pumpkin more each).</summary>
-        public float HealthOf(int index) =>
-            Mathf.Round(giantHealth * (1f + (towerStart ? towerHealthEach : tougherPerPumpkin) * index));
+        public float HealthOf(int index) => towerStart
+            ? Mathf.Round(towerHealth * (1f + towerHealthEach * index))
+            : Mathf.Round(giantHealth * (1f + tougherPerPumpkin * index));
 
         /// <summary>Pumpkin number 'index''s Toughness: the smaller, the tougher (Toughness Per Pumpkin more each).</summary>
         public float ToughnessOf(int index) => giantToughness + (towerStart ? towerToughnessEach : toughnessPerPumpkin) * index;

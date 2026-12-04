@@ -30,6 +30,23 @@ namespace Game.Rooms
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Active.Clear();
 
+        /// <summary>
+        /// Drops every wall-hung prop within Margin metres of Area (a playroom brick wall breaking: its candle mustn't
+        /// stay hanging on nothing, user 2026-12-04). Returns how many dropped.
+        /// </summary>
+        public static int DropNear(Bounds area, float margin)
+        {
+            area.Expand(margin * 2f);
+            int dropped = 0;
+            foreach (var prop in Active.ToArray())
+            {
+                if (prop == null || prop.Dropped || !area.Contains(prop.transform.position)) continue;
+                prop.Drop();
+                dropped++;
+            }
+            return dropped;
+        }
+
         public void Drop()
         {
             if (Dropped) return;

@@ -40,6 +40,18 @@ namespace Game.Menus
             new GameObject("Game_Over_Hold").AddComponent<GameOverHold>();
         }
 
+        /// <summary>
+        /// The HEE HEE has come up (the game over picture: no revive left, or a death that costs nothing). A revive never
+        /// shows it. Seed Power is lost here (user 2026-12-04: "a death only count when heehee show up").
+        /// </summary>
+        public static event System.Action Shown;
+
+        /// <summary>
+        /// Dying... is over and the black holds (its grey death look is off: colours show again). Seed Power's loss shows
+        /// here (user 2026-12-04: "make the seed loss at heehee flashier too").
+        /// </summary>
+        public static event System.Action Blacked;
+
         private static bool Restarting(string state) =>
             state == "Game Over" || state == "Recreate" || state == "Checkpoint?" || state == "Walk Tuttorial" ||
             state.StartsWith("CP ");
@@ -84,6 +96,7 @@ namespace Game.Menus
                     shownAt = now;
                     fade.alpha = 1f;
                     Laugh();
+                    Shown?.Invoke();
                 }
                 if (shown && over.activeSelf) fade.alpha = WordsAlpha(now);
                 // Dying... took it off: keep it on through the restart.
@@ -94,6 +107,7 @@ namespace Game.Menus
                     restarted = false;
                     leftRestartAt = -1f;
                     over.SetActive(true);
+                    Blacked?.Invoke();
                 }
                 return;
             }
@@ -128,7 +142,12 @@ namespace Game.Menus
         public static int Laughs { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Laughs = 0;
+        private static void ResetStatics()
+        {
+            Laughs = 0;
+            Shown = null;
+            Blacked = null;
+        }
 
         private void Laugh()
         {

@@ -418,6 +418,8 @@ namespace Game.EditorTools
             so.FindProperty("giantSpider").objectReferenceValue = SecretRoomSetupMenu.GiantSpider(notes);
             so.FindProperty("pumpkinSpot").vector3Value = new Vector3(0f, 0f, SecretZ);
             so.FindProperty("brokenPieces").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(SecretRoomSetupMenu.PiecesPath);
+            // The seed chest (Set Up Secret Room Seed Chest makes it), kept when the room is built again.
+            so.FindProperty("seedChest").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(SecretSeedChestMenu.ChestPath);
             var candies = SecretRoomSetupMenu.Candies();
             var list = so.FindProperty("candies");
             list.arraySize = candies.Length;

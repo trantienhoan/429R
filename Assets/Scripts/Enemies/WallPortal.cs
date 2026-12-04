@@ -7,9 +7,10 @@ namespace Game.Enemies
     /// <summary>
     /// A portal left behind by a broken wall (the Living Room's Brick_Wall_Breakable): a summoning circle that doesn't take
     /// the player anywhere, it lets enemies in. It waits switched off under the wall's drop point; when the wall breaks and
-    /// that point is switched on, it moves onto the wall's own bone (so it moves and scales with the room and goes with
-    /// it), settles on the dark ground Behind Wall behind where the wall stood (out there the floor ends: stepping on it,
-    /// the player falls), and rolls what it is:
+    /// that point is switched on, it moves onto the room (a kit room's own object, so it stays through the fight until the
+    /// room goes; an old rigged room's wall bone), drops what hung on its wall (Wall Hung Prop), settles on the dark
+    /// ground Behind Wall behind where the wall stood (out there the floor ends: stepping on it, the player falls), and
+    /// rolls what it is:
     /// - a loot portal (Legendary Chance): it glows Loot Colour and gives all of Legendary at the wall's line; once all of
     ///   it has been picked up it loses its colour (fades to Spent Colour, its light goes out, its sparks stop);
     /// - otherwise an enemy portal of a random kind (Kinds: which enemies, and its colour), which:
@@ -89,6 +90,12 @@ namespace Game.Enemies
         [Min(0.05f)]
         [SerializeField] private float closeSeconds = 0.6f;
 
+        [Header("Wall-hung props")]
+        [Tooltip("When its wall breaks, what hangs on the wall (Wall Hung Prop: a lair candle) within this many metres " +
+                 "of the wall drops to the floor.")]
+        [Min(0f)]
+        [SerializeField] private float hungPropReach = 0.75f;
+
         [Header("Show")]
         [Tooltip("Played at each spawn.")]
         [SerializeField] private ParticleSystem spawnBurst;
@@ -106,7 +113,7 @@ namespace Game.Enemies
         private int spawned;
         private AudioSource voice;
         private Kind kind;
-        // Where its enemies (or loot) come in (the wall's line), in the wall bone's space so it follows the room.
+        // Where its enemies (or loot) come in (the wall's line), in its parent's space so it follows the room.
         private Vector3 entryLocal;
         private bool isLoot;
         private bool spent;
@@ -129,10 +136,16 @@ namespace Game.Enemies
             // The room's middle (its Animator's object), to face into it.
             var room = GetComponentInParent<Animator>();
             var centre = room != null ? room.transform.position : Vector3.zero;
-            // Off the wall that's about to be destroyed, onto the wall's bone (its parent).
             var wall = transform;
             while (wall != null && !wall.name.StartsWith("Brick_Wall_Breakable")) wall = wall.parent;
-            if (wall != null && wall.parent != null) transform.SetParent(wall.parent, true);
+            // What hung on this wall (a lair candle) falls with it instead of staying in the air (user 2026-12-04).
+            if (wall != null) DropWallHungProps(wall);
+            // Off the wall that's about to be destroyed. In a kit room, onto the kit room itself, which stays while its
+            // sets come and go: a set's wall pieces sink and shrink when the fight starts, and the portal stays through
+            // the fight (user 2026-12-04: "keep them through the fight"). An old rigged room: onto the wall's bone.
+            var kit = GetComponentInParent<Game.Rooms.RoomKit>();
+            if (kit != null) transform.SetParent(kit.transform, true);
+            else if (wall != null && wall.parent != null) transform.SetParent(wall.parent, true);
             var inward = centre - transform.position;
             inward.y = 0f;
             if (inward.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(inward.normalized, Vector3.up);
@@ -160,6 +173,25 @@ namespace Game.Enemies
                 kind = kinds[Random.Range(0, kinds.Length)];
                 Tint(kind.colour);
             }
+        }
+
+        // The wall's own box (its colliders and look, not the portal or the rubble under it), grown by Hung Prop Reach.
+        private void DropWallHungProps(Transform wall)
+        {
+            bool found = false;
+            var area = new Bounds();
+            foreach (var part in wall.GetComponents<Collider>())
+            {
+                if (part.isTrigger) continue;
+                if (found) area.Encapsulate(part.bounds);
+                else { area = part.bounds; found = true; }
+            }
+            if (wall.TryGetComponent(out Renderer look))
+            {
+                if (found) area.Encapsulate(look.bounds);
+                else { area = look.bounds; found = true; }
+            }
+            if (found) Game.Rooms.WallHungProp.DropNear(area, hungPropReach);
         }
 
         private void Tint(Color colour)

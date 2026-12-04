@@ -5350,6 +5350,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &2958820566156987622
 GameObject:
@@ -5766,6 +5767,10 @@ MonoBehaviour:
   breakPuffSize: 3
   candySound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
   spiderSound: {fileID: 8300000, guid: 7b6ab3bcb6f72564eb1ac631a17a02b8, type: 3}
+  seedChestChance: 0.25
+  seedChest: {fileID: 1466195575395978692, guid: 44db3481dc813f24ea9c92488f0bb326,
+    type: 3}
+  seedPieceName: Seed_Secret
   shakeEvery: {x: 2, y: 4.5}
   shakeSeconds: 0.7
   shakeDegrees: 6
@@ -19572,6 +19577,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &6979742956393504135
 GameObject:
@@ -19645,6 +19651,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &7157291910239566453
 GameObject:
@@ -20665,6 +20672,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &7970080366421003198
 GameObject:

@@ -6,33 +6,48 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 namespace Game.Combat
 {
     /// <summary>
-    /// Hot hands, a punch combo for each hand on its own (user, 2026-10-31; each hand separately, 2026-11-01): Hits Needed
-    /// punches by one hand landing on anything (enemies, furniture, walls, props; the fist's own and flying ones) within
-    /// Within Seconds overheat that hand, so it glows bright red with embers coming off it. It stays hot while it keeps
-    /// hitting: every hit of its own starts Keep Seconds again, and Keep Seconds with none cools it down. While hot, that
-    /// hand's punches (the fist's own and flying ones) and the things it throws do Damage Bonus more (user, 2026-10-28: not
-    /// weapons in the hand, shots or blasts). Once it has cooled down it takes Hits Needed hits within Within Seconds again.
-    /// The last second before it ends, its glow flickers. Swollen Hand (user, 2026-11-02; Fist Size unlocks it, Player
-    /// Level): a hot hand's fist also swells Swollen Size bigger as it heats up, its flying punches too, and goes back as
-    /// it cools. Goes on the XR Origin (Tools > 429 Game > Player > Hot Hands And Punch Shockwave puts it there).
+    /// Hot hands, the red hands (user, 2026-10-31; reworked 2026-12-04: "make the condition for red hand to appear be
+    /// something like hitting anything fast and strong in a short time, like 7 punches in less than 3 seconds, red hand
+    /// will increase damage and fist size for 3 seconds, that duration can be reset when Player keep on punching"):
+    /// Punches Needed strong punches (landing at Strong Speed or faster on anything: enemies, furniture, walls, props;
+    /// the fist's own and flying ones) within Within Seconds overheat the hands, so they glow bright red with embers
+    /// coming off them. With Both Hands on, the two hands' punches count together and both go red together (off: each
+    /// hand on its own, as from 2026-11-01). They stay hot while the player keeps punching: every punch that lands
+    /// starts Keep Seconds again, and Keep Seconds with none cools them down. While hot, the punches (the fist's own and
+    /// flying ones) and the things a hot hand throws do Damage Bonus more (user, 2026-10-28: not weapons in the hand,
+    /// shots or blasts), and the fists and their flying punches are Hot Size bigger. Swollen Hand (user, 2026-11-02;
+    /// Fist Size unlocks it, Player Level) adds Swollen Size more on top. The last second before it ends, the glow
+    /// flickers. Goes on the XR Origin (Tools > 429 Game > Player > Hot Hands And Punch Shockwave puts it there).
     /// </summary>
     public class HotHands : MonoBehaviour
     {
         [Header("The combo")]
-        [Tooltip("Hits it takes (one hand's punches landing on anything)...")]
+        [Tooltip("Strong punches it takes (landing on anything at Strong Speed or faster; user 2026-12-04: 7, was 17 hits " +
+                 "by one hand)...")]
         [Min(1)]
-        [SerializeField] private int hitsNeeded = 17;
-        [Tooltip("...within this many seconds, to overheat that hand.")]
+        [SerializeField] private int punchesNeeded = 7;
+        [Tooltip("...within this many seconds, to make the hands red.")]
         [Min(0.1f)]
         [SerializeField] private float withinSeconds = 3f;
-        [Tooltip("How long a hand stays hot after its last hit, in seconds (each of its hits while hot starts it again).")]
+        [Tooltip("Only punches landing at least this fast count towards it (metres per second; a flying punch counts its " +
+                 "hit speed). A jab is 2.6.")]
+        [Min(0f)]
+        [SerializeField] private float strongSpeed = 2.5f;
+        [Tooltip("On: both hands' punches count together, and both hands go red together (user 2026-12-04). Off: each hand " +
+                 "on its own (its own punches, its own red).")]
+        [SerializeField] private bool bothHands = true;
+        [Tooltip("How long the hands stay red after the last punch, in seconds (every punch that lands while red starts it " +
+                 "again).")]
         [Min(0.1f)]
         [SerializeField] private float keepSeconds = 3f;
-        [Tooltip("While hot, that hand's punches and throws do this much more damage (whole points: 1 = a punch 2).")]
+        [Tooltip("While red, the punches and a red hand's throws do this much more damage (whole points: 1 = a punch 2).")]
         [Min(0)]
         [SerializeField] private int damageBonus = 1;
-        [Tooltip("Swollen Hand (once Fist Size has unlocked it): a hot hand's fist, and its flying punches, are this share " +
-                 "bigger than they are now (0.42 = +42%), on top of everything else.")]
+        [Tooltip("While red, the fists and their flying punches are this share bigger (0.3 = +30%; user 2026-12-04).")]
+        [Min(0f)]
+        [SerializeField] private float hotSize = 0.3f;
+        [Tooltip("Swollen Hand (once Fist Size has unlocked it): a red fist, and its flying punches, are this share bigger " +
+                 "again (0.42 = +42%), on top of Hot Size.")]
         [Min(0f)]
         [SerializeField] private float swollenSize = 0.42f;
 
@@ -91,12 +106,12 @@ namespace Game.Combat
         public static bool SwollenHand { get; set; }
 
         /// <summary>
-        /// How many times its size this fist is for now: with Swollen Hand, 1 + Swollen Size while its hand is hot (in
-        /// between as it heats up and cools down); else 1.
+        /// How many times its size this fist is for now: 1 + Hot Size (+ Swollen Size with Swollen Hand) while its hand
+        /// is hot (in between as it heats up and cools down); else 1.
         /// </summary>
         public static float SizeOf(Fist fist) =>
-            SwollenHand && instance != null && fist != null && instance.hands.TryGetValue(fist, out var hand)
-                ? 1f + instance.swollenSize * hand.heat
+            instance != null && fist != null && instance.hands.TryGetValue(fist, out var hand)
+                ? 1f + (instance.hotSize + (SwollenHand ? instance.swollenSize : 0f)) * hand.heat
                 : 1f;
 
         /// <summary>How much more damage a thing thrown by this hand (the interactor that let go of it) does.</summary>
@@ -119,6 +134,8 @@ namespace Game.Combat
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private readonly Dictionary<Fist, Hand> hands = new();
+        // Both Hands: the strong punches of either hand, when they landed.
+        private readonly Queue<float> bothHits = new();
         private readonly List<Renderer> renderers = new();
         private readonly Dictionary<Renderer, (Color emission, Color colour)> plain = new();
         private MaterialPropertyBlock block;
@@ -179,21 +196,47 @@ namespace Game.Combat
             hand.embers = made.GetComponentInChildren<ParticleSystem>(true);
         }
 
-        // A hit by one hand: hot, it keeps that hand hot; cold, it counts towards overheating it.
+        // A punch landed: red, any punch keeps the hands red; not yet, a strong one counts towards making them red.
         private void OnLanded(Fist.PunchLanded punch)
         {
             var hand = HandOf(punch.By);
             if (hand == null) return;
             float now = Time.time;
             if (!NewHit(hand, punch, now)) return;
+            if (bothHands)
+            {
+                bool anyHot = false;
+                foreach (var other in hands.Values) anyHot |= other.hot;
+                if (anyHot)
+                {
+                    foreach (var other in hands.Values) if (other.hot) other.until = now + keepSeconds;
+                    // (One that only just came into play, cold, joins in.)
+                    foreach (var other in hands.Values) if (!other.hot && other.fist != null) HeatUp(other, now, false);
+                    return;
+                }
+                if (punch.Speed < strongSpeed) return;
+                bothHits.Enqueue(now);
+                while (bothHits.Count > 0 && now - bothHits.Peek() > withinSeconds) bothHits.Dequeue();
+                if (bothHits.Count < punchesNeeded) return;
+                bothHits.Clear();
+                bool first = true;
+                foreach (var other in hands.Values)
+                {
+                    if (other.fist == null) continue;
+                    HeatUp(other, now, first);
+                    first = false;
+                }
+                return;
+            }
             if (hand.hot)
             {
                 hand.until = now + keepSeconds;
                 return;
             }
+            if (punch.Speed < strongSpeed) return;
             hand.hits.Enqueue(now);
             while (hand.hits.Count > 0 && now - hand.hits.Peek() > withinSeconds) hand.hits.Dequeue();
-            if (hand.hits.Count >= hitsNeeded) HeatUp(hand, now);
+            if (hand.hits.Count >= punchesNeeded) HeatUp(hand, now);
         }
 
         // Each thing a swing hits is a hit (user, 2026-10-31: "if in 1 swing Player hit 5 things then that'd be count as 5
@@ -216,14 +259,14 @@ namespace Game.Combat
             return true;
         }
 
-        private void HeatUp(Hand hand, float now)
+        private void HeatUp(Hand hand, float now, bool sound = true)
         {
             hand.hot = true;
             hand.until = now + keepSeconds;
             hand.hits.Clear();
             MakeEmbers(hand);
             if (hand.embers != null) hand.embers.Play(true);
-            if (startSound != null) AudioSource.PlayClipAtPoint(startSound, hand.fist.transform.position, startVolume);
+            if (sound && startSound != null) AudioSource.PlayClipAtPoint(startSound, hand.fist.transform.position, startVolume);
             Changed?.Invoke(true);
         }
 
@@ -231,6 +274,7 @@ namespace Game.Combat
         {
             hand.hot = false;
             hand.hits.Clear();
+            bothHits.Clear();
             if (hand.embers != null) hand.embers.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             Changed?.Invoke(false);
         }
@@ -279,7 +323,7 @@ namespace Game.Combat
             hand.painted.Clear();
         }
 
-        /// <summary>For tests: overheat this fist's hand now (or both hands, with none), as Hits Needed hits would.</summary>
+        /// <summary>For tests: overheat this fist's hand now (or both hands, with none), as Punches Needed punches would.</summary>
         public static void HeatUpNow(Fist fist = null)
         {
             if (instance == null) return;

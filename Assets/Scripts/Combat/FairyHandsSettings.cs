@@ -122,6 +122,35 @@ namespace Game.Combat
         [Min(0.05f)] [SerializeField] private float beamTick = 0.2f;
         [Tooltip("The beam turned up this many degrees from its aim (user 2026-12-03: it pointed at the ground; 'rotate is up 35 degree').")]
         [Range(0f, 60f)] [SerializeField] private float beamLift = 35f;
+        [Tooltip("The beam's look (Prefabs/Player/Fairy_Beam_Glow): the charging ball, weak at first and flashy when full " +
+                 "(user 2026-12-04), and the fired beam with its white-hot core. Empty: the plain light ball and line.")]
+        [SerializeField] private FairyBeamGlow beamGlow;
+
+        [Header("Seed Power (pieces of the seed picked up since the last HEE HEE)")]
+        [Tooltip("User 2026-12-04: \"the more pieces of the seed Player obtains will increase the beam output, damage of " +
+                 "drawn thing that hit by punch also ... kept until the Player dies or the game be restarted\"; \"a death " +
+                 "only count when heehee show up\" (a revive keeps it). Pieces past this many add nothing (a run has 5-9).")]
+        [Min(0)] [SerializeField] private int seedPowerCap = 6;
+        [Tooltip("Per piece: the beam reaches this much further (metres), is this much wider (share: 0.1 = +10%), and a " +
+                 "full charge lasts this much longer (seconds).")]
+        [Min(0f)] [SerializeField] private float seedBeamRange = 1f;
+        [Min(0f)] [SerializeField] private float seedBeamWidth = 0.1f;
+        [Min(0f)] [SerializeField] private float seedBeamSeconds = 0.25f;
+        [Tooltip("The beam's damage per tick goes up by 1 for every this many pieces (2: 1 -> 4 at 6 pieces).")]
+        [Min(1)] [SerializeField] private int seedPiecesPerBeamDamage = 2;
+        [Tooltip("A punched shape's damage goes up by this much per piece (its most damage too: 5 -> 11 at 6 pieces).")]
+        [Min(0)] [SerializeField] private int seedShapeDamage = 1;
+        [Tooltip("Picking up a piece: the flash on both palms (Prefabs/Player/Fairy_Seed_Flash; user 2026-12-04: \"make " +
+                 "the seed pickup flash flashier too\"). Empty: the plain Fairy burst.")]
+        [SerializeField] private SeedFlash seedFlash;
+        [Tooltip("Losing it at the HEE HEE: the lost pieces' rings shatter on the black right after (Prefabs/Player/" +
+                 "Fairy_Seed_Loss; user 2026-12-04: \"make the seed loss at heehee flashier too\"). Empty: nothing shows.")]
+        [SerializeField] private SeedLoss seedLoss;
+        [Tooltip("And this sound, a little higher for every piece of Seed Power (the piece's own holy_seed_2 plays too), " +
+                 "and its volume.")]
+        [SerializeField] private AudioClip seedSound;
+        [Range(0f, 1f)]
+        [SerializeField] private float seedVolume = 0.5f;
 
         [Header("Looks and sounds")]
         [Tooltip("The light (Prefabs/Player/Fairy_Light): fingertip and palm.")]
@@ -161,6 +190,24 @@ namespace Game.Combat
         public int BeamDamage => beamDamage;
         public float BeamTick => beamTick;
         public float BeamLift => beamLift;
+        public FairyBeamGlow BeamGlow => beamGlow;
+        public int SeedPowerCap => seedPowerCap;
+        public SeedFlash SeedFlash => seedFlash;
+        public SeedLoss SeedLoss => seedLoss;
+        public AudioClip SeedSound => seedSound;
+        public float SeedVolume => seedVolume;
+
+        /// <summary>The beam's reach (metres) with this much Seed Power.</summary>
+        public float BeamRangeFor(int seeds) => beamRange + Mathf.Max(0, seeds) * seedBeamRange;
+
+        /// <summary>The beam's thickness times (1 = none) with this much Seed Power: its hit radius and its look.</summary>
+        public float BeamWidthTimes(int seeds) => 1f + Mathf.Max(0, seeds) * seedBeamWidth;
+
+        /// <summary>A full charge's beam seconds with this much Seed Power.</summary>
+        public float BeamSecondsFor(int seeds) => beamSeconds + Mathf.Max(0, seeds) * seedBeamSeconds;
+
+        /// <summary>The beam's damage per tick with this much Seed Power.</summary>
+        public int BeamDamageFor(int seeds) => beamDamage + Mathf.Max(0, seeds) / Mathf.Max(1, seedPiecesPerBeamDamage);
         public float Squeeze => squeeze;
         public float Loose => loose;
         public bool FingerLight => fingerLight;
@@ -194,8 +241,12 @@ namespace Game.Combat
         public AudioClip BoongSound => boongSound;
         public float BoongVolume => boongVolume;
 
-        /// <summary>A shape's damage for this much line (metres).</summary>
-        public int ShapeDamage(float length) => Mathf.Clamp(1 + Mathf.FloorToInt(length / metresPerDamage), 1, maxShapeDamage);
+        /// <summary>A shape's damage for this much line (metres), with this much Seed Power on top (its most too).</summary>
+        public int ShapeDamage(float length, int seeds = 0)
+        {
+            int extra = Mathf.Max(0, seeds) * seedShapeDamage;
+            return Mathf.Clamp(1 + Mathf.FloorToInt(length / metresPerDamage) + extra, 1, maxShapeDamage + extra);
+        }
 
         /// <summary>The damage times for this much palm charge (0 to 1).</summary>
         public float DamageTimes(float charge) => 1f + Mathf.Clamp01(charge) * (maxDamageTimes - 1f);
@@ -225,8 +276,13 @@ namespace Game.Combat
 #if UNITY_EDITOR
         /// <summary>For the setup menu: fills in what it built.</summary>
         public void SetUp(GameObject light, Material line, GameObject hitBurst, AudioClip charged, AudioClip[] shots,
-            AudioClip hit, AudioClip boong)
+            AudioClip hit, AudioClip boong, FairyBeamGlow glow = null, AudioClip seed = null, SeedFlash seedLook = null,
+            SeedLoss lossLook = null)
         {
+            if (lossLook != null) seedLoss = lossLook;
+            if (glow != null) beamGlow = glow;
+            if (seed != null) seedSound = seed;
+            if (seedLook != null) seedFlash = seedLook;
             lightPrefab = light;
             lineMaterial = line;
             burst = hitBurst;
