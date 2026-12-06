@@ -17,6 +17,7 @@ namespace Game.Rooms
     /// switched off while it eats (Hide While Eating), so the show can be seen.
     /// What flies is a copy of the thing's looks (the thing itself goes at once), so nothing breaks, drops or explodes on
     /// the way. The shield still sweeps, unseen, once the hole is done, so what the hole kept gets its usual treatment.
+    /// The room's open wall portals close as it opens (Close Wall Portals, 2026-12-04).
     /// Put on the Fairy Shield (Shield_Sphere) by Tools > 429 Game > Effects > Purple Hole, which also makes Hole Prefab.
     /// </summary>
     [DisallowMultipleComponent]
@@ -72,6 +73,9 @@ namespace Game.Rooms
         [SerializeField] private float biggest = 6f;
         [Tooltip("Switched off while the hole eats (the old clean-up's smoke blasts, which hide the show).")]
         [SerializeField] private GameObject[] hideWhileEating = System.Array.Empty<GameObject>();
+        [Tooltip("The room's open wall portals (Wall Portal) close when the hole opens, wherever they are, so they let no " +
+                 "more enemies in on the way out.")]
+        [SerializeField] private bool closeWallPortals = true;
 
         [Header("Sounds (the user's own clips)")]
         [SerializeField] private AudioClip openSound;
@@ -104,6 +108,7 @@ namespace Game.Rooms
             var runner = new GameObject("Purple_Hole (eating)");
             runner.transform.position = centre + Vector3.up * height;
             runner.AddComponent<Eater>().Run(this, centre);
+            if (closeWallPortals) Game.Enemies.WallPortal.CloseAll();
             StartCoroutine(ShieldBack());
             StartCoroutine(HideSmokes());
         }
@@ -127,6 +132,25 @@ namespace Game.Rooms
         {
             yield return new WaitForSeconds(shieldAfter);
             if (shieldTouch != null) shieldTouch.enabled = true;
+        }
+
+        /// <summary>
+        /// A purple hole over At (Height metres up; the shield's own Height when below 0) that eats only these things
+        /// (2026-12-05: the bugs left when a Fairy ring fades), with the scene's hole looks and sounds (the Purple Hole on
+        /// the Fairy Shield). False, and nothing eaten, when the scene has none or there is nothing to eat.
+        /// </summary>
+        public static bool EatOnly(IEnumerable<GameObject> things, Vector3 at, float height = -1f)
+        {
+            var config = FindAnyObjectByType<PurpleHole>(FindObjectsInactive.Include);
+            if (config == null || things == null) return false;
+            var list = new List<GameObject>();
+            foreach (var thing in things)
+                if (thing != null && thing.activeInHierarchy && !list.Contains(thing)) list.Add(thing);
+            if (list.Count == 0) return false;
+            var runner = new GameObject("Purple_Hole (eating)");
+            runner.transform.position = at + Vector3.up * (height >= 0f ? height : config.height);
+            runner.AddComponent<Eater>().Run(config, at, list);
+            return true;
         }
 
         /// <summary>Whether the hole eats this stage-made thing: something loose or breakable, not candy, not the
@@ -230,12 +254,16 @@ namespace Game.Rooms
                 counted = false;
             }
 
-            public void Run(PurpleHole config, Vector3 roomCentre)
+            // Only these (Eat Only); null = everything the stage left within reach.
+            private List<GameObject> only;
+
+            public void Run(PurpleHole config, Vector3 roomCentre, List<GameObject> onlyThese = null)
             {
                 eating++;
                 counted = true;
                 cfg = config;
                 centre = roomCentre;
+                only = onlyThese;
                 if (cfg.holePrefab != null)
                 {
                     look = Instantiate(cfg.holePrefab, transform.position, Quaternion.identity, transform).transform;
@@ -266,10 +294,15 @@ namespace Game.Rooms
 
             private IEnumerator Go()
             {
-                // What goes: what the stage left within reach, nearest first.
+                // What goes: what the stage left within reach (or only the things given), nearest first.
                 var things = new List<GameObject>();
                 var seen = new HashSet<GameObject>();
-                foreach (var body in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
+                if (only != null)
+                {
+                    foreach (var thing in only)
+                        if (thing != null && seen.Add(thing)) things.Add(thing);
+                }
+                else foreach (var body in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
                 {
                     if (body == null || !body.gameObject.activeInHierarchy) continue;
                     var thing = StageThing(body.transform);
@@ -280,7 +313,7 @@ namespace Game.Rooms
                     things.Add(thing);
                 }
                 // Looks-only props marked as food (no body to find them by): the lair nests.
-                foreach (var food in FindObjectsByType<PurpleHoleFood>(FindObjectsSortMode.None))
+                if (only == null) foreach (var food in FindObjectsByType<PurpleHoleFood>(FindObjectsSortMode.None))
                 {
                     if (food == null || !food.gameObject.activeInHierarchy) continue;
                     var thing = StageThing(food.transform);

@@ -672,6 +672,10 @@ namespace Game.Combat
             HitBuzz.Other(rumbler, strength, seconds);
         }
 
+        /// <summary>A damage buzz in this hand (Hit Buzz), for a hit that hurts something without Enemy Hit Damage (the
+        /// sparring man).</summary>
+        public void DamageBuzz(float damage) => HitBuzz.Buzz(rumbler, damage);
+
         /// <summary>The hand (its interactor, which buzzes) behind this fist ball or flying fist, or null.</summary>
         public static XRBaseInputInteractor HandOf(Component thing)
         {

@@ -184,6 +184,20 @@ namespace Game.Bowling
         [Tooltip("Only without a Gate Run (a test): the giant pumpkin (Gate Run's Finale Boss otherwise).")]
         [SerializeField] private GameObject finaleBoss;
 
+        [Header("The Fairy's ring (before the giant pumpkin)")]
+        [Tooltip("User PLAN 2026-11-27 item 1, put here 2026-12-05: after round 3's chest seed the slimes fly off and the " +
+                 "Fairy's ring lights on a corner of the dirt (the one the player looks most towards, never round them) with " +
+                 "its weapon rack; they step in and bugs come up the lanes in waves; step out and it fades; then the giant " +
+                 "pumpkin. Empty: straight to the giant pumpkin. Prefabs/Bowling/Fairy_Ring (Tools > 429 Game > Bowling > " +
+                 "Set Up Fairy Ring).")]
+        [SerializeField] private FairyRing fairyRing;
+        [Tooltip("The ring's middle this far out from the dirt's middle (metres), on a corner between two lanes.")]
+        [Min(0f)] [SerializeField] private float ringOut = 1.35f;
+        [Tooltip("Its bugs come out this far up a lane (metres from the dirt's middle, random between; the lanes end at " +
+                 "about 22.6, the fog starts at 14). User 2026-12-05: 11-14, just this side of the fog (15-19 took 8-15 s " +
+                 "to crawl in).")]
+        [SerializeField] private Vector2 ringBugsAlong = new(11f, 14f);
+
         [Header("Hand set up")]
         [Tooltip("On: the arena is set up by hand in Unity (the 4 lanes are one Lane prefab, Prefabs/Bowling/Bowling_Lane; " +
                  "Tools > 429 Game > Bowling > Hand Set Up). The old builder menus (Set Up Bowling Arena, Build / Remove " +
@@ -394,11 +408,12 @@ namespace Game.Bowling
             MeltAll();
         }
 
-        /// <summary>Round 3's chest seed is in: the giant pumpkin.</summary>
+        /// <summary>Round 3's chest seed is in: the Fairy's ring (if set), then the giant pumpkin.</summary>
         public void FinaleBegin(GateRun gateRun)
         {
             if (gateRun != null) run = gateRun;
             if (restored || won || Phase >= 4) return;
+            if (fairyRing != null && !ringDone && ringNow == null && StartRing()) return;
             PumpkinFinale();
         }
 
@@ -838,6 +853,22 @@ namespace Game.Bowling
         {
             Phase = 4;
             onPhase?.Invoke(4);
+            ClearTheSky();
+            GrowMore();
+            lockMoves = false;
+            MovementBack();
+            finaleLane = PickFinaleLane(-1);
+            var landAt = LaneEnd(finaleLane);
+            finale = run != null
+                ? run.Finale(landAt, finaleDelay, SetUpFinaleBoss, _ => SeedSpot())
+                : GateBossFinale.Begin(finaleBoss, seedPrefab, landAt, finaleDelay, SetUpFinaleBoss, _ => SeedSpot(), "[Bowling]");
+            if (finale != null) transform.SetParent(finale.transform, true);
+            Debug.Log("[Bowling] The giant pumpkin comes to lane " + finaleLane + ".", this);
+        }
+
+        // The slimes fly off, every rack melts and their flyers go (before the Fairy's ring and the giant pumpkin).
+        private void ClearTheSky()
+        {
             if (playJob != null) StopCoroutine(playJob);
             playJob = null;
             MeltAll();
@@ -850,16 +881,120 @@ namespace Game.Bowling
             flyers.Clear();
             RefreshSlimes();
             EnemyWave.KillAll(this);
-            GrowMore();
-            lockMoves = false;
-            MovementBack();
-            finaleLane = PickFinaleLane(-1);
-            var landAt = LaneEnd(finaleLane);
-            finale = run != null
-                ? run.Finale(landAt, finaleDelay, SetUpFinaleBoss, _ => SeedSpot())
-                : GateBossFinale.Begin(finaleBoss, seedPrefab, landAt, finaleDelay, SetUpFinaleBoss, _ => SeedSpot(), "[Bowling]");
-            if (finale != null) transform.SetParent(finale.transform, true);
-            Debug.Log("[Bowling] The giant pumpkin comes to lane " + finaleLane + ".", this);
+        }
+
+        // ------------------------------------------------------------------ the Fairy's ring
+
+        private FairyRing ringNow;
+        private bool ringDone;
+        private Coroutine ringJob;
+
+        /// <summary>The Fairy's ring while it's out (Play tests).</summary>
+        public FairyRing Ring => ringNow;
+
+        // The sky clears, and the ring lights on the dirt; the giant pumpkin waits for it (Gate Run holds its own drop).
+        private bool StartRing()
+        {
+            ClearTheSky();
+            var spot = RingSpot(out var outward);
+            // Under the arena (it goes with it), at its own size whatever the arena's scale.
+            ringNow = Instantiate(fairyRing, spot, Quaternion.LookRotation(outward, Vector3.up));
+            ringNow.transform.SetParent(transform, true);
+            ringNow.name = fairyRing.name;
+            if (run != null)
+            {
+                run.Flash("", 0f);   // not "BREAK IT!" yet: that comes with the giant pumpkin
+                run.HoldFinale(10f);
+            }
+            ringNow.Begin(RingBugSpot, OnRingDone,
+                text => { if (run != null) run.Line(text); },
+                text => { if (run != null) run.Flash(text, 1.5f); });
+            ringJob = StartCoroutine(RingHeartbeat());
+            Debug.Log("[Bowling] The Fairy's ring lights " + ringOut.ToString("0.##") + " m out on the dirt.", this);
+            return true;
+        }
+
+        // Keeps Gate Run's own drop of the giant pumpkin back while the ring is out; a ring gone without a word (never
+        // seen) still brings the pumpkin.
+        private IEnumerator RingHeartbeat()
+        {
+            while (!ringDone)
+            {
+                if (run != null) run.HoldFinale(10f);
+                if (ringNow == null)
+                {
+                    OnRingDone(null);
+                    yield break;
+                }
+                yield return new WaitForSeconds(1f);
+            }
+        }
+
+        private void OnRingDone(FairyRing ring)
+        {
+            if (ringDone) return;
+            ringDone = true;
+            if (ringJob != null) StopCoroutine(ringJob);
+            ringJob = null;
+            if (restored || won || Phase >= 4) return;
+            if (run != null)
+            {
+                run.Line(null);
+                run.Flash(run.finaleFlash, 2f);
+            }
+            PumpkinFinale();
+        }
+
+        // The ring's middle: Ring Out metres from the dirt's middle on one of its 4 corners (between two lanes), the one the
+        // player looks most towards that isn't round them already (they step in to start it). Turned to face out.
+        private Vector3 RingSpot(out Vector3 outward)
+        {
+            var frame = centre != null ? centre : transform;
+            var feet = HeadFloor();
+            var look = HeadForward();
+            float radius = fairyRing != null ? fairyRing.Radius : 1f;
+            float d = ringOut * 0.70710678f;
+            Vector3 best = CentrePoint();
+            outward = look;
+            float bestScore = float.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                var local = new Vector3(i == 0 || i == 3 ? d : -d, BowlingLayout.DirtTop, i < 2 ? d : -d);
+                var at = frame.TransformPoint(local);
+                var to = at - feet;
+                to.y = 0f;
+                float score = Vector3.Angle(look, to) + (to.magnitude < radius + 0.2f ? 1000f : 0f);
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = at;
+                var flat = at - CentrePoint();
+                flat.y = 0f;
+                outward = flat.sqrMagnitude > 0.0001f ? flat.normalized : look;
+            }
+            return best;
+        }
+
+        // Where a ring bug comes out: far up a lane (Ring Bugs Along), on its floor.
+        private Vector3 RingBugSpot()
+        {
+            var c = CentrePoint();
+            int n = 0;
+            foreach (var lane in lanes) if (lane != null) n++;
+            if (n == 0) return c + Vector3.forward * 10f;
+            int pick = Random.Range(0, n);
+            BowlingLane chosen = null;
+            foreach (var lane in lanes)
+            {
+                if (lane == null) continue;
+                if (pick-- == 0) { chosen = lane; break; }
+            }
+            float along = Random.Range(ringBugsAlong.x, Mathf.Max(ringBugsAlong.x, ringBugsAlong.y));
+            along = Mathf.Clamp(along, chosen.StartAlong + 1f, chosen.EndAlong - 1f);
+            float side = Random.Range(-0.4f, 0.4f) * chosen.HalfWidth;
+            var p = c + chosen.Direction * along + chosen.Right * side;
+            var floor = chosen.Floor;
+            p.y = floor != null ? floor.bounds.max.y : c.y;
+            return p;
         }
 
         // Gate Boss Finale's set-up: the lanes are its arena (it charges down them at the dirt and leaps between them).

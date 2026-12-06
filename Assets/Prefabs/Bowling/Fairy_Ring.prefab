@@ -1,0 +1,298 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &800907423505570742
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3212430073577721959}
+  m_Layer: 0
+  m_Name: Rack
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3212430073577721959
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 800907423505570742}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1293035841100501390}
+  - {fileID: 6028937177493002110}
+  - {fileID: 7490646912530776333}
+  m_Father: {fileID: 5152375723107314467}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3335334404416466974
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6028937177493002110}
+  - component: {fileID: 8094894367171815581}
+  m_Layer: 0
+  m_Name: Stand_Bat
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6028937177493002110
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3335334404416466974}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: -0, w: -0}
+  m_LocalPosition: {x: 0, y: 0.85, z: 0.62}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3212430073577721959}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8094894367171815581
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3335334404416466974}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cac8c7eb18bd4f48b51fae4e937cb52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.WeaponStand
+  weapon: {fileID: 6417217773428796678, guid: 5da80159107a41e49b8b0b872777147e, type: 3}
+  returnAfter: 1.5
+  returnSeconds: 0.6
+  remakeAfter: 3
+  bob: 0.03
+  bobSpeed: 0.4
+  turnSpeed: 20
+  appearEffect: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
+    type: 3}
+  appearEffectSize: 0.5
+--- !u!1 &3619758901783655932
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5152375723107314467}
+  - component: {fileID: 1784082597906752474}
+  m_Layer: 0
+  m_Name: Fairy_Ring
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5152375723107314467
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3619758901783655932}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3212430073577721959}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1784082597906752474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3619758901783655932}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0446819919980954c93bf1fba35f9a1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Gates.FairyRing
+  radius: 1.05
+  stepInDepth: 0.1
+  outMargin: 0.15
+  leaveSeconds: 1.5
+  waitSeconds: 20
+  lightSeconds: 1
+  fadeSeconds: 1.5
+  colour: {r: 0.55, g: 1, b: 0.45, a: 1}
+  dustMaterial: {fileID: 2100000, guid: cdbe3d59bbfea414786c91faef038062, type: 2}
+  dustAmount: 0.6
+  outDim: 0.3
+  lightIntensity: 2.5
+  lightRange: 3.2
+  lightHeight: 1.4
+  puff: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd, type: 3}
+  puffSize: 0.5
+  waves:
+  - bugs:
+    - {fileID: 9003613759866821804, guid: e99e0ff83f2a2134db4a1ec3a6357312, type: 3}
+    - {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618, type: 3}
+    count: 4
+    mostAlive: 4
+  - bugs:
+    - {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618, type: 3}
+    - {fileID: 3397754568903227887, guid: 9d68f40626cd378448edce75bb037da3, type: 3}
+    - {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618, type: 3}
+    count: 5
+    mostAlive: 4
+  - bugs:
+    - {fileID: 3397754568903227887, guid: 9d68f40626cd378448edce75bb037da3, type: 3}
+    - {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618, type: 3}
+    count: 6
+    mostAlive: 5
+  spawnEvery: {x: 0.6, y: 1.2}
+  firstAfter: 1
+  waveBreak: 3
+  waveMaxSeconds: 60
+  navReach: 2.5
+  rewardCandies: 10
+  candies:
+  - {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
+  - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+  - {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307, type: 3}
+  - {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40, type: 3}
+  - {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
+  - {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f, type: 3}
+  waitLine: STEP INTO THE RING
+  waveLine: WAVE {0}/{1}
+  waveFlash: WAVE {0}
+  lightSound: {fileID: 8300000, guid: 0acdbd19a1f27d249a4a9ff855bacf39, type: 3}
+  lightVolume: 0.8
+  waveSound: {fileID: 8300000, guid: 65c5edb7665d2534d8a6090dd59672e9, type: 3}
+  waveVolume: 0.8
+  clearSound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+  clearVolume: 0.8
+--- !u!1 &6428016899403960235
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1293035841100501390}
+  - component: {fileID: 6400948147575518155}
+  m_Layer: 0
+  m_Name: Stand_Pan
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1293035841100501390
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6428016899403960235}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.92387956, z: 0, w: 0.38268346}
+  m_LocalPosition: {x: -0.44, y: 0.85, z: 0.44}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3212430073577721959}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6400948147575518155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6428016899403960235}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cac8c7eb18bd4f48b51fae4e937cb52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.WeaponStand
+  weapon: {fileID: 6417217773428796678, guid: bded26e545928de46b4735c3a7914039, type: 3}
+  returnAfter: 1.5
+  returnSeconds: 0.6
+  remakeAfter: 3
+  bob: 0.03
+  bobSpeed: 0.4
+  turnSpeed: 20
+  appearEffect: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
+    type: 3}
+  appearEffectSize: 0.5
+--- !u!1 &6486701382724775571
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7490646912530776333}
+  - component: {fileID: 8509010929534943484}
+  m_Layer: 0
+  m_Name: Stand_Broom
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7490646912530776333
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6486701382724775571}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.92387956, z: -0, w: -0.38268346}
+  m_LocalPosition: {x: 0.44, y: 0.3, z: 0.44}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3212430073577721959}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8509010929534943484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6486701382724775571}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cac8c7eb18bd4f48b51fae4e937cb52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.WeaponStand
+  weapon: {fileID: 6417217773428796678, guid: 46d7d309856ce9544bed7c47811f93b3, type: 3}
+  returnAfter: 1.5
+  returnSeconds: 0.6
+  remakeAfter: 3
+  bob: 0.03
+  bobSpeed: 0.4
+  turnSpeed: 20
+  appearEffect: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
+    type: 3}
+  appearEffectSize: 0.5

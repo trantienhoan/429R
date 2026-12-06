@@ -1510,6 +1510,52 @@ namespace Game.Enemies
             }
         }
 
+        // ---- For the bug merge (Bug Merge, user 2026-12-04/05: too many of one kind merge into one big fat green bug) ----
+
+        /// <summary>Every bug that's switched on right now (a dead one, or one merging, is switched off). Read only.</summary>
+        public static IReadOnlyList<SpiderBrain> All => spiders;
+
+        /// <summary>Its kind: its prefab's name up to the first '_' (Spider_Small: Spider).</summary>
+        public string KindTag => kindTag;
+
+        /// <summary>A fat bug out of a bug merge (it never merges again).</summary>
+        public bool IsMerged => merged;
+
+        /// <summary>
+        /// A minion a mini boss called out low on health (Calling minions): it never merges, even after its boss dies
+        /// (user, 2026-12-06: "keep them as small one").
+        /// </summary>
+        public bool IsCalledMinion => calledMinion;
+
+        /// <summary>
+        /// A small or normal bug free to merge right now: not a boss, giant or fat one, a mini boss's minion, the white bug,
+        /// a tree spider, a kamikaze bee on its dive, nor one appearing, hanging back, winding up, biting, hit, dodging,
+        /// shooting, clinging or dying.
+        /// </summary>
+        public bool CanMerge =>
+            enabled && !merged && !calledMinion && kindName != SizeClass.Boss && !anomaly && !chaos && !kamikaze && !GoesForObject && !Holding &&
+            health != null && health.Value > 0f &&
+            (state == State.Idle || state == State.Wander || state == State.Notice || state == State.Chase ||
+             state == State.Circle || state == State.Retreat);
+
+        /// <summary>Its health now (0 without a Health FSM).</summary>
+        public float HealthNow => health != null ? Mathf.Max(0f, health.Value) : 0f;
+
+        /// <summary>
+        /// Right after a bug merge makes it (before its Start): it starts with this much health instead of its size's (0 =
+        /// its size's), at this point of its size's scale range (0 = the smallest, 1 = the biggest) instead of a random
+        /// one, and it never merges.
+        /// </summary>
+        public void MadeByMerge(float value, float sizeAt)
+        {
+            merged = true;
+            startWithHealth = value;
+            mergedSizeAt = Mathf.Clamp01(sizeAt);
+        }
+
+        private bool merged, calledMinion;
+        private float startWithHealth, mergedSizeAt;
+
         private void Awake()
         {
             // Its kind for Bravery in numbers: the prefab's name up to the first '_' (Spider_Small: Spider).
@@ -1551,6 +1597,13 @@ namespace Game.Enemies
             if (health != null) health.Value = Random.Range(kind.health.x, Mathf.Max(kind.health.x, kind.health.y) + 1);
             // Its health goes with its random size (whole numbers, at least 1).
             if (health != null && !Mathf.Approximately(sizeRollNow, 1f)) health.Value = Mathf.Max(1f, Mathf.Round(health.Value * sizeRollNow));
+            // A fat bug out of a bug merge: the merged bugs' health added up, and bigger the more went in (Bug Merge).
+            if (health != null && startWithHealth > 0f) health.Value = Mathf.Max(1f, Mathf.Round(startWithHealth));
+            if (merged)
+            {
+                fullScale = Vector3.one * Mathf.Lerp(kind.scale.x, Mathf.Max(kind.scale.x, kind.scale.y), mergedSizeAt) * sizeRollNow;
+                transform.localScale = fullScale * (growSeconds > 0f ? growFrom : 1f);
+            }
             startHealth = health != null ? Mathf.Max(health.Value, 0.01f) : 1f;
             if (speaker != null) speaker.pitch = kind.pitch;
             if (TryGetComponent(out EnemyHitDamage hits))
@@ -3067,8 +3120,13 @@ namespace Game.Enemies
             var parent = SpawnedStuff();
             if (parent == null) parent = transform.parent;
             var made = Instantiate(minion, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
-            // It comes for the player as soon as it's out (a spider or roach still climbs out of the ground first).
-            if (made.TryGetComponent(out SpiderBrain brain)) brain.ComeAtOnce();
+            // It comes for the player as soon as it's out (a spider or roach still climbs out of the ground first), and it
+            // never merges (it stays small, even after its boss dies).
+            if (made.TryGetComponent(out SpiderBrain brain))
+            {
+                brain.calledMinion = true;
+                brain.ComeAtOnce();
+            }
             // The effect (Smoke_Blast) doesn't remove itself.
             if (minionEffect != null) Destroy(Instantiate(minionEffect, spot, Quaternion.identity, parent), 3f);
         }
@@ -4852,6 +4910,8 @@ namespace Game.Enemies
 
         private void OnAnyHit(EnemyHitDamage enemy, HitResult hit)
         {
+            // Switched off (merging into a fat bug, hiding in a pumpkin, dead): its legs are off too, nothing to do.
+            if (!enabled) return;
             if (enemy == null || enemy.gameObject != gameObject || state == State.Dead) return;
             // A kamikaze bee swatted out of its dive by the player dies there the normal way (their EXP, no blast). A knock
             // the player didn't make only stops the dive, as any hit stops a sting (below).
@@ -4900,6 +4960,8 @@ namespace Game.Enemies
         // wind-up still ends in its sting). In the middle of a sting or bite only the sound: light taps can't cancel it.
         private void OnWeakHit(EnemyHitDamage enemy)
         {
+            // Switched off (merging into a fat bug, hiding in a pumpkin, dead): its legs are off too, nothing to do.
+            if (!enabled) return;
             // Even a tap knocks it off the face.
             if (enemy != null && enemy.gameObject == gameObject && state == State.Cling)
             {
@@ -5180,9 +5242,10 @@ namespace Game.Enemies
         // Its kind are brave now (more than Brave Above of them about): it doesn't wait for a turn.
         private bool Brave => CountsForCourage && courage.TryGetValue(kindTag, out var kind) && kind.brave;
 
-        // Counted among its kind: alive and about, not a boss, the white bug, hiding in a pumpkin or after something else.
+        // Counted among its kind: alive and about, not a boss, a fat one out of a bug merge (it never loses its nerve as
+        // its crowd goes into it), the white bug, hiding in a pumpkin or after something else.
         private bool CountsForCourage =>
-            !string.IsNullOrEmpty(kindTag) && kindName != SizeClass.Boss && !anomaly && !GoesForObject &&
+            !string.IsNullOrEmpty(kindTag) && kindName != SizeClass.Boss && !merged && !anomaly && !GoesForObject &&
             state != State.Dead && state != State.Hide;
 
         // Once a frame (by whichever bug comes first) every kind is counted: more than Brave Above and they get brave; brave

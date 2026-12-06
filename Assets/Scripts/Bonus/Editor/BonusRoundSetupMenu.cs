@@ -609,11 +609,13 @@ namespace Game.EditorTools
             if (bedroom == null) { yield return $"No {BedroomStageName} under {gs.name}: make it first."; yield break; }
             Undo.RecordObject(gs, "Nesting Pumpkin Bonus");
 
-            // Only the Bedroom (EnemyManager 1) and the Playroom (EnemyManager 3) have a bonus.
+            // The Bedroom (EnemyManager 1) and the Playroom (EnemyManager 3) have this bonus; the Living room (EnemyManager 2)
+            // has Pumpkin Sparring when "Bonus Round LR" is there (Set Up Pumpkin Sparring), so its watch stays then.
             yield return Watch(gs, "Enemy1 - Wait");
             yield return Watch(gs, "Enemy 3 Stuffs");
             yield return Unwatch(gs, "Mini Enemy");
-            yield return Unwatch(gs, "Enemy2 - Wait");
+            if (f.GetState("Bonus Round LR") == null) yield return Unwatch(gs, "Enemy2 - Wait");
+            else yield return "'Enemy2 - Wait': watch kept (the Living room's Pumpkin Sparring)";
             yield return RemoveBonusState(gs, "Bonus Round Mini");
             yield return RemoveBonusState(gs, "Bonus Round LR2");
             foreach (var next in new[] { "2.5 - BR", "Scale LR" })
@@ -638,7 +640,8 @@ namespace Game.EditorTools
                 yield return $"Made {PlayroomStageName} (a copy of {BedroomStageName})";
             }
             yield return Untag(playroom.gameObject);
-            yield return RenameState(gs, "Bonus Round LR", "Bonus Round PR");
+            // (Only in an old scene: there "Bonus Round LR" was the Playroom's. Now it's the Living room's Pumpkin Sparring.)
+            if (f.GetState("Bonus Round PR") == null) yield return RenameState(gs, "Bonus Round LR", "Bonus Round PR");
             yield return BonusState(gs, "Bonus Round BR", "BR_GO", "3 - LivingRoom", round, bedroom.gameObject, "CP LivingRoom");
             yield return BonusState(gs, "Bonus Round PR", "LR GO 4", "Rooftop_ON", round, playroom.gameObject, "CP Rooftop");
             foreach (var next in new[] { "3 - LivingRoom", "Rooftop_ON" })

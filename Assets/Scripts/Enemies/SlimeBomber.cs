@@ -10,6 +10,7 @@ namespace Game.Enemies
     /// paint splatted on the view, and it's gone. Dodged: it overshoots, turns and comes again (Dives times at most, then
     /// it pops by itself). One good punch (or anything that hurts it) pops it. Its Flying Slime is its look; Enemy Hit
     /// Damage and its SlimeHealth FSM take the hits. Set Up Slime Enemies builds Prefabs/Enemies/Slime_Bomber.
+    /// Dive At sends one at a spot instead of the face (2026-12-05: the junkyard's pot divers, Slime_Pot_Diver).
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(FlyingSlime))]
@@ -66,12 +67,46 @@ namespace Game.Enemies
         private bool gone;
         // The dive's swoosh while it plays (on the slime, so it can be stopped).
         private AudioSource diveVoice;
+        // Dive At: sent at a spot (the junkyard's pot), not the face.
+        private bool atSpot;
+        private Vector3 spotAt;
+        private Vector3 spotHover;
+        private float spotHoverFor;
+        private float spotRadius;
+        private System.Action<SlimeBomber> spotLanded;
 
         /// <summary>Raised when one splats on the player's face (e.g. Special Stage 3 pushes them off the bridge).</summary>
         public static event System.Action<SlimeBomber> FaceHit;
 
         /// <summary>Its paint colour (it's pooped out in this one).</summary>
         public Color Colour => look != null ? look.Colour : Color.white;
+
+        /// <summary>Popped (it may still be playing its pop) or gone.</summary>
+        public bool Gone => gone;
+
+        /// <summary>
+        /// Sends it at a spot instead of the face (2026-12-05, the junkyard's pot divers, Pot Divers): it flies to Hover,
+        /// hovers there Hover For seconds eyeing the player, winds up and dives into Spot; within Radius of it, it calls
+        /// Landed and is gone (no bite, no paint on the view). Hit, it's knocked back and comes round again, as at the face.
+        /// </summary>
+        public void DiveAt(Vector3 spot, Vector3 hover, float hoverFor, float radius, System.Action<SlimeBomber> landed)
+        {
+            atSpot = true;
+            spotAt = spot;
+            spotHover = hover;
+            spotHoverFor = Mathf.Max(0f, hoverFor);
+            spotRadius = Mathf.Max(0.05f, radius);
+            spotLanded = landed;
+        }
+
+        /// <summary>Pops it now, with no EXP (e.g. its round is over).</summary>
+        public void PopAway()
+        {
+            if (gone) return;
+            if (hits != null) hits.noReward = true;
+            SlimeKit.Play(popSounds, transform.position, volume * 0.6f, new Vector2(1f, 1.3f));
+            Pop(false);
+        }
 
         /// <summary>Starts it off: its colour, and how it's flung out (metres a second).</summary>
         public void Launch(Color colour, Vector3 push)
@@ -137,6 +172,8 @@ namespace Game.Enemies
             float dt = Time.deltaTime;
             var pos = transform.position;
             var eyes = head.position;
+            // What it dives at: the spot it was sent at (Dive At), else the face.
+            var aim = atSpot ? spotAt : eyes;
             switch (state)
             {
                 case State.Drop:
@@ -153,7 +190,8 @@ namespace Game.Enemies
                     var desired = want.sqrMagnitude > 0.0001f ? want.normalized * Mathf.Min(flySpeed, want.magnitude * 3f) : Vector3.zero;
                     velocity = Vector3.MoveTowards(velocity, desired, 8f * dt);
                     pos += velocity * dt;
-                    Face(eyes, 8f);
+                    // Sent at a spot it faces where it flies (it comes from far off); at the face, the face.
+                    Face(atSpot ? spot : eyes, 8f);
                     if (want.magnitude < 0.12f) Enter(State.Hover);
                     break;
                 }
@@ -163,10 +201,10 @@ namespace Game.Enemies
                     pos = Vector3.Lerp(pos, HoverSpot(head), 1f - Mathf.Exp(-6f * dt));
                     velocity = Vector3.zero;
                     Face(eyes, 10f);
-                    if (InState >= hoverSeconds)
+                    if (InState >= (atSpot ? spotHoverFor : hoverSeconds))
                     {
                         look.WindUp(windUpSeconds);
-                        lockedEyes = eyes;
+                        lockedEyes = aim;
                         Enter(State.WindUp);
                     }
                     break;
@@ -174,11 +212,11 @@ namespace Game.Enemies
                 case State.WindUp:
                     // Lock Aim At Wind-Up: it holds where it is, eyeing the spot it locked.
                     if (!lockAimAtWindUp) pos = Vector3.Lerp(pos, HoverSpot(head), 1f - Mathf.Exp(-6f * dt));
-                    Face(lockAimAtWindUp ? lockedEyes : eyes, 12f);
+                    Face(lockAimAtWindUp ? lockedEyes : aim, 12f);
                     if (InState >= windUpSeconds)
                     {
                         diveFrom = pos;
-                        diveTo = lockAimAtWindUp ? lockedEyes : eyes;
+                        diveTo = lockAimAtWindUp ? lockedEyes : aim;
                         StopDiveSound();
                         diveVoice = SlimeKit.PlayOn(diveSounds, transform, volume, divePitch);
                         Enter(State.Dive);
@@ -189,14 +227,24 @@ namespace Game.Enemies
                     // At the face, faster and faster (without Lock Aim At Wind-Up, following the head a little). Locked,
                     // it keeps one straight line through the spot, so a dodged dive flies on past it (re-aimed every
                     // frame at a fixed spot it would only jiggle there).
-                    if (!lockAimAtWindUp) diveTo = Vector3.Lerp(diveTo, eyes, 1f - Mathf.Exp(-2f * dt));
+                    if (!lockAimAtWindUp) diveTo = Vector3.Lerp(diveTo, aim, 1f - Mathf.Exp(-2f * dt));
                     var way = lockAimAtWindUp ? diveTo - diveFrom : diveTo - pos;
                     float speed = Mathf.Lerp(diveSpeed.x, diveSpeed.y, Mathf.Clamp01(InState / 0.4f));
                     var dir = way.sqrMagnitude > 0.0001f ? way.normalized : transform.forward;
                     velocity = dir * speed;
                     pos += velocity * dt;
                     Face(pos + velocity, 15f);
-                    if ((eyes - pos).magnitude <= faceRadius)
+                    if (atSpot)
+                    {
+                        // Sent at a spot: into it (it never bites the face on the way).
+                        if ((spotAt - pos).magnitude <= spotRadius)
+                        {
+                            transform.position = pos;
+                            LandAtSpot();
+                            return;
+                        }
+                    }
+                    else if ((eyes - pos).magnitude <= faceRadius)
                     {
                         HitFace();
                         return;
@@ -229,6 +277,8 @@ namespace Game.Enemies
         // In front of the face, where the player looks (a little to one side), at eye height.
         private Vector3 HoverSpot(Transform head)
         {
+            // Sent at a spot (Dive At): where it was told to hover.
+            if (atSpot) return spotHover;
             var ahead = head.forward;
             ahead.y = 0f;
             if (ahead.sqrMagnitude < 0.0001f) ahead = Vector3.forward;
@@ -252,6 +302,15 @@ namespace Game.Enemies
             SlimeKit.Play(faceSounds, transform.position, volume, new Vector2(0.95f, 1.1f));
             if (hits != null) hits.noReward = true;
             FaceHit?.Invoke(this);
+            Pop(false);
+        }
+
+        // Dive At: into the spot (the pot): a splat there, Landed, and it's gone.
+        private void LandAtSpot()
+        {
+            SlimeKit.Play(faceSounds, transform.position, volume, new Vector2(0.85f, 1f));
+            if (hits != null) hits.noReward = true;
+            spotLanded?.Invoke(this);
             Pop(false);
         }
 

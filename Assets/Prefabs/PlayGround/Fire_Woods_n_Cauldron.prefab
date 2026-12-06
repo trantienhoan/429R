@@ -10838,6 +10838,60 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &6390705322753174570
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 324264016272029307}
+  - component: {fileID: 5042554254615294729}
+  m_Layer: 0
+  m_Name: Bow_Stand
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &324264016272029307
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6390705322753174570}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.5, y: 1.5714287, z: 1.4285715}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2394859586347241645}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5042554254615294729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6390705322753174570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cac8c7eb18bd4f48b51fae4e937cb52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.WeaponStand
+  weapon: {fileID: 83212596985974694, guid: c2dd0b37db088d642924ca6ca7454c33, type: 3}
+  returnAfter: 1.5
+  returnSeconds: 0.6
+  remakeAfter: 3
+  bob: 0.03
+  bobSpeed: 0.4
+  turnSpeed: 20
+  appearEffect: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
+    type: 3}
+  appearEffectSize: 0.5
 --- !u!1 &6883138660823697590
 GameObject:
   m_ObjectHideFlags: 0
@@ -15953,6 +16007,7 @@ GameObject:
   - component: {fileID: 8063553352153741508}
   - component: {fileID: 4175713724800095535}
   - component: {fileID: 8665842718282963939}
+  - component: {fileID: 3054450448295476272}
   m_Layer: 0
   m_Name: Fire_Woods_n_Cauldron
   m_TagString: Untagged
@@ -15994,6 +16049,7 @@ Transform:
   - {fileID: 5130686388035870242}
   - {fileID: 4562793313599960961}
   - {fileID: 4954600734697429065}
+  - {fileID: 324264016272029307}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5589107689677644765
@@ -17136,6 +17192,40 @@ MonoBehaviour:
   groundBreakSound: {fileID: 8300000, guid: 3fb426873a7b92145a586f16e06f1eba, type: 3}
   groundBreakText: NO ESCAPE!
   font: {fileID: 11400000, guid: cb4516ac98eb5854ea4d7a8f558eb4da, type: 2}
+--- !u!114 &3054450448295476272
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7200057240857087366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6d66db7fc2c83d44843dccfa4ef2a6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.PlayGround.PotDivers
+  on: 1
+  diver: {fileID: 2279217918759894299, guid: 97da677e22d7a3f4aa895c55cc1374fc, type: 3}
+  mostAlive: 020000000200000003000000
+  every:
+  - {x: 7, y: 10}
+  - {x: 6, y: 9}
+  - {x: 5, y: 8}
+  firstAfter: 6
+  ring: {x: 12, y: 16}
+  height: {x: 3, y: 4.5}
+  hoverHeight: 1.2
+  hoverOut: {x: 0.9, y: 1.3}
+  hoverSeconds: 1.8
+  landRadius: 0.4
+  potDamage: 2
+  colours:
+  - {r: 0.35, g: 0.95, b: 0.3, a: 1}
+  - {r: 0.7, g: 0.35, b: 1, a: 1}
+  - {r: 1, g: 0.55, b: 0.1, a: 1}
+  - {r: 1, g: 0.35, b: 0.7, a: 1}
+  - {r: 0.25, g: 0.85, b: 1, a: 1}
+  - {r: 1, g: 0.9, b: 0.2, a: 1}
 --- !u!1 &7245688906410322813
 GameObject:
   m_ObjectHideFlags: 0

@@ -140,6 +140,11 @@ namespace Game.EditorTools
         private static string OutName(string room) => room.Replace("Green Path - ", "Green Path Out - ");
         private static string ArriveName(string room) => room.Replace("Green Path - ", "Green Path Arrive - ");
 
+        // Where a room's arrive wait goes on to: the Living room's goes to its Pumpkin Sparring ("Bonus Round LR", Set Up
+        // Pumpkin Sparring) when that's there, so a re-run (or its undo) keeps the sparring in the flow.
+        private static string ArriveTo(Fsm fsm, string arriveTo) =>
+            arriveTo == "Pumpkin_7" && fsm.GetState("Bonus Round LR") != null ? "Bonus Round LR" : arriveTo;
+
         private static readonly Color Green = new Color(0.55f, 1f, 0.45f, 1f);
 
         [MenuItem("Tools/429 Game/Story/Set Up Green Path")]
@@ -227,7 +232,7 @@ namespace Game.EditorTools
                 foreach (var w in Waits)
                 {
                     changed |= Between(fsm, w.outFrom, w.outTo, OutName(w.room), StoryGreenPathWait.Until.PlayerIsOut, true, notes);
-                    changed |= Between(fsm, w.arriveFrom, w.arriveTo, ArriveName(w.room), StoryGreenPathWait.Until.Teleported, true, notes);
+                    changed |= Between(fsm, w.arriveFrom, ArriveTo(fsm, w.arriveTo), ArriveName(w.room), StoryGreenPathWait.Until.Teleported, true, notes);
                 }
             }
             foreach (var room in Rooms)
@@ -344,7 +349,7 @@ namespace Game.EditorTools
                 foreach (var w in Waits)
                 {
                     changed |= Between(fsm, w.outFrom, w.outTo, OutName(w.room), StoryGreenPathWait.Until.PlayerIsOut, false, notes);
-                    changed |= Between(fsm, w.arriveFrom, w.arriveTo, ArriveName(w.room), StoryGreenPathWait.Until.Teleported, false, notes);
+                    changed |= Between(fsm, w.arriveFrom, ArriveTo(fsm, w.arriveTo), ArriveName(w.room), StoryGreenPathWait.Until.Teleported, false, notes);
                 }
             }
 

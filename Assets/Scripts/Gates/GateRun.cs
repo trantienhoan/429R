@@ -131,6 +131,7 @@ namespace Game.Gates
         private AudioSource speaker;
         private string hudOverride, hudFlash = "";
         private float hudFlashUntil, hudPulse;
+        private float finaleHeldUntil;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Current = null;
@@ -168,6 +169,12 @@ namespace Game.Gates
 
         /// <summary>Replaces the HUD line with the gate's own text (null = back to the round line).</summary>
         public void Line(string text) => hudOverride = text;
+
+        /// <summary>
+        /// The gate brings its giant pumpkin later than FinaleBegin (2026-12-05: gate 2's Fairy ring comes first): the
+        /// "never stuck" drop in front of the player waits this many more seconds from now. Call again to wait longer.
+        /// </summary>
+        public void HoldFinale(float seconds) => finaleHeldUntil = Mathf.Max(finaleHeldUntil, Time.time + Mathf.Max(0f, seconds));
 
         /// <summary>
         /// The giant pumpkin: <paramref name="delay"/> seconds from now it drops onto <paramref name="landAt"/> (a floor
@@ -247,8 +254,9 @@ namespace Game.Gates
             Flash(finaleFlash, 2f);
             FinaleStarted?.Invoke(this);
             if (game != null) Call(g => g.FinaleBegin(this), "FinaleBegin");
-            // Never stuck: a gate that didn't bring its giant pumpkin gets it in front of the player.
-            for (float until = Time.time + 3f; FinaleRun == null && Time.time < until;) yield return null;
+            // Never stuck: a gate that didn't bring its giant pumpkin gets it in front of the player (later while the gate
+            // holds it: Hold Finale).
+            for (float until = Time.time + 3f; FinaleRun == null && (Time.time < until || Time.time < finaleHeldUntil);) yield return null;
             if (FinaleRun == null)
             {
                 if (game != null) Debug.LogWarning($"[{name}] FinaleBegin brought no giant pumpkin: it drops in front of the player.", this);

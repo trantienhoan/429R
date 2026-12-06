@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f93b90d08460f1f4ab6b48e7fc262daf, type: 3}
+  m_Name: Bug Merge
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.BugMergeSettings
+  on: 1
+  minAlive: 8
+  minGroup: 5
+  maxGroup: 10
+  maxFatAlive: 1
+  healthTimes: 1
+  maxSpread: 3
+  maxRise: 1
+  keepAway: 2
+  checkEvery: 1
+  gatherSeconds: 1
+  shrinkSeconds: 0.3
+  runAnimationSpeed: 1.6
+  puff: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd, type: 3}
+  puffSize: 3
+  sound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+  volume: 0.9
+  pitch: {x: 0.7, y: 0.8}
+  addUpExp: 1
+  kinds:
+  - kind: Spider
+    fat: {fileID: 4674015440478736664, guid: e4b60aebb0eaadd4fbde8b38551bc066, type: 3}
+  - kind: Cockroach
+    fat: {fileID: 5833219143814321128, guid: f4b86746759f0ff438055fff204c3979, type: 3}
+  - kind: Bee
+    fat: {fileID: 6629341460346295551, guid: f81e69768d4a71e4ab5d926e8c6935b5, type: 3}

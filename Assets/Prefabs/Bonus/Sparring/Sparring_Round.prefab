@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4421876331624908978
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2044638357328946856}
+  - component: {fileID: 3604770167271737795}
+  m_Layer: 0
+  m_Name: Sparring_Round
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2044638357328946856
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4421876331624908978}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3604770167271737795
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4421876331624908978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a7b81746e5eace449db737ec38ae661, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bonus.SparringRound
+  chest: {fileID: 1466195575395978692, guid: 56a228db4bdba664180bf375b1c350cb, type: 3}
+  boxer: {fileID: 5565838523565230522, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
+  comeAt: 1.6
+  puffEffect: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+    type: 3}
+  puffSize: 1
+  riseSound: {fileID: 8300000, guid: 3b726b2cac4693747bbae56f01b234e5, type: 3}
+  rounds: 3
+  roundSeconds: 28
+  restSeconds: 3
+  startAfter: 8
+  warnSeconds: 5
+  bellSound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+  endBellSound: {fileID: 8300000, guid: 6c1f355a1875edf4fb720dadc9b62880, type: 3}
+  bellVolume: 1
+  tickSound: {fileID: 8300000, guid: 18b247bf43ebeb6459aa30fee226ba0d, type: 3}
+  tickVolume: 0.6
+  music:
+  - {fileID: 8300000, guid: dc3cbc1f0389910409680679dfe027bd, type: 3}
+  - {fileID: 8300000, guid: 9ab98f82a6cbffd4dad4524f8bac41b3, type: 3}
+  musicVolume: 0.6
+  font: {fileID: 11400000, guid: cb4516ac98eb5854ea4d7a8f558eb4da, type: 2}
+  boardScale: 0.1
+  boardAbove: 0.5
+  candies:
+  - {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
+  - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+  - {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307, type: 3}
+  - {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40, type: 3}
+  - {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
+  - {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f, type: 3}
+  payoutSeconds: 3.5
+  candyWaitSeconds: 20
+  boardSeconds: 3
+  winFireworks: {fileID: 4548967686171113116, guid: e2b054e1d95dfe547ac42206f83eed23,
+    type: 3}
+  fireworkScale: 1

@@ -199,6 +199,8 @@ namespace Game.Combat
         // A punch landed: red, any punch keeps the hands red; not yet, a strong one counts towards making them red.
         private void OnLanded(Fist.PunchLanded punch)
         {
+            // Not in the Pumpkin Sparring: red hands would look like the man's glowing gloves (his tells).
+            if (Game.Bonus.PumpkinBoxer.Running != null) return;
             var hand = HandOf(punch.By);
             if (hand == null) return;
             float now = Time.time;

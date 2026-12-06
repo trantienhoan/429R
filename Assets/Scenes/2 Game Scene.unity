@@ -180403,6 +180403,7 @@ MonoBehaviour:
   hideWhileEating:
   - {fileID: 1371430956}
   - {fileID: 1904372476}
+  closeWallPortals: 1
   openSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   openVolume: 0.8
   closeSound: {fileID: 8300000, guid: 6fdf6f77440580b4c9cebaffaef7b0a0, type: 3}
@@ -204202,6 +204203,37 @@ MonoBehaviour:
     handleAnimatorIK: 0
   fsmTemplate: {fileID: 0}
   eventHandlerComponentsAdded: 0
+--- !u!1 &1780035909
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1780035910}
+  m_Layer: 0
+  m_Name: --LivingRoom--Sparring--
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &1780035910
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1780035909}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1999543373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1786213470
 GameObject:
   m_ObjectHideFlags: 0
@@ -231607,6 +231639,7 @@ Transform:
   - {fileID: 1816717704}
   - {fileID: 276491538}
   - {fileID: 479085961}
+  - {fileID: 1780035910}
   m_Father: {fileID: 1965817534}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1999543374
@@ -232185,6 +232218,7 @@ MonoBehaviour:
         - HutongGames.PlayMaker.Actions.AnimatorPlay
         - HutongGames.PlayMaker.Actions.SendEvent
         - HutongGames.PlayMaker.Actions.BoolTest
+        - HutongGames.PlayMaker.Actions.WatchBonusRound
         - HutongGames.PlayMaker.Actions.StoryFightVoice
         customNames:
         - 
@@ -232194,10 +232228,11 @@ MonoBehaviour:
         - 
         - 
         - 
-        actionEnabled: 01010101010101
-        actionIsOpen: 01010101010101
-        actionStartIndex: 0000000005000000080000000d00000012000000160000001a000000
-        actionHashCodes: b2cf1000f90ba701b2cf1000c34b41055e69bb04a4c8bf00d06b6e01
+        - 
+        actionEnabled: 0101010101010101
+        actionIsOpen: 0101010101010101
+        actionStartIndex: 0000000005000000080000000d00000012000000160000001a0000001a000000
+        actionHashCodes: b2cf1000f90ba701b2cf1000c34b41055e69bb04a4c8bf0000000000d06b6e01
         unityObjectParams: []
         fsmGameObjectParams:
         - useVariable: 1
@@ -251381,7 +251416,7 @@ MonoBehaviour:
           name: FINISHED
           isSystemEvent: 1
           isGlobal: 0
-        toState: Pumpkin_7
+        toState: Bonus Round LR
         linkStyle: 0
         linkConstraint: 0
         linkTarget: 0
@@ -251562,6 +251597,93 @@ MonoBehaviour:
         - finishEvent
         paramDataPos: 0000000000000000
         paramByteDataSize: 0400000000000000
+    - name: Bonus Round LR
+      description: 
+      colorIndex: 0
+      position:
+        serializedVersion: 2
+        x: 1448.3477
+        y: 402.66016
+        width: 190
+        height: 32
+      isBreakpoint: 0
+      isSequence: 0
+      hideUnused: 0
+      transitions:
+      - fsmEvent:
+          name: FINISHED
+          isSystemEvent: 1
+          isGlobal: 0
+        toState: Pumpkin_7
+        linkStyle: 0
+        linkConstraint: 0
+        linkTarget: 0
+        colorIndex: 0
+      actionData:
+        actionNames:
+        - HutongGames.PlayMaker.Actions.PlayBonusRound
+        customNames:
+        - 
+        actionEnabled: 01
+        actionIsOpen: 01
+        actionStartIndex: 00000000
+        actionHashCodes: d5acbc01
+        unityObjectParams: []
+        fsmGameObjectParams:
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {fileID: 4421876331624908978, guid: 722d2d7355ca54445920ff0a2ecf17f8,
+            type: 3}
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: {fileID: 1780035909}
+        fsmOwnerDefaultParams: []
+        animationCurveParams: []
+        functionCallParams: []
+        fsmTemplateControlParams: []
+        fsmEventTargetParams: []
+        fsmPropertyParams: []
+        layoutOptionParams: []
+        fsmStringParams: []
+        fsmObjectParams: []
+        fsmVarParams: []
+        fsmArrayParams: []
+        fsmEnumParams: []
+        fsmFloatParams: []
+        fsmIntParams: []
+        fsmBoolParams:
+        - useVariable: 0
+          name: 
+          tooltip: 
+          showInInspector: 0
+          networkSync: 0
+          value: 0
+        fsmVector2Params: []
+        fsmVector3Params: []
+        fsmColorParams: []
+        fsmRectParams: []
+        fsmQuaternionParams: []
+        stringParams:
+        - 
+        byteData: 
+        arrayParamSizes: 
+        arrayParamTypes: []
+        customTypeSizes: 
+        customTypeNames: []
+        paramDataType: 13000000130000001100000017000000
+        paramName:
+        - round
+        - stage
+        - always
+        - finishEvent
+        paramDataPos: 00000000010000000000000000000000
+        paramByteDataSize: 00000000000000000000000000000000
     events:
     - name: next
       isSystemEvent: 0
@@ -281672,10 +281794,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 536afb0be34fd234188f3a40231ac916, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.HotHands
-  hitsNeeded: 17
+  punchesNeeded: 7
   withinSeconds: 3
+  strongSpeed: 2.5
+  bothHands: 1
   keepSeconds: 3
   damageBonus: 1
+  hotSize: 0.3
   swollenSize: 0.42
   glow: {r: 4, g: 0.32, b: 0.1, a: 1}
   tint: {r: 1, g: 0.42, b: 0.35, a: 1}

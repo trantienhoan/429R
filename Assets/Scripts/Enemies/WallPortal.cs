@@ -16,10 +16,12 @@ namespace Game.Enemies
     /// - otherwise an enemy portal of a random kind (Kinds: which enemies, and its colour), which:
     /// - lets its enemies into the room at the wall's line (Enter Ahead in front of it), in waves that speed up: the
     ///   first after First Spawn seconds, then every Start Interval seconds, each a bit sooner (Speed Up) down to Min
-    ///   Interval; at most Start Alive of its enemies alive at once, one more every More Every spawns up to Max Alive, and
-    ///   never more than Total Cap from all portals together;
+    ///   Interval; at most Start Alive of its enemies alive at once, one more every More Every spawns up to Max Alive,
+    ///   never more than Total Cap from all portals together, and none while the Enemy Limit has Keep Free For Waves
+    ///   places or fewer left (the room's own waves wait for a free place: 2026-12-04, portals alone could fill it);
     /// Either kind:
-    /// - the Fairy Shield (Clear Tag) clears it like most things: touched, it stops, collapses and is gone;
+    /// - the Fairy Shield (Clear Tag) clears it like most things: touched, it stops, collapses and is gone; a purple hole
+    ///   (the stage clean-ups, the door shortcut, a death) closes every open one the same way (Close All);
     /// - it spawns nothing while a bonus round is on, and its enemies don't count against earning one.
     /// Spawned things go under the stage's CurrentlySpawnedStuffs, so the stage clean-up removes them like other enemies.
     /// </summary>
@@ -62,6 +64,10 @@ namespace Game.Enemies
         [Tooltip("The most enemies alive from all wall portals together (Quest).")]
         [Min(1)]
         [SerializeField] private int totalCap = 12;
+        [Tooltip("Places of the Enemy Limit (12 on Quest, 20 on PC) the portals leave free for the room's own waves: " +
+                 "with this many places or fewer left, no portal lets one in.")]
+        [Min(0)]
+        [SerializeField] private int keepFreeForWaves = 6;
 
         [Header("Where")]
         [Tooltip("How far behind where the wall stood the circle opens, on the dark ground, in metres (room units).")]
@@ -105,6 +111,8 @@ namespace Game.Enemies
 
         private const string SpawnedStuffVariable = "CurrentlySpawnedStuffs";
         private static readonly List<GameObject> fromAllPortals = new();
+        // Every portal that has opened and isn't gone yet (Close All).
+        private static readonly List<WallPortal> openNow = new();
         private readonly List<GameObject> mine = new();
         private bool open;
         private bool closing;
@@ -127,12 +135,54 @@ namespace Game.Enemies
         public bool Spent => spent;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => fromAllPortals.Clear();
+        private static void ResetStatics()
+        {
+            fromAllPortals.Clear();
+            openNow.Clear();
+        }
+
+        /// <summary>
+        /// Closes every open wall portal: each stops, collapses and is gone, as when the Fairy Shield touches it. The
+        /// purple hole calls it when it cleans the room (2026-12-04 test: after the playroom's clean-up all 4 portals
+        /// stayed open and let 12 enemies in on the green path out). Returns how many started closing.
+        /// </summary>
+        public static int CloseAll()
+        {
+            int count = 0;
+            for (int i = openNow.Count - 1; i >= 0; i--)
+            {
+                var portal = openNow[i];
+                if (portal == null) { openNow.RemoveAt(i); continue; }
+                if (portal.closing) continue;
+                count++;
+                if (portal.isActiveAndEnabled) portal.StartCoroutine(portal.Close());
+                else
+                {
+                    // Switched off with its room: no show, just gone.
+                    portal.closing = true;
+                    Destroy(portal.gameObject);
+                }
+            }
+            return count;
+        }
+
+        /// <summary>How many wall portals are open now (closing ones included until they're gone).</summary>
+        public static int OpenCount
+        {
+            get
+            {
+                openNow.RemoveAll(x => x == null);
+                return openNow.Count;
+            }
+        }
+
+        private void OnDestroy() => openNow.Remove(this);
 
         private void OnEnable()
         {
             if (open) return;
             open = true;
+            openNow.Add(this);
             // The room's middle (its Animator's object), to face into it.
             var room = GetComponentInParent<Animator>();
             var centre = room != null ? room.transform.position : Vector3.zero;
@@ -280,7 +330,13 @@ namespace Game.Enemies
             if (Game.Bonus.BonusRound.Running != null || Game.Leveling.PlayerLevel.InSpecialStage) { next = Mathf.Max(next, Time.time + 1f); return; }
             if (Time.time < next || kind == null || kind.enemies.Length == 0) return;
             int alive = Mathf.Min(maxAlive, startAlive + spawned / moreEvery);
-            if (mine.Count >= alive || fromAllPortals.Count >= totalCap) { next = Time.time + 0.5f; return; }
+            // Within the Enemy Limit, leaving its last places to the room's waves (they wait for a free place).
+            if (mine.Count >= alive || fromAllPortals.Count >= totalCap ||
+                !EnemyLimit.TryTakeSlot(Mathf.Max(1, EnemyLimit.Max - keepFreeForWaves)))
+            {
+                next = Time.time + 0.5f;
+                return;
+            }
             Spawn(kind.enemies[Random.Range(0, kind.enemies.Length)]);
             spawned++;
             interval = Mathf.Max(minInterval, interval * speedUp);
