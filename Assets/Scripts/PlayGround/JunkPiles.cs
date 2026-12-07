@@ -14,15 +14,18 @@ namespace Game.PlayGround
     /// just learn from chaos room, a lot of stuffs are enough").
     /// Goes on the PlayGround's root (Play_Ground_Z), next to its Junkyard Yard. While it's out:
     /// - a moment after it comes, Start Piles mountains go up at random spots round the yard (Pile Ring metres from its
-    ///   middle, Pile Spacing apart, clear of the trees and boulders), built the way the chaos rooms pile their stuff
+    ///   middle, Pile Spacing apart, clear of the trees and boulders; user 2026-12-07: close round the pot, the nearer the
+    ///   middle the more junk: Near Far Size; the middle is the pot, or the start chest's spot before the pot is out), built
+    ///   the way the chaos rooms pile their stuff
     ///   (--Livingroom_Chaos--: mostly upright, median tilt 7 degrees, stacks of 2-5 things reaching 2-2.6 m, lots of
     ///   boxes): Stacks of junk close together, each a piece of furniture (or a box, barrel or chair) with stuff piled on
     ///   it, round by round so the stacks grow together, then loose paper boxes, books and bottles thrown in between
     ///   (Fill). Every piece is set down just over what's under its whole footprint, so it stacks: no falls that break it,
     ///   no launches. Two a frame, never a hitch.
-    /// - every Check Every seconds it counts the junk still standing; under Refill Below the purple hole opens high over a
-    ///   spot near the player and rains a new heap of furniture, boxes and barrels (the sturdy ones: furniture doesn't
-    ///   break in its first seconds), then closes. Never more than Max Pieces at once.
+    /// - every Check Every seconds it counts the junk still standing; under Refill Below the purple hole opens high over the
+    ///   barest spot in Rain Ring round the middle (clear of the player) and rains a new heap of furniture, boxes and
+    ///   barrels (the sturdy ones: furniture doesn't break in its first seconds; more near the middle), then closes. Never
+    ///   more than Max Pieces at once.
     /// The junk is the house's own breakables (Health and Damage FSMs, Enemy Hit Damage), like in the chaos rooms: punch,
     /// smash, throw; wooden pieces may drop wooden weapons, paper boxes may be box bombs. It's always loose (the unused
     /// Metal furniture's Freeze All is released). It goes under Currently Spawned Stuffs (cleared with the PlayGround).
@@ -67,24 +70,36 @@ namespace Game.PlayGround
         public Vector2Int startPiles = new(4, 5);
         [Tooltip("Seconds after the PlayGround comes before the first mountain goes up.")]
         [Min(0f)] public float startDelay = 2f;
-        [Tooltip("Where mountains go: this far from the yard's middle (metres, between)...")]
-        public Vector2 pileRing = new(8f, 26f);
+        [Tooltip("The junk's middle before the pot is out: the PlayGround's start chest spot with this name (the pot pops out " +
+                 "of its seed there). Once the pot is out, the pot. Not found: the yard's middle.")]
+        public string potSpot = "Cauldron_Pos";
+        [Tooltip("Where mountains go: this far from the junk's middle (the pot, or the start chest's spot before it's out), in " +
+                 "metres (between). User 2026-12-07: close round the fire, not far out in the dark.")]
+        public Vector2 pileRing = new(6.5f, 12f);
         [Tooltip("...at least this far apart, and this far from the player.")]
-        [Min(0f)] public float pileSpacing = 9f;
+        [Min(0f)] public float pileSpacing = 8f;
         [Min(0f)] public float clearOfPlayer = 5f;
         [Tooltip("And this far from the yard's trees and boulders (Junkyard Scenery).")]
         [Min(0f)] public float clearOfScenery = 4f;
 
+        [Header("Bigger near the middle (user 2026-12-07)")]
+        [Tooltip("How much junk a mountain or a rain gets at Pile Ring's inner edge (x) and at its outer edge (y), times " +
+                 "Stacks, Fill and Rain Pieces (a mountain's width grows with it); in between it goes down in a straight " +
+                 "line. 1, 1 = all the same.")]
+        public Vector2 nearFarSize = new(1.4f, 0.5f);
+
         [Header("The purple hole's junk rain")]
         [Tooltip("Junk still standing under this: the purple hole rains a new heap.")]
         [Min(0)] public int refillBelow = 100;
-        [Tooltip("Pieces it rains (random between): furniture, boxes, barrels (the sturdy ones).")]
+        [Tooltip("Pieces it rains (random between): furniture, boxes, barrels (the sturdy ones). Times the size there (Near " +
+                 "Far Size).")]
         public Vector2Int rainPieces = new(18, 26);
         [Min(1f)] public float checkEvery = 6f;
         [Tooltip("Seconds after a rain before another can come.")]
         [Min(0f)] public float rainCooldown = 40f;
-        [Tooltip("Where it rains: this far from the player (metres, between), out in the dark.")]
-        public Vector2 rainFromPlayer = new(9f, 18f);
+        [Tooltip("Where it rains: this far from the junk's middle (the pot; metres, between; not from the player), at the " +
+                 "barest spot of that ring (the farthest from the junk still standing), Clear Of Player from the player.")]
+        public Vector2 rainRing = new(6.5f, 12f);
         [Tooltip("Never more junk than this in the yard at once.")]
         [Min(1)] public int maxPieces = 220;
         [Tooltip("The purple hole's look (Prefabs/Effects/Purple_Hole), hung over the spot while it rains.")]
@@ -105,12 +120,16 @@ namespace Game.PlayGround
         /// <summary>Mountains put up so far, and rains (for tests).</summary>
         public int Piles { get; private set; }
         public int Rains { get; private set; }
-        /// <summary>Where the mountains stand (world).</summary>
+        /// <summary>Where the mountains stand (world), the rains' heaps after the start's.</summary>
         public IReadOnlyList<Vector3> MountainSpots => spots;
+        /// <summary>Pieces put out for each of Mountain Spots (for tests).</summary>
+        public IReadOnlyList<int> MountainPieces => heapPieces;
 
         private const string SpawnedStuffVariable = "CurrentlySpawnedStuffs";
         private readonly List<GameObject> pieces = new();
         private readonly List<Vector3> spots = new();
+        private readonly List<int> heapPieces = new();
+        private Transform potSpotAt;
         private readonly List<Renderer> looks = new();
         private float nextCheck;
         private float nextRain;
@@ -136,6 +155,7 @@ namespace Game.PlayGround
             var middle = Middle();
             int count = Count(startPiles);
             spots.Clear();
+            heapPieces.Clear();
             for (int i = 0; i < count; i++)
             {
                 if (!PileSpot(middle, pileRing, out var spot)) continue;
@@ -163,13 +183,18 @@ namespace Game.PlayGround
         private IEnumerator BuildMountain(Vector3 spot)
         {
             Piles++;
+            heapPieces.Add(0);
+            int heap = heapPieces.Count - 1;
             var holder = Holder();
+            // Its size by how far out it is (Near Far Size): more stacks and fill near the middle, on a wider patch.
+            float size = SizeAt(spot);
+            float radius = stackRadius * Mathf.Sqrt(size);
             // Where the stacks stand.
             var places = new List<Vector3>();
-            int want = Count(stacks);
+            int want = Mathf.Max(2, Mathf.RoundToInt(Count(stacks) * size));
             for (int i = 0; i < want * 6 && places.Count < want; i++)
             {
-                var flat = Random.insideUnitCircle * stackRadius;
+                var flat = Random.insideUnitCircle * radius;
                 var at = new Vector3(spot.x + flat.x, spot.y, spot.z + flat.y);
                 bool clear = true;
                 foreach (var other in places)
@@ -191,6 +216,7 @@ namespace Game.PlayGround
                 if (CountStanding() >= maxPieces) yield break;
                 var pool = Random.value < bigBaseShare && bigJunk.Length > 0 ? bigJunk : midJunk.Length > 0 ? midJunk : bigJunk;
                 var piece = Put(Pick(pool), places[i], spot.y, 0.05f, tilts.x, holder, out float top, out float tall);
+                if (piece != null) heapPieces[heap]++;
                 open[i] = piece != null && tall < tallBase && top < stackTop;
                 height[i] = Count(stackHeight);
                 if (++made % Mathf.Max(1, perFrame) == 0) yield return null;
@@ -207,6 +233,7 @@ namespace Game.PlayGround
                     // The first thing on a stack may be a middle piece (a chair on a table, a box on a bed); then small ones.
                     var pool = round == 0 && Random.value < 0.5f && midJunk.Length > 0 ? midJunk : smallJunk.Length > 0 ? smallJunk : midJunk;
                     var piece = Put(Pick(pool), places[i], spot.y, 0.12f, tilts.y, holder, out float top, out _);
+                    if (piece != null) heapPieces[heap]++;
                     if (piece == null || top >= stackTop) open[i] = false;
                     any = true;
                     if (++made % Mathf.Max(1, perFrame) == 0) yield return null;
@@ -215,14 +242,25 @@ namespace Game.PlayGround
                 if (roundPause > 0f) yield return new WaitForSeconds(roundPause);
             }
             // Loose things in between and round the edge.
-            int loose = Count(fill);
+            int loose = Mathf.RoundToInt(Count(fill) * size);
             for (int i = 0; i < loose; i++)
             {
                 if (CountStanding() >= maxPieces) yield break;
-                var flat = Random.insideUnitCircle * (stackRadius + 0.5f);
-                Put(Pick(smallJunk.Length > 0 ? smallJunk : midJunk), new Vector3(spot.x + flat.x, spot.y, spot.z + flat.y), spot.y, 0f, tilts.z, holder, out _, out _);
+                var flat = Random.insideUnitCircle * (radius + 0.5f);
+                if (Put(Pick(smallJunk.Length > 0 ? smallJunk : midJunk), new Vector3(spot.x + flat.x, spot.y, spot.z + flat.y), spot.y, 0f, tilts.z, holder, out _, out _) != null)
+                    heapPieces[heap]++;
                 if (++made % Mathf.Max(1, perFrame) == 0) yield return null;
             }
+        }
+
+        /// <summary>
+        /// How much junk a heap at this spot gets (Near Far Size): x at Pile Ring's inner edge, y at its outer edge, a
+        /// straight line in between (held at the ends past them).
+        /// </summary>
+        public float SizeAt(Vector3 at)
+        {
+            float t = Mathf.InverseLerp(pileRing.x, Mathf.Max(pileRing.x + 0.01f, pileRing.y), Flat(at - Middle()).magnitude);
+            return Mathf.Max(0.1f, Mathf.Lerp(nearFarSize.x, nearFarSize.y, t));
         }
 
         private static GameObject Pick(GameObject[] pool) => pool == null || pool.Length == 0 ? null : pool[Random.Range(0, pool.Length)];
@@ -346,22 +384,12 @@ namespace Game.PlayGround
 
         // ------------------------------------------------------------------ the purple hole's rain
 
-        // The purple hole opens high over a spot near the player, rains a heap of the sturdy junk, and closes.
+        // The purple hole opens high over the barest spot of the rain ring round the middle, rains a heap of the sturdy junk
+        // (more near the middle), and closes.
         private IEnumerator Rain()
         {
             raining = true;
-            var head = Camera.main != null ? Camera.main.transform.position : Middle();
-            var spot = Vector3.zero;
-            bool found = false;
-            for (int i = 0; i < 20 && !found; i++)
-            {
-                var way = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
-                var at = new Vector3(head.x, Middle().y, head.z) + way * Random.Range(rainFromPlayer.x, Mathf.Max(rainFromPlayer.x, rainFromPlayer.y));
-                if (!InYard(at, 2f) || TooClose(at, pileSpacing * 0.6f)) continue;
-                spot = Floor(at);
-                found = true;
-            }
-            if (!found && !PileSpot(Middle(), pileRing, out spot))
+            if (!RainSpot(out var spot))
             {
                 raining = false;
                 yield break;
@@ -375,8 +403,10 @@ namespace Game.PlayGround
             }
             if (holeSound != null) AudioSource.PlayClipAtPoint(holeSound, holeAt, holeVolume);
             if (holeOpenClose.x > 0f) yield return new WaitForSeconds(holeOpenClose.x);
-            int amount = Count(rainPieces);
+            int amount = Mathf.Max(1, Mathf.RoundToInt(Count(rainPieces) * SizeAt(spot)));
             spots.Add(spot);
+            heapPieces.Add(0);
+            int heap = heapPieces.Count - 1;
             Rains++;
             Piles++;
             var holder = Holder();
@@ -397,6 +427,7 @@ namespace Game.PlayGround
                     body.linearVelocity = new Vector3(flat.x, 0f, flat.y) * 2.5f;
                 Loosen(piece);
                 pieces.Add(piece);
+                heapPieces[heap]++;
                 if (rainPuff != null) EffectPool.Play(rainPuff, at, rainPuffScale);
                 if (i % Mathf.Max(1, perFrame) == perFrame - 1) yield return new WaitForSeconds(0.12f);
             }
@@ -404,7 +435,40 @@ namespace Game.PlayGround
             if (hole != null) Destroy(hole);
             nextRain = Time.time + rainCooldown;
             raining = false;
-            Debug.Log($"[Junk Piles] The purple hole rained {amount} pieces of junk (standing now {CountStanding()}).", this);
+            Debug.Log($"[Junk Piles] The purple hole rained {heapPieces[heap]} pieces of junk {Flat(spot - Middle()).magnitude:F1} m " +
+                      $"from the middle (standing now {CountStanding()}).", this);
+        }
+
+        // The rain's spot: of a few random spots in Rain Ring round the middle (in the yard, Clear Of Player from the player,
+        // clear of the trees and boulders), the one farthest from the junk still standing: the barest one.
+        private bool RainSpot(out Vector3 spot)
+        {
+            var middle = Middle();
+            var head = Camera.main != null ? Camera.main.transform.position : middle;
+            float best = -1f;
+            spot = default;
+            CountStanding();
+            for (int i = 0; i < 24; i++)
+            {
+                var way = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+                var at = middle + way * Random.Range(rainRing.x, Mathf.Max(rainRing.x, rainRing.y));
+                if (!InYard(at, 2f) || Flat(at - head).magnitude < clearOfPlayer || NearScenery(at)) continue;
+                float bare = 100f;
+                foreach (var piece in pieces) bare = Mathf.Min(bare, Flat(piece.transform.position - at).magnitude);
+                if (bare <= best) continue;
+                best = bare;
+                spot = Floor(at);
+            }
+            return best >= 0f;
+        }
+
+        private bool NearScenery(Vector3 at)
+        {
+            foreach (var other in JunkyardScenery.Spots)
+            {
+                if (Flat(at - other).magnitude < clearOfScenery) return true;
+            }
+            return false;
         }
 
         // ------------------------------------------------------------------ where
@@ -414,11 +478,12 @@ namespace Game.PlayGround
         private bool PileSpot(Vector3 middle, Vector2 ring, out Vector3 spot)
         {
             var head = Camera.main != null ? Camera.main.transform.position : middle;
-            for (int i = 0; i < 40; i++)
+            // The ring is small now (user 2026-12-07): if nothing is clear at Pile Spacing, a little closer together.
+            for (int i = 0; i < 60; i++)
             {
                 var way = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
                 var at = middle + way * Random.Range(ring.x, Mathf.Max(ring.x, ring.y));
-                if (!InYard(at, 3f) || TooClose(at, pileSpacing)) continue;
+                if (!InYard(at, 3f) || TooClose(at, pileSpacing * (i < 40 ? 1f : 0.8f))) continue;
                 if (Flat(at - head).magnitude < clearOfPlayer) continue;
                 spot = Floor(at);
                 return true;
@@ -433,11 +498,7 @@ namespace Game.PlayGround
             {
                 if (Flat(at - other).magnitude < distance) return true;
             }
-            foreach (var other in JunkyardScenery.Spots)
-            {
-                if (Flat(at - other).magnitude < clearOfScenery) return true;
-            }
-            return false;
+            return NearScenery(at);
         }
 
         private bool InYard(Vector3 at, float inset)
@@ -455,10 +516,26 @@ namespace Game.PlayGround
             return pieces.Count;
         }
 
-        private Vector3 Middle()
+        /// <summary>
+        /// The junk's middle (world, on the yard's floor): the pot once it's out (the fire's light is over it), before that
+        /// the start chest's spot (Pot Spot: the pot pops out of its seed there), else the yard's middle.
+        /// </summary>
+        public Vector3 Middle()
         {
             var yard = JunkyardYard.Current;
-            return yard != null ? yard.Middle : transform.position;
+            var floor = yard != null ? yard.Middle : transform.position;
+            var pot = CauldronDefence.Current;
+            if (pot != null) return new Vector3(pot.transform.position.x, floor.y, pot.transform.position.z);
+            if (potSpotAt == null && !string.IsNullOrEmpty(potSpot))
+            {
+                foreach (var t in GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name != potSpot) continue;
+                    potSpotAt = t;
+                    break;
+                }
+            }
+            return potSpotAt != null ? new Vector3(potSpotAt.position.x, floor.y, potSpotAt.position.z) : floor;
         }
 
         private static Vector3 Floor(Vector3 at)

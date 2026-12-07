@@ -623,6 +623,12 @@ namespace Game.Bonus
         private Vector3 sideOff;
         private float sideUntil, nextSideAt;
         private bool dashing;
+        // The Boxing Gate's knobs (see Size Times, Knock Share, Daze Times, Glow Colour).
+        private float sizeTimes = 1f, knockShare = 1f, dazeTimes = 1f;
+        private Color glowColour = Color.clear;
+        // Its fighting and resting distances (a bigger man keeps farther off).
+        private float Distance => distance * sizeTimes;
+        private float RestDistance => restDistance * sizeTimes;
         // Head and body movement: where the weave is, how much of it now, and the lean (roll, pitch) and duck it wants.
         private float weavePhase, weaveShare, weaveSeed;
         private Vector2 weaveNow;
@@ -757,6 +763,66 @@ namespace Game.Bonus
 
         /// <summary>Candies won or lost and why ("head", "counter", "body", "knockdown", "hit").</summary>
         public event Action<string, int> Scored;
+
+        // ---------- The Boxing Gate (user 2026-12-07: gate 2's men "keep coming", and the Pumpkin Super Man "hit stronger,
+        // heavier and tankier"). Set by the gate before Begin; the bonus round never sets them, so it fights as before. ----------
+
+        /// <summary>Knockdowns that beat it for good (0 = never: it builds itself again, as in the bonus round). At the last
+        /// one it stays down and its pumpkins burst away where they lie (Beaten, then Knocked Out).</summary>
+        public int KnockdownsToBeat { get; set; }
+
+        /// <summary>Beaten for good (Knockdowns To Beat reached).</summary>
+        public bool Beaten { get; private set; }
+
+        /// <summary>Its pieces have burst away after its last knockdown (it's Gone).</summary>
+        public event Action KnockedOut;
+
+        /// <summary>Each knockdown as it falls (its knockdowns so far).</summary>
+        public event Action<int> KnockedDown;
+
+        /// <summary>Times its usual size (sized to the player's eyes first): the Super Man is bigger. Its fighting and
+        /// resting distances grow with it. Set before Begin.</summary>
+        public float SizeTimes
+        {
+            get => sizeTimes;
+            set => sizeTimes = Mathf.Max(0.5f, value);
+        }
+
+        /// <summary>The share of every knock it takes (1 = all of it; 0.5 = heavy: its head, gloves, shoulders and stack
+        /// move half as far, and it's shoved back half as much).</summary>
+        public float KnockShare
+        {
+            get => knockShare;
+            set => knockShare = Mathf.Clamp(value, 0.1f, 1f);
+        }
+
+        /// <summary>Its level's daze to knock it down, times this (1.5 = tankier: half as many head hits again).</summary>
+        public float DazeTimes
+        {
+            get => dazeTimes;
+            set => dazeTimes = Mathf.Max(0.2f, value);
+        }
+
+        /// <summary>Its gloves glow this colour instead of its level's (alpha 0 = its level's).</summary>
+        public Color GlowColour
+        {
+            get => glowColour;
+            set
+            {
+                glowColour = value;
+                foreach (var g in gloves) Tint(g);
+            }
+        }
+
+        /// <summary>The daze that knocks it down now (its level and round, times Daze Times): for the gate's meter.</summary>
+        public float KnockdownDaze => style != null ? Pick(style.knockdownAt, round - 1, 8f) * dazeTimes : 8f;
+
+        /// <summary>For tests (right-click in Play too): knocked down now, as if its daze ran out (built and standing only).</summary>
+        [ContextMenu("Test: Knock It Down")]
+        public void TestKnockDown()
+        {
+            if (Ready && !building && mode != Mode.Down && mode != Mode.Gone) KnockDown();
+        }
 
         /// <summary>The round (1, 2, 3 ...): how quick and tricky it is. Its daze starts over and its breath is full.</summary>
         public int Round
@@ -893,7 +959,7 @@ namespace Game.Bonus
                 var from = transform.position;
                 var away = Flat(from - e.position);
                 away = away.sqrMagnitude > 0.0001f ? away.normalized : -Flat(transform.forward).normalized;
-                float back = restDistance + headHeight * scale * Mathf.Sin(bow * Mathf.Deg2Rad);
+                float back = RestDistance + headHeight * scale * Mathf.Sin(bow * Mathf.Deg2Rad);
                 var to = new Vector3(e.position.x, home.y, e.position.z) + away * back;
                 if ((to - from).magnitude > 0.05f)
                 {
@@ -928,7 +994,8 @@ namespace Game.Bonus
             var e = Eyes();
             float floor = home.y;
             float want = e != null ? (e.position.y - floor - belowEyes) / Mathf.Max(0.1f, headHeight) : 1f;
-            float fit = Mathf.Clamp(want, scaleRange.x, Mathf.Max(scaleRange.x, scaleRange.y));
+            // (The gate's Size Times on top: the Super Man is bigger than the player's own size.)
+            float fit = Mathf.Clamp(want, scaleRange.x, Mathf.Max(scaleRange.x, scaleRange.y)) * sizeTimes;
             scaleWant = growOnly ? Mathf.Max(scaleWant, fit) : fit;
             if (now)
             {
@@ -1151,7 +1218,7 @@ namespace Game.Bonus
                         footBearing = Vector3.RotateTowards(footBearing, want, (hold ? style.circleSpeed : frontPull + style.circleSpeed) * Mathf.Deg2Rad * dt, 0f);
                     }
                     float leanShift = headHeight * scale * Mathf.Sin(leanNow * Mathf.Deg2Rad);
-                    float keep = fighting ? distance + range : restDistance;
+                    float keep = fighting ? Distance + range : RestDistance;
                     target = new Vector3(e.position.x, home.y, e.position.z) + footBearing * (keep + leanShift);
                 }
                 var off = Flat(target - home);
@@ -1164,7 +1231,7 @@ namespace Game.Bonus
                     var held = home + off.normalized * stayWithin;
                     var toHeld = Flat(held - eyesFlat);
                     var ahead = Flat(target - eyesFlat);
-                    float least = Mathf.Min(ahead.magnitude, (fighting ? distance : restDistance) + headHeight * scale * Mathf.Sin(leanNow * Mathf.Deg2Rad));
+                    float least = Mathf.Min(ahead.magnitude, (fighting ? Distance : RestDistance) + headHeight * scale * Mathf.Sin(leanNow * Mathf.Deg2Rad));
                     bool inView = facingThem.sqrMagnitude < 0.01f || Vector3.Angle(facingThem, toHeld) <= 65f;
                     target = ahead.sqrMagnitude < 0.0001f ||
                              (inView && Vector3.Dot(toHeld, ahead) > 0f && toHeld.magnitude >= least)
@@ -1386,6 +1453,8 @@ namespace Game.Bonus
         private void KnockHead(Vector3 direction, Vector3 at, float s, float harder)
         {
             s = Mathf.Clamp01(s);
+            // (A heavy man, Knock Share under 1, takes only that share of it.)
+            harder *= knockShare;
             var d = Quaternion.Inverse(transform.rotation) * direction;
             headVel += d * (Mathf.Lerp(headKnock.x, headKnock.y, s) * harder);
             float tip = Mathf.Lerp(headTip.x, headTip.y, s) * harder;
@@ -1403,10 +1472,10 @@ namespace Game.Bonus
             s = Mathf.Clamp01(s);
             var d = Quaternion.Inverse(transform.rotation) * direction;
             var axis = Vector3.Cross(Vector3.up, d);
-            if (axis.sqrMagnitude > 0.0001f) rockVel += axis.normalized * Mathf.Lerp(bodyRock.x, bodyRock.y, s);
+            if (axis.sqrMagnitude > 0.0001f) rockVel += axis.normalized * (Mathf.Lerp(bodyRock.x, bodyRock.y, s) * knockShare);
             // The head nods with it, a little late.
-            headVel += d * (Mathf.Lerp(headKnock.x, headKnock.y, s) * 0.25f);
-            ShoveBack(direction, s * 1.2f);
+            headVel += d * (Mathf.Lerp(headKnock.x, headKnock.y, s) * 0.25f * knockShare);
+            ShoveBack(direction, s * 1.2f * knockShare);
         }
 
         // A glove knocked away (and spinning) the way the punch went; the head behind takes some of a punch on its guard.
@@ -1414,8 +1483,8 @@ namespace Game.Bonus
         {
             if (g == null) return;
             s = Mathf.Clamp01(s);
-            g.vel += direction * Mathf.Lerp(gloveKnock.x, gloveKnock.y, s);
-            float spin = Mathf.Lerp(gloveSpin.x, gloveSpin.y, s);
+            g.vel += direction * (Mathf.Lerp(gloveKnock.x, gloveKnock.y, s) * knockShare);
+            float spin = Mathf.Lerp(gloveSpin.x, gloveSpin.y, s) * knockShare;
             var axis = Vector3.Cross(Vector3.up, direction);
             if (axis.sqrMagnitude > 0.0001f) g.spinVel += axis.normalized * spin;
             var lever = (at - g.pos) / Mathf.Max(0.03f, gloveRadius * scale);
@@ -1426,14 +1495,14 @@ namespace Game.Bonus
             if (Vector3.Dot(toHead, direction) > 0f && toHead.magnitude < (headRadius + gloveRadius) * scale + 0.12f)
                 KnockHead(direction, g.pos, s, guardRock);
             else
-                ShoveBack(direction, s * 0.3f);
+                ShoveBack(direction, s * 0.3f * knockShare);
         }
 
         // A punch on a shoulder knocks it back (it springs back) and rocks the stack as a body shot does.
         private void KnockShoulder(Shoulder sh, Vector3 direction, float s)
         {
             if (sh == null) return;
-            sh.vel += Quaternion.Inverse(transform.rotation) * direction * Mathf.Lerp(shoulderKnock.x, shoulderKnock.y, Mathf.Clamp01(s));
+            sh.vel += Quaternion.Inverse(transform.rotation) * direction * (Mathf.Lerp(shoulderKnock.x, shoulderKnock.y, Mathf.Clamp01(s)) * knockShare);
         }
 
         private void ShoveBack(Vector3 direction, float s)
@@ -1538,7 +1607,7 @@ namespace Game.Bonus
         {
             if (e == null) return;
             // Out of reach (the player walked off): it just follows.
-            if (Flat(e.position - HeadPoint).magnitude > distance + style.stayOut + 0.6f)
+            if (Flat(e.position - HeadPoint).magnitude > Distance + style.stayOut + 0.6f)
             {
                 nextActionAt = Time.time + 0.3f;
                 return;
@@ -1598,7 +1667,7 @@ namespace Game.Bonus
                     LastCombo = Words(steps);
                 }
                 float leanShift = headHeight * scale * Mathf.Sin(lean * Mathf.Deg2Rad);
-                sideOff = Quaternion.AngleAxis(way * style.sideAngle, Vector3.up) * front * (distance + leanShift);
+                sideOff = Quaternion.AngleAxis(way * style.sideAngle, Vector3.up) * front * (Distance + leanShift);
                 sideUntil = Time.time + 12f;
                 orbitWant = orbit = way * style.sideAngle;
                 orbitVel = 0f;
@@ -1817,7 +1886,7 @@ namespace Game.Bonus
             // The throw: at where the face was late in the wind-up, following the head only a little, no farther than its
             // reach; it stops just short of the eyes (or on the player's gloves, into a guard that will take it).
             var e = Eyes();
-            var impact = locked ? lockAt : e != null ? AimPoint(move, e) : HeadPoint + transform.forward * distance;
+            var impact = locked ? lockAt : e != null ? AimPoint(move, e) : HeadPoint + transform.forward * Distance;
             // Stepped back out of its reach as it wound up: it falls short (a miss, it's open, once that's past Dodge
             // Distance plus Follow; a smaller step still gets hit).
             var flat = Flat(impact - transform.position);
@@ -2226,7 +2295,7 @@ namespace Game.Bonus
                     Tire(1f);
                     break;
             }
-            if (daze >= Pick(style.knockdownAt, round - 1, 8f)) KnockDown();
+            if (daze >= KnockdownDaze) KnockDown();
         }
 
         /// <summary>A fist's hand velocity in world space (the fist measures it in the play area's space, so a turn of the
@@ -2275,6 +2344,8 @@ namespace Game.Bonus
             mode = Mode.Down;
             Knockdowns++;
             daze = 0f;
+            bool lastOne = KnockdownsToBeat > 0 && Knockdowns >= KnockdownsToBeat;
+            if (lastOne) Beaten = true;
             slipping = false;
             slipUntil = 0f;
             EndAttack();
@@ -2310,7 +2381,28 @@ namespace Game.Bonus
                 bodies.Add(rb);
             }
             ShowStars(downSeconds + 0.6f);
+            KnockedDown?.Invoke(Knockdowns);
             yield return new WaitForSeconds(downSeconds);
+            if (lastOne)
+            {
+                // Beaten for good (the Boxing Gate): it stays down, and its pumpkins burst away where they lie.
+                fighting = false;
+                mode = Mode.Gone;
+                HideStars();
+                foreach (var t in new[] { leftGlove, rightGlove, head, leftShoulder, rightShoulder, middle, bottom })
+                {
+                    if (t == null) continue;
+                    var rb = t.GetComponent<Rigidbody>();
+                    if (rb != null) Destroy(rb);
+                    Puff(Middle(t), 0.8f * scale);
+                    Play(thumpSounds, Middle(t), volume * 0.6f);
+                    t.gameObject.SetActive(false);
+                    yield return new WaitForSeconds(0.1f);
+                }
+                routine = null;
+                KnockedOut?.Invoke();
+                yield break;
+            }
 
             foreach (var rb in bodies) if (rb != null) Destroy(rb);
             yield return null;
@@ -2335,7 +2427,7 @@ namespace Game.Bonus
             if (e != null)
             {
                 var fromEyes = Flat(transform.position - e.position);
-                float keepOut = distance + headHeight * scale * Mathf.Sin(leanNow * Mathf.Deg2Rad);
+                float keepOut = Distance + headHeight * scale * Mathf.Sin(leanNow * Mathf.Deg2Rad);
                 if (fromEyes.magnitude < keepOut)
                     transform.position = new Vector3(e.position.x, home.y, e.position.z) +
                                          (fromEyes.sqrMagnitude > 0.0001f ? fromEyes.normalized : away) * keepOut;
@@ -2632,7 +2724,8 @@ namespace Game.Bonus
         {
             if (g?.mat == null) return;
             // (Winded: its gloves' rest glow goes out; a punch's tell is never touched.)
-            g.mat.SetColor(EmissionId, style.glow * (Mathf.Max(g.glow, winded ? 0f : glowAtRest) * glowStrength));
+            var colour = glowColour.a > 0f ? glowColour : style.glow;
+            g.mat.SetColor(EmissionId, colour * (Mathf.Max(g.glow, winded ? 0f : glowAtRest) * glowStrength));
             var skin = g.skin * (1f - glowHidesSkin * Mathf.Clamp01(g.glow));
             skin.a = g.skin.a;
             g.mat.SetColor(BaseColourId, skin);

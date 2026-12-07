@@ -1,0 +1,111 @@
+if (!UnityEditor.EditorApplication.isPlaying) return "not playing";
+if (Game.Saving.SaveManager.Profile != "_claude_test") return "WRONG PROFILE";
+var key = "BOX_LOG";
+System.AppDomain.CurrentDomain.SetData(key, "");
+int pickWant = UnityEditor.SessionState.GetInt("BOX_PICK", 0);
+float start = UnityEngine.Time.realtimeSinceStartup;
+var fl = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+var sfl = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+bool chestDone = false, pickDone = false, piecesSeen = false, exitLogged = false, roofLogged = false;
+float fightSince = -1f, takeAt = -1f, whackAt = -1f, nextBeat = 0f;
+Game.Bonus.PumpkinBoxer lastMan = null;
+HutongGames.PlayMaker.FsmFloat hp = null;
+float lastHp = -1f, fullHp = -1f;
+string lastState = "";
+int errs = 0;
+System.Action<string> log = s => {
+  float tt = UnityEngine.Time.realtimeSinceStartup - start;
+  System.AppDomain.CurrentDomain.SetData(key, (string)System.AppDomain.CurrentDomain.GetData(key) + tt.ToString("F1") + "s " + s + " || ");
+};
+System.Action<string> shot = nm => {
+  var cam = UnityEngine.Camera.main; var dir = "K:/WORK_2026/08_04/_claude/2026-12-07/boxing/";
+  System.IO.Directory.CreateDirectory(dir);
+  var rt = new UnityEngine.RenderTexture(960, 600, 24); var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render();
+  UnityEngine.RenderTexture.active = rt; var tex = new UnityEngine.Texture2D(960, 600, UnityEngine.TextureFormat.RGB24, false); tex.ReadPixels(new UnityEngine.Rect(0, 0, 960, 600), 0, 0); tex.Apply();
+  UnityEngine.RenderTexture.active = null; cam.targetTexture = prev; System.IO.File.WriteAllBytes(dir + nm + ".png", tex.EncodeToPNG());
+  UnityEngine.Object.Destroy(rt); UnityEngine.Object.Destroy(tex);
+};
+int shots = 0;
+UnityEditor.EditorApplication.CallbackFunction tick = null;
+tick = () => {
+  try {
+  float t = UnityEngine.Time.realtimeSinceStartup - start;
+  if (!UnityEditor.EditorApplication.isPlaying || t > 420f) { UnityEditor.EditorApplication.update -= tick; log("END t=" + t.ToString("F0")); return; }
+  if (whackAt > 0f && t > whackAt + 6f) { UnityEditor.EditorApplication.update -= tick; log("DONE"); return; }
+  var st = Game.GameStages.ActiveState();
+  if (st != lastState) { log("state " + st); lastState = st; }
+  if (hp == null) {
+    var origin = UnityEngine.Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+    if (origin != null) foreach (var f in origin.GetComponents<PlayMakerFSM>()) if (f.FsmName == "PlayerHealth") hp = f.FsmVariables.FindFsmFloat("PlayerHealth");
+  }
+  var gate = Game.Gates.BoxingGate.Running;
+  if (hp != null) {
+    if (fullHp < 0f) { fullHp = hp.Value; log("hp full " + fullHp.ToString("F1")); }
+    if (lastHp >= 0f && hp.Value < lastHp - 0.01f)
+      log("HIT -" + (lastHp - hp.Value).ToString("F1") + " (" + (gate != null && gate.IsSuperMan ? "SUPER" : "man " + (gate != null ? gate.ManNumber : 0)) + ", hits " + (gate != null ? gate.HitsTaken : -1) + ")");
+    lastHp = hp.Value;
+    if (hp.Value < fullHp * 0.45f && hp.Value > 0f) { hp.Value = fullHp; lastHp = fullHp; log("refill"); }
+  }
+  var tn = Game.Menus.TutorialNotice.Find();
+  if (tn != null && tn.IsShowing) { tn.Close(); log("closed a notice"); }
+  if (st == "Whack 6" && whackAt < 0f) {
+    whackAt = t;
+    log("WHACK 6: GatePieces=" + HutongGames.PlayMaker.Actions.SeedsIntoSoil.GatePieces + " shown=" + Game.Story.StorySeedsFlight.LastShown + " lastPieces=" + Game.Story.StorySeedsFlight.LastPieces + " spent=" + Game.Story.StorySeedsFlight.LastSpent);
+  }
+  if (gate == null) return;
+  if (t > nextBeat) {
+    nextBeat = t + 3f;
+    var mm = gate.Man;
+    log("beat " + gate.Now + " man " + gate.ManNumber + (mm != null ? " st " + mm.Stamina.ToString("F1") + "/" + mm.StaminaMax + " downs " + mm.Knockdowns + " fight " + mm.Fighting : "") + " hits " + gate.HitsTaken);
+  }
+  if (gate.Now == Game.Gates.BoxingGate.Step.Chest && !chestDone && gate.Chest != null) {
+    var w = gate.Chest.GetComponentInChildren<Game.Bonus.WhackChestSeed>(true);
+    if (w != null && w.Opened != null) { w.Opened(w.transform.position); chestDone = true; log("chest opened"); }
+  }
+  if (gate.Now == Game.Gates.BoxingGate.Step.Pick && !pickDone && gate.Pick != null && gate.Pick.Picking) {
+    var c = gate.Pick.PickCollider(pickWant);
+    var landed = typeof(Game.Combat.Fist).GetField("Landed", sfl);
+    var d = landed != null ? landed.GetValue(null) as System.Action<Game.Combat.Fist.PunchLanded> : null;
+    if (c != null && d != null) {
+      var h = new Game.Combat.Fist.PunchLanded(); h.Hit = c; h.Speed = 5f; d(h);
+      pickDone = true; log("punched head " + pickWant);
+    }
+  }
+  var m = gate.Man;
+  if (m != lastMan) {
+    lastMan = m; fightSince = -1f;
+    if (m != null) log("NEW " + m.name + " " + m.Difficulty + " toBeat " + m.KnockdownsToBeat + " picked " + gate.Picked + " -> " + gate.PiecesToWin + " pieces");
+  }
+  if (m != null && m.Ready && m.Fighting && !m.IsDown && !m.Beaten) {
+    if (fightSince < 0f) {
+      fightSince = t;
+      var eyes = UnityEngine.Camera.main.transform.position;
+      if (shots < 3 && (gate.ManNumber == 1 || gate.IsSuperMan)) { shot((gate.IsSuperMan ? "super_" : "man1_") + shots); shots++; }
+      log(m.name + " round " + m.Round + " scale " + m.transform.localScale.x.ToString("F2") + " headY " + m.HeadPoint.y.ToString("F2") + " eyesY " + eyes.y.ToString("F2") + " dist " + new UnityEngine.Vector2(m.HeadPoint.x - eyes.x, m.HeadPoint.z - eyes.z).magnitude.ToString("F2"));
+    }
+    float fightFor = gate.IsSuperMan ? 8f : 5f;
+    if (t - fightSince > fightFor) { m.TestKnockDown(); log("knock down " + m.name + " -> downs " + m.Knockdowns); fightSince = -1f; }
+  }
+  else if (m != null && m.IsDown) fightSince = -1f;
+  if (gate.Now == Game.Gates.BoxingGate.Step.Pieces && !piecesSeen && gate.PiecesOut > 0) {
+    piecesSeen = true; takeAt = t + 6f;
+    log("pieces out " + gate.PiecesOut + " (want " + gate.PiecesToWin + ") KO'd " + gate.KnockedOutMen);
+  }
+  if (piecesSeen && takeAt > 0f && t > takeAt - 3f && shots < 9) { shot("pieces"); shots = 9; log("pieces waiting " + typeof(Game.Gates.BoxingGate).GetMethod("Waiting", fl).Invoke(gate, null)); }
+  if (takeAt > 0f && t > takeAt) {
+    takeAt = -1f;
+    typeof(Game.Gates.BoxingGate).GetMethod("TakeTheRest", fl).Invoke(gate, null);
+    log("took the rest");
+  }
+  if (gate.Now == Game.Gates.BoxingGate.Step.Exit && !exitLogged) {
+    exitLogged = true;
+    log("EXIT GatePieces=" + HutongGames.PlayMaker.Actions.SeedsIntoSoil.GatePieces + " The_Seed=" + Game.GameStages.GetBool("The_Seed") + " gear " + Game.GameStages.GetBool("Bracer_Gear") + Game.GameStages.GetBool("Chest_Gear") + Game.GameStages.GetBool("Head_Gear") + Game.GameStages.GetBool("Shield_Gear") + " hits " + gate.HitsTaken + " KO " + gate.KnockedOutMen);
+  }
+  if (!roofLogged && gate.Now == Game.Gates.BoxingGate.Step.Exit) {
+    var ring = typeof(Game.Gates.BoxingGate).GetField("ring", fl).GetValue(gate) as UnityEngine.GameObject;
+    if (ring != null && !ring.activeSelf) { roofLogged = true; log("ring hidden (new roof up)"); }
+  }
+  } catch (System.Exception e) { if (errs++ < 5) log("ERR " + e.GetType().Name + " " + e.Message); }
+};
+UnityEditor.EditorApplication.update += tick;
+return "driving, pick " + pickWant;

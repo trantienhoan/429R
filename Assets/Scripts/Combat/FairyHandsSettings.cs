@@ -122,6 +122,10 @@ namespace Game.Combat
         [Min(0.05f)] [SerializeField] private float beamTick = 0.2f;
         [Tooltip("The beam turned up this many degrees from its aim (user 2026-12-03: it pointed at the ground; 'rotate is up 35 degree').")]
         [Range(0f, 60f)] [SerializeField] private float beamLift = 35f;
+        [Tooltip("User 2026-12-07: the beam shoots the way the hands' pick-up lines point (the two rays' average, from " +
+                 "between the palms; no Beam Lift). Off, or rays pointing more than ~150 degrees apart: the old aim (head " +
+                 "look + hands, palms, Beam Lift).")]
+        [SerializeField] private bool beamAlongRays = true;
         [Tooltip("The beam's look (Prefabs/Player/Fairy_Beam_Glow): the charging ball, weak at first and flashy when full " +
                  "(user 2026-12-04), and the fired beam with its white-hot core. Empty: the plain light ball and line.")]
         [SerializeField] private FairyBeamGlow beamGlow;
@@ -190,6 +194,7 @@ namespace Game.Combat
         public int BeamDamage => beamDamage;
         public float BeamTick => beamTick;
         public float BeamLift => beamLift;
+        public bool BeamAlongRays => beamAlongRays;
         public FairyBeamGlow BeamGlow => beamGlow;
         public int SeedPowerCap => seedPowerCap;
         public SeedFlash SeedFlash => seedFlash;

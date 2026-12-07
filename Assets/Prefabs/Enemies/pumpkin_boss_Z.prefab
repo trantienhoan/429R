@@ -7603,6 +7603,7 @@ MonoBehaviour:
   lift: 0.3
   forwardPush: 0.6
   minMoveSpeed: 0.2
+  heavyMass: 0
 --- !u!114 &7371407994281936817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7738,7 +7739,10 @@ MonoBehaviour:
   pushPower: 7.5
   cyclonePushPower: 3.75
   minPushShare: 0.6
+  hitSlowShare: 0.5
+  hitSlowSeconds: 3
   cycloneSeconds: 3
+  cycloneDamageShare: 2
   cycloneCooldown: 8
   cycloneDizzySeconds: 3
   tooClose: 1.1
@@ -7844,6 +7848,70 @@ MonoBehaviour:
   vomitBugDelay: 0.5
   bugPumpkin: {fileID: 6784379894803683129, guid: 7b1f4d869bf23bc4fb180d75293f57ab,
     type: 3}
+  roarBelowMinions: 3
+  minionRange: 30
+  roarCooldown: 14
+  roarKinds:
+  - name: Spider_Normal
+    prefab: {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618,
+      type: 3}
+    odds: 50
+    oddsLow: 20
+    most: 8
+  - name: Cockroach_Normal
+    prefab: {fileID: 3397754568903227887, guid: 9d68f40626cd378448edce75bb037da3,
+      type: 3}
+    odds: 40
+    oddsLow: 40
+    most: 8
+  - name: Bee_Normal
+    prefab: {fileID: 9019946547082665896, guid: 5dfe3e6e6cc1a014bb570cdd4f91fbd5,
+      type: 3}
+    odds: 10
+    oddsLow: 40
+    most: 6
+  roarLowHealth: 0.4
+  roarSpread: {x: 3, y: 7}
+  roarPlayerGap: 3
+  roarMinionGap: {x: 0.07, y: 0.14}
+  roarState: transform
+  roarClipFrom: 0.95
+  roarHoldSpeed: 0.3
+  roarTremble: 0.04
+  roarBlast: {fileID: 8368731882188292733, guid: 48576ebb5f2b79447a3f3dd4e40fbc83,
+    type: 3}
+  rageBelowHealth: 0.4
+  rageChance: 0.5
+  rageCooldown: 9
+  rageNextAt: 1.4
+  rageHoldThrow: 1
+  rainBelowHealth: 0.75
+  rainChance: 0.35
+  rainCooldown: 16
+  rainPumpkins: {x: 6, y: 8}
+  rainSeconds: 3
+  rainWarning: 1.2
+  rainScatter: 2.5
+  rainHitRadius: 0.9
+  rainHitEvent: DamageHeavy
+  rainHitShare: 1
+  rainLaunch: {x: 0.8, y: 1.5}
+  rainPumpkin: {fileID: 0}
+  rainMark: {fileID: 2508499681222516905, guid: 36104490013afe742ae06b7fcd7de825,
+    type: 3}
+  rainPumpkinLife: 12
+  rainMostAround: 10
+  thunderClap: 1
+  clapWaveAt: 1.17
+  clapWaveSpeed: 7
+  clapWaveRange: 18
+  clapWaveHalfWidth: 0.8
+  clapWaveHitEvent: PumpkinBossHit
+  clapWaveShare: 1
+  clapWaveLaunch: {x: 1, y: 3}
+  clapWave: {fileID: 7189602000322827405, guid: 033144fde5c592046b902061dc9616fd,
+    type: 3}
+  clapWaveEvery: 0.06
   pumpkinDrop: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
     type: 3}
   maxDropsAround: 5

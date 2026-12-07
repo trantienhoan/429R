@@ -143,6 +143,13 @@ namespace Game.Combat
         /// <summary>It has its own sounds (Fairy Beam then plays none of its old shot and hit sounds).</summary>
         public bool HasSounds => fireSound != null;
 
+        /// <summary>
+        /// Scales the charging ball (core, halo, the flashy parts, the seed rings) of this copy, set while the game runs:
+        /// 1 = the two-hand beam's. The Magic Bow's charging arrow uses a smaller copy (user 2026-12-07: the arrow lights
+        /// up with the same power).
+        /// </summary>
+        public float SizeTimes { get; set; } = 1f;
+
         private void Awake()
         {
             humSpeaker = LoopSpeaker(chargeLoop);
@@ -192,6 +199,28 @@ namespace Game.Combat
             if (gameObject.activeSelf) gameObject.SetActive(false);
         }
 
+        /// <summary>Everything off with no dropped-charge fizzle: the charge was used (the Magic Bow shot its arrow).</summary>
+        public void Release()
+        {
+            mode = Mode.None;
+            Hide();
+        }
+
+        /// <summary>The beam's shot sound at 'at', deeper and louder the more charged (the Magic Bow's charged arrow).</summary>
+        public void ShotSound(Vector3 at, float power)
+        {
+            power = Mathf.Clamp01(power);
+            OneShot(fireSound, at, Mathf.Lerp(0.35f, 0.85f, power), Mathf.Lerp(1.3f, 1f, power));
+        }
+
+        /// <summary>One of the beam's zaps at 'at' (a charged arrow's hit), louder the more charged.</summary>
+        public void Zap(Vector3 at, float power)
+        {
+            if (zapSounds == null || zapSounds.Length == 0) return;
+            power = Mathf.Clamp01(power);
+            OneShot(zapSounds[Random.Range(0, zapSounds.Length)], at, Mathf.Lerp(0.45f, 0.9f, power), Random.Range(0.9f, 1.15f));
+        }
+
         /// <summary>The charging ball at 'at': 'charge' 0 to 1 (weak to flashy); 'full' once fully charged.</summary>
         public void ShowCharge(Vector3 at, float charge, bool full)
         {
@@ -200,6 +229,8 @@ namespace Game.Combat
             charge = Mathf.Clamp01(charge);
             // Weak for a long while, then fast: most of the show is in the last part.
             float e = charge * charge;
+            // This copy's size (the Magic Bow's arrow is smaller than the two-hand beam's ball).
+            float bs = Mathf.Max(0.05f, SizeTimes), fs = flashSize * bs;
             float pulse = 1f + Mathf.Lerp(0.03f, 0.2f, e) * Mathf.Sin(t * Mathf.Lerp(2f, 9f, charge) * TwoPi);
             if (full && !wasFull)
             {
@@ -223,26 +254,26 @@ namespace Game.Combat
             float beat = full ? Mathf.Exp(-beatPhase * 6f) : 0f;
             var hot = full ? Color.Lerp(white, gold, 0.35f * (0.5f + 0.5f * Mathf.Sin(t * 5f))) : Color.Lerp(green, white, e);
 
-            Board(core, Mathf.Lerp(0.015f, 0.075f, e) * pulse * (1f + 0.5f * beat), hot, Mathf.Lerp(0.35f, 1f, charge));
-            Board(halo, Mathf.Lerp(0.04f, 0.22f, e) * pulse * (1f + 0.35f * beat), green, full ? 0.8f + 0.2f * beat : Mathf.Lerp(0.15f, 0.75f, e));
+            Board(core, Mathf.Lerp(0.015f, 0.075f, e) * bs * pulse * (1f + 0.5f * beat), hot, Mathf.Lerp(0.35f, 1f, charge));
+            Board(halo, Mathf.Lerp(0.04f, 0.22f, e) * bs * pulse * (1f + 0.35f * beat), green, full ? 0.8f + 0.2f * beat : Mathf.Lerp(0.15f, 0.75f, e));
             float starShare = Mathf.InverseLerp(0.7f, 1f, charge);
             starSpin += Time.deltaTime * (full ? 140f + 120f * over : 60f);
-            Board(star, Mathf.Lerp(0.08f, 0.32f, starShare) * flashSize * (full ? (1f + 0.25f * Mathf.Sin(t * 14f)) * (1f + 0.3f * beat) : 1f), hot, starShare * 0.9f, starSpin);
+            Board(star, Mathf.Lerp(0.08f, 0.32f, starShare) * fs * (full ? (1f + 0.25f * Mathf.Sin(t * 14f)) * (1f + 0.3f * beat) : 1f), hot, starShare * 0.9f, starSpin);
             star2Spin -= Time.deltaTime * (90f + 90f * over);
-            Board(star2, full ? 0.26f * flashSize * (1f + 0.2f * Mathf.Sin(t * 11f)) * (1f + 0.25f * beat) : 0f, gold, full ? 0.5f + 0.2f * beat : 0f, star2Spin);
+            Board(star2, full ? 0.26f * fs * (1f + 0.2f * Mathf.Sin(t * 11f)) * (1f + 0.25f * beat) : 0f, gold, full ? 0.5f + 0.2f * beat : 0f, star2Spin);
             raySpin -= Time.deltaTime * (30f + 60f * over);
-            Board(rays, 0.4f * flashSize * (1f + 0.1f * Mathf.Sin(t * 9f)), green, full ? 0.55f + 0.25f * beat : 0f, raySpin);
+            Board(rays, 0.4f * fs * (1f + 0.1f * Mathf.Sin(t * 9f)), green, full ? 0.55f + 0.25f * beat : 0f, raySpin);
             ray2Spin += Time.deltaTime * (45f + 70f * over);
-            Board(rays2, 0.34f * flashSize * (1f + 0.12f * Mathf.Sin(t * 7f)), gold, full ? 0.35f + 0.2f * beat : 0f, ray2Spin);
+            Board(rays2, 0.34f * fs * (1f + 0.12f * Mathf.Sin(t * 7f)), gold, full ? 0.35f + 0.2f * beat : 0f, ray2Spin);
             // A ring pulses out on every beat.
-            Board(ring, full ? Mathf.Lerp(0.06f, 0.42f, beatPhase) * flashSize : 0f, white, full ? (1f - beatPhase) * 0.85f : 0f);
+            Board(ring, full ? Mathf.Lerp(0.06f, 0.42f, beatPhase) * fs : 0f, white, full ? (1f - beatPhase) * 0.85f : 0f);
             // The pop's flash, and a small one on every beat.
             float popFlash = full ? 1f - Mathf.Clamp01(Mathf.Min(sinceFull, t - shockAt) / 0.3f) : 0f;
             float flashAlpha = Mathf.Max(popFlash, 0.45f * beat);
-            Board(flash, (popFlash > 0.45f * beat ? Mathf.Lerp(0.6f, 0.2f, popFlash) : 0.3f) * flashSize, white, full ? flashAlpha : 0f);
+            Board(flash, (popFlash > 0.45f * beat ? Mathf.Lerp(0.6f, 0.2f, popFlash) : 0.3f) * fs, white, full ? flashAlpha : 0f);
             // The pop's spiky shockwave, flying out fast.
             float shockK = Mathf.Clamp01((t - shockAt) / 0.35f);
-            Board(shock, full ? Mathf.Lerp(0.1f, 0.75f, shockK) * flashSize : 0f, Color.Lerp(white, gold, 0.4f), full ? (1f - shockK) * 0.9f : 0f, shockK * 40f);
+            Board(shock, full ? Mathf.Lerp(0.1f, 0.75f, shockK) * fs : 0f, Color.Lerp(white, gold, 0.4f), full ? (1f - shockK) * 0.9f : 0f, shockK * 40f);
             Board(impact, 0f, white, 0f);
 
             Rate(motes, Mathf.Lerp(3f, 70f, e));
@@ -258,8 +289,8 @@ namespace Game.Combat
             // Seed Power: its gold rings circle the ball (round it as the eyes see it), faster as it fills.
             var eyes = Camera.main;
             SeedRings(at, eyes != null ? at - eyes.transform.position : Vector3.forward,
-                Mathf.Lerp(0.05f, 0.09f, e) * (1f + 0.12f * beat), full ? 6f + 3f * over : Mathf.Lerp(1.5f, 4f, charge),
-                0.03f * (1f + 0.2f * beat), Mathf.Lerp(0.45f, 0.95f, charge));
+                Mathf.Lerp(0.05f, 0.09f, e) * bs * (1f + 0.12f * beat), full ? 6f + 3f * over : Mathf.Lerp(1.5f, 4f, charge),
+                0.03f * bs * (1f + 0.2f * beat), Mathf.Lerp(0.45f, 0.95f, charge));
 
             // A hum rising from a whisper (pitch and volume with the charge); full: a throbbing crackle on top, louder and
             // faster in overdrive, the hum up high.

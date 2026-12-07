@@ -78,6 +78,43 @@ namespace Balls
         [Tooltip("Flat ambient light while the stage runs: cold slate, so the shadow sides stay readable.")]
         public Color ambient = new Color(0.28f, 0.33f, 0.45f);
 
+        // 429R 2026-12-07 (user: "check gate 1 field to feel the darkness then remove the mountains on gate 3"): gate 1's
+        // junkyard night (the game's own night sky, a dark fog, the fire the only light) is the mood to match.
+        // Tools > 429 Game > Ball Valley > Gate 3: No Mountains + Dark Night switches both on (... Off: back as before).
+        [Header("429R: gate 1's dark night (Tools > 429 Game > Ball Valley > Gate 3: No Mountains + Dark Night)")]
+        [Tooltip("Hide BALLS' mountains round the valley (Map_Static's Mountains: one mesh, 3,108 triangles, 147 x 127 m, " +
+                 "36 m high, casting shadows). Looks only: nothing stands, rolls or walks on them (their colliders are " +
+                 "taken off when the map is placed); the flat ground round the field stays.")]
+        public bool hideMountains;
+        [Tooltip("Gate 1's dark night: the game's own night sky (the skybox gate 1 shows) instead of the valley's sky ball, " +
+                 "a dark fog over the ground round the field, and the moonlight and ambient light below (Dark ...). " +
+                 "Off: the valley's own sky, no fog, Sun Intensity and Ambient above.")]
+        public bool darkNight;
+        [Tooltip("Dark Night: the moonlight's strength (Sun Colour and Sun Angles stay). Ball Valley's own: Sun Intensity. " +
+                 "User 2026-12-07: \"make it darker, use the moon 0.25 version\" (was 0.5: Gate 3: Darker Night Off).")]
+        [Min(0f)] public float darkSunIntensity = 0.25f;
+        [Tooltip("Dark Night: the flat ambient light (gate 1's is 0.03; the balls must still read 25 m away; was 0.09, 0.1, 0.14).")]
+        public Color darkAmbient = new Color(0.05f, 0.055f, 0.08f);
+        [Tooltip("Dark Night: the fog's colour (near the house fog's 0.05, 0.06, 0.07) and where it starts and is full (m). " +
+                 "The field's far end is ~28 m from its middle; the ground round it goes to 90 m.")]
+        public Color darkFogColour = new Color(0.03f, 0.035f, 0.05f);
+        [Min(0f)] public float darkFogStart = 18f;
+        [Min(1f)] public float darkFogEnd = 60f;
+
+        // 429R 2026-12-07 (user: "add effect on the special move of those balls, make it super sonic effect, break the air
+        // when the special move activate"): see SonicBoom. Tools > 429 Game > Ball Valley > Gate 3: Supersonic Special Move.
+        [Header("429R: supersonic special move (Tools > 429 Game > Ball Valley > Gate 3: Supersonic Special Move)")]
+        [Tooltip("The air breaks when a special move fires: a ball's charged launch and the player's two-fist dash get a " +
+                 "shockwave ring, a ring on the ground, a vapour cone (balls), speed streaks and an air crack. Off: as before.")]
+        public bool sonicBoom;
+        [Tooltip("The bots' booms, as a share of their full size (their own ball's size and charge scale it too).")]
+        [Range(0.2f, 2f)] public float sonicBallSize = 1f;
+        [Tooltip("The player's own dash boom, as a share of its full size (rings round the body, streaks past it).")]
+        [Range(0f, 2f)] public float sonicPlayerSize = 1f;
+        [Tooltip("A bot's boom within this many metres of the player's head shakes the view a little (ShakeSmall); " +
+                 "the player's own dash always does. 0: only the player's dash. No haptics.")]
+        [Min(0f)] public float sonicShakeNear = 4f;
+
         [Header("429R: kit (gate 3's own look; Tools > 429 Game > Ball Valley > Build Ball Valley Kit fills these; empty = BALLS' models)")]
         [Tooltip("BallValley_Kit_Mat (the kit's palette): with it set the valley wears the kit. The lawn, its cliffs and the " +
                  "holes take their colours from it.")]
@@ -280,6 +317,7 @@ namespace Balls
             QueryMask = 1 << 0;   // Default: everything the valley makes
             if (vertexColorShader) Gfx.VertexColorShader = vertexColorShader;
             Gfx.Init(transform);
+            if (sonicBoom) SonicBoom.Init(transform);   // 429R 2026-12-07
             if (KitOn && nightPalette) Gfx.PaletteMaterial().SetTexture("_BaseMap", nightPalette);   // 429R: kit: BALLS' leftovers at night
             BallPhysics.Hook(tune.ballBounce, tune.rimBounce);
         }
@@ -324,6 +362,7 @@ namespace Balls
             BallPhysics.Unhook();
             Sfx.Shutdown();
             StunStars.Release();
+            SonicBoom.Shutdown();
             Gfx.Shutdown();
             ModelLib.Clear();
             if (I == this) I = null;
@@ -1971,20 +2010,73 @@ namespace Balls
         Material skyStandIn;
         Camera head, farCam;
         float farWas = -1f;
-        bool lookSet, fogWas;
+        bool lookSet;
         Light sunWas;
         AmbientMode ambientModeWas;
         Color ambientWas;
         SphericalHarmonicsL2 probeWas;
 
+        /// <summary>429R 2026-12-07: the fog as a whole (Dark Night sets its own; the house's comes back after).</summary>
+        struct FogLook
+        {
+            public bool on;
+            public FogMode mode;
+            public Color colour;
+            public float start, end, density;
+
+            public static FogLook Now() => new FogLook
+            {
+                on = RenderSettings.fog, mode = RenderSettings.fogMode, colour = RenderSettings.fogColor,
+                start = RenderSettings.fogStartDistance, end = RenderSettings.fogEndDistance, density = RenderSettings.fogDensity,
+            };
+
+            public void Apply(bool all)
+            {
+                RenderSettings.fog = on;
+                if (!all) return;
+                RenderSettings.fogMode = mode;
+                RenderSettings.fogColor = colour;
+                RenderSettings.fogStartDistance = start;
+                RenderSettings.fogEndDistance = end;
+                RenderSettings.fogDensity = density;
+            }
+
+            // With the fog off only on/off counts (anyone may change its numbers meanwhile, as before Dark Night).
+            public bool Same(FogLook o) => on == o.on && (!on || (mode == o.mode && colour == o.colour &&
+                Mathf.Approximately(start, o.start) && Mathf.Approximately(end, o.end) && Mathf.Approximately(density, o.density)));
+        }
+
+        FogLook fogWas, fogSet;
+        bool fogNumbersSet;   // Dark Night set the fog's numbers: all of them go back at the end (else only on/off, as before)
+
+        /// <summary>429R: the valley's moonlight and ambient light now (Dark Night's, or the valley's own).</summary>
+        float SunNow => darkNight ? darkSunIntensity : sunIntensity;
+        Color AmbientNow => darkNight ? darkAmbient : ambient;
+
+        /// <summary>429R: the valley's fog now: Dark Night's, else none (429R's house fog would swallow the valley).</summary>
+        FogLook FogNow() => darkNight
+            ? new FogLook { on = true, mode = FogMode.Linear, colour = darkFogColour, start = darkFogStart, end = Mathf.Max(darkFogStart + 1f, darkFogEnd), density = 0.02f }
+            : new FogLook { on = false };
+
+        void SetFog()
+        {
+            fogSet = FogNow();
+            fogSet.Apply(fogSet.on);
+            if (fogSet.on) fogNumbersSet = true;
+        }
+
+        /// <summary>429R: Dark Night with a skybox to show: the game's own night sky (gate 1's) instead of the sky ball.</summary>
+        bool UseGameSky => darkNight && RenderSettings.skybox != null;
+
         /// <summary>
         /// 429R: daylight for the valley while the stage runs (BALLS' SetupRendering without its camera and render-pipeline
         /// changes): its own sun, BALLS' flat ambient light, the fog off (429R's house fog would swallow the valley) and the
-        /// sky sphere. <see cref="RestoreLook"/> gives it all back.
+        /// sky sphere. <see cref="RestoreLook"/> gives it all back. 2026-12-07: Dark Night: dimmer light, a dark fog and the
+        /// game's own night sky instead (gate 1's mood).
         /// </summary>
         void SetupLook()
         {
-            fogWas = RenderSettings.fog;
+            fogWas = FogLook.Now();
             sunWas = RenderSettings.sun;
             ambientModeWas = RenderSettings.ambientMode;
             ambientWas = RenderSettings.ambientLight;
@@ -1996,13 +2088,13 @@ namespace Balls
             sun.type = LightType.Directional;
             sun.transform.rotation = Quaternion.Euler(sunAngles);
             sun.color = sunColour;
-            sun.intensity = sunIntensity;
+            sun.intensity = SunNow;
             sun.shadows = sunShadows;
             sun.shadowStrength = 0.75f;
             RenderSettings.sun = sun;
 
             SetAmbient();
-            RenderSettings.fog = false;
+            SetFog();
 
             // The head sees as far as the valley needs (429R's camera: 40 m), as the opening cutscene does.
             farCam = Camera.main;
@@ -2023,11 +2115,13 @@ namespace Balls
         void KeepLook()
         {
             if (!lookSet) return;
-            if (RenderSettings.fog)
+            var fogHere = FogLook.Now();
+            if (!fogHere.Same(fogSet))
             {
-                fogWas = true;
-                RenderSettings.fog = false;
+                fogWas = fogHere;   // someone else's fog: it's what goes back at the end
+                SetFog();
             }
+            else if (!FogNow().Same(fogSet)) SetFog();   // Dark Night (or its fog) changed in the Inspector
             if (RenderSettings.ambientLight != ambientSet || RenderSettings.ambientMode != AmbientMode.Flat)
             {
                 if (RenderSettings.ambientLight != ambientSet)
@@ -2038,12 +2132,14 @@ namespace Balls
                 }
                 SetAmbient();
             }
-            else if (ambient != ambientSet) SetAmbient();
+            else if (AmbientNow != ambientSet) SetAmbient();
             if (sun && RenderSettings.sun != sun)
             {
                 sunWas = RenderSettings.sun;
                 RenderSettings.sun = sun;
             }
+            if (sun && !Mathf.Approximately(sun.intensity, SunNow)) sun.intensity = SunNow;
+            if (sky && sky.gameObject.activeSelf == UseGameSky) sky.gameObject.SetActive(!UseGameSky);
             var cam = Camera.main;
             if (cam && cam != farCam)
             {
@@ -2065,9 +2161,9 @@ namespace Balls
         void SetAmbient()
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = ambient;
+            RenderSettings.ambientLight = AmbientNow;
             var sh = new SphericalHarmonicsL2();
-            sh.AddAmbientLight(ambient);
+            sh.AddAmbientLight(AmbientNow);
             RenderSettings.ambientProbe = sh;
             ambientSet = RenderSettings.ambientLight;
         }
@@ -2076,7 +2172,7 @@ namespace Balls
         {
             if (!lookSet) return;
             lookSet = false;
-            RenderSettings.fog = fogWas;
+            fogWas.Apply(fogNumbersSet);   // (only on/off unless Dark Night set the fog's numbers)
             RenderSettings.sun = sunWas;
             RenderSettings.ambientMode = ambientModeWas;
             RenderSettings.ambientLight = ambientWas;
@@ -2124,6 +2220,7 @@ namespace Balls
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             sky = go.transform;
+            if (UseGameSky) go.SetActive(false);   // 429R 2026-12-07: Dark Night shows the game's own night sky (KeepLook keeps it so)
             FollowHead();
         }
 

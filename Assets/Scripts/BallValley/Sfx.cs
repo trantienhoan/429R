@@ -20,6 +20,7 @@ namespace Balls
             Charge, Launch, BallHit, SpecialHit, RockHit, WoodHit, Pocket, EatBerry, EatSlime, GainBall, Respawn,
             SlimeEmerge, SlimeHit, SlimeLaugh, RockBreak, TreeBreak, FireworkLaunch, FireworkBang, Dizzy,
             Ready, PlayerPocket, Shrink,   // 429R gate 3: the special move is charged; the player put a ball in a hole; the valley shrinks
+            SonicBoom, SonicWhoosh,        // 429R gate 3 (2026-12-07): a special move breaks the air (SonicBoom.cs)
         }
 
         // Clip variants for each sound (one is picked at random), and a base volume.
@@ -47,6 +48,8 @@ namespace Balls
             (new[] { "highUp" }, 0.5f),                                             // Ready (429R gate 3: the fists' charge is full)
             (new[] { "ka_ching" }, 0.8f),                                           // PlayerPocket (429R gate 3: the player's own pocket pays candy)
             (new[] { "earth_rumble" }, 0.7f),                                       // Shrink (429R gate 3: the valley closes in a step)
+            (new[] { "explosion_small_1", "explosion_small_2" }, 0.5f),             // SonicBoom (429R 2026-12-07): an air crack (pitched up, see Pitch)
+            (new[] { "whoosh" }, 0.6f),                                             // SonicWhoosh: the air torn open behind it
         };
 
         public static float masterVolume = 0.85f;
@@ -55,10 +58,12 @@ namespace Balls
         const float BellGap = 0.12f;         // bells ring for 1.5 s: space them out a little more so a pile-up doesn't drone
         const float NomGap = 0.18f;          // berries go down in quick runs: one little nom per mouthful, not a stutter
 
-        static float Gap(Sound s) => s == Sound.BallHit ? BellGap : s == Sound.EatBerry ? NomGap : s == Sound.FireworkLaunch || s == Sound.FireworkBang ? 0.02f : MinGap;
+        static float Gap(Sound s) => s == Sound.BallHit ? BellGap : s == Sound.EatBerry ? NomGap : s == Sound.FireworkLaunch || s == Sound.FireworkBang ? 0.02f
+            : s == Sound.SonicBoom ? SonicGap : MinGap;
+        const float SonicGap = 0.2f;         // 429R: bots launch ~2 a second: one crack at a time, not a crackle
 
         /// <summary>Base pitch: the small-food nom is the slime nom sped up, so it sounds little and quick.</summary>
-        static float Pitch(Sound s) => s == Sound.EatBerry ? 1.45f : 1f;
+        static float Pitch(Sound s) => s == Sound.EatBerry ? 1.45f : s == Sound.SonicBoom ? 1.35f : 1f;   // 429R: the boom a short crack
         const float FullVolumeDistance = 15f, SilentDistance = 85f;
 
         // 429R: no network relay (BALLS' Relay) and no BALLS sound settings (its effects slider).

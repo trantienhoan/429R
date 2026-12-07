@@ -1,0 +1,95 @@
+if (!UnityEditor.EditorApplication.isPlaying) return "not playing";
+if (Game.Saving.SaveManager.Profile != "_claude_test") return "WRONG PROFILE";
+if (!Game.Saving.Checkpoints.HasResumed) return "not in game yet";
+var key = "PM_LOG";
+System.AppDomain.CurrentDomain.SetData(key, "");
+// Levels to run: "E2 H2 D2" etc. (SessionState PM_PLAN), seconds each (PM_SECS).
+string plan = UnityEditor.SessionState.GetString("PM_PLAN", "E2 H2 D2");
+float secsEach = UnityEditor.SessionState.GetFloat("PM_SECS", 45f);
+var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Prefabs/Bonus/Sparring/Pumpkin_Man.prefab");
+if (prefab == null) return "no Pumpkin_Man prefab";
+var specs = plan.Split(' ');
+float start = UnityEngine.Time.realtimeSinceStartup;
+var ifl = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+var pfl = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+System.Action<string> log = s => {
+  float tt = UnityEngine.Time.realtimeSinceStartup - start;
+  System.AppDomain.CurrentDomain.SetData(key, (string)System.AppDomain.CurrentDomain.GetData(key) + tt.ToString("F1") + "s " + s + " || ");
+};
+// Counters read by name (public int properties); missing ones are skipped.
+string[] counters = UnityEditor.SessionState.GetString("PM_COUNTERS",
+  "Punches Landed Blocks Parries Catches Dodges ItsBlocks ItsSlips HeadHits Counters BodyShots GloveHits GuardBreaks Knockdowns TimesWinded SideAttacks").Split(' ');
+System.Func<Game.Bonus.PumpkinBoxer, string> stats = m => {
+  var sb = new System.Text.StringBuilder();
+  foreach (var c in counters) {
+    var p = typeof(Game.Bonus.PumpkinBoxer).GetProperty(c, pfl);
+    if (p == null) continue;
+    sb.Append(c).Append('=').Append(p.GetValue(m)).Append(' ');
+  }
+  return sb.ToString();
+};
+int idx = -1; Game.Bonus.PumpkinBoxer man = null; float since = -1f, nextPunch = 0f, nextBeat = 0f, releaseAt = -1f; bool left = true;
+var rnd = new System.Random(7);
+string lastCombo = ""; int combos = 0; var modes = new System.Collections.Generic.Dictionary<string, float>(); string lastMode = ""; float modeAt = 0f;
+var input = new Game.Locomotion.PcControls.TestInput();
+Game.Locomotion.PcControls.Simulated = input;
+int errs = 0;
+UnityEditor.EditorApplication.CallbackFunction tick = null;
+System.Action next = () => {
+  if (man != null) {
+    log("END " + man.name + " " + stats(man) + " combos " + combos + " modes " + string.Join(",", System.Linq.Enumerable.Select(modes, kv => kv.Key + ":" + kv.Value.ToString("F1"))));
+    UnityEngine.Object.Destroy(man.gameObject); man = null;
+  }
+  idx++;
+  if (idx >= specs.Length) { Game.Locomotion.PcControls.Simulated = null; UnityEditor.EditorApplication.update -= tick; log("DONE"); return; }
+  var w = specs[idx]; char c = char.ToUpperInvariant(w[0]); int round = w.Length > 1 ? int.Parse(w.Substring(1)) : 1;
+  var cam = UnityEngine.Camera.main.transform;
+  var origin = UnityEngine.Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>().transform;
+  var fwd = new UnityEngine.Vector3(cam.forward.x, 0f, cam.forward.z).normalized;
+  var spot = new UnityEngine.Vector3(cam.position.x, origin.position.y, cam.position.z) + fwd * 1.6f;
+  var go = UnityEngine.Object.Instantiate(prefab, spot, UnityEngine.Quaternion.identity);
+  man = go.GetComponent<Game.Bonus.PumpkinBoxer>();
+  man.name = "PM test " + w;
+  man.Difficulty = c == 'D' || c == 'X' ? Game.Bonus.PumpkinBoxer.Level.Devil : c == 'H' ? Game.Bonus.PumpkinBoxer.Level.Hard : Game.Bonus.PumpkinBoxer.Level.Easy;
+  man.Begin(spot, new UnityEngine.Vector3(cam.position.x - spot.x, 0f, cam.position.z - spot.z));
+  since = -1f; combos = 0; lastCombo = ""; modes.Clear(); lastMode = "";
+  log("NEW " + man.name + " level " + man.Difficulty + " round " + round);
+  UnityEditor.SessionState.SetInt("PM_ROUND", round);
+};
+tick = () => {
+  try {
+    float t = UnityEngine.Time.realtimeSinceStartup - start;
+    if (!UnityEditor.EditorApplication.isPlaying || t > 900f) { Game.Locomotion.PcControls.Simulated = null; UnityEditor.EditorApplication.update -= tick; log("STOP t=" + t.ToString("F0")); return; }
+    var tn = Game.Menus.TutorialNotice.Find();
+    if (tn != null && tn.IsShowing) { tn.Close(); log("closed a notice"); }
+    if (man == null && idx < specs.Length) { next(); return; }
+    if (man == null) return;
+    if (!man.Ready) return;
+    if (since < 0f) { since = t; man.Round = UnityEditor.SessionState.GetInt("PM_ROUND", 1); man.Fighting = true; log("bell"); }
+    // Aim the view at its head.
+    var cam = UnityEngine.Camera.main.transform;
+    var to = man.HeadPoint - cam.position;
+    var flat = new UnityEngine.Vector3(to.x, 0f, to.z);
+    var f = new UnityEngine.Vector3(cam.forward.x, 0f, cam.forward.z);
+    float yawErr = UnityEngine.Vector3.SignedAngle(f, flat, UnityEngine.Vector3.up);
+    float wantPitch = -UnityEngine.Mathf.Atan2(to.y, flat.magnitude) * UnityEngine.Mathf.Rad2Deg;
+    float pitchNow = cam.localEulerAngles.x > 180f ? cam.localEulerAngles.x - 360f : cam.localEulerAngles.x;
+    input.look = new UnityEngine.Vector2(UnityEngine.Mathf.Clamp(yawErr * 0.5f, -30f, 30f) / 0.12f, UnityEngine.Mathf.Clamp((pitchNow - wantPitch) * 0.5f, -20f, 20f) / 0.12f);
+    // Punch: release last frame's press, then every 0.5-1.1 s a jab (60%), hook (25%) or uppercut (15%), hands alternating.
+    if (releaseAt > 0f && t >= releaseAt) { input.leftPunch = input.rightPunch = false; input.hard = input.upper = false; releaseAt = -1f; }
+    else if (releaseAt < 0f && t >= nextPunch && man.Fighting && !man.IsDown) {
+      double r = rnd.NextDouble();
+      input.hard = r > 0.6 && r <= 0.85; input.upper = r > 0.85;
+      if (left) input.leftPunch = true; else input.rightPunch = true;
+      left = !left; releaseAt = t + 0.05f; nextPunch = t + 0.5f + (float)rnd.NextDouble() * 0.6f;
+    }
+    // Its modes (time in each) and combinations.
+    var mode = typeof(Game.Bonus.PumpkinBoxer).GetField("mode", ifl).GetValue(man).ToString();
+    if (mode != lastMode) { if (lastMode != "") { float d; modes.TryGetValue(lastMode, out d); modes[lastMode] = d + (t - modeAt); } lastMode = mode; modeAt = t; }
+    if (man.LastCombo != lastCombo) { lastCombo = man.LastCombo; combos++; }
+    if (t > nextBeat) { nextBeat = t + 10f; log("beat " + man.name + " mode " + mode + " face " + man.FaceNow + " st " + man.Stamina.ToString("F1") + " " + stats(man) + " last " + man.LastCombo); }
+    if (t - since > secsEach) next();
+  } catch (System.Exception e) { if (errs++ < 5) log("ERR " + e.GetType().Name + " " + e.Message + " " + e.StackTrace.Split('\n')[0]); }
+};
+UnityEditor.EditorApplication.update += tick;
+return "driving " + plan + " for " + secsEach + " s each";

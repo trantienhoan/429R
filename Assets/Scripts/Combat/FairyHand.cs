@@ -43,6 +43,37 @@ namespace Game.Combat
         /// <summary>Which way the palm faces (world).</summary>
         public Vector3 Facing => fist != null ? fist.PalmFacing : transform.forward;
 
+        /// <summary>
+        /// Which way this hand's pick-up line points (world, unit): its Near-Far Interactor's far ray, from where the line
+        /// starts. False when the hand has none.
+        /// </summary>
+        public bool TryRay(out Vector3 direction)
+        {
+            var origin = RayOrigin;
+            direction = origin != null ? origin.forward : Vector3.zero;
+            return origin != null;
+        }
+
+        /// <summary>Where this hand's pick-up line starts (world), or none.</summary>
+        public Transform RayOrigin
+        {
+            get
+            {
+                if (rayCaster == null)
+                {
+                    if (rayLooked) return null;
+                    rayLooked = true;
+                    var interactor = GetComponentInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.NearFarInteractor>(true);
+                    rayCaster = interactor != null ? interactor.farInteractionCaster as UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.InteractionCasterBase : null;
+                    if (rayCaster == null) return null;
+                }
+                return rayCaster.effectiveCastOrigin != null ? rayCaster.effectiveCastOrigin : rayCaster.transform;
+            }
+        }
+
+        private UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.InteractionCasterBase rayCaster;
+        private bool rayLooked;
+
         // The player's palm charge, kept after the pose (one at a time).
         private static float stored;
         private static float storedUntil = -1f;

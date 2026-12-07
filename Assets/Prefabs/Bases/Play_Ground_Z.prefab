@@ -10598,7 +10598,16 @@ MonoBehaviour:
   lightIntensity: 26
   spotAngle: 95
   flicker: 0.12
-  otherLights: 0.25
+  otherLights: 0
+  lampNames:
+  - Candle
+  - Chandelier
+  - Lamp
+  - Lantern
+  - Torch
+  - Pole_Light
+  candleGlow: 0.6
+  candleRange: 2
   ambient: {r: 0.03, g: 0.03, b: 0.045, a: 1}
   fog: {x: 4.5, y: 20}
   fogColour: {r: 0, g: 0, b: 0, a: 1}
@@ -10687,15 +10696,17 @@ MonoBehaviour:
   roundPause: 0.2
   startPiles: {x: 4, y: 5}
   startDelay: 2
-  pileRing: {x: 8, y: 26}
-  pileSpacing: 9
-  clearOfPlayer: 4
+  potSpot: Cauldron_Pos
+  pileRing: {x: 6.5, y: 12}
+  pileSpacing: 8
+  clearOfPlayer: 5
   clearOfScenery: 4
+  nearFarSize: {x: 1.4, y: 0.5}
   refillBelow: 100
   rainPieces: {x: 18, y: 26}
   checkEvery: 6
   rainCooldown: 40
-  rainFromPlayer: {x: 9, y: 18}
+  rainRing: {x: 6.5, y: 12}
   maxPieces: 220
   holeLook: {fileID: 3620191523941250086, guid: 5b1490226da8a5940bc36816915ee2f7,
     type: 3}

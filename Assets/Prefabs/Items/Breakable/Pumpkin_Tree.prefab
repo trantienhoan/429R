@@ -12430,6 +12430,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 6161423589296236484}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6f79a690977f953468de116b7a904e71,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2914262095884134144}
     - targetCorrespondingSourceObject: {fileID: 7728299111888508900, guid: 6f79a690977f953468de116b7a904e71,
         type: 3}
       insertIndex: -1
@@ -14883,6 +14887,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Story.SeedTreeHealth
   normalPieces: 5
   perExtraPiece: 0.2
+  fewestHealth: 0.2
+  freshSeconds: 30
+--- !u!114 &2914262095884134144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3669239750392371536}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9ba45027b3cae44994f862917a53657, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Story.SeedTreeLeaves
+  normalPieces: 5
+  perPiece: 0.4
+  fewest: 0.2
+  most: 2.6
+  copyTurns:
+  - 110
+  - 140
+  - 165
+  - 125
+  copySize: 0.9
   freshSeconds: 30
 --- !u!4 &4152339405024068586 stripped
 Transform:

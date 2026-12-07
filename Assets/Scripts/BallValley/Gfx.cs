@@ -524,6 +524,27 @@ namespace Balls
             }
         }
 
+        /// <summary>
+        /// 429R 2026-12-07 (SonicBoom): dust thrown flat along the ground, outward all round <paramref name="pos"/> (a
+        /// shockwave's skirt), from the same shared puffs.
+        /// </summary>
+        public static void PuffRing(Vector3 pos, Color c, int count, float radius, float size, float speed)
+        {
+            if (!puffs) return;
+            var ep = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
+            {
+                float a = (i + Random.value * 0.6f) * Mathf.PI * 2f / count;
+                var out01 = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                ep.position = pos + out01 * radius + Vector3.up * (size * 0.3f);
+                ep.velocity = out01 * (speed * Random.Range(0.75f, 1.15f)) + Vector3.up * (speed * 0.12f);
+                ep.startColor = c;
+                ep.startSize = size * Random.Range(0.7f, 1.15f);
+                ep.startLifetime = Random.Range(0.45f, 0.8f);
+                puffs.Emit(ep, 1);
+            }
+        }
+
         public static void Puff(Vector3 pos, Color c, int count, float size, float speed, bool relay = true)
         {
             if (!puffs) return;

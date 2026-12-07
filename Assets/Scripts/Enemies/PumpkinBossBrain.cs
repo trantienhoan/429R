@@ -36,6 +36,11 @@ namespace Game.Enemies
     /// A far player gets hopped at: its pumpkin squashes and springs it along in hops (Butt Hops). While it gets about it
     /// holds one pose (slide_pose: arms up, roaring), standing it idles; and what its pumpkin runs into or lands on is
     /// crushed (Crushing).
+    /// It doesn't fight alone (user, 2026-12-07): with fewer than Roar Below Minions of its bugs fighting it rears up and
+    /// roars, and a crowd of one kind comes out of the floor round it (spiders, cockroaches or bees: see Roar Kinds; they
+    /// never merge into a fat bug). Its killer moves: the cyclone's hit does double; low on health a rage combo (left,
+    /// right, slam, back to back); the pumpkin rain (it roars at the sky and pumpkins fall on marks round the player); and
+    /// the thunder clap (its last clap sends a shockwave rolling along the floor at the player).
     /// Every dizzy spell (too much damage, its own cyclone, a wall bonk) goes through one Stun Guard: none within Stun Guard
     /// Seconds of the last one, and each one soon after the last is shorter (see Try Stun).
     /// Hits never stop it. Its hits throw the player (Player Launch, Push Power) and only hurt when they really land.
@@ -77,8 +82,32 @@ namespace Game.Enemies
         }
 
         // JumpSlam is the leg jump, or with Slide On Pumpkin the butt bounce; Charge the slide charge; Stagger a short reel
-        // without stars (a wall bonk while its Stun Guard is up).
-        private enum Act { None, Taunt, PunchL, PunchR, Slam, Throw, JumpSlam, Vomit, Cyclone, Dizzy, Clap, Charge, Stagger }
+        // without stars (a wall bonk while its Stun Guard is up); Roar its roar (calling its minions, or the pumpkin rain).
+        private enum Act { None, Taunt, PunchL, PunchR, Slam, Throw, JumpSlam, Vomit, Cyclone, Dizzy, Clap, Charge, Stagger, Roar }
+
+        /// <summary>
+        /// One kind of bug its roar calls (user, 2026-12-07): its chance (shared out among the kinds by these numbers) while
+        /// the boss's health is at Roar Low Health or more, its chance below that, and how many at most per roar (fewer
+        /// when the game has less room: Enemy Limit).
+        /// </summary>
+        [System.Serializable]
+        public struct RoarKind
+        {
+            public string name;
+            public GameObject prefab;
+            [Min(0f)] public float odds;
+            [Min(0f)] public float oddsLow;
+            [Min(1)] public int most;
+
+            public RoarKind(string name, float odds, float oddsLow, int most)
+            {
+                this.name = name;
+                prefab = null;
+                this.odds = odds;
+                this.oddsLow = oddsLow;
+                this.most = most;
+            }
+        }
 
         // Where a dizzy spell comes from (Try Stun): too much damage too fast, its own cyclone, a wall bonk, or the pumpkin
         // butt breaking.
@@ -223,6 +252,10 @@ namespace Game.Enemies
         [Min(0f)] [SerializeField] private float hitSlowSeconds = 3f;
         [Tooltip("How long the whole cyclone lasts, in seconds: the length of its clip (wind-up, spin, hard stop).")]
         [SerializeField] private float cycloneSeconds = 3f;
+        [Tooltip("Its cyclone's hit does this many times the damage of its other blows of the same form (Pumpkin Boss Hit " +
+                 "95-122 as its upper body, Pumpkin Boss Hit Heavy 149-189 in its true form, before the player's Toughness; " +
+                 "user, 2026-12-07: x2). 1 = as before.")]
+        [Min(0f)] [SerializeField] private float cycloneDamageShare = 2f;
         [Tooltip("After a cyclone it can't spin another for this many seconds (nor in the first half of that after it " +
                  "turns into its true form); too close meanwhile, it punches.")]
         [Min(0f)]
@@ -490,6 +523,103 @@ namespace Game.Enemies
         [Tooltip("The pumpkin full of bugs it throws (Bug Pumpkin).")]
         [SerializeField] private GameObject bugPumpkin;
 
+        [Header("Roar: calling its minions (user, 2026-12-07: \"the Pumpkin_Boss_Z should have more minions fight with him\")")]
+        [Tooltip("Fewer than this many of its bugs fighting (small and normal bugs within Minion Range: not a boss, the white " +
+                 "bug or a tree spider), its roar ready and room in the game (Enemy Limit): it rears up and roars, and a crowd " +
+                 "of one kind of bug comes out of the floor round it and goes for the player. 0 = it never roars.")]
+        [Min(0)] [SerializeField] private int roarBelowMinions = 3;
+        [Tooltip("Bugs this close to it, in metres, count as its minions.")]
+        [Min(1f)] [SerializeField] private float minionRange = 30f;
+        [Tooltip("Seconds from one roar ending until the next may start, so it can't chain them.")]
+        [Min(0f)] [SerializeField] private float roarCooldown = 14f;
+        [Tooltip("The kinds it calls, one kind per roar: their chances (Odds while its health is at Roar Low Health or more, " +
+                 "Odds Low under it; user: 50% spiders, 40% cockroaches, 10% bees, under 40% health 20 / 40 / 40) and how " +
+                 "many at most (it fills the free places in the Enemy Limit up to Most). Tools > 429 Game > Enemies > Pumpkin " +
+                 "Boss: Roar And Killer Moves sets the prefabs (Spider_Normal, Cockroach_Normal, Bee_Normal).")]
+        [SerializeField] private RoarKind[] roarKinds = DefaultRoarKinds();
+        [Range(0f, 1f)] [SerializeField] private float roarLowHealth = 0.4f;
+        [Tooltip("Where they come out: this far from it in metres (x to y), on floor it could walk to...")]
+        [SerializeField] private Vector2 roarSpread = new(3f, 7f);
+        [Tooltip("...never closer to the player than this...")]
+        [Min(0f)] [SerializeField] private float roarPlayerGap = 3f;
+        [Tooltip("...one after another, this many seconds apart (x to y), from just after its roar.")]
+        [SerializeField] private Vector2 roarMinionGap = new(0.07f, 0.14f);
+        [Tooltip("How it looks: this Animator state (transform: it rears up, arms up in a V, head thrown back, its mouth open) " +
+                 "from Roar Clip From seconds in. Its arms-up moment (1.3-1.62 s of the clip) plays at Roar Hold Speed, so it " +
+                 "holds the roar about a second, trembling. No new clip (user rule): the transform clip is its own.")]
+        [SerializeField] private string roarState = "transform";
+        [Min(0f)] [SerializeField] private float roarClipFrom = 0.95f;
+        [Range(0.05f, 1f)] [SerializeField] private float roarHoldSpeed = 0.3f;
+        [Min(0f)] [SerializeField] private float roarTremble = 0.04f;
+        [Tooltip("Its roar's blast (Boss_Roar_Blast: rings racing out along the floor, dust, and sound rings with its breath " +
+                 "out of its mouth). The Roar And Killer Moves menu builds it. Empty: no blast.")]
+        [SerializeField] private GameObject roarBlast;
+
+        [Header("Rage combo (user, 2026-12-07: \"more killer moves\")")]
+        [Tooltip("Under this share of its health a punch may start a rage combo: left, right, then the two-arm slam (another " +
+                 "punch if the player isn't where the slam lands), back to back, each aimed afresh as it winds up. 0 = never.")]
+        [Range(0f, 1f)] [SerializeField] private float rageBelowHealth = 0.4f;
+        [Tooltip("The chance a punch starts one, once its cooldown is over.")]
+        [Range(0f, 1f)] [SerializeField] private float rageChance = 0.5f;
+        [Tooltip("Seconds from one rage combo's start until the next may start (on top of the combo itself).")]
+        [Min(0f)] [SerializeField] private float rageCooldown = 9f;
+        [Tooltip("Seconds into each blow of the combo the next one starts (its fist is out until 1.4 s; a punch clip is 1.6 s).")]
+        [Range(1f, 1.6f)] [SerializeField] private float rageNextAt = 1.4f;
+        [Tooltip("A blow with more of the combo to come throws the player at most this far along the floor (metres, before " +
+                 "Toughness), so the next one can land; the last blow throws them in full. (Measured 2026-12-07: a punch " +
+                 "throws 3 x Push Power 7.5 = 22.5 m, and even a quarter of that, 7.6 m, put them out of reach.)")]
+        [Min(0f)] [SerializeField] private float rageHoldThrow = 1f;
+
+        [Header("Pumpkin rain (user, 2026-12-07)")]
+        [Tooltip("Under this share of its health, with the player out of its punches' reach: it roars at the sky and " +
+                 "pumpkins fall on glowing marks round the player. The chance after each move that its next one is the rain " +
+                 "(Rain Chance), once its cooldown is over. 0 = never.")]
+        [Range(0f, 1f)] [SerializeField] private float rainBelowHealth = 0.75f;
+        [Range(0f, 1f)] [SerializeField] private float rainChance = 0.35f;
+        [Min(0f)] [SerializeField] private float rainCooldown = 16f;
+        [Tooltip("Pumpkins per rain (x to y)...")]
+        [SerializeField] private Vector2Int rainPumpkins = new(6, 8);
+        [Tooltip("...landing one after another over this many seconds...")]
+        [Min(0.5f)] [SerializeField] private float rainSeconds = 3f;
+        [Tooltip("...each one's mark showing this long before it lands (it falls all that time).")]
+        [Min(0.3f)] [SerializeField] private float rainWarning = 1.2f;
+        [Tooltip("Every other one lands on the player's spot as its mark appears; the rest up to this far round them (metres).")]
+        [Min(0f)] [SerializeField] private float rainScatter = 2.5f;
+        [Tooltip("Landing this close to the player (metres, flat), it hits them: this event to their PlayerHealth FSM " +
+                 "(DamageHeavy: 40-50 before Toughness) times Rain Hit Share...")]
+        [Min(0.1f)] [SerializeField] private float rainHitRadius = 0.9f;
+        [SerializeField] private string rainHitEvent = "DamageHeavy";
+        [Min(0f)] [SerializeField] private float rainHitShare = 1f;
+        [Tooltip("...and throws them: x = how high, y = how far, in metres (no Push Power).")]
+        [SerializeField] private Vector2 rainLaunch = new(0.8f, 1.5f);
+        [Tooltip("What falls. Empty: Pumpkin Drop (the pumpkins it drops when hurt: the player's to throw back at it).")]
+        [SerializeField] private GameObject rainPumpkin;
+        [Tooltip("The mark on the floor where one will land (Boss_Rain_Mark).")]
+        [SerializeField] private GameObject rainMark;
+        [Tooltip("Rain pumpkins lying about are cleared this many seconds after landing (never one the player holds or just " +
+                 "threw), and never more than Rain Most Around at once (the oldest go first).")]
+        [Min(1f)] [SerializeField] private float rainPumpkinLife = 12f;
+        [Min(1)] [SerializeField] private int rainMostAround = 10;
+
+        [Header("Thunder clap (user, 2026-12-07)")]
+        [Tooltip("The last clap of its clap (Clap Wave At seconds in) sends a shockwave rolling along the floor at where the " +
+                 "player stands then; still in its way as it passes, they're hit. Off: the old clap.")]
+        [SerializeField] private bool thunderClap = true;
+        [Min(0f)] [SerializeField] private float clapWaveAt = 1.17f;
+        [Tooltip("How fast it rolls (m/s) and how far at most (it stops where the floor ends).")]
+        [Min(1f)] [SerializeField] private float clapWaveSpeed = 7f;
+        [Min(1f)] [SerializeField] private float clapWaveRange = 18f;
+        [Tooltip("Half its width, in metres: a player whose body is this close to its line is hit.")]
+        [Min(0.1f)] [SerializeField] private float clapWaveHalfWidth = 0.8f;
+        [Tooltip("Its hit, like a punch: this event (Pumpkin Boss Hit: 95-122 before Toughness) times Clap Wave Share...")]
+        [SerializeField] private string clapWaveHitEvent = "PumpkinBossHit";
+        [Min(0f)] [SerializeField] private float clapWaveShare = 1f;
+        [Tooltip("...and a punch's throw (x = how high, y = how far, times Push Power).")]
+        [SerializeField] private Vector2 clapWaveLaunch = new(1.0f, 3.0f);
+        [Tooltip("The dust it kicks up rolling (Boss_Clap_Wave), one every Clap Wave Every seconds.")]
+        [SerializeField] private GameObject clapWave;
+        [Min(0.02f)] [SerializeField] private float clapWaveEvery = 0.06f;
+
         [Header("Pumpkins to throw back")]
         [Tooltip("Dropped for every health it loses.")]
         [SerializeField] private GameObject pumpkinDrop;
@@ -630,7 +760,39 @@ namespace Game.Enemies
         private int punchesSinceBodySlam;
         // Moments of the move under way that already had their blast (Once); cleared when a move starts.
         private int marks;
-        private const int MarkTakeOff = 1, MarkFistR = 2, MarkFistL = 4, MarkHardStop = 8, MarkEmerge = 16;
+        private const int MarkTakeOff = 1, MarkFistR = 2, MarkFistL = 4, MarkHardStop = 8, MarkEmerge = 16, MarkRoar = 32,
+            MarkClapWave = 64;
+        // The roar: whether this one is the pumpkin rain; its minions' kind and when each comes out; when the next roar and
+        // rain may come and whether the dice said the next move is the rain.
+        private bool roarRain;
+        private GameObject roarPrefab;
+        private readonly List<float> minionsDue = new();
+        private float nextRoar, nextRain;
+        private bool rainNext;
+        // The transform clip's arms-up moment (seconds into it): held slower while it roars; the clip's end.
+        private const float RoarArmsUp = 1.30f, RoarArmsDown = 1.62f, RoarClipEnd = 2.0f;
+        // The rage combo: blows still to come, when the next may start.
+        private int rageLeft;
+        private float nextRage;
+        // The pumpkin rain: each pumpkin's mark and landing time, where, whether it lands on the player's spot; and its
+        // pumpkins lying about (cleared after Rain Pumpkin Life).
+        private class RainDrop
+        {
+            public float markAt, landAt;
+            public Vector3 spot;
+            public bool aimed, marked;
+        }
+        private readonly List<RainDrop> rain = new();
+        // How long the rain's mark effect (Boss_Rain_Mark) lasts as built, in seconds.
+        private const float RainMarkBuiltFor = 1.2f;
+        private readonly List<GameObject> rainAround = new();
+        private readonly List<float> rainLanded = new();
+        // The thunder clap's shockwave: rolling or not, whether it hit, where from, which way, when, how far it goes.
+        private bool waveOn, waveHit;
+        private Vector3 waveFrom, waveDir;
+        private float waveStarted, waveLength, nextWavePuff;
+        // Every pumpkin boss about (Any Fighting: Bug Merge waits while one fights).
+        private static readonly List<PumpkinBossBrain> bosses = new();
         private float risingStarted, transformStarted, nextScrape;
         // Vomited bugs on their way out of the smoke: when each comes out, and where (the middle of the black cloud).
         private readonly List<float> bugsDue = new();
@@ -720,7 +882,90 @@ namespace Game.Enemies
         public static bool ForceNextChaos;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => ForceNextChaos = false;
+        private static void ResetStatics()
+        {
+            ForceNextChaos = false;
+            bosses.Clear();
+        }
+
+        /// <summary>
+        /// A pumpkin boss is fighting (any form, not dying). Bug Merge waits meanwhile, like for a mini boss, so the bugs it
+        /// calls, vomits, throws and punches out stay small (user, 2026-12-06: "keep them as small one").
+        /// </summary>
+        public static bool AnyFighting
+        {
+            get
+            {
+                foreach (var boss in bosses)
+                {
+                    if (boss != null && boss.phase != Phase.Dying) return true;
+                }
+                return false;
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (!bosses.Contains(this)) bosses.Add(this);
+        }
+
+        private void OnDisable() => bosses.Remove(this);
+
+        // ---------- for tests ----------
+
+        /// <summary>Roars that called minions, and pumpkin rains, so far.</summary>
+        public int RoarsDone { get; private set; }
+        public int RainsDone { get; private set; }
+        /// <summary>Rage combos started, and their blows after the first.</summary>
+        public int RageCombos { get; private set; }
+        public int RageBlows { get; private set; }
+        /// <summary>Thunder claps (shockwaves) sent, and how many hit.</summary>
+        public int ClapWaves { get; private set; }
+        public int ClapWaveHits { get; private set; }
+        /// <summary>Rain pumpkins landed, and how many hit the player.</summary>
+        public int RainLanded { get; private set; }
+        public int RainHits { get; private set; }
+        /// <summary>The last roar's kind, how many it called, and how many of its bugs were fighting as it started.</summary>
+        public string LastRoarKind { get; private set; } = "";
+        public int LastRoarCount { get; private set; }
+        public int LastRoarMinionsBefore { get; private set; }
+        /// <summary>Minions it called by roaring so far (made, not asked for).</summary>
+        public int RoarMinionsMade { get; private set; }
+        /// <summary>Its bugs fighting now (what the roar counts).</summary>
+        public int MinionsNow => MinionsFighting();
+        /// <summary>The move it's making now.</summary>
+        public string ActNow => act.ToString();
+
+        /// <summary>For tests: which kind a roar would call at this share of its health (one roll).</summary>
+        public string TestPickRoarKind(float healthShare)
+        {
+            int i = PickRoarKind(healthShare);
+            return i >= 0 ? roarKinds[i].name : "";
+        }
+
+        /// <summary>For tests: roar now (calling minions, or the pumpkin rain), whatever the rules say. Fighting only.</summary>
+        public bool TestRoar(bool rain)
+        {
+            if (phase != Phase.Upper && phase != Phase.True) return false;
+            StartRoar(rain);
+            return true;
+        }
+
+        /// <summary>For tests: clap now (with its thunder clap). Fighting only.</summary>
+        public bool TestClap()
+        {
+            if (phase != Phase.Upper && phase != Phase.True) return false;
+            StartClap(false);
+            return true;
+        }
+
+        /// <summary>For tests: start a rage combo with its first punch now. Fighting only.</summary>
+        public bool TestRage()
+        {
+            if (phase != Phase.Upper && phase != Phase.True) return false;
+            StartRage();
+            return true;
+        }
 
         private void Awake()
         {
@@ -954,6 +1199,10 @@ namespace Game.Enemies
             PlayState(Laugh);
             LaughNow();
             if (smoke != null) EffectPool.Warm(smoke);
+            // Its roar, the rain's marks (several at once) and the thunder clap's rolling dust (many at once).
+            if (roarBlast != null) EffectPool.Warm(roarBlast);
+            if (rainMark != null) EffectPool.Warm(rainMark, 3);
+            if (clapWave != null) EffectPool.Warm(clapWave, 6);
             // It bursts up out of the floor (still tiny: the blast is the size of its head).
             GroundBlast(transform.position, PumpkinBossFx.Blast.Big, headScale);
             BreakRooms();
@@ -1012,6 +1261,14 @@ namespace Game.Enemies
                 case Phase.True: UpdateFighting(true); break;
                 case Phase.Dying: UpdateDying(); break;
             }
+            // Its minions coming out, the pumpkin rain and the thunder clap's shockwave go on whatever move it's making.
+            if (phase == Phase.Upper || phase == Phase.True || phase == Phase.Transforming)
+            {
+                UpdateMinionsDue();
+                UpdateRain();
+                UpdateClapWave();
+            }
+            ClearRainPumpkins();
             UpdatePumpkinBody();
         }
 
@@ -1085,7 +1342,7 @@ namespace Game.Enemies
         {
             recentHits.RemoveAll(t => Time.time - t > spamSeconds);
             if (recentHits.Count < spamHits || Time.time < nextSpamAnswer) return;
-            if (act == Act.JumpSlam || act == Act.Cyclone || act == Act.Dizzy || act == Act.Charge) return;
+            if (act == Act.JumpSlam || act == Act.Cyclone || act == Act.Dizzy || act == Act.Charge || act == Act.Roar) return;
             // Not in the middle of a hop: it answers once it has landed.
             if (hopStep != HopStep.None) return;
             recentHits.Clear();
@@ -1299,6 +1556,12 @@ namespace Game.Enemies
                 StartCyclone();
                 return true;
             }
+            // Fewer than Roar Below Minions of its bugs fighting: it roars for more (user, 2026-12-07).
+            if (RoarReady())
+            {
+                StartRoar(false);
+                return true;
+            }
             // True form: the body slam is its main move. Once it's ready and the player is in range: when the dice said
             // so after its last move, after a couple of punches, or when its punches keep missing.
             if (trueForm && BodySlamReady(distance) &&
@@ -1319,6 +1582,12 @@ namespace Game.Enemies
             if (trueForm && chargeNext && ChargeReady(distance, reach))
             {
                 StartCharge();
+                return true;
+            }
+            // Out of its reach, when the dice said so after its last move: it roars at the sky and pumpkins rain down.
+            if (rainNext && RainReady(distance, reach))
+            {
+                StartRoar(true);
                 return true;
             }
             // The player got out of reach after a few punches: pumpkins, at once.
@@ -1372,6 +1641,12 @@ namespace Game.Enemies
         // One of its three punches: left, right, or both arms (the slam, only when the player stands where it lands).
         private void StartPunch(float distance)
         {
+            // Low on health: maybe its rage combo instead (left, right, slam, back to back).
+            if (rageChance > 0f && HealthShare < rageBelowHealth && Time.time >= nextRage && Random.value < rageChance)
+            {
+                StartRage();
+                return;
+            }
             bool canSlam = distance >= SlamFrom * Size && distance <= SlamTo * Size;
             float r = Random.value * (canSlam ? 3f : 2f);
             // Upper-body moves: the true form drops into the floor for them (the legs fold up as it goes down).
@@ -1454,6 +1729,8 @@ namespace Game.Enemies
             if (act == Act.Charge && what != Act.Charge) nextCharge = Time.time + chargeCooldown;
             // A move ends any hop (its lift and squash ease back).
             hopStep = HopStep.None;
+            // The roar's slowed clip is over, whatever cut it short.
+            SetClipSpeed(1f);
             fistTracked.Clear();
             fistTrackedOther.Clear();
             marks = 0;
@@ -1497,6 +1774,13 @@ namespace Game.Enemies
                     // (it passes a player 3.5 m away at about 1.1 s).
                     if (t < 0.7f) Face(target, 300f);
                     if (t >= PunchRelease && t <= PunchHitUntil) TryHit(act == Act.PunchR ? handR : handL, 0.32f, punchLaunch, false);
+                    // A rage combo: the next blow comes right after this one, while the player is still in its reach.
+                    if (rageLeft > 0 && t >= rageNextAt)
+                    {
+                        float near = Flat(PlayerFloor() - transform.position);
+                        if (near <= Reach(trueForm) * 1.1f) { NextRageBlow(near); return; }
+                        rageLeft = 0;
+                    }
                     break;
                 case Act.Slam:
                     if (t < 1.3f) Face(target, 200f);
@@ -1531,6 +1815,8 @@ namespace Game.Enemies
                     break;
                 case Act.Clap:
                     Face(target, 240f);
+                    // Its last clap sends a shockwave rolling along the floor at the player (Thunder Clap).
+                    if (thunderClap && t >= clapWaveAt && Once(MarkClapWave)) StartClapWave();
                     // Nearly over: still far away, the player gets pumpkins; otherwise it chases them.
                     if (clapToThrow && !actHit && t >= 1.2f)
                     {
@@ -1546,6 +1832,9 @@ namespace Game.Enemies
                 case Act.Charge:
                     // It sets the act's end itself (once it has braked, or it bonked).
                     if (!UpdateCharge(t)) return;
+                    break;
+                case Act.Roar:
+                    UpdateRoar(t);
                     break;
                 case Act.Vomit:
                     // It turns to where it's going to throw up (away from a player standing close).
@@ -1605,6 +1894,9 @@ namespace Game.Enemies
             }
             if (Time.time < actUntil) return;
             if (act == Act.Vomit) EndVomit(true);
+            if (act == Act.Roar) SetClipSpeed(1f);
+            // The last blow of a rage combo is over (or the combo was called off).
+            rageLeft = 0;
             if (act == Act.Cyclone)
             {
                 agent.speed = FormSpeed;
@@ -1629,9 +1921,402 @@ namespace Game.Enemies
             if (trueForm && !bodySlamNext) bodySlamNext = Random.value < bodySlamChance;
             // ...and, on its pumpkin, whether the next one is the slide charge (rolled afresh after every move).
             chargeNext = trueForm && slideOnPumpkin && Random.value < chargeChance;
+            // ...and whether it's the pumpkin rain (it waits for its health, the cooldown and a player out of reach).
+            rainNext = rainChance > 0f && Random.value < rainChance;
             act = Act.None;
             idleSince = Time.time;
             nextAct = Time.time + (trueForm ? Random.Range(0.6f, 1.2f) : Random.Range(0.8f, 1.6f));
+        }
+
+        // ---------- roar: calling its minions, or the pumpkin rain (user, 2026-12-07) ----------
+
+        // Its health now, as a share of its max.
+        private float HealthShare => health != null ? health.Value / Mathf.Max(1f, maxHealth) : 1f;
+
+        // The user's numbers: spiders 50% (20% under 40% health), cockroaches 40% (40%), bees 10% (40%); at most 8 / 8 / 6.
+        private static RoarKind[] DefaultRoarKinds() => new[]
+        {
+            new RoarKind("Spider_Normal", 50f, 20f, 8),
+            new RoarKind("Cockroach_Normal", 40f, 40f, 8),
+            new RoarKind("Bee_Normal", 10f, 40f, 6),
+        };
+
+        // It may roar now: fewer than Roar Below Minions of its bugs fighting, its cooldown over, a kind to call and room
+        // in the game for at least one.
+        private bool RoarReady()
+        {
+            if (roarBelowMinions <= 0 || Time.time < nextRoar || PickRoarKind(HealthShare, false) < 0) return false;
+            if (EnemyLimit.AliveCount >= EnemyLimit.Max) return false;
+            return MinionsFighting() < roarBelowMinions;
+        }
+
+        // The pumpkin rain may come: low enough on health, its cooldown over, none still falling, the player out of reach.
+        private bool RainReady(float distance, float reach)
+        {
+            return rainChance > 0f && HealthShare < rainBelowHealth && Time.time >= nextRain && rain.Count == 0 &&
+                   distance > reach && (rainPumpkin != null || pumpkinDrop != null);
+        }
+
+        // Its bugs fighting now: small and normal bugs (and fat ones) within Minion Range. Not a boss, the white bug, nor a
+        // bug going for something other than the player (the tree spiders).
+        private int MinionsFighting()
+        {
+            int n = 0;
+            float most = minionRange * minionRange;
+            foreach (var bug in SpiderBrain.All)
+            {
+                if (bug == null || bug.IsBoss || bug.IsAnomaly || bug.GoesForThings) continue;
+                if ((bug.transform.position - transform.position).sqrMagnitude <= most) n++;
+            }
+            return n;
+        }
+
+        // Which kind a roar calls at this share of its health: one roll over the kinds' chances (Odds, or Odds Low under Roar
+        // Low Health). -1: no kind it can call. Roll false: only whether there is one.
+        private int PickRoarKind(float healthShare, bool roll = true)
+        {
+            if (roarKinds == null) return -1;
+            bool low = healthShare < roarLowHealth;
+            float total = 0f;
+            for (int i = 0; i < roarKinds.Length; i++) total += RoarOdds(i, low);
+            if (total <= 0f) return -1;
+            float r = roll ? Random.value * total : 0f;
+            for (int i = 0; i < roarKinds.Length; i++)
+            {
+                float odds = RoarOdds(i, low);
+                if (odds <= 0f) continue;
+                if (r < odds || !roll) return i;
+                r -= odds;
+            }
+            // (Rounding at the very top: the last kind with a chance.)
+            for (int i = roarKinds.Length - 1; i >= 0; i--)
+            {
+                if (RoarOdds(i, low) > 0f) return i;
+            }
+            return -1;
+        }
+
+        private float RoarOdds(int i, bool low)
+        {
+            var kind = roarKinds[i];
+            if (kind.prefab == null || kind.most <= 0) return 0f;
+            return Mathf.Max(0f, low ? kind.oddsLow : kind.odds);
+        }
+
+        // It stops dead, faces the player and rears up (its transform clip from Roar Clip From); at the arms-up moment it
+        // roars (Roar Out). Rain: it roars at the sky and pumpkins fall round the player; otherwise its minions come.
+        private void StartRoar(bool isRain)
+        {
+            roarRain = isRain;
+            HardStop();
+            float peak = RoarPeak;
+            float length = peak + (RoarArmsDown - RoarArmsUp) / Mathf.Max(0.05f, roarHoldSpeed) + (RoarClipEnd - RoarArmsDown);
+            bool own = HasState(roarState);
+            Begin(Act.Roar, own ? roarState : Move, own ? length : 1.6f, 0.2f, own ? roarClipFrom : 0f);
+            // Neither can come again before its cooldown is over (a roar cut short counts too).
+            if (isRain)
+            {
+                nextRain = Time.time + length + rainCooldown;
+                rainNext = false;
+                RainsDone++;
+                return;
+            }
+            nextRoar = Time.time + length + roarCooldown;
+            LastRoarMinionsBefore = MinionsFighting();
+            int kind = PickRoarKind(HealthShare);
+            if (kind < 0) return;
+            // "Max": as many as the game has room for, up to the kind's Most.
+            int room = Mathf.Max(0, EnemyLimit.Max - EnemyLimit.AliveCount);
+            int count = Mathf.Min(roarKinds[kind].most, room);
+            roarPrefab = roarKinds[kind].prefab;
+            LastRoarKind = roarKinds[kind].name;
+            LastRoarCount = count;
+            RoarsDone++;
+            // They come out one after another from just after the roar.
+            float at = Time.time + peak + 0.15f;
+            for (int i = 0; i < count; i++)
+            {
+                minionsDue.Add(at);
+                at += Random.Range(roarMinionGap.x, Mathf.Max(roarMinionGap.x, roarMinionGap.y));
+            }
+        }
+
+        // Seconds into the roar its arms are up and it roars out.
+        private float RoarPeak => Mathf.Max(0.05f, RoarArmsUp - roarClipFrom);
+
+        private void UpdateRoar(float t)
+        {
+            float peak = RoarPeak;
+            if (t < peak) Face(PlayerFloor(), 200f);
+            if (t >= peak && Once(MarkRoar)) RoarOut();
+            // Its arms-up moment held: the clip slowed, the boss trembling.
+            bool holding = t >= peak && t < peak + (RoarArmsDown - RoarArmsUp) / Mathf.Max(0.05f, roarHoldSpeed);
+            SetClipSpeed(holding && HasState(roarState) ? roarHoldSpeed : 1f);
+            if (holding && model != null && roarTremble > 0f)
+            {
+                float r = roarTremble * Size;
+                model.localPosition += new Vector3((Mathf.PerlinNoise(Time.time * 31f, 0.3f) - 0.5f) * 2f * r, 0f,
+                    (Mathf.PerlinNoise(0.7f, Time.time * 29f) - 0.5f) * 2f * r);
+            }
+        }
+
+        // The roar itself: its sound, a small shake, its blast (rings racing out along the floor, dust, and sound rings with
+        // its breath out of its mouth, up at the sky for the rain). The rain's pumpkins start falling now.
+        private void RoarOut()
+        {
+            Say(roarSound != null ? roarSound : attackSound);
+            SendShake("ShakeSmall");
+            if (roarBlast != null)
+            {
+                var floor = transform.position;
+                var blast = EffectPool.Play(roarBlast, floor, Quaternion.Euler(0f, transform.eulerAngles.y, 0f), Size / 1.7f);
+                var mouth = blast != null ? blast.transform.Find("Mouth") : null;
+                if (mouth != null)
+                {
+                    var up = transform.forward + Vector3.up * (roarRain ? 2.5f : 0.35f);
+                    mouth.SetPositionAndRotation(MouthPoint(), Quaternion.LookRotation(up.normalized));
+                }
+            }
+            if (roarRain) StartRain();
+        }
+
+        // Its minions come out one by one, each as the game has room (Enemy Limit; a full game skips it).
+        private void UpdateMinionsDue()
+        {
+            for (int i = minionsDue.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < minionsDue[i]) continue;
+                minionsDue.RemoveAt(i);
+                CallRoarMinion();
+            }
+        }
+
+        private void CallRoarMinion()
+        {
+            if (roarPrefab == null || !EnemyLimit.TryTakeSlot()) return;
+            var spot = RoarMinionSpot();
+            var holder = FsmVariables.GlobalVariables.FindFsmGameObject("CurrentlySpawnedStuffs");
+            var parent = holder != null && holder.Value != null ? holder.Value.transform : transform.parent;
+            var bug = Instantiate(roarPrefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
+            RoarMinionsMade++;
+            // Called to fight: it goes for the player at once, and stays small (never merges, even after the boss dies).
+            if (bug.TryGetComponent(out SpiderBrain brain))
+            {
+                brain.MarkCalledMinion();
+                brain.ComeAtOnce();
+            }
+            if (smoke != null) EffectPool.Play(smoke, spot + Vector3.up * 0.3f);
+        }
+
+        // On floor round it (Roar Spread) it could walk to in a straight line, not too near the player. Its own spot when
+        // nothing fits.
+        private Vector3 RoarMinionSpot()
+        {
+            var from = NavMesh.SamplePosition(transform.position, out var own, 3f, NavMesh.AllAreas) ? own.position : transform.position;
+            var playerFloor = PlayerFloor();
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(roarSpread.x, Mathf.Max(roarSpread.x, roarSpread.y)) + BodyRadius;
+                var point = from + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * distance;
+                if (!NavMesh.SamplePosition(point, out var hit, 1.5f, NavMesh.AllAreas)) continue;
+                if (NavMesh.Raycast(from, hit.position, out _, NavMesh.AllAreas)) continue;
+                if (Flat(hit.position - playerFloor) < roarPlayerGap) continue;
+                return hit.position;
+            }
+            return from;
+        }
+
+        // ---------- the pumpkin rain ----------
+
+        // Rain Pumpkins pumpkins land one after another over Rain Seconds, each mark showing Rain Warning before it lands.
+        private void StartRain()
+        {
+            int n = Random.Range(Mathf.Max(1, rainPumpkins.x), Mathf.Max(rainPumpkins.x, rainPumpkins.y) + 1);
+            float first = Time.time + rainWarning;
+            for (int i = 0; i < n; i++)
+            {
+                float land = first + (n > 1 ? rainSeconds * i / (n - 1) : 0f);
+                rain.Add(new RainDrop { markAt = land - rainWarning, landAt = land, aimed = i % 2 == 0 });
+            }
+        }
+
+        // Each pumpkin's mark appears where the player stands then (or round them), and the pumpkin starts falling onto it
+        // from as high as it falls in Rain Warning; as it lands it hits a player still on the mark.
+        private void UpdateRain()
+        {
+            for (int i = rain.Count - 1; i >= 0; i--)
+            {
+                var drop = rain[i];
+                if (!drop.marked && Time.time >= drop.markAt) MarkRainDrop(drop);
+                if (!drop.marked || Time.time < drop.landAt) continue;
+                rain.RemoveAt(i);
+                RainLands(drop);
+            }
+        }
+
+        private void MarkRainDrop(RainDrop drop)
+        {
+            drop.marked = true;
+            var spot = PlayerFloor();
+            if (!drop.aimed)
+            {
+                var round = Random.insideUnitCircle.normalized * Random.Range(0.9f, Mathf.Max(0.9f, rainScatter));
+                spot += new Vector3(round.x, 0f, round.y);
+            }
+            if (NavMesh.SamplePosition(spot, out var hit, 2f, NavMesh.AllAreas)) spot = hit.position;
+            drop.spot = spot;
+            float left = Mathf.Max(0.1f, drop.landAt - Time.time);
+            if (rainMark != null)
+            {
+                // Built for 1.2 s: played faster or slower so its ring closes in just as the pumpkin lands.
+                var mark = EffectPool.Play(rainMark, spot + Vector3.up * 0.04f, 1f, left + 0.3f);
+                if (mark != null)
+                {
+                    foreach (var part in mark.GetComponentsInChildren<ParticleSystem>())
+                    {
+                        var main = part.main;
+                        main.simulationSpeed = RainMarkBuiltFor / left;
+                    }
+                }
+            }
+            var prefab = rainPumpkin != null ? rainPumpkin : pumpkinDrop;
+            if (prefab == null) return;
+            // From as high as it falls in the time left (it lands as its mark runs out).
+            float fall = 0.5f * Mathf.Abs(Physics.gravity.y) * left * left;
+            var pumpkin = Instantiate(prefab, spot + Vector3.up * (fall + 0.3f), Random.rotation, transform.parent);
+            if (pumpkin.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Random.insideUnitSphere * 4f;
+            }
+            rainAround.Add(pumpkin);
+            rainLanded.Add(drop.landAt);
+        }
+
+        private void RainLands(RainDrop drop)
+        {
+            RainLanded++;
+            if (fx != null) fx.Scrape(drop.spot, Size);
+            if (Flat(PlayerFloor() - drop.spot) > rainHitRadius || PlayerFlying()) return;
+            RainHits++;
+            if (fx != null) fx.Hit(PlayerChest(), PlayerChest() + Vector3.up, Size * 0.6f);
+            HitPlayer(rainHitEvent, rainLaunch, drop.spot, rainHitShare, 1f);
+        }
+
+        // Rain pumpkins lying about go after Rain Pumpkin Life, or the oldest when there are too many; never one in use.
+        private void ClearRainPumpkins()
+        {
+            for (int i = rainAround.Count - 1; i >= 0; i--)
+            {
+                var pumpkin = rainAround[i];
+                bool tooMany = rainAround.Count > rainMostAround && i == 0;
+                bool old = Time.time - rainLanded[i] > rainPumpkinLife;
+                if (pumpkin != null && !(old || tooMany)) continue;
+                if (pumpkin != null && pumpkin.TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grab) &&
+                    HeldThings.InUse(grab))
+                    continue;
+                if (pumpkin != null) Destroy(pumpkin);
+                rainAround.RemoveAt(i);
+                rainLanded.RemoveAt(i);
+            }
+        }
+
+        // ---------- the thunder clap ----------
+
+        // From its front along the floor at where the player stands now, as far as the floor goes (Clap Wave Range at most).
+        private void StartClapWave()
+        {
+            var dir = PlayerFloor() - transform.position;
+            dir.y = 0f;
+            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : transform.forward;
+            var from = transform.position + dir * (0.9f * Size + BodyRadius);
+            from.y = transform.position.y;
+            waveLength = clapWaveRange;
+            if (NavMesh.SamplePosition(from, out var start, 2f, NavMesh.AllAreas) &&
+                NavMesh.Raycast(start.position, start.position + dir * clapWaveRange, out var edge, NavMesh.AllAreas))
+                waveLength = Mathf.Max(1f, edge.distance + 0.5f);
+            waveFrom = from;
+            waveDir = dir;
+            waveStarted = Time.time;
+            nextWavePuff = 0f;
+            waveOn = true;
+            waveHit = false;
+            ClapWaves++;
+            // The clap itself: a boom between its hands, a burst on the floor where the wave sets off.
+            if (fx != null && handL != null && handR != null)
+            {
+                var hands = (FistPoint(handL) + FistPoint(handR)) * 0.5f;
+                fx.Hit(hands, hands - dir, Size * 0.7f);
+            }
+            GroundBlast(from, PumpkinBossFx.Blast.Small);
+        }
+
+        // It rolls on, kicking up dust; the player in its way as its front passes is hit (once).
+        private void UpdateClapWave()
+        {
+            if (!waveOn) return;
+            float front = (Time.time - waveStarted) * clapWaveSpeed;
+            if (front >= waveLength)
+            {
+                waveOn = false;
+                return;
+            }
+            var at = waveFrom + waveDir * front;
+            if (clapWave != null && Time.time >= nextWavePuff)
+            {
+                nextWavePuff = Time.time + clapWaveEvery;
+                EffectPool.Play(clapWave, at, Quaternion.LookRotation(waveDir), 1f, 1.5f);
+            }
+            if (waveHit || PlayerFlying()) return;
+            var p = PlayerFloor() - waveFrom;
+            p.y = 0f;
+            float along = Vector3.Dot(p, waveDir);
+            float side = Mathf.Abs(Vector3.Dot(p, Vector3.Cross(Vector3.up, waveDir)));
+            // Its front is passing them now (from just behind it to just ahead), and they stand in its width.
+            float behind = clapWaveSpeed * Time.deltaTime + 0.6f;
+            if (along > front + 0.3f || along < front - behind || side > clapWaveHalfWidth + 0.25f) return;
+            waveHit = true;
+            ClapWaveHits++;
+            if (fx != null) fx.Hit(PlayerChest(), PlayerChest() - waveDir, Size * 0.7f);
+            HitPlayer(clapWaveHitEvent, clapWaveLaunch, PlayerFloor() - waveDir, clapWaveShare, pushPower);
+        }
+
+        // ---------- the rage combo ----------
+
+        // Its rage: a roar and its first punch (the left), then the right and the two-arm slam back to back.
+        private void StartRage()
+        {
+            rageLeft = 2;
+            RageCombos++;
+            nextRage = Time.time + rageNextAt * 2f + 2.75f + rageCooldown;
+            float fade = SinkDown(PumpkinBossFx.Blast.Small);
+            Begin(Act.PunchL, PunchLState, 1.6f, fade);
+            spreePunches++;
+            punchesSinceBodySlam++;
+            PlaySound(attackSound);
+            Say(roarSound != null ? roarSound : attackSound);
+        }
+
+        // The next blow of the combo: the slam last when the player stands where it lands, else the other fist again.
+        private void NextRageBlow(float distance)
+        {
+            rageLeft--;
+            RageBlows++;
+            bool canSlam = distance >= SlamFrom * Size && distance <= SlamTo * Size;
+            float fade = SinkDown(PumpkinBossFx.Blast.Small);
+            if (rageLeft == 0 && canSlam) Begin(Act.Slam, Slam, 2.75f, fade);
+            else if (act == Act.PunchL) Begin(Act.PunchR, PunchRState, 1.6f, fade);
+            else Begin(Act.PunchL, PunchLState, 1.6f, fade);
+            spreePunches++;
+            punchesSinceBodySlam++;
+            PlaySound(attackSound);
+        }
+
+        // The Animator's speed (the roar holds its arms-up moment slower); 1 the rest of the time.
+        private void SetClipSpeed(float speed)
+        {
+            if (animator != null && !Mathf.Approximately(animator.speed, speed)) animator.speed = speed;
         }
 
         private void StartJumpSlam()
@@ -1829,8 +2514,13 @@ namespace Game.Enemies
             var spot = vomitSpot + new Vector3(around.x, 0f, around.y);
             if (!NavMesh.SamplePosition(spot, out var hit, 2.5f, NavMesh.AllAreas)) return;
             var bug = Instantiate(prefab, hit.position, Quaternion.LookRotation(forward), transform.parent);
-            // Vomited up to fight: it goes for the player at once instead of looking around first.
-            if (bug.TryGetComponent(out SpiderBrain brain)) brain.ComeAtOnce();
+            // Vomited up to fight: it goes for the player at once instead of looking around first, and stays small (never
+            // merges: a boss's minion, user 2026-12-06).
+            if (bug.TryGetComponent(out SpiderBrain brain))
+            {
+                brain.MarkCalledMinion();
+                brain.ComeAtOnce();
+            }
         }
 
         private void TrackPlayerMove()
@@ -1919,11 +2609,14 @@ namespace Game.Enemies
 
         private void HitPlayer(Vector2 launch, bool heavy) => HitPlayer(launch, heavy, transform.position);
 
-        // The player is thrown away from From (its middle; the charge throws them on along its way).
-        private void HitPlayer(Vector2 launch, bool heavy, Vector3 from) => HitPlayer(heavy ? trueHitEvent : upperHitEvent, launch, from);
+        // The player is thrown away from From (its middle; the charge throws them on along its way). Its cyclone's blow does
+        // Cyclone Damage Share times the damage (user, 2026-12-07: x2).
+        private void HitPlayer(Vector2 launch, bool heavy, Vector3 from) =>
+            HitPlayer(heavy ? trueHitEvent : upperHitEvent, launch, from, act == Act.Cyclone ? cycloneDamageShare : 1f);
 
-        // A blow with this event to the player's PlayerHealth FSM, doing Share times its damage (a hop's: more the closer).
-        private void HitPlayer(string healthEvent, Vector2 launch, Vector3 from, float share = 1f)
+        // A blow with this event to the player's PlayerHealth FSM, doing Share times its damage (a hop's: more the closer),
+        // thrown Push times as far (below 0: Push Power, or its cyclone's).
+        private void HitPlayer(string healthEvent, Vector2 launch, Vector3 from, float share = 1f, float push = -1f)
         {
             var target = player.gameObject;
             target.GetComponents(fsmBuffer);
@@ -1946,10 +2639,13 @@ namespace Game.Enemies
                         (PlayerRevive.Instance != null && PlayerRevive.Instance.IsReviving);
             if (hitSlowSeconds > 0f && !down) Game.Locomotion.PlayerSlow.Apply(hitSlowShare, hitSlowSeconds, true);
             // Push Power throws them further (as high: the same arc, faster); its cyclone has its own.
-            float push = act == Act.Cyclone ? cyclonePushPower : pushPower;
+            if (push < 0f) push = act == Act.Cyclone ? cyclonePushPower : pushPower;
+            float outward = launch.y * (push > 0f ? push : 1f);
+            // A rage combo's blows before the last keep the player in reach.
+            if (rageLeft > 0 && (act == Act.PunchL || act == Act.PunchR)) outward = Mathf.Min(outward, rageHoldThrow);
             // Its own body (over or against the player as it hits) doesn't cut the throw short (user's play test 2026-11-11:
             // the throws ended after 0.03 s).
-            PlayerLaunch.Launch(from, launch.x, launch.y * (push > 0f ? push : 1f), true, true, minPushShare, gameObject);
+            PlayerLaunch.Launch(from, launch.x, outward, true, true, minPushShare, gameObject);
         }
 
         // The ends of a capsule's middle line, and its radius, in the world (it grows with the fist).
@@ -2001,6 +2697,8 @@ namespace Game.Enemies
             phase = Phase.Transforming;
             Stop();
             act = Act.None;
+            rageLeft = 0;
+            SetClipSpeed(1f);
             // A combo or punches under way don't carry over into its true form.
             waitingForPumpkins = false;
             spreePunches = 0;
@@ -2055,6 +2753,12 @@ namespace Game.Enemies
             phase = Phase.Dying;
             act = Act.None;
             HardStop();
+            // No more minions, rain or shockwave (pumpkins already falling just land; what's out stays).
+            SetClipSpeed(1f);
+            rageLeft = 0;
+            minionsDue.Clear();
+            rain.Clear();
+            waveOn = false;
             // No more sliding: no lean, no hop, no grinding.
             leanPitch = leanRoll = leanJitter = 0f;
             hopStep = HopStep.None;

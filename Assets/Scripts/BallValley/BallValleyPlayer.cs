@@ -520,6 +520,7 @@ namespace Balls
             var start = HeadFloor();
             Sfx.Play(Sfx.Sound.Launch, start, 0.8f);
             Gfx.Puff(start + Vector3.up * 0.2f, new Color(0.9f, 0.85f, 0.75f, 0.7f), 12, 1.2f, 4f);
+            SonicBoom.Player(start, dir, dashSpeed, dashSeconds);   // 429R 2026-12-07: the air breaks (Sonic Boom on the stage)
             dashHits.Clear();
             dashProps.Clear();
             var boss = gate != null ? gate.Boss : null;

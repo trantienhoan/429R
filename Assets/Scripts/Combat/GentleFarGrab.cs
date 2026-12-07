@@ -85,6 +85,8 @@ namespace Game.Combat
             // is still on its way: it stays a ghost until it is really in the hand.
             public bool catchingUp;
             public NearFarInteractor hand;
+            // Physics steps in a row it has sat in the hand (Settled).
+            public int stillSteps;
         }
 
         [Tooltip("A pulled thing stays a ghost until its grab point is this close to the hand (m)...")]
@@ -93,6 +95,41 @@ namespace Game.Combat
         [Tooltip("...or for at most this long after the pull (s).")]
         [Min(0.1f)]
         [SerializeField] private float catchUpSeconds = 1.2f;
+
+        // Settled in the hand (user 2026-12-07: "the Hammer ... should be fixed like the broom, where it does not damage
+        // everything when it gets grabbed"): a grip that just reached the hand can still be flying (the tool hammer: 10.9
+        // m/s and spinning 50 rad/s as its grip came within In Hand Distance), so it overshot and smashed everything
+        // round the hand the moment it turned solid. Now it stays a ghost until it really sits in the hand: its grip
+        // this close, turned this near the hand's way, moving and turning with the hand, for Settle Steps physics steps
+        // in a row. A moving hand widens the first two by how far it goes in a step, so grabbing on the move still settles.
+        [Header("Settled in the hand")]
+        [Tooltip("Its grip within this of the hand (m), plus how far the hand moves in a physics step...")]
+        [Min(0.005f)]
+        [SerializeField] private float settleDistance = 0.04f;
+        [Tooltip("...turned within this many degrees of the hand's way, plus how far the hand turns in a physics step...")]
+        [Range(1f, 90f)]
+        [SerializeField] private float settleAngle = 12f;
+        [Tooltip("...moving no faster than the hand plus this (m/s)...")]
+        [Min(0.1f)]
+        [SerializeField] private float settleSpeed = 2f;
+        [Tooltip("...and spinning no faster than the hand plus this (rad/s)...")]
+        [Min(0.1f)]
+        [SerializeField] private float settleSpin = 6f;
+        [Tooltip("...for this many physics steps in a row.")]
+        [Min(1)]
+        [SerializeField] private int settleSteps = 2;
+
+        // The hands' motion (world space), measured once a frame after their tracking moved them.
+        private class HandMotion
+        {
+            public Vector3 position;
+            public Quaternion rotation;
+            public Vector3 velocity;
+            public Vector3 spin;
+            public bool known;
+        }
+
+        private readonly Dictionary<NearFarInteractor, HandMotion> handMotion = new();
 
         private readonly List<XRBaseInteractor> interactors = new();
         private readonly List<Pull> pulls = new();
@@ -118,6 +155,7 @@ namespace Game.Combat
                 interactor.selectExited.RemoveListener(OnLetGo);
             }
             interactors.Clear();
+            handMotion.Clear();
             for (int i = pulls.Count - 1; i >= 0; i--) End(i, true);
             for (int i = ghosts.Count - 1; i >= 0; i--) Solid(i);
         }
@@ -126,6 +164,9 @@ namespace Game.Combat
         {
             if (args.interactorObject is not NearFarInteractor hand || hand.interactionAttachController == null) return;
             if (args.interactableObject is not XRGrabInteractable grab) return;
+            // A second hand joining a two-handed weapon (Two Handed Grip): the weapon is already in the first hand and
+            // nothing flies to the second, so its ghost (if the first hand's is still on) is left as it is.
+            if (grab.interactorsSelecting.Count > 1) return;
             float distance = HandDistance(hand.transform, grab);
             if (distance < farDistance)
             {
@@ -178,8 +219,9 @@ namespace Game.Combat
             }
             var was = (ghost.hand, ghost.catchingUp, ghost.flying);
             ghost.hand = hand;
-            // Already in the hand (a grip that goes where it's grabbed, or the grip itself grabbed): nothing to do.
-            if (ghost.body == null || InHand(ghost))
+            // Already in the hand (a grip that goes where it's grabbed, or the grip itself grabbed the way the hand
+            // points): nothing to do. The grip grabbed with the hand turned another way still swings the rest round it.
+            if (ghost.body == null || (InHand(ghost) && TurnedToHand(ghost) <= settleAngle))
             {
                 if (!made) (ghost.hand, ghost.catchingUp, ghost.flying) = was;
                 return;
@@ -187,8 +229,42 @@ namespace Game.Combat
             ghost.flying = false;
             ghost.launched = false;
             ghost.catchingUp = true;
+            ghost.stillSteps = 0;
             ghost.solidAt = Time.time + catchUpSeconds;
             if (made) ghosts.Add(ghost);
+        }
+
+        // How many degrees its grip is turned away from the hand's way (0 = sits as the hand holds it).
+        private static float TurnedToHand(Ghost g)
+        {
+            if (g.hand == null) return 0f;
+            var mine = g.grab.GetAttachTransform(g.hand);
+            var theirs = g.hand.GetAttachTransform(g.grab);
+            if (mine == null || theirs == null) return 0f;
+            return Quaternion.Angle(mine.rotation, theirs.rotation);
+        }
+
+        // Really in the hand: grip close, turned the hand's way, moving and turning with the hand, for Settle Steps
+        // physics steps in a row (one step close is not enough: a fast one overshoots straight past).
+        private bool Settled(Ghost g)
+        {
+            if (g.hand == null || g.body == null) return true;
+            var mine = g.grab.GetAttachTransform(g.hand);
+            var theirs = g.hand.GetAttachTransform(g.grab);
+            if (mine == null || theirs == null) return true;
+            var handPoint = theirs.parent != null ? theirs.parent.position : theirs.position;
+            handMotion.TryGetValue(g.hand, out var motion);
+            var handVelocity = motion != null && motion.known ? motion.velocity : Vector3.zero;
+            var handSpin = motion != null && motion.known ? motion.spin : Vector3.zero;
+            float step = Time.fixedDeltaTime;
+            float near = Mathf.Min(inHandDistance, settleDistance + handVelocity.magnitude * step);
+            float turned = settleAngle + handSpin.magnitude * Mathf.Rad2Deg * step;
+            bool still = (mine.position - handPoint).sqrMagnitude <= near * near
+                         && Quaternion.Angle(mine.rotation, theirs.rotation) <= turned
+                         && (g.body.GetPointVelocity(mine.position) - handVelocity).sqrMagnitude <= settleSpeed * settleSpeed
+                         && (g.body.angularVelocity - handSpin).sqrMagnitude <= settleSpin * settleSpin;
+            g.stillSteps = still ? g.stillSteps + 1 : 0;
+            return g.stillSteps >= settleSteps;
         }
 
         /// <summary>
@@ -268,8 +344,9 @@ namespace Game.Combat
                 }
                 else if (g.pulls <= 0)
                 {
-                    // Pull over: solid once it's really in the hand (or it takes too long, or nothing holds it).
-                    if (!g.catchingUp || !g.grab.isSelected || Time.time >= g.solidAt || InHand(g)) { Solid(i); continue; }
+                    // Pull over: solid once it's really in the hand and still there (or it takes too long, or nothing
+                    // holds it).
+                    if (!g.catchingUp || !g.grab.isSelected || Time.time >= g.solidAt || Settled(g)) { Solid(i); continue; }
                 }
                 IgnoreNear(g);
             }
@@ -351,6 +428,7 @@ namespace Game.Combat
 
         private void Update()
         {
+            MeasureHands();
             for (int i = pulls.Count - 1; i >= 0; i--)
             {
                 var pull = pulls[i];
@@ -369,6 +447,29 @@ namespace Game.Combat
             }
         }
 
+        // How fast each hand moves and turns (world space), for Settled. Two transforms a frame.
+        private void MeasureHands()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            foreach (var interactor in interactors)
+            {
+                if (interactor is not NearFarInteractor hand || hand.attachTransform == null) continue;
+                if (!handMotion.TryGetValue(hand, out var motion)) handMotion[hand] = motion = new HandMotion();
+                var point = hand.attachTransform;
+                if (motion.known)
+                {
+                    motion.velocity = (point.position - motion.position) / dt;
+                    (point.rotation * Quaternion.Inverse(motion.rotation)).ToAngleAxis(out float degrees, out var axis);
+                    if (degrees > 180f) degrees -= 360f;
+                    motion.spin = float.IsFinite(axis.x) ? axis * (degrees * Mathf.Deg2Rad / dt) : Vector3.zero;
+                }
+                motion.position = point.position;
+                motion.rotation = point.rotation;
+                motion.known = true;
+            }
+        }
+
         // Pull Speed with the player's Throw Power, never past Max Pull Speed (nor below Pull Speed).
         private float PullSpeed => Mathf.Max(pullSpeed, Mathf.Min(pullSpeed * Game.Leveling.PlayerLevel.PullScale, maxPullSpeed));
 
@@ -384,6 +485,7 @@ namespace Game.Combat
                 if (backToHand && ghost.pulls <= 0)
                 {
                     ghost.catchingUp = true;
+                    ghost.stillSteps = 0;
                     ghost.solidAt = Time.time + catchUpSeconds;
                 }
             }

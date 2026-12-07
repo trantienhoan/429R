@@ -57,9 +57,18 @@ namespace Game.PlayGround
         [Range(10f, 170f)] public float spotAngle = 95f;
         [Tooltip("How much it flickers like a fire (0 = steady).")]
         [Range(0f, 0.5f)] public float flicker = 0.12f;
-        [Tooltip("Other lamps in the yard (candles, pole lights, the pumpkin tree's light) burn at this share while it's out: " +
-                 "the fire is the light. Seeds and effects keep theirs. 1 = as they are.")]
-        [Range(0f, 1f)] public float otherLights = 0.25f;
+        [Tooltip("The PlayGround's own lamps (its overhead Point Light) burn at this share while the yard is out (user " +
+                 "2026-12-07: the cauldron's is the only main light): 0 = off, 1 = as they are. Seeds, gear, the fairy's, " +
+                 "effects, weapons and monsters keep theirs.")]
+        [Range(0f, 1f)] public float otherLights = 0f;
+        [Tooltip("A lamp under something with one of these in its name is a candle (the junk's and the props').")]
+        public string[] lampNames = { "Candle", "Chandelier", "Lamp", "Lantern", "Torch", "Pole_Light" };
+        [Tooltip("The candles burn at this share of their own (flickering) brightness while the yard is out (user " +
+                 "2026-12-07: \"Small glows\"): 0 = off, 1 = as they are. Their flames always show.")]
+        [Range(0f, 1f)] public float candleGlow = 0.6f;
+        [Tooltip("...and reach at most this many metres: a small glow round the flame, not a light over the field " +
+                 "(0 = their own reach).")]
+        [Min(0f)] public float candleRange = 2f;
 
         [Header("The dark")]
         [Tooltip("The ambient light while the yard is out (nearly black).")]
@@ -116,8 +125,15 @@ namespace Game.PlayGround
         private GameObject floor;
         private float enabledAt;
         private bool wallsDone;
-        // Other Lights: each lamp dimmed, with the brightness it had.
-        private readonly Dictionary<Light, float> dimmed = new();
+        // Each lamp quieted, with its own brightness (last seen), whether it was on, its own reach, what we set, and
+        // whether it's a candle (Candle Glow / Candle Range) or one of the PlayGround's own (Other Lights).
+        private struct Quieted
+        {
+            public float own, setTo, rangeWas;
+            public bool wasOn, candle;
+        }
+        private readonly Dictionary<Light, Quieted> dimmed = new();
+        private readonly List<Light> lampKeys = new();
         private float nextDim;
 
         private void Awake()
@@ -151,7 +167,13 @@ namespace Game.PlayGround
             if (Current == this) Current = null;
             LiveNavMesh.Release(this);
             PutLookBack();
-            foreach (var pair in dimmed) if (pair.Key != null) pair.Key.intensity = pair.Value;
+            foreach (var pair in dimmed)
+            {
+                if (pair.Key == null) continue;
+                pair.Key.intensity = pair.Value.own;
+                pair.Key.range = pair.Value.rangeWas;
+                pair.Key.enabled = pair.Value.wasOn;
+            }
             dimmed.Clear();
             if (fireLight != null) Destroy(fireLight.gameObject);
             if (ground != null) Destroy(ground);
@@ -243,11 +265,16 @@ namespace Game.PlayGround
             DarkHurts();
         }
 
-        // Every lamp in the yard but the fire burns at Other Lights (once each: one already dimmed is left as it is). Not
-        // the player's, the cauldron's, a seed's (Seed_, The_Seed) or an effect's (the purple hole's): those must show.
+        // The fire is the only main light (user 2026-12-07): the candles in the yard keep a small glow (Candle Glow x their
+        // brightness, Candle Range at most; user: "Small glows"), the PlayGround's own lamps burn at Other Lights (0 =
+        // switched off), set once each. Not the player's, the cauldron's, a seed's (Seed_, The_Seed) or an effect's (the
+        // purple hole's): those must show. Anything else (gear, monsters, arrows) isn't a lamp: left alone.
         private void DimOtherLights()
         {
-            if (otherLights >= 1f) return;
+            // Lamps gone (a candle smashed) are forgotten.
+            lampKeys.Clear();
+            foreach (var pair in dimmed) if (pair.Key == null) lampKeys.Add(pair.Key);
+            foreach (var gone in lampKeys) dimmed.Remove(gone);
             var pot = CauldronDefence.Current;
             foreach (var lamp in FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
@@ -257,9 +284,59 @@ namespace Game.PlayGround
                 if (origin != null && lamp.transform.IsChildOf(origin.transform)) continue;
                 if (pot != null && lamp.transform.IsChildOf(pot.transform)) continue;
                 if (KeepsItsLight(lamp.transform)) continue;
-                dimmed[lamp] = lamp.intensity;
-                lamp.intensity *= otherLights;
+                bool candle = IsCandle(lamp.transform);
+                if (!candle && !lamp.transform.IsChildOf(transform)) continue;
+                float share = candle ? candleGlow : otherLights;
+                bool cap = candle && candleRange > 0f && lamp.range > candleRange;
+                if (share >= 1f && !cap) continue;
+                var was = new Quieted { own = lamp.intensity, wasOn = lamp.enabled, rangeWas = lamp.range, candle = candle };
+                if (share <= 0f) lamp.enabled = false;
+                else lamp.intensity = was.own * share;
+                if (cap) lamp.range = candleRange;
+                was.setTo = lamp.intensity;
+                dimmed[lamp] = was;
             }
+        }
+
+        // Candles keep their own flicker (an Animator on the light writes its brightness every frame, which undid the old
+        // dimming; it never touches the reach): after it, each quieted lamp is set again: off stays off, a dimmed one is
+        // its own brightness x its share (Candle Glow / Other Lights).
+        private void LateUpdate()
+        {
+            if (dimmed.Count == 0) return;
+            lampKeys.Clear();
+            lampKeys.AddRange(dimmed.Keys);
+            foreach (var lamp in lampKeys)
+            {
+                if (lamp == null) continue;
+                var was = dimmed[lamp];
+                float share = was.candle ? candleGlow : otherLights;
+                if (share <= 0f)
+                {
+                    if (lamp.enabled) lamp.enabled = false;
+                    continue;
+                }
+                if (!lamp.enabled && was.wasOn) lamp.enabled = true;
+                if (was.candle && candleRange > 0f && lamp.range > candleRange) lamp.range = candleRange;
+                if (Mathf.Approximately(lamp.intensity, was.setTo)) continue;
+                was.own = lamp.intensity;
+                lamp.intensity = was.own * share;
+                was.setTo = lamp.intensity;
+                dimmed[lamp] = was;
+            }
+        }
+
+        // A candle: under something named with a Lamp Names word (the junk's and the props' candles).
+        private bool IsCandle(Transform t)
+        {
+            for (; t != null; t = t.parent)
+            {
+                foreach (var word in lampNames)
+                {
+                    if (!string.IsNullOrEmpty(word) && t.name.Contains(word)) return true;
+                }
+            }
+            return false;
         }
 
         private static bool KeepsItsLight(Transform t)

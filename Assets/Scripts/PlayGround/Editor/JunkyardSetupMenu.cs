@@ -483,7 +483,6 @@ namespace Game.PlayGround.Editor
                 yard.ambient = new Color(0.03f, 0.03f, 0.045f);
                 yard.fog = new Vector2(4.5f, 20f);
                 yard.safeRadius = 10f;
-                yard.otherLights = 0.25f;
                 EditorUtility.SetDirty(yard);
                 if (!root.TryGetComponent(out JunkPiles piles))
                 {
@@ -509,8 +508,6 @@ namespace Game.PlayGround.Editor
                 Set(so, "fill", new Vector2Int(8, 12));
                 Set(so, "tilts", new Vector3(5f, 12f, 40f));
                 Set(so, "dropGap", new Vector2(0.04f, 0.15f));
-                Set(so, "pileRing", new Vector2(8f, 26f));
-                Set(so, "pileSpacing", 9f);
                 Set(so, "refillBelow", 100);
                 Set(so, "rainPieces", new Vector2Int(18, 26));
                 Set(so, "maxPieces", 220);
@@ -521,6 +518,8 @@ namespace Game.PlayGround.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
                 notes.Add($"Junk Piles: mountains of the chaos rooms' stuff ({BigJunk.Length} big, {MidJunk.Length} middle, " +
                           $"{SmallJunk.Length} small), 4-5 heaps of 7-9 stacks + loose fill, purple hole rain under 100 left, at most 220");
+                // Where they go and the lamps (user 2026-12-07): the Junkyard Near The Pot + One Light numbers.
+                notes.Add(JunkyardNearMenu.Apply(piles, yard, true));
 
                 if (root.TryGetComponent(out PlayGroundGame game))
                 {

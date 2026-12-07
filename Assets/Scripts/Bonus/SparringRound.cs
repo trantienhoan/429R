@@ -96,28 +96,6 @@ namespace Game.Bonus
         private static readonly string[] LevelNames = { "EASY", "HARD", "DEVIL" };
         private static readonly Color[] LevelColours = { new(0.55f, 1f, 0.42f, 1f), new(1f, 0.62f, 0.15f, 1f), new(1f, 0.24f, 0.2f, 1f) };
         private static readonly PumpkinBoxer.Face[] LevelFaces = { PumpkinBoxer.Face.Taunt, PumpkinBoxer.Face.Fight, PumpkinBoxer.Face.Crazy };
-        private const float PickRiseSeconds = 0.7f;
-        private const float PickLabelAbove = 0.3f;
-        // A fist this near a level head makes it perk up.
-        private const float EagerReach = 0.35f;
-
-        // A level's head floating up for the pick: its holder (moved, sized, punched back on a spring), the copied head
-        // in it (it jiggles), its name over it.
-        private class Pick
-        {
-            public int level;
-            public Transform holder;
-            public Jiggle jiggle;
-            public TextMeshPro label;
-            public Vector3 spot;
-            public float born;
-            public Vector3 knock, knockVel;
-            public float spin, spinVel;
-            // A fist near it (0-1): it perks up and wiggles, asking for the punch.
-            public float eager;
-            // Gone (sinking away, or flying off to be the man): moved by its own coroutine.
-            public bool leaving;
-        }
 
         // Music this long or longer that's playing when the song starts (a radio) is muted meanwhile (as Whack does).
         private const float OtherMusicLength = 30f;
@@ -137,9 +115,8 @@ namespace Game.Bonus
         private float nextHush;
         private readonly List<AudioSource> hushed = new();
         private int lastTick = -1;
-        private readonly List<Pick> picks = new();
-        private readonly Dictionary<Collider, Pick> pickParts = new();
-        private int punched = -1;
+        // The level pick's heads (while they're up).
+        private BoxerPick pick;
         private Vector3 boardAt;
 
         /// <summary>The round running now.</summary>
@@ -149,15 +126,10 @@ namespace Game.Bonus
         public PumpkinBoxer.Level Level { get; private set; }
 
         /// <summary>The level heads are up, waiting for a punch.</summary>
-        public bool Picking { get; private set; }
+        public bool Picking => pick != null && pick.Picking;
 
         /// <summary>A level head's collider (0 EASY, 1 HARD, 2 DEVIL) while they're up: for tests.</summary>
-        public Collider PickCollider(int level)
-        {
-            foreach (var pair in pickParts)
-                if (pair.Value.level == level && pair.Key != null) return pair.Key;
-            return null;
-        }
+        public Collider PickCollider(int level) => pick != null ? pick.PickCollider(level) : null;
 
         /// <summary>The round is over and its candies are eaten: Play Bonus Round goes on.</summary>
         public bool Finished { get; private set; }
@@ -187,19 +159,13 @@ namespace Game.Bonus
         {
             Menus.PauseMenu.PauseChanged -= HideWhilePaused;
             if (Running == this) Running = null;
-            Fist.Landed -= OnPickPunched;
             if (song != null) song.Stop();
             Unhush();
             // Gone before it was over (e.g. a game over): its things go with it.
             if (man != null) Destroy(man.gameObject);
             if (madeChest != null) Destroy(madeChest);
             if (board != null) Destroy(board.gameObject);
-            foreach (var p in picks)
-            {
-                if (p.holder != null) Destroy(p.holder.gameObject);
-                if (p.label != null) Destroy(p.label.gameObject);
-            }
-            picks.Clear();
+            // (The level heads go with their Boxer Pick, on this object.)
         }
 
         // The pause menu opens right in front of the player's face, where the man and the level heads are: they're hidden
@@ -209,12 +175,7 @@ namespace Game.Bonus
             bool hide = Menus.PauseMenu.IsPaused;
             if (man != null)
                 foreach (var r in man.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = hide;
-            foreach (var p in picks)
-            {
-                if (p.holder != null)
-                    foreach (var r in p.holder.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = hide;
-                if (p.label != null && p.label.TryGetComponent<Renderer>(out var words)) words.forceRenderingOff = hide;
-            }
+            if (pick != null) pick.Hide(hide);
         }
 
         /// <summary>The chest broke open here (see WhackChestSeed).</summary>
@@ -259,11 +220,13 @@ namespace Game.Bonus
                 if (way.sqrMagnitude < 0.01f) way = Vector3.forward;
                 if (way.magnitude < comeAt) spot = from + way.normalized * comeAt;
             }
-            var chosen = picks.Find(p => p.level == (int)Level);
-            if (chosen != null) yield return FlyToMan(chosen, spot);
-            ClearPicks();
-            // (Listened to till now: the picked head still takes a quick second punch as it wobbles.)
-            Fist.Landed -= OnPickPunched;
+            if (pick != null)
+            {
+                // (Listened to till now: the picked head still takes a quick second punch as it wobbles.)
+                yield return pick.FlyPickedTo(spot);
+                Destroy(pick);
+                pick = null;
+            }
             var facing = eyes != null ? Flat(eyes.position - spot) : -Flat(transform.forward);
             man = Instantiate(boxer, spot, Quaternion.identity, SpawnedStuff());
             man.Difficulty = Level;
@@ -353,7 +316,7 @@ namespace Game.Bonus
 
         private void LateUpdate()
         {
-            UpdatePicks();
+            if (pick != null) boardAt = pick.BoardAt;
             // The board floats over the man's head (before him, over the level heads), facing the player.
             if (board == null) return;
             var t = board.transform;
@@ -373,243 +336,26 @@ namespace Game.Bonus
 
         // Three of his heads float up in front of the player (towards where the chest was): EASY on the left, HARD, DEVIL
         // on the right, each wearing its face (cheeky, fighting, crazy) and its name and candies over it. The first one
-        // punched is his level; the others sink away. (None punched for Pick Wait Seconds: EASY.)
+        // punched is his level; the others sink away. (None punched for Pick Wait Seconds: EASY.) The heads are the
+        // shared Boxer Pick's (the Boxing Gate picks the same way).
         private IEnumerator PickLevel()
         {
             Level = PumpkinBoxer.Level.Easy;
-            var model = boxer != null ? boxer.HeadPumpkin : null;
-            var eyes = Head();
-            if (model == null || eyes == null) yield break;
-            var ahead = Flat(chestAt - eyes.position);
-            if (ahead.magnitude < 0.3f) ahead = Flat(eyes.forward);
-            if (ahead.sqrMagnitude < 0.0001f) ahead = Vector3.forward;
-            ahead.Normalize();
-            var right = Vector3.Cross(Vector3.up, ahead);
-            float floor = transform.position.y;
-            float high = Mathf.Max(floor + 0.5f, eyes.position.y - pickBelowEyes);
-            var middle = new Vector3(eyes.position.x, high, eyes.position.z) + ahead * pickDistance;
-            boardAt = middle + Vector3.up * (PickLabelAbove + 0.2f);
-            punched = -1;
-            Picking = true;
-            Fist.Landed += OnPickPunched;
-            for (int i = 0; i < LevelNames.Length; i++)
-            {
-                // (The side ones a little nearer: an arc round the player.)
-                var at = middle + right * ((i - 1) * pickSpread) - ahead * (Mathf.Abs(i - 1) * 0.12f);
-                var pick = MakePick(model, i, at);
-                if (pick == null) continue;
-                picks.Add(pick);
-                Puff(new Vector3(at.x, floor + 0.08f, at.z), puffSize * 0.7f);
-                Play(riseSound, at, 0.6f);
-                yield return new WaitForSeconds(0.18f);
-            }
-            if (picks.Count == 0)
-            {
-                Fist.Landed -= OnPickPunched;
-                Picking = false;
-                yield break;
-            }
-            ShowBoard("PUNCH ONE!", Gold);
-            for (float waited = 0f; punched < 0 && waited < pickWaitSeconds; waited += Time.deltaTime) yield return null;
-            // (Still listening: Run stops after the picked head has flown off.)
-            Picking = false;
-            int level = punched >= 0 ? punched : 0;
-            Level = (PumpkinBoxer.Level)level;
-            ShowBoard(LevelNames[level], LevelColours[level]);
-            foreach (var p in picks)
-                if (p.level != level) StartCoroutine(Sink(p));
-            // (A moment to see it wobble from the punch.)
-            yield return new WaitForSeconds(0.45f);
-        }
-
-        // A level's head: a copy of the man's head pumpkin (it jiggles) in a holder that floats it, wearing that level's
-        // face, with its name over it; it rises from the floor (see Update Picks).
-        private Pick MakePick(GameObject model, int level, Vector3 at)
-        {
-            var holder = new GameObject("Level Pick " + LevelNames[level]).transform;
-            holder.SetParent(SpawnedStuff(), true);
-            holder.position = new Vector3(at.x, transform.position.y, at.z);
-            holder.localScale = Vector3.one * 0.01f;
-            // (Moving colliders: a kinematic body.)
-            var body = holder.gameObject.AddComponent<Rigidbody>();
-            body.isKinematic = true;
-            body.useGravity = false;
-            var head = Instantiate(model, holder);
-            head.name = "Head";
-            head.transform.localPosition = Vector3.zero;
-            head.transform.localRotation = Quaternion.identity;
-            head.transform.localScale = Vector3.one;
-            // Its middle on the holder (the copy's pivot is at its base).
-            var look = FindChild(head.transform, "Model");
-            var r = look != null ? look.GetComponent<Renderer>() : head.GetComponentInChildren<Renderer>();
-            if (r != null) head.transform.localPosition = -holder.InverseTransformPoint(r.bounds.center);
-            var faces = FindChild(head.transform, "Faces");
-            if (faces != null)
-                foreach (Transform face in faces)
-                    face.gameObject.SetActive(face.name == "Face_" + LevelFaces[level]);
-            var pick = new Pick
-            {
-                level = level,
-                holder = holder,
-                jiggle = head.GetComponent<Jiggle>(),
-                spot = at,
-                born = Time.time,
-            };
-            foreach (var c in head.GetComponentsInChildren<Collider>(true)) pickParts[c] = pick;
-            int times = boxer != null ? boxer.CandyTimesFor((PumpkinBoxer.Level)level) : level + 1;
-            pick.label = MakeText("Level Pick Label " + LevelNames[level], 10f);
-            pick.label.text = LevelNames[level] + "\n<size=60%>CANDY x" + times + "</size>";
-            pick.label.color = LevelColours[level];
-            pick.label.transform.localScale = Vector3.zero;
-            return pick;
-        }
-
-        // The level heads float: rising from the floor (overshooting a little), bobbing, turned to the player with a
-        // little sway, knocked back and spun by a punch (on springs); their names over them.
-        private void UpdatePicks()
-        {
-            if (picks.Count == 0) return;
-            float dt = Time.deltaTime;
-            float t = Time.time;
-            float floor = transform.position.y;
-            var eyes = Head();
-            foreach (var p in picks)
-            {
-                if (p.holder == null || p.leaving) continue;
-                // A player who was bent over (opening the chest) stands up: the heads rise to their eyes (never down).
-                if (eyes != null)
+            if (boxer == null || boxer.HeadPumpkin == null || Head() == null) yield break;
+            pick = gameObject.AddComponent<BoxerPick>();
+            pick.SetUp(boxer, font, boardScale, puffEffect, puffSize, riseSound, pickDistance, pickSpread, pickBelowEyes,
+                pickSize, transform.position.y);
+            var choices = new BoxerPick.Choice[LevelNames.Length];
+            for (int i = 0; i < choices.Length; i++)
+                choices[i] = new BoxerPick.Choice
                 {
-                    float want = Mathf.Max(floor + 0.5f, eyes.position.y - pickBelowEyes);
-                    if (want > p.spot.y) p.spot.y = Mathf.MoveTowards(p.spot.y, want, dt * 0.6f);
-                    if (p.level == 1) boardAt.y = p.spot.y + PickLabelAbove + 0.2f;
-                }
-                float k = Mathf.Clamp01((t - p.born) / PickRiseSeconds);
-                float grown = EaseOutBack(k);
-                var at = Vector3.LerpUnclamped(new Vector3(p.spot.x, floor, p.spot.z), p.spot, grown);
-                at.y += Mathf.Sin(t * 2.2f + p.level * 1.7f) * 0.035f * k;
-                if (dt > 0f)
-                {
-                    Spring(ref p.knock, ref p.knockVel, 2.6f, 0.32f, dt);
-                    float w = 2f * Mathf.PI * 2.2f;
-                    p.spinVel += (-p.spin * w * w - p.spinVel * (2f * 0.3f * w)) * dt;
-                    p.spin += p.spinVel * dt;
-                }
-                p.knock = Vector3.ClampMagnitude(p.knock, 0.35f);
-                p.holder.position = at + p.knock;
-                // A fist coming near: it perks up (a little bigger) and wiggles, asking for the punch.
-                float near = float.MaxValue;
-                var fists = Fist.All;
-                for (int f = 0; f < fists.Count; f++)
-                    if (fists[f] != null && fists[f].isActiveAndEnabled)
-                        near = Mathf.Min(near, Vector3.Distance(fists[f].Knuckles, p.holder.position));
-                p.eager = Mathf.MoveTowards(p.eager, k >= 1f && near < EagerReach ? 1f : 0f, dt * 4f);
-                var toEyes = eyes != null ? Flat(eyes.position - p.holder.position) : Vector3.zero;
-                var facing = toEyes.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toEyes.normalized, Vector3.up) : p.holder.rotation;
-                float wiggle = Mathf.Sin(t * 18f + p.level * 2f) * 7f * p.eager;
-                p.holder.rotation = facing * Quaternion.Euler(0f, Mathf.Sin(t * 1.3f + p.level * 2f) * 8f + p.spin, Mathf.Sin(t * 1.7f + p.level) * 4f + wiggle);
-                p.holder.localScale = Vector3.one * (pickSize * Mathf.Max(0.01f, grown) * (1f + 0.12f * p.eager));
-                if (p.label == null) continue;
-                var lt = p.label.transform;
-                lt.position = at + Vector3.up * (PickLabelAbove * pickSize / 0.8f);
-                lt.localScale = Vector3.one * (boardScale * Mathf.Clamp01(grown));
-                Face(lt);
-            }
-        }
-
-        // A punch on a level head: it's knocked back and spun (as hard as the punch), jiggles, thocks; the first one
-        // punched is the pick.
-        private void OnPickPunched(Fist.PunchLanded hit)
-        {
-            if (hit.Hit == null || !pickParts.TryGetValue(hit.Hit, out var p) || p.holder == null || p.leaving) return;
-            float s = Mathf.InverseLerp(1f, 9f, hit.Speed);
-            var eyes = Head();
-            var hand = PumpkinBoxer.WorldVelocity(hit.By);
-            var dir = hand.sqrMagnitude > 0.25f ? hand.normalized :
-                eyes != null ? (p.holder.position - eyes.position).normalized : -p.holder.forward;
-            p.knockVel += dir * Mathf.Lerp(1.2f, 3.5f, s);
-            // (It turns the way the side it was hit on goes: a punch on its left cheek turns it one way, the right the other.)
-            var at = hit.Hit.ClosestPoint(hit.By != null ? hit.By.Knuckles : hit.Hit.bounds.center);
-            float spinWay = Vector3.Dot(Vector3.Cross(Vector3.up, dir), p.holder.position - at) >= 0f ? 1f : -1f;
-            p.spinVel += spinWay * Mathf.Lerp(250f, 800f, s);
-            if (p.jiggle != null) p.jiggle.Hit(Mathf.Lerp(1f, 1.8f, s), hit.By != null ? hit.By.gameObject : null);
-            if (boxer != null) boxer.PlayHitSound(p.holder.position, Mathf.Lerp(0.5f, 1f, s));
-            if (Picking && punched < 0) punched = p.level;
-        }
-
-        // A level not picked: it sinks back into the floor, shrinking, and goes with a puff.
-        private IEnumerator Sink(Pick p)
-        {
-            p.leaving = true;
-            if (p.label != null) Destroy(p.label.gameObject);
-            p.label = null;
-            if (p.holder == null) yield break;
-            var from = p.holder.position;
-            var size = p.holder.localScale;
-            float floor = transform.position.y;
-            const float sink = 0.4f;
-            for (float t = 0f; t < sink && p.holder != null; t += Time.deltaTime)
-            {
-                float k = t / sink;
-                p.holder.position = Vector3.Lerp(from, new Vector3(from.x, floor, from.z), k * k);
-                p.holder.localScale = size * (1f - 0.9f * k);
-                yield return null;
-            }
-            if (p.holder == null) yield break;
-            Puff(new Vector3(from.x, floor + 0.08f, from.z), puffSize * 0.5f);
-            Destroy(p.holder.gameObject);
-        }
-
-        // The level picked: its head flies over to where the man comes, spinning and growing, and bursts there.
-        private IEnumerator FlyToMan(Pick p, Vector3 spot)
-        {
-            p.leaving = true;
-            if (p.label != null) Destroy(p.label.gameObject);
-            p.label = null;
-            if (p.holder == null) yield break;
-            var from = p.holder.position;
-            var to = spot + Vector3.up * 1.1f;
-            var size = p.holder.localScale;
-            var turn = p.holder.rotation;
-            const float fly = 0.5f;
-            for (float t = 0f; t < fly && p.holder != null; t += Time.deltaTime)
-            {
-                float k = t / fly;
-                float eased = k * k * (3f - 2f * k);
-                p.holder.position = Vector3.Lerp(from, to, eased) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 0.35f);
-                p.holder.rotation = Quaternion.AngleAxis(540f * eased, Vector3.up) * turn;
-                p.holder.localScale = size * (1f + 0.3f * eased);
-                yield return null;
-            }
-            if (p.holder == null) yield break;
-            Puff(p.holder.position, puffSize * 1.5f);
-            Destroy(p.holder.gameObject);
-        }
-
-        private void ClearPicks()
-        {
-            foreach (var p in picks)
-            {
-                if (p.label != null) Destroy(p.label.gameObject);
-                // (Ones still sinking go by themselves.)
-                if (p.holder != null && !p.leaving) Destroy(p.holder.gameObject);
-            }
-            picks.Clear();
-            pickParts.Clear();
-        }
-
-        private static void Spring(ref Vector3 x, ref Vector3 v, float wobbles, float damping, float dt)
-        {
-            float w = 2f * Mathf.PI * wobbles;
-            v += (-x * (w * w) - v * (2f * damping * w)) * dt;
-            x += v * dt;
-        }
-
-        private static float EaseOutBack(float k)
-        {
-            const float c1 = 1.70158f;
-            const float c3 = c1 + 1f;
-            k = Mathf.Clamp01(k) - 1f;
-            return 1f + c3 * k * k * k + c1 * k * k;
+                    name = LevelNames[i],
+                    line = "CANDY x" + boxer.CandyTimesFor((PumpkinBoxer.Level)i),
+                    colour = LevelColours[i],
+                    face = LevelFaces[i],
+                };
+            yield return pick.Run(choices, chestAt, pickWaitSeconds, ShowBoard);
+            Level = (PumpkinBoxer.Level)Mathf.Clamp(pick.Picked, 0, LevelNames.Length - 1);
         }
 
         // ---------- The chest ----------

@@ -1528,6 +1528,15 @@ namespace Game.Enemies
         public bool IsCalledMinion => calledMinion;
 
         /// <summary>
+        /// Makes it a called minion (Is Called Minion): it never merges. For bugs another boss calls (Pumpkin Boss Brain's
+        /// roar and vomit, user 2026-12-07). Safe to call straight after Instantiate.
+        /// </summary>
+        public void MarkCalledMinion() => calledMinion = true;
+
+        /// <summary>It goes for something other than the player (a tree spider going for its tree pumpkins).</summary>
+        public bool GoesForThings => GoesForObject;
+
+        /// <summary>
         /// A small or normal bug free to merge right now: not a boss, giant or fat one, a mini boss's minion, the white bug,
         /// a tree spider, a kamikaze bee on its dive, nor one appearing, hanging back, winding up, biting, hit, dodging,
         /// shooting, clinging or dying.

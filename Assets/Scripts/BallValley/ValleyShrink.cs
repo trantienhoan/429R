@@ -71,6 +71,12 @@ namespace Balls
                 if (n == "Field") mf.gameObject.SetActive(false);
                 else if (n.StartsWith("Pocket")) pockets.Add(mf);
                 else if (n == "Ground_Outside") ring = mf.GetComponent<Renderer>().bounds;
+                else if (n == "Mountains" && BallValleyStage.I && BallValleyStage.I.hideMountains)
+                {
+                    // 429R 2026-12-07 (user: "remove the mountains on gate 3"): looks only (no colliders), so it just goes.
+                    mf.gameObject.SetActive(false);
+                    Destroy(mf.gameObject);
+                }
             }
             SplitPockets(pockets);
             // 429R: the map (mountains, ground ring) is modelled round BALLS' 200 x 100 m valley: it's shrunk to fit this one

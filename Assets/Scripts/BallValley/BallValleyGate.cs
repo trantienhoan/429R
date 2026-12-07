@@ -177,7 +177,11 @@ namespace Balls
         private Vector3 chestAt;
         private readonly Dictionary<BallPlayer, int> seedBalls = new Dictionary<BallPlayer, int>();
         private readonly List<GameObject> spatSeeds = new List<GameObject>();
+        private readonly List<Vector3> seedLandings = new List<Vector3>();   // spat seeds still in the air: where they land
         private float nextSeedKeep;
+        // Spat seeds stand at least this far apart (flat). A seed's touch reaches 0.42 m round it: play test 2026-12-07,
+        // two seed balls pocketed in the same hole spat their seeds onto one spot and one touch took both.
+        private const float SeedGap = 1.1f;
 
         // ---------------------------------------------------------------- set up
 
@@ -394,6 +398,8 @@ namespace Balls
             var from = cave != null ? cave.mouth + cave.openingOffset : pocketedAt;
             from.y = 0.6f;
             var to = SeedSpot(from);
+            if (valley) FreeSeedSpot(to, null, out to, out _);   // not onto another seed (or one still in the air)
+            seedLandings.Add(to);
             const float fly = 0.6f;
             for (float t = 0f; t < fly; t += Time.deltaTime)
             {
@@ -401,6 +407,7 @@ namespace Balls
                 Gfx.Sparks(Vector3.Lerp(from, to, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 2.5f), seedBallAura, 2, 1.2f, false);
                 yield return null;
             }
+            seedLandings.Remove(to);
             if (GateExit.Running || Game.GameStages.ActiveState() == "Game Over") yield break;
             var seed = Instantiate(prefab, to, Quaternion.identity, Holder());
             seed.AddComponent<Game.Rooms.KeepFromPurpleHole>();   // a death meanwhile mustn't let the purple hole eat it
@@ -433,17 +440,138 @@ namespace Balls
             spatSeeds.RemoveAll(s => s == null);
             var valley = stage.valley;
             if (!valley || leaving || GateExit.Running) return;
-            foreach (var s in spatSeeds)
+            for (int n = 0; n < spatSeeds.Count; n++)
             {
+                var s = spatSeeds[n];
+                // Keep In Reach (on every seed piece) is gliding it off something: it lands first.
+                if (s.TryGetComponent(out Game.Story.KeepInReach keep) && keep.Gliding) continue;
                 var at = s.transform.position;
                 var flat = BallValleyStage.Flat(at);
-                bool outside = Mathf.Abs(flat.x) > valley.SafeHalfX - 1f || Mathf.Abs(flat.z) > valley.SafeHalfZ - 1f;
-                if (!outside && valley.DistanceToNearestPit(flat) >= 1.5f) continue;
-                var to = SeedSpot(flat);
-                to.y = at.y;
-                s.transform.position = to;
-                Gfx.Sparks(to, seedBallAura, 8, 2f, false);
+                // (Never narrower than where Seed Spot puts it: in the song's last ~4 s the lawn is under 1 m wide and
+                // a seed was swapped between two spots every half second.)
+                bool outside = Mathf.Abs(flat.x) > Mathf.Max(0.6f, valley.SafeHalfX - 1f) ||
+                               Mathf.Abs(flat.z) > Mathf.Max(0.6f, valley.SafeHalfZ - 1f);
+                float pit = valley.DistanceToNearestPit(flat);
+                // On a seed before it in the list (spat or glided there): that one stays, this one moves off.
+                bool stacked = false;
+                for (int j = 0; j < n && !stacked; j++)
+                    stacked = spatSeeds[j] != null &&
+                              (BallValleyStage.Flat(SeedRest(spatSeeds[j])) - flat).sqrMagnitude < SeedGap * SeedGap;
+                bool moved = false;
+                if (outside || pit < 1.5f)
+                {
+                    // Only to a clearly better spot with nothing standing in it. Play test 2026-12-07: in the song's
+                    // last ~20 s every spot is near a hole and the best one is the middle; Keep In Reach moved the
+                    // seeds off something there and this moved them back, every 2 s. Past the border they always
+                    // come in.
+                    bool clear = FreeSeedSpot(SeedSpot(flat), s, out var to, out float toPit);
+                    if (outside || (clear && toPit >= pit + 0.5f))
+                    {
+                        MoveSeed(s, to);
+                        moved = true;
+                    }
+                }
+                // Off the other seed to the free spot nearest round it (it stays if there is none).
+                if (stacked && !moved && FreeSeedSpot(new Vector3(flat.x, 1f, flat.z), s, out var off, out _))
+                    MoveSeed(s, off);
             }
+        }
+
+        // At the spat height (SeedSpot's). Through Keep In Reach: its FSM's bob moves along. A plain move was pulled
+        // back by the bob (play test 2026-12-07: a seed stayed out past the closing border, x -12.9 with the lawn 10.3
+        // wide each side, until the gate's end ate it).
+        private void MoveSeed(GameObject s, Vector3 to)
+        {
+            Game.Story.KeepInReach.MoveTo(s, to);
+            Gfx.Sparks(to, seedBallAura, 8, 2f, false);
+        }
+
+        // Where a spat seed rests: where Keep In Reach is gliding it to, else where it is.
+        private static Vector3 SeedRest(GameObject s) =>
+            s.TryGetComponent(out Game.Story.KeepInReach keep) && keep.Gliding ? keep.LastTo : s.transform.position;
+
+        // How far (flat) the nearest other spat seed (or one still in the air) is from this spot.
+        private float NearestSeed(Vector3 p, GameObject self)
+        {
+            var flat = BallValleyStage.Flat(p);
+            float near = float.MaxValue;
+            foreach (var o in spatSeeds)
+                if (o != null && o != self) near = Mathf.Min(near, (BallValleyStage.Flat(SeedRest(o)) - flat).magnitude);
+            foreach (var l in seedLandings) near = Mathf.Min(near, (BallValleyStage.Flat(l) - flat).magnitude);
+            return near;
+        }
+
+        // This spot if it is free (nothing standing in it, no other seed within Seed Gap), else the free spot 0.6, 1.2
+        // or 1.8 m round it farthest from the holes. False: none free; then the spot round it farthest from the other
+        // seeds (play test 2026-12-07: in the song's last seconds there is no room and a seed came in onto another).
+        private bool FreeSeedSpot(Vector3 first, GameObject self, out Vector3 to, out float pit)
+        {
+            var valley = stage.valley;
+            to = first;
+            pit = valley.DistanceToNearestPit(first);
+            float lx = Mathf.Max(0.5f, valley.SafeHalfX - 1.5f), lz = Mathf.Max(0.5f, valley.SafeHalfZ - 1.5f);
+            bool found = false;
+            var spare = first;
+            float spareGap = -1f;
+            for (int ring = 0; ring <= 3; ring++)
+            {
+                int around = ring == 0 ? 1 : 8;
+                for (int i = 0; i < around; i++)
+                {
+                    var p = first;
+                    if (ring > 0)
+                    {
+                        float a = (i + ring * 0.5f) * Mathf.PI * 2f / around;
+                        p += new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (0.6f * ring);
+                        p.x = Mathf.Clamp(p.x, -lx, lx);
+                        p.z = Mathf.Clamp(p.z, -lz, lz);
+                    }
+                    if (SeedSpotTaken(p)) continue;
+                    float gap = NearestSeed(p, self);
+                    if (gap < SeedGap)
+                    {
+                        if (gap > spareGap)
+                        {
+                            spare = p;
+                            spareGap = gap;
+                        }
+                        continue;
+                    }
+                    float d = valley.DistanceToNearestPit(p);
+                    if (found && d <= pit) continue;
+                    to = p;
+                    pit = d;
+                    found = true;
+                }
+                if (found && ring == 0) return true;   // this spot itself is free
+            }
+            if (found) return true;
+            to = spare;
+            pit = valley.DistanceToNearestPit(spare);
+            return false;
+        }
+
+        private static readonly Collider[] seedSpotHits = new Collider[16];
+        // Layers Keep In Reach looks at (all but the player, their hands and weapons, and the see-through helpers).
+        private const int SeedSpotLayers = Physics.DefaultRaycastLayers & ~((1 << 3) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 29) | (1 << 30));
+
+        // Something standing in this spot that Keep In Reach would move a seed out of: anything solid and still (no
+        // rolling ball, another seed, the player or a walking enemy). A little wider than its own look.
+        private static bool SeedSpotTaken(Vector3 at)
+        {
+            int count = Physics.OverlapSphereNonAlloc(at, 0.2f, seedSpotHits, SeedSpotLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var part = seedSpotHits[i];
+                if (part == null) continue;
+                var body = part.attachedRigidbody;
+                if (body != null && !body.isKinematic) continue;
+                if (part.GetComponentInParent<Game.Story.KeepInReach>() != null) continue;
+                if (part.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null) continue;
+                if (part.GetComponentInParent<XROrigin>() != null) continue;
+                return true;
+            }
+            return false;
         }
 
         // ---------------------------------------------------------------- the Black Pumpkin Ball

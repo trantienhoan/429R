@@ -98,10 +98,12 @@ namespace Game.Enemies
 
         /// <summary>
         /// A mini boss is about: any Boss-size bug (the rooms' spider, cockroach and bee bosses and their chaos ones, the
-        /// secret rooms' giants, the big slimes). Nothing merges then, so the minions it calls low on health stay small.
+        /// secret rooms' giants, the big slimes), or a pumpkin boss fighting (the rooftop's, gate 1's chaos one; 2026-12-07:
+        /// its roar calls up to 8 bugs at once). Nothing merges then, so the minions it calls stay small.
         /// </summary>
         public static bool MiniBossAbout()
         {
+            if (PumpkinBossBrain.AnyFighting) return true;
             foreach (var bug in SpiderBrain.All)
             {
                 if (bug != null && bug.IsBoss) return true;

@@ -174,6 +174,11 @@ namespace Game.Menus
         [SerializeField] private string leftHand = "mixamorig:LeftHand";
         [SerializeField] private string rightHand = "mixamorig:RightHand";
         [SerializeField] private string helmetBone = "mixamorig:Head";
+        [Tooltip("The first Knight's dieu cay (the Tip Knight's water pipe, in this Knight's own material), held like a sword, in " +
+                 "its right hand and in its left (user, 2026-12-07). Only the one in the hand that doesn't slap shows; the boss's spin knocks it out of its " +
+                 "hand and it lands stuck in the ground beside it. Made by Tools > 429 Game > Menu > Give Intro Knight The Dieu Cay.")]
+        [SerializeField] private Transform leadPipeRight;
+        [SerializeField] private Transform leadPipeLeft;
         [Tooltip("The Pumpkin_On_Tree pumpkins lying everywhere. The first ones lie where the thrower runs about.")]
         [SerializeField] private Transform[] pumpkins = System.Array.Empty<Transform>();
         [Tooltip("How far up from where it lies a pumpkin's middle is, in metres, so it sits on the ground.")]
@@ -457,6 +462,14 @@ namespace Game.Menus
         // Share of a flung Knight's flight that it tumbles, and how long before it lands it turns head down.
         private const float TumbleUntil = 0.75f;
         private const float HeadDownBefore = 0.25f;
+        // The first Knight's dieu cay, knocked out of its hand by the spin: it lands this far beside the Knight (away from the
+        // player's line, in shares of the Knight's size), a little before it, a bit higher, its mouth end this deep in the
+        // ground (shares of the pipe's length) and leaning this much (0 = straight up, 1 = 45 degrees).
+        private const float PipeLandsBeside = 0.9f;
+        private const float PipeFlightShare = 0.85f;
+        private const float PipeFlightHigher = 1.15f;
+        private const float PipeBuried = 0.18f;
+        private const float PipeLean = 0.35f;
         // The boss's Animator layer that holds its legs (Opening_Boss.controller).
         private const int LegsLayer = 1;
         private const int ScatterSeed = 429;
@@ -564,6 +577,8 @@ namespace Game.Menus
         private Transform punchArm;
         private Transform punchHand;
         private float punchStarted;
+        // The first Knight's dieu cay while it's still in its hand.
+        private Transform leadPipe;
         // The first Knight's arm while it's slapping.
         private Transform slapArm;
         private Transform slapHand;
@@ -1241,6 +1256,7 @@ namespace Game.Menus
             var tumble = Random.onUnitSphere * Random.Range(300f, 600f);
             var landing = Quaternion.LookRotation(Flat(bossSpot - to));
             bool headDown = false;
+            if (knight == leadKnight && leadPipe != null) StartCoroutine(PipeKnockedOut(to, seconds, high));
             if (flySound != null) AudioSource.PlayClipAtPoint(flySound, Heard(from));
             for (float t = 0f; t < seconds; t += Time.deltaTime)
             {
@@ -1259,6 +1275,39 @@ namespace Game.Menus
             body.SetPositionAndRotation(to, landing);
             if (fistEffect != null) EffectPool.Play(fistEffect, to, fistEffectSize);
             if (clangs.Length > 0) AudioSource.PlayClipAtPoint(clangs[Random.Range(0, clangs.Length)], Heard(to), clangVolume);
+        }
+
+        // The spin knocks the first Knight's dieu cay out of its hand: it flies off on its own, tumbling, and lands just before
+        // the Knight does, beside it (the side away from the player's line), mouth end first, stuck in the ground like a sword.
+        private IEnumerator PipeKnockedOut(Vector3 knightLands, float knightSeconds, float knightHigh)
+        {
+            var pipe = leadPipe;
+            leadPipe = null;
+            pipe.SetParent(transform, true);
+            var from = pipe.position;
+            float offLine = Vector3.Dot(knightLands - floorPoint, right);
+            var lands = knightLands + right * ((offLine < 0f ? -1f : 1f) * PipeLandsBeside * knightSize);
+            lands.y = floorPoint.y;
+            // Its mouth end (the top of the mesh, away from the grip) points down into the ground, leaning a little.
+            var lean = Random.insideUnitCircle.normalized * PipeLean;
+            var into = new Vector3(lean.x, -1f, lean.y).normalized;
+            var stuck = Quaternion.FromToRotation(Vector3.up, into);
+            float top = pipe.TryGetComponent<MeshFilter>(out var shape) && shape.sharedMesh != null ? shape.sharedMesh.bounds.max.y : 0.3f;
+            float length = top * pipe.lossyScale.y;
+            var stuckAt = lands - into * (length * (1f - PipeBuried));
+            float seconds = knightSeconds * PipeFlightShare;
+            float high = knightHigh * PipeFlightHigher;
+            var tumble = Random.onUnitSphere * Random.Range(500f, 900f);
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                pipe.position = Vector3.Lerp(from, stuckAt, k) + Vector3.up * (4f * k * (1f - k) * high);
+                pipe.Rotate(tumble * Time.deltaTime, Space.World);
+                if (k > TumbleUntil) pipe.rotation = Quaternion.Slerp(pipe.rotation, stuck, (k - TumbleUntil) / (1f - TumbleUntil));
+                yield return null;
+            }
+            pipe.SetPositionAndRotation(stuckAt, stuck);
+            if (fistEffect != null) EffectPool.Play(fistEffect, lands, fistEffectSize * 0.5f);
         }
 
         // It turns to the player and waits for them to look (a moment at most), so nobody misses it, and throws.
@@ -1583,6 +1632,10 @@ namespace Game.Menus
             facing.Normalize();
             right = Vector3.Cross(Vector3.up, facing);
             side = callerSide != 0 ? callerSide : Random.value < 0.5f ? 1f : -1f;
+            // It slaps with the hand on the player's side (its right one when it's on their right): the pipe's in the other.
+            leadPipe = side > 0f ? leadPipeLeft : leadPipeRight;
+            if (leadPipeRight != null) leadPipeRight.gameObject.SetActive(leadPipe == leadPipeRight);
+            if (leadPipeLeft != null) leadPipeLeft.gameObject.SetActive(leadPipe == leadPipeLeft);
 
             transform.SetPositionAndRotation(floorPoint, Quaternion.LookRotation(facing));
             foreach (var part in shown)

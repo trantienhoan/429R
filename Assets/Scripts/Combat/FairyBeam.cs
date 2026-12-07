@@ -11,8 +11,9 @@ namespace Game.Combat
     ///   grows between them over Beam Charge Seconds (a chime when full). Hands apart, or a hand doing something else for
     ///   a moment: the charge fades away.
     /// - Firing: open both hands (let go of the triggers) while they're still together, with at least Beam Min Charge: a
-    ///   green beam from between the palms, the way they face (with the head's line as a help when they face each
-    ///   other), up to Beam Range, stopping at the first thing in it. That thing takes Beam Damage every Beam Tick (the
+    ///   green beam from between the palms, along the hands' pick-up lines (user 2026-12-07: the average of the two rays;
+    ///   until then the way the palms face with the head's line as a help, still used with Beam Along Rays off), up to
+    ///   Beam Range, stopping at the first thing in it. That thing takes Beam Damage every Beam Tick (the
     ///   blast rule: Toughness counts, drops and breaking as usual), with a green burst. It lasts Beam Seconds x the
     ///   charge (at least 1 s) and ends at once when the hands are more than Beam Break Gap apart.
     /// - Seed Power (user 2026-12-04): every seed piece picked up since the last HEE HEE makes it reach further, wider,
@@ -38,6 +39,7 @@ namespace Game.Combat
         private float charge, fireCharge, fireUntil, nextTick, nextSound, waitSince = -1f;
         // Seed Power when it was fired (picking a piece up mid-beam waits for the next one).
         private int fireSeeds;
+        private Vector3 lastDirection;
         private bool cued;
         private LineRenderer line;
         private GameObject glow;
@@ -176,7 +178,8 @@ namespace Game.Combat
         // The beam this frame: from between the palms, to the first thing in its way (not the player or what they hold).
         private void Shine(FairyHandsSettings settings, FairyHand left, FairyHand right, Vector3 middle)
         {
-            var direction = Lift(Direction(left, right, middle), settings.BeamLift);
+            var direction = Aim(settings, left, right, middle);
+            lastDirection = direction;
             var from = middle + direction * 0.06f;
             float thick = settings.BeamWidthTimes(fireSeeds);
             float range = settings.BeamRangeFor(fireSeeds);
@@ -230,8 +233,42 @@ namespace Game.Combat
             }
         }
 
-        // Where the player looks, through the hands; the palms steer it only when they push the same way (palms out, the
-        // way the player looks). Palms facing each other, tilted, would otherwise shoot it at the floor.
+        /// <summary>
+        /// Where the beam goes (user 2026-12-07: "I want the beam to shoot the same direction as the pick up line in the
+        /// hands"): the average of both hands' pick-up rays, straight (no lift). Without rays, with Beam Along Rays off, or
+        /// with the rays pointing more than ~150 degrees apart (their average means nothing then): the old aim.
+        /// </summary>
+        public static Vector3 Aim(FairyHandsSettings settings, FairyHand left, FairyHand right, Vector3 middle)
+        {
+            if (settings.BeamAlongRays && left.TryRay(out var leftRay) && right.TryRay(out var rightRay))
+            {
+                var both = leftRay + rightRay;
+                // |a + b| = 2 cos(angle / 2): 0.52 at 150 degrees apart.
+                if (both.sqrMagnitude > 0.27f) return both.normalized;
+            }
+            return Lift(Direction(left, right, middle), settings.BeamLift);
+        }
+
+        /// <summary>For tests: the beam's aim for the hands as they are now (the rays' average), or zero.</summary>
+        public static Vector3 AimNow()
+        {
+            FairyHand left = null, right = null;
+            foreach (var hand in FairyHand.All)
+            {
+                if (hand == null || !hand.isActiveAndEnabled) continue;
+                if (hand.IsLeft) left = hand;
+                else right = hand;
+            }
+            if (left == null || right == null) return Vector3.zero;
+            return Aim(FairyHandsSettings.Instance, left, right, (left.PalmPoint + right.PalmPoint) * 0.5f);
+        }
+
+        /// <summary>For tests: the direction of the beam drawn last (zero when not firing).</summary>
+        public static Vector3 LastBeam => instance != null && instance.state == State.Firing ? instance.lastDirection : Vector3.zero;
+
+        // The old aim (until 2026-12-07): where the player looks, through the hands; the palms steer it only when they push
+        // the same way (palms out, the way the player looks). Palms facing each other, tilted, would otherwise shoot it at
+        // the floor.
         private static Vector3 Direction(FairyHand left, FairyHand right, Vector3 middle)
         {
             var facing = left.Facing + right.Facing;

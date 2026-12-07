@@ -115,6 +115,19 @@ namespace Game.Leveling
             if (worn) Warn(health.Value);
         }
 
+        /// <summary>
+        /// Wear that isn't a knock, e.g. a wooden shield's block (2026-12-07, user: "Each block costs 1 health"): this many
+        /// points off its health at once (less with Weapon Efficiency), never given back, with the crack and creaks as
+        /// for a hit. A loss taken straight off the health would be given back in Update (no swing hit anything).
+        /// </summary>
+        public void Spend(float points)
+        {
+            if (health == null || points <= 0f) return;
+            health.Value -= points * PlayerLevel.WeaponWearShare;
+            last = health.Value;
+            Warn(health.Value);
+        }
+
         // A swing is over once the weapon has been slow for a moment (or after Longest Swing): the next one may wear it.
         private void TrackSwing()
         {

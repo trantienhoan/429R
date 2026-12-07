@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FsmFloat = HutongGames.PlayMaker.FsmFloat;
 using FsmVariables = HutongGames.PlayMaker.FsmVariables;
 using TMPro;
 using UnityEngine;
@@ -52,6 +53,11 @@ namespace Game.Weapons
         [SerializeField] private float hitSpeed = 2f;
         [Min(0f)]
         [SerializeField] private float hitCooldown = 0.15f;
+        [Tooltip("Health (its Health FSM's \"health\") it loses each time it blocks; 0 = none (the legendary shield never " +
+                 "wears). 2026-12-07, the wooden shield (user: \"Each block costs 1 health\"): 1, so it breaks into its " +
+                 "pieces like any weapon once blocks and knocks have used its health up.")]
+        [Min(0f)]
+        [SerializeField] private float blockWear;
 
         [Header("Time limit")]
         [Tooltip("Seconds of play it lasts from the first time it's picked up, then it bursts into candies. 0 = forever.")]
@@ -405,6 +411,35 @@ namespace Game.Weapons
             {
                 if (interactor is XRBaseInputInteractor hand) Game.Combat.HitBuzz.Other(hand, 0.8f, 0.15f);
             }
+            Blocks++;
+            if (blockWear > 0f) Wear(blockWear);
+        }
+
+        private FsmFloat health;
+
+        /// <summary>Blocks made (for checking it works).</summary>
+        public int Blocks { get; private set; }
+
+        // A block's wear off its Health FSM's health (that FSM breaks it into its pieces once the health is used up).
+        private void Wear(float amount)
+        {
+            // Picked up, Weapon Wear looks after its health (it gives back small losses that no swing made).
+            if (TryGetComponent(out Game.Leveling.WeaponWear wear))
+            {
+                wear.Spend(amount);
+                return;
+            }
+            if (health == null)
+            {
+                foreach (var fsm in GetComponents<PlayMakerFSM>())
+                {
+                    if (fsm.FsmName != "Health") continue;
+                    health = fsm.FsmVariables.FindFsmFloat("health");
+                    break;
+                }
+                if (health == null) return;
+            }
+            if (health.Value > 0f) health.Value -= amount;
         }
     }
 }

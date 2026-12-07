@@ -190,6 +190,17 @@ MonoBehaviour:
   sunIntensity: 1.15
   sunShadows: 1
   ambient: {r: 0.28, g: 0.33, b: 0.45, a: 1}
+  hideMountains: 1
+  darkNight: 1
+  darkSunIntensity: 0.25
+  darkAmbient: {r: 0.05, g: 0.055, b: 0.08, a: 1}
+  darkFogColour: {r: 0.03, g: 0.035, b: 0.05, a: 1}
+  darkFogStart: 18
+  darkFogEnd: 60
+  sonicBoom: 1
+  sonicBallSize: 1
+  sonicPlayerSize: 1
+  sonicShakeNear: 4
   kitMaterial: {fileID: 2100000, guid: 2aca69eeef4597f4faa649fe6456400d, type: 2}
   kitRim: {fileID: 351748469280785491, guid: 9d3ada26c98cf9444ad264aec9faf9fa, type: 3}
   kitHoleCorner: {fileID: 4071562826335433887, guid: d5ba1370c05371845b3f515b8cf75218,
@@ -351,6 +362,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}
   - name: earth_rumble
     clip: {fileID: 8300000, guid: 66f2cc9112289f94caf4de5330633e10, type: 3}
+  - name: explosion_small_1
+    clip: {fileID: 8300000, guid: e4d6cdcc7c0d746419e197c25e834813, type: 3}
+  - name: explosion_small_2
+    clip: {fileID: 8300000, guid: 35c5562e9f2ca0541a862a77bc565469, type: 3}
+  - name: whoosh
+    clip: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   logFeed: 1
   momentOfTruthRampSeconds: 15
 --- !u!114 &8262284768485154091

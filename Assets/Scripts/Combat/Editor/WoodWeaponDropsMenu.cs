@@ -24,6 +24,9 @@ namespace Game.Combat.EditorTools
             ("Assets/Prefabs/Weapon/Weapon_Baseball_Bat.prefab", 45f),
             ("Assets/Prefabs/Weapon/Hammer_Broom.prefab", 40f),
             ("Assets/Prefabs/Weapon/Hammer_Tool.prefab", 15f),
+            // 2026-12-07 (Set Up Wooden Sword And Shield): the wooden sword and shield.
+            ("Assets/Prefabs/Weapon/Weapon_Wooden_Sword.prefab", 20f),
+            ("Assets/Prefabs/Weapon/Weapon_Wooden_Shield.prefab", 15f),
         };
 
         // Never from these: the metal versions, doors, chests, barrels, webs, lights, the playroom's Jenga blocks.

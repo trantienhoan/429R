@@ -20613,6 +20613,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 9177877050821787913}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cf3f3f379d46ae844aedb99fa2b7073c,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2694277105728071836}
     - targetCorrespondingSourceObject: {fileID: -6759170251157166916, guid: cf3f3f379d46ae844aedb99fa2b7073c,
         type: 3}
       insertIndex: -1
@@ -21597,10 +21601,31 @@ MonoBehaviour:
   tilt: 8
   wobblesPerSecond: 5
   settleTime: 0.7
+  perExtraDamage: 0
+  mostHurtStrength: 2.5
   softHitPause: 0.75
   around: {fileID: 0}
   healthFsm: Health
   healthVariable: health
+--- !u!114 &2694277105728071836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466195575395978692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a73bac00ab55647a03e9d317806da8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Story.KeepInReach
+  restHeight: 0
+  mostAbove: 1.5
+  waitSeconds: 1
+  searchRadius: 8
+  inFront: 1
+  glideSpeed: 3
+  probeUp: 0.3
 --- !u!1 &1795838460629470899 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -9190288441693503962, guid: cf3f3f379d46ae844aedb99fa2b7073c,

@@ -30,6 +30,17 @@ namespace HutongGames.PlayMaker.Actions
         [Tooltip("Seconds for the whole flight, join and dive.")]
         public FsmFloat seconds;
 
+        /// <summary>
+        /// The seed pieces a gate gave this run, shown instead of the bools' count (user 2026-12-07: the Boxing Gate's
+        /// Super Man drops 4 / 6 / 9 by the level picked, and "pieces of the seed will join and summon the tree, like in
+        /// the main game"). 0 = none: the bools count, as before. Set by the gate, used up by the next flight, and
+        /// cleared when a new run starts (the gate's Boxing Gate does that).
+        /// </summary>
+        public static int GatePieces;
+
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => GatePieces = 0;
+
         public override void Reset()
         {
             gameObject = null;
@@ -49,6 +60,12 @@ namespace HutongGames.PlayMaker.Actions
                 if (pieces != null)
                     foreach (var flag in pieces)
                         if (flag != null && GameStages.GetBool(flag.Value)) count++;
+                // (A gate that gave its own number of pieces: that many, once.)
+                if (GatePieces > 0)
+                {
+                    count = GatePieces;
+                    GatePieces = 0;
+                }
                 if (count < atLeast.Value) count = atLeast.Value;
                 StorySeedsFlight.Play(spot.transform.position, piece.Value, puff.Value, count, seconds.Value);
             }

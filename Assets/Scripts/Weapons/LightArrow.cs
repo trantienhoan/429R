@@ -57,6 +57,19 @@ namespace Game.Weapons
         // It hit something this physics step: it stops at the next one (stopping it inside the hit could keep the
         // thing it hit from hearing about the hit).
         private bool stopPending;
+        // The Fairy charge's looks: the arrow's colours (gold, turned green), the fingertip light at its tip.
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private WeaponPower weapon;
+        private Renderer[] looks;
+        private Color[] colours;
+        private MaterialPropertyBlock block;
+        private float tipZ;
+        private MagicBow shooter;
+        private GameObject fairyLight;
+        private Light fairyLamp;
+        private ParticleSystem fairySparkles;
+        private Vector3 fairyScale = Vector3.one;
+        private float fairyIntensity = 1f;
 
         /// <summary>The hand holding the bow that shot it (it buzzes when the arrow hurts something), or none.</summary>
         public XRBaseInputInteractor Hand { get; private set; }
@@ -70,9 +83,13 @@ namespace Game.Weapons
             return thing != null && thing.TryGetComponent(out LightArrow arrow) ? arrow.Hand : null;
         }
 
-        /// <summary>Shoots an arrow from 'from' along 'direction' at this speed (metres per second).</summary>
+        /// <summary>
+        /// Shoots an arrow from 'from' along 'direction' at this speed (metres per second). 'charge' = the bow's Fairy
+        /// charge (0-1): a charged arrow does 'damageTimes' the damage, glows green with the fingertip light, flies
+        /// straighter (gravity x (1 - charge)) and bursts bigger, with the beam's zap.
+        /// </summary>
         public static LightArrow Shoot(LightArrow prefab, Vector3 from, Vector3 direction, float speed, MagicBow bow,
-            XRBaseInputInteractor hand)
+            XRBaseInputInteractor hand, float charge = 0f, float damageTimes = 1f)
         {
             if (!pools.TryGetValue(prefab, out var pool)) pools[prefab] = pool = new Queue<LightArrow>();
             LightArrow arrow = null;
@@ -82,7 +99,7 @@ namespace Game.Weapons
                 arrow = Instantiate(prefab);
                 arrow.prefab = prefab;
             }
-            arrow.Launch(from, direction, speed, bow, hand);
+            arrow.Launch(from, direction, speed, bow, hand, charge, damageTimes);
             return arrow;
         }
 
@@ -90,11 +107,33 @@ namespace Game.Weapons
         {
             body3d = GetComponent<Rigidbody>();
             colliders = GetComponentsInChildren<Collider>(true);
+            weapon = GetComponent<WeaponPower>();
+            looks = GetComponentsInChildren<Renderer>(true);
+            block = new MaterialPropertyBlock();
+            colours = new Color[looks.Length];
+            for (int i = 0; i < looks.Length; i++)
+            {
+                var material = looks[i].sharedMaterial;
+                colours[i] = material != null && material.HasProperty(BaseColor) ? material.GetColor(BaseColor) : Color.white;
+            }
+            // Its tip (the Body's furthest point along Z), for the fingertip light of a charged arrow.
+            if (body != null)
+                foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
+                    if (filter.sharedMesh != null)
+                        tipZ = Mathf.Max(tipZ, transform.InverseTransformPoint(filter.transform.TransformPoint(filter.sharedMesh.bounds.center + Vector3.forward * filter.sharedMesh.bounds.extents.z)).z);
         }
 
-        private void Launch(Vector3 from, Vector3 direction, float speed, MagicBow bow, XRBaseInputInteractor hand)
+        /// <summary>This arrow's Fairy charge (0 = a plain arrow).</summary>
+        public float Charge { get; private set; }
+
+        private void Launch(Vector3 from, Vector3 direction, float speed, MagicBow bow, XRBaseInputInteractor hand,
+            float charge, float damageTimes)
         {
             Hand = hand;
+            shooter = bow;
+            Charge = Mathf.Clamp01(charge);
+            if (weapon != null) weapon.boost = Mathf.Max(1f, damageTimes);
+            FairyLook();
             IgnoreShooter(bow);
 
             var rotation = Quaternion.LookRotation(direction);
@@ -120,6 +159,45 @@ namespace Game.Weapons
             flying = true;
             stopPending = false;
             goneAt = Time.time + lifeSeconds;
+        }
+
+        // A charged arrow: green (white-hot shimmer when full) with the fingertip light riding its tip; a plain one: gold.
+        private void FairyLook()
+        {
+            for (int i = 0; i < looks.Length; i++)
+            {
+                var look = looks[i];
+                if (look == null) continue;
+                if (Charge <= 0f)
+                {
+                    look.SetPropertyBlock(null);
+                    continue;
+                }
+                look.GetPropertyBlock(block);
+                block.SetColor(BaseColor, MagicBow.FairyColour(colours[i], Charge, Time.time));
+                look.SetPropertyBlock(block);
+            }
+            var settings = FairyHandsSettings.Instance;
+            if (Charge > 0f && fairyLight == null && settings.LightPrefab != null)
+            {
+                fairyLight = Instantiate(settings.LightPrefab, transform);
+                fairyLight.name = "Fairy Light";
+                fairyScale = fairyLight.transform.localScale;
+                fairyLamp = fairyLight.GetComponentInChildren<Light>(true);
+                if (fairyLamp != null) fairyIntensity = fairyLamp.intensity;
+                foreach (var system in fairyLight.GetComponentsInChildren<ParticleSystem>(true))
+                    if (system.name == "Sparkles") fairySparkles = system;
+            }
+            if (fairyLight == null) return;
+            fairyLight.SetActive(Charge > 0f);
+            if (Charge <= 0f) return;
+            fairyLight.transform.localPosition = new Vector3(0f, 0f, tipZ);
+            fairyLight.transform.localRotation = Quaternion.identity;
+            // The finger's sizes (lit, then full), a little bigger flying.
+            float size = Mathf.Lerp(settings.FingerSize.x, settings.FingerSize.y, Charge) * 1.2f;
+            fairyLight.transform.localScale = fairyScale * size;
+            if (fairyLamp != null) fairyLamp.intensity = fairyIntensity * Mathf.Lerp(0.5f, 1.3f, Charge);
+            if (fairySparkles != null && Charge >= 1f) fairySparkles.Emit(10);
         }
 
         // The bow and every part of the player around it (their body, hands, fists) don't stop the arrow.
@@ -153,7 +231,9 @@ namespace Game.Weapons
             if (stopPending) Stop();
             if (!flying) return;
             var velocity = body3d.linearVelocity;
-            if (gravity > 0f) body3d.AddForce(Physics.gravity * gravity, ForceMode.Acceleration);
+            // A charged arrow flies straighter (fully charged: dead straight).
+            float pull = gravity * (1f - Charge);
+            if (pull > 0f) body3d.AddForce(Physics.gravity * pull, ForceMode.Acceleration);
             if (velocity.sqrMagnitude > 0.01f) body3d.MoveRotation(Quaternion.LookRotation(velocity));
         }
 
@@ -171,7 +251,15 @@ namespace Game.Weapons
             // A PlayMaker breakable (a pumpkin, a box) that loses health from it buzzes the bow hand; enemies with
             // Enemy Hit Damage report their own hits.
             HitBuzz.Watch(collision, body3d);
-            if (hitEffect != null) EffectPool.Play(hitEffect, point, hitEffectSize);
+            // A charged arrow bursts bigger, with the Fairy's green burst and one of the beam's zaps.
+            if (hitEffect != null) EffectPool.Play(hitEffect, point, hitEffectSize * Mathf.Lerp(1f, 1.8f, Charge));
+            if (Charge > 0f)
+            {
+                var settings = FairyHandsSettings.Instance;
+                if (settings.Burst != null) EffectPool.Play(settings.Burst, point, Mathf.Lerp(0.8f, 2.2f, Charge));
+                if (shooter != null) shooter.ChargedHit(point, Charge);
+            }
+            if (fairyLight != null) fairyLight.SetActive(false);
             if (hitSound != null && hitClips.Length > 0)
             {
                 hitSound.transform.position = point;
@@ -195,6 +283,7 @@ namespace Game.Weapons
             if (body != null) body.SetActive(false);
             if (trail != null) trail.emitting = false;
             if (sparkles != null) sparkles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (fairyLight != null) fairyLight.SetActive(false);
             goneAt = Time.time + AfterHitSeconds;
         }
 
@@ -202,6 +291,9 @@ namespace Game.Weapons
         {
             gameObject.SetActive(false);
             Hand = null;
+            shooter = null;
+            Charge = 0f;
+            if (weapon != null) weapon.boost = 1f;
             if (prefab == null) Destroy(gameObject);
             else if (pools.TryGetValue(prefab, out var pool)) pool.Enqueue(this);
         }

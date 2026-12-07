@@ -942,6 +942,7 @@ namespace Balls
             Gfx.Puff(rb.position - Vector3.up * radius, new Color(0.88f, 0.88f, 0.88f, 0.8f), 16, radius * 2f, 5f);
             ValleyGame.I.Shake(this, 0.25f + 0.3f * charge01);
             Sfx.Play(Sfx.Sound.Launch, rb.position);
+            SonicBoom.Ball(rb.position, aimDir, radius, speed, charge01);   // 429R 2026-12-07: the air breaks (Sonic Boom on the stage)
         }
 
         /// <summary>Snake-style tail: every ball springs toward its slot along the path the main ball rolled.</summary>

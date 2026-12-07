@@ -158,13 +158,13 @@ namespace Game.Bonus
                  "over the one below, so it all drops straight down.")]
         [Range(0.01f, 0.5f)]
         [SerializeField] private float towerShrink = 0.14f;
-        [Tooltip("The bottom floor's health (user 2026-12-04: \"at least 300 good punches to break all floors\"; a normal " +
-                 "punch takes 1, a hard one 2, red hands 1 more, a bare fist always 1. It was the giant's 70, rising to " +
-                 "158, 683 for all 6). Giant Health is the old way's.")]
+        [Tooltip("The bottom floor's health (user 2026-12-04: \"at least 300 good punches to break all floors\" = 40; " +
+                 "user 2026-12-07: total +70% = 68, 510 for all 6; a normal punch takes 1, a hard one 2, red hands 1 more, " +
+                 "a bare fist always 1. It was the giant's 70, rising to 158, 683 for all 6). Giant Health is the old way's.")]
         [Min(1f)]
-        [SerializeField] private float towerHealth = 40f;
-        [Tooltip("Each floor up has this share of the bottom one's health more than the one under it (0.1: 40, 44, 48, " +
-                 "52, 56, 60 = 300 for 6 floors).")]
+        [SerializeField] private float towerHealth = 68f;
+        [Tooltip("Each floor up has this share of the bottom one's health more than the one under it (0.1 with 68: 68, " +
+                 "75, 82, 88, 95, 102 = 510 for 6 floors).")]
         [Range(0f, 1f)]
         [SerializeField] private float towerHealthEach = 0.1f;
         [Tooltip("... and this much more Toughness than the one under it (0.1: 1, 1.1 ... 1.5; it was 0.5, up to 3.5). " +

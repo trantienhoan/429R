@@ -443,10 +443,11 @@ namespace Game.EditorTools
             rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
             rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
-            // Hit power = speed x 0.4: a full draw (48 m/s) is a top hit, a weak one (14 m/s) a light one. Damage 1.6 =
+            // Hit power = speed x 0.6 (0.4 until 2026-12-07, Magic Bow: Stronger Arrows): a full draw (50 m/s) is a top hit, a
+            // weak one (18 m/s) a light one that still hurts a bug. Damage 1.6 =
             // a hammer's: a full-draw shot does 8, one spider.
             var power = root.AddComponent<WeaponPower>();
-            power.Power = 0.4f;
+            power.Power = 0.6f;
             power.Damage = 1.6f;
 
             var arrow = root.AddComponent<LightArrow>();

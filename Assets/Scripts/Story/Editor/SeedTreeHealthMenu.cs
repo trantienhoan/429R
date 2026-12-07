@@ -26,7 +26,7 @@ namespace Game.EditorTools
             if (added) root.AddComponent<SeedTreeHealth>();
             if (added) PrefabUtility.SaveAsPrefabAsset(root, TreePath);
             PrefabUtility.UnloadPrefabContents(root);
-            Debug.Log("[Seed Tree Health] Pumpkin_Tree " + (added ? "got" : "already has") + " Seed Tree Health (5 pieces = 100%, +20% each over).");
+            Debug.Log("[Seed Tree Health] Pumpkin_Tree " + (added ? "got" : "already has") + " Seed Tree Health (5 pieces = 100%, +-20% a piece, at least 20%).");
         }
 
         [MenuItem("Tools/429 Game/Story/Pumpkin Tree: Health From Seed Pieces", true)]
