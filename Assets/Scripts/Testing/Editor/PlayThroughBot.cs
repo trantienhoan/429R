@@ -41,12 +41,18 @@ namespace Game.EditorTools.Testing
         private const string PrefRunning = "429.PlayThroughBot.Pending";
         private const string PrefRan = "429.PlayThroughBot.Ran";
         private const string PrefGatesOnly = "429.PlayThroughBot.GatesOnly";
+        private const string PrefMainOnly = "429.PlayThroughBot.MainOnly";
         private const string ReportFolder = "Exports/Tests";
         private const float WalkSpeed = 1.6f;
         private const float PunchEvery = 0.35f;
         private const float PunchDamage = 5f;
+        // Punches as strong as a player's (user 2026-12-08: "play as how a normal human may play"): 1, every third one a
+        // hard punch (2), whatever the enemy's Toughness (the whole-number damage rule). Off = the old 5-damage blasts.
+        private const bool HumanPunches = true;
+        // A player's health with no level-ups: what the god-mode bot's hurts would have done to one (Player damage).
+        private const float PlayerStartHealth = 120f;
         private const float StallSeconds = 150f;
-        private const float MaxMinutes = 60f;
+        private const float MaxMinutes = 120f;
 
         private static Runner runner;
 
@@ -71,6 +77,14 @@ namespace Game.EditorTools.Testing
         public static void StartGatesOnly()
         {
             SessionState.SetBool(PrefGatesOnly, true);
+            StartBot();
+        }
+
+        // User 2026-12-08: "Do the main game only, but do it full": ends at the main game's ending, no gates.
+        [MenuItem("Tools/429 Game/Test/Play-Through Bot/Start (Main Game Only)")]
+        public static void StartMainOnly()
+        {
+            SessionState.SetBool(PrefMainOnly, true);
             StartBot();
         }
 
@@ -118,8 +132,10 @@ namespace Game.EditorTools.Testing
         {
             SessionState.SetBool(PrefRan, true);
             bool gatesOnly = SessionState.GetBool(PrefGatesOnly, false);
+            bool mainOnly = SessionState.GetBool(PrefMainOnly, false);
             SessionState.SetBool(PrefGatesOnly, false);
-            runner = new Runner(gatesOnly);
+            SessionState.SetBool(PrefMainOnly, false);
+            runner = new Runner(gatesOnly, mainOnly);
             EditorApplication.update += runner.Tick;
         }
 
@@ -202,12 +218,23 @@ namespace Game.EditorTools.Testing
             private readonly Dictionary<string, string> consoleWhere = new();
 
             private readonly bool gatesOnly;
+            private readonly bool mainOnly;
             // The next gate to jump to once a fresh run has started (after Restart Loop); 0 = none waiting.
             private int gatePending;
 
-            public Runner(bool gatesOnly)
+            // Player damage: what hurt the (god-mode) player, by stage, and a 120-health player fed the same hurts and
+            // heals ("downs" = times they'd have reached 0; each one starts again at full health, like a revive).
+            private float lastHp = -1f;
+            private float simHp = PlayerStartHealth;
+            private float hurtTotal, healTotal;
+            private int downs, punchNo;
+            private readonly Dictionary<string, float> hurtIn = new();
+            private readonly List<string> downsAt = new();
+
+            public Runner(bool gatesOnly, bool mainOnly)
             {
                 this.gatesOnly = gatesOnly;
+                this.mainOnly = mainOnly;
                 Application.logMessageReceived += OnLog;
                 Note("bot started (profile " + Profile + ")");
             }
@@ -363,7 +390,38 @@ namespace Game.EditorTools.Testing
             // God mode, and no notice left waiting.
             private void KeepAlive()
             {
-                if (hp != null && hp.Value < 500f) hp.Value = 1000f;
+                if (hp != null)
+                {
+                    float v = hp.Value;
+                    if (lastHp >= 0f && !Mathf.Approximately(v, lastHp))
+                    {
+                        float d = v - lastHp;
+                        // From the bot's 1000 back to a new run's health: the game's reset, not a hurt.
+                        if (d < -500f) Note($"health set to {v:F0} by the game (a reset, not counted)");
+                        else if (d < 0f)
+                        {
+                            hurtTotal -= d;
+                            string at = state ?? "boot";
+                            hurtIn.TryGetValue(at, out float had);
+                            hurtIn[at] = had - d;
+                            simHp += d;
+                            if (simHp <= 0f)
+                            {
+                                downs++;
+                                downsAt.Add(at);
+                                simHp = PlayerStartHealth;
+                                Note($"a 120-health player would be DOWN here ({downs}) in '{at}'");
+                            }
+                        }
+                        else
+                        {
+                            healTotal += d;
+                            simHp += d;
+                        }
+                    }
+                    if (v < 500f) { hp.Value = 1000f; v = 1000f; }
+                    lastHp = v;
+                }
                 var pc = Game.Locomotion.PcControls.Active;
                 if (pc != null && pc.enabled) pc.enabled = false;
                 var tn = Game.Menus.TutorialNotice.Find();
@@ -429,6 +487,11 @@ namespace Game.EditorTools.Testing
                 if (gate == 0 && sawEnding && (now == "Walk Tuttorial" || now == "Stage 1 - The Start" || now == "Move to Fairy"))
                 {
                     gateResults.Add($"- **Main game:** a full run, back at the start after the ending, {(Time.realtimeSinceStartup - startReal) / 60f:F1} min.");
+                    if (mainOnly)
+                    {
+                        Finish("the main game played (Main Game Only)");
+                        return;
+                    }
                     NextGate();
                     return;
                 }
@@ -585,7 +648,7 @@ namespace Game.EditorTools.Testing
                 stateSince = Time.time - limit * 0.5f;
                 shortcuts++;
                 var flags = string.Join(",", gs.FsmVariables.BoolVariables.Where(b => b.Value).Select(b => b.Name));
-                Note($"STALL in '{state}' ({limit:F0} s): true flags {flags}; enemies alive {AliveEnemies().Count()}; goal {goalWhat ?? "none"}");
+                Note($"STALL in '{state}' ({limit:F0} s): true flags {flags}; enemies alive {AliveEnemies(true).Count()}; goal {goalWhat ?? "none"}");
                 Snap("STALL_" + state);
                 if (gate > 0 && GateShortcut()) return;
                 if (state == "Wait For the Punch")
@@ -630,7 +693,7 @@ namespace Game.EditorTools.Testing
                     Note(movedBy);
                     return;
                 }
-                foreach (var e in AliveEnemies().ToList())
+                foreach (var e in AliveEnemies(true).ToList())
                 {
                     Game.Enemies.EnemyWave.Kill(e.gameObject);
                     movedBy = "SHORTCUT: killed the enemies left";
@@ -691,7 +754,7 @@ namespace Game.EditorTools.Testing
                     left.TryGetValue(key, out var had);
                     left[key] = (had.count + 1, had.stage ?? born.stage);
                 }
-                var enemies = AliveEnemies().Where(e => bornIn.TryGetValue(e.gameObject.GetInstanceID(), out var bb) && checkStages.Contains(bb.stage)).ToList();
+                var enemies = AliveEnemies(true).Where(e => bornIn.TryGetValue(e.gameObject.GetInstanceID(), out var bb) && checkStages.Contains(bb.stage)).ToList();
                 var sb = new StringBuilder();
                 sb.Append($"- **Room {room}** (`{roomStartedIn ?? "?"}` ... cleaned by `{cleanUp}`, next `{next}`): ");
                 if (left.Count == 0 && enemies.Count == 0) sb.Append("clean.");
@@ -1151,9 +1214,13 @@ namespace Game.EditorTools.Testing
                 if (Time.time < nextPunch) return;
                 nextPunch = Time.time + PunchEvery;
                 // The player's own hit: EXP, reactions and deaths as from a fist.
-                e.TakeBlast(PunchDamage, e.BodyCenter, 0.5f, true);
+                e.TakeBlast(PunchOn(e), e.BodyCenter, 0.5f, true);
                 punches++;
             }
+
+            // A blast's damage is divided by the Toughness and made whole: times the Toughness, it lands as 1 or 2.
+            private float PunchOn(EnemyHitDamage e) =>
+                HumanPunches ? e.Toughness * (++punchNo % 3 == 0 ? 2f : 1f) : PunchDamage;
 
             // A stage pumpkin without Enemy Hit Damage: its Health FSM loses 1 a punch (what its Damage FSM does).
             private void PunchThing(GameObject thing)
@@ -1162,7 +1229,7 @@ namespace Game.EditorTools.Testing
                 nextPunch = Time.time + PunchEvery;
                 punches++;
                 var e = thing.GetComponentInParent<EnemyHitDamage>();
-                if (e != null) { e.TakeBlast(PunchDamage, e.BodyCenter, 0.5f, true); return; }
+                if (e != null) { e.TakeBlast(PunchOn(e), e.BodyCenter, 0.5f, true); return; }
                 var h = HealthOf(thing);
                 if (h != null) h.Value -= 1f;
             }
@@ -1206,12 +1273,14 @@ namespace Game.EditorTools.Testing
                 "Paint_Giant_Slime", "Pumpkin_Tree", "PumpkinTree",
             };
 
-            private IEnumerable<EnemyHitDamage> AliveEnemies()
+            // All = also the ones the bot set aside for a while (the stall shortcut and the leftover check count them:
+            // 2026-12-08 run, the living room stall said "0 alive" with the roach boss still biting).
+            private IEnumerable<EnemyHitDamage> AliveEnemies(bool all = false)
             {
                 foreach (var e in Object.FindObjectsByType<EnemyHitDamage>(FindObjectsSortMode.None))
                 {
                     if (e.IsDead || e.IsFurniture || !e.gameObject.activeInHierarchy || !e.CompareTag("Enemy")) continue;
-                    if (giveUpUntil.TryGetValue(e.GetInstanceID(), out var until) && Time.time < until) continue;
+                    if (!all && giveUpUntil.TryGetValue(e.GetInstanceID(), out var until) && Time.time < until) continue;
                     string n = Clean(e.name);
                     if (NotEnemies.Any(x => n.StartsWith(x) || n.Contains("Door"))) continue;
                     yield return e;
@@ -1312,6 +1381,13 @@ namespace Game.EditorTools.Testing
                 if (gate > 0 && !gateResults.Any(g => g.StartsWith($"- **Gate {gate}:"))) sb.AppendLine($"- **Gate {gate}:** not finished ({why}).");
                 sb.AppendLine();
                 sb.AppendLine($"Pictures: {shotNo} in `{picDir}` (numbered in order, named by stage).");
+                sb.AppendLine();
+                sb.AppendLine("## Player damage (god mode on; the bot never dodges or blocks)");
+                sb.AppendLine();
+                sb.AppendLine($"Punches: {(HumanPunches ? "a player's (1, every third one 2)" : PunchDamage + " a punch")}. Hurt {hurtTotal:F0} in all, healed {healTotal:F0}. A {PlayerStartHealth:F0}-health player taking the same: **{downs} downs**{(downs > 0 ? " (in " + string.Join(", ", downsAt.Select(d => "`" + d + "`")) + ")" : "")}.");
+                sb.AppendLine();
+                foreach (var kv in hurtIn.OrderByDescending(k => k.Value).Take(12))
+                    sb.AppendLine($"- {kv.Value:F0} in `{kv.Key}`");
                 sb.AppendLine();
                 sb.AppendLine("## Rooms: what each room made that was still there after its clean-up stage");
                 sb.AppendLine();

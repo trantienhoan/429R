@@ -420,7 +420,11 @@ namespace Game.Combat
                 : Physics.Raycast(at + Vector3.up * 0.2f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore)
                     ? hit.point.y : at.y - 0.5f;
             var spot = new Vector3(at.x, floor + settings.FloatHeight, at.z);
-            var made = Instantiate(prefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            // With the stage's other spawns (2026-12-09: one was left at the scene's top through the boss and into the
+            // next run): the new run's clean-up takes it, and the purple hole eats it uneaten, so it hides again.
+            var holder = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("CurrentlySpawnedStuffs");
+            var parent = holder != null && holder.Value != null ? holder.Value.transform : null;
+            var made = Instantiate(prefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
             if (made.TryGetComponent(out KnightArmorPickup pickup)) pickup.Set(item);
             Debug.Log($"{Tag} {item} found at {spot}.");
         }

@@ -159,6 +159,10 @@ namespace Game.Rooms
         {
             // Marked to keep (2026-11-23): e.g. a gate's chests still waiting to be opened.
             if (thing.GetComponentInParent<KeepFromPurpleHole>(true) != null) return false;
+            // A found Knight armor piece left uneaten goes too, unless in a hand (2026-12-09): it hides again in the next
+            // room (Knight Armor Hider). Keep Names would keep it ("Knight_...") and it floats still.
+            var armor = thing.GetComponentInChildren<Game.Combat.KnightArmorPickup>();
+            if (armor != null) return !armor.IsHeld;
             bool gate = Game.Gates.GateRun.Current != null;
             // The guide Knight from the start (the Tip Knight, with the tip board) goes into the hole like the rest
             // (user 2026-11-27: "the tip knight does not get suck to the purple hole"; it stayed standing into the next
