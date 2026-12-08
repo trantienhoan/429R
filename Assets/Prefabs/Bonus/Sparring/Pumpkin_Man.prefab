@@ -57,6 +57,118 @@ MonoBehaviour:
   around: {fileID: 0}
   healthFsm: Health
   healthVariable: health
+--- !u!1 &485542263774709466
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8115374432605797539}
+  - component: {fileID: 4894342904915587457}
+  - component: {fileID: 6643335538595890488}
+  - component: {fileID: 6297513104680476633}
+  m_Layer: 0
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8115374432605797539
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 485542263774709466}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0041763056, y: 0.023451606, z: 0.054689158}
+  m_LocalScale: {x: 1.3114827, y: 1.3114827, z: 1.3114827}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3536505727668827625}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &4894342904915587457
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 485542263774709466}
+  m_Mesh: {fileID: -5692142992305888907, guid: 7c2d73886326f514090d047aa8ef918b, type: 3}
+--- !u!23 &6643335538595890488
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 485542263774709466}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e1dbd48f00f500f41a492749b66bca4e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!135 &6297513104680476633
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 485542263774709466}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.09424975
+  m_Center: {x: -0.0031844154, y: -0.017881751, z: -0.04170025}
 --- !u!1 &515077903639928747
 GameObject:
   m_ObjectHideFlags: 0
@@ -267,7 +379,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8268509873389594799}
+  - {fileID: 8115374432605797539}
   m_Father: {fileID: 3550123601797933514}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2267461140113309022
@@ -550,7 +662,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5434166810810858476}
+  - {fileID: 3081168684299232769}
   m_Father: {fileID: 2465417881579546791}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &164227576845171622
@@ -641,119 +753,6 @@ Transform:
   - {fileID: 3536505727668827625}
   m_Father: {fileID: 7386228208635799186}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2808495031213970578
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8268509873389594799}
-  - component: {fileID: 691787289783844026}
-  - component: {fileID: 8947895834761508832}
-  - component: {fileID: 5346680656464616362}
-  m_Layer: 0
-  m_Name: Model
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8268509873389594799
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2808495031213970578}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.000000011920929, y: -0.02462393, z: -0.001720208}
-  m_LocalScale: {x: 0.4, y: 0.4, z: 0.4}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3536505727668827625}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &691787289783844026
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2808495031213970578}
-  m_Mesh: {fileID: -3142249438952282574, guid: 26d7a1a2022b56f45a214027efdbac96, type: 3}
---- !u!23 &8947895834761508832
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2808495031213970578}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: cf0d54997ccc6a24a8425316f6b965f3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &5346680656464616362
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2808495031213970578}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 8123152304386583329, guid: fc7a67e7c0996e74398d85c0bf7ed236, type: 3}
 --- !u!1 &3001711668684271657
 GameObject:
   m_ObjectHideFlags: 0
@@ -824,119 +823,6 @@ Transform:
   - {fileID: 2948735642983238752}
   m_Father: {fileID: 4975512710936217547}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &3093737643988771874
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5434166810810858476}
-  - component: {fileID: 2011503578059782643}
-  - component: {fileID: 5877316412646058918}
-  - component: {fileID: 1813366249865907592}
-  m_Layer: 0
-  m_Name: Model
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5434166810810858476
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3093737643988771874}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.000000011920929, y: -0.02462393, z: -0.001720208}
-  m_LocalScale: {x: 0.4, y: 0.4, z: 0.4}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2404054714541476698}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2011503578059782643
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3093737643988771874}
-  m_Mesh: {fileID: -3142249438952282574, guid: 26d7a1a2022b56f45a214027efdbac96, type: 3}
---- !u!23 &5877316412646058918
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3093737643988771874}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: cf0d54997ccc6a24a8425316f6b965f3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &1813366249865907592
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3093737643988771874}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 8123152304386583329, guid: fc7a67e7c0996e74398d85c0bf7ed236, type: 3}
 --- !u!1 &3241368019578827508
 GameObject:
   m_ObjectHideFlags: 0
@@ -1409,6 +1295,118 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5064325463506997657
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3081168684299232769}
+  - component: {fileID: 9129158507457715997}
+  - component: {fileID: 8153901646899006674}
+  - component: {fileID: 5254769564744382307}
+  m_Layer: 0
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3081168684299232769
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064325463506997657}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.0041763056, y: 0.023451606, z: 0.054689158}
+  m_LocalScale: {x: 1.3114827, y: 1.3114827, z: 1.3114827}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2404054714541476698}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &9129158507457715997
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064325463506997657}
+  m_Mesh: {fileID: -7538175878941148568, guid: 7c2d73886326f514090d047aa8ef918b, type: 3}
+--- !u!23 &8153901646899006674
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064325463506997657}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e1dbd48f00f500f41a492749b66bca4e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!135 &5254769564744382307
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064325463506997657}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.09424975
+  m_Center: {x: 0.0031844154, y: -0.017881751, z: -0.04170025}
 --- !u!1 &5283470910327815452
 GameObject:
   m_ObjectHideFlags: 0
@@ -1929,12 +1927,384 @@ MonoBehaviour:
   distance: 0.85
   restDistance: 1.4
   lean: 8
-  moveSpeed: 1.6
+  headRoom: 0.3
   turnSpeed: 270
   frontPull: 35
   stayWithin: 3.5
-  bounce: 0.025
-  bouncesPerSecond: 1.8
+  easy:
+    combos:
+    - J
+    - J
+    - J
+    - LJ LJ
+    - RS
+    - LH
+    - LJ RS
+    - RS LS
+    - LJ RJ
+    - RY
+    counters:
+    - J
+    - LJ RJ
+    longestCombo: 020000000200000003000000
+    windUp:
+    - 0.95
+    - 0.85
+    - 0.75
+    gap:
+    - {x: 1, y: 1.6}
+    - {x: 0.9, y: 1.5}
+    - {x: 0.8, y: 1.3}
+    blockChance:
+    - 0.12
+    - 0.15
+    - 0.18
+    slipChance:
+    - 0
+    - 0.03
+    - 0.05
+    counterChance:
+    - 0.1
+    - 0.15
+    - 0.2
+    knockdownAt:
+    - 5
+    - 6
+    - 6
+    followWindUp: 0.7
+    travelTimes: 1.15
+    recover: 0.35
+    haymakerFrom: 3
+    haymakerWindUp: 1.5
+    defenceRest: 0.6
+    feintEvery: {x: 0, y: 0}
+    tauntEvery: {x: 7, y: 11}
+    guard: 0
+    weave: 0
+    duck: 0
+    weaveSpeed: {x: 0.5, y: 1}
+    circle: 0
+    circleSpeed: 0
+    circleEvery: {x: 2, y: 4}
+    pivot: 0
+    stepIn: 0.12
+    stayOut: 0
+    moveSpeed: 1.3
+    footSmooth: 0.12
+    sideEvery: {x: 0, y: 0}
+    sideAngle: 55
+    sidePunches: 04000000
+    stamina: 5
+    breathSeconds: 3.5
+    candyTimes: 1
+    bounce: 0.025
+    bouncesPerSecond: 1.6
+    shuffle: 0
+    glow: {r: 1, g: 0.42, b: 0.02, a: 1}
+    missOpenTimes: 1.5
+    missSpin: 1
+    spinDegrees: 90
+    blockedOpen: 0.5
+    overCommit:
+    - 0.35
+    - 0.45
+    - 0.55
+    overWindUp: 0.25
+    stumbleSeconds: 1.4
+    dropChance:
+    - 0.4
+    - 0.35
+    - 0.3
+    dropFrom: 1
+    dropSeconds: 1.1
+    tauntOnHit: 0.2
+    guardHp:
+    - 0
+    guardBrokenSeconds:
+    - 3
+    guardBackAt: 0.5
+    guardRegenDelay: 1.2
+    guardRegen: 22
+    shatterSeconds: 1.6
+    bodyGuardDrain: 6
+    rangeSpeed: 0.9
+    pullChance:
+    - 0
+    duckHooks: 0
+    tauntTrap:
+    - 0
+    tauntOutside: 0
+    missedMe:
+    - 0
+    baitSeconds: 0
+    feintAndGo:
+    - 0
+    punishGuardDown: 0
+    breakTurtle: 0
+    punishWhiffs: 0
+  hard:
+    combos:
+    - LJ
+    - RJ
+    - LH
+    - LJ RJ
+    - LJ LJ
+    - LH RJ
+    - RJ LH
+    - LJ RJ LH
+    - LJ LJ RJ
+    - LJ RU LH
+    - RJ LH RJ
+    - LJ RS LH
+    - LJ LJ RS LH
+    - LJ LJ RS LH
+    - LJ LJ RS LH
+    - LJ RJ LH RJ
+    - LJ RJ LU RH
+    - RY
+    - LH RH
+    - RJ LH RU
+    - LJ RJ LH RU
+    - LJ RJ LH RJ LH
+    counters:
+    - LJ
+    - RJ
+    - LH
+    - LJ RJ
+    longestCombo: 040000000400000005000000
+    windUp:
+    - 0.75
+    - 0.65
+    - 0.55
+    gap:
+    - {x: 0.9, y: 1.4}
+    - {x: 0.8, y: 1.25}
+    - {x: 0.65, y: 1.05}
+    blockChance:
+    - 0.4
+    - 0.48
+    - 0.55
+    slipChance:
+    - 0.08
+    - 0.12
+    - 0.15
+    counterChance:
+    - 0.4
+    - 0.5
+    - 0.6
+    knockdownAt:
+    - 6
+    - 7
+    - 8
+    followWindUp: 0.38
+    travelTimes: 0.9
+    recover: 0.08
+    haymakerFrom: 2
+    haymakerWindUp: 1.3
+    defenceRest: 0.45
+    feintEvery: {x: 2, y: 4}
+    tauntEvery: {x: 11, y: 16}
+    guard: 1
+    weave: 4
+    duck: 0.04
+    weaveSpeed: {x: 0.4, y: 0.8}
+    circle: 15
+    circleSpeed: 25
+    circleEvery: {x: 2.5, y: 4.5}
+    pivot: 0
+    stepIn: 0.08
+    stayOut: 0
+    moveSpeed: 1.6
+    footSmooth: 0.15
+    sideEvery: {x: 0, y: 0}
+    sideAngle: 55
+    sidePunches: 04000000
+    stamina: 10
+    breathSeconds: 2.5
+    candyTimes: 2
+    bounce: 0.025
+    bouncesPerSecond: 1.8
+    shuffle: 0
+    glow: {r: 1, g: 0.16, b: 0, a: 1}
+    missOpenTimes: 1
+    missSpin: 0
+    spinDegrees: 50
+    blockedOpen: 0
+    overCommit:
+    - 0.06
+    - 0.08
+    - 0.1
+    overWindUp: 0.25
+    stumbleSeconds: 1
+    dropChance:
+    - 0.1
+    - 0.08
+    - 0.06
+    dropFrom: 1
+    dropSeconds: 0.5
+    tauntOnHit: 0
+    guardHp:
+    - 90
+    - 100
+    - 110
+    guardBrokenSeconds:
+    - 3
+    - 2.7
+    - 2.4
+    guardBackAt: 0.5
+    guardRegenDelay: 1.2
+    guardRegen: 22
+    shatterSeconds: 1.6
+    bodyGuardDrain: 6
+    rangeSpeed: 1.2
+    pullChance:
+    - 0
+    duckHooks: 0
+    tauntTrap:
+    - 0
+    tauntOutside: 0
+    missedMe:
+    - 0
+    baitSeconds: 0
+    feintAndGo:
+    - 0
+    punishGuardDown: 1.5
+    breakTurtle: 3
+    punishWhiffs: 0
+  devil:
+    combos:
+    - LJ RJ
+    - LJ RJ LH
+    - LJ RJ LJ RJ
+    - LH RJ LH
+    - RU LH RJ
+    - LJ LJ RJ LH
+    - LJ RJ LH RJ
+    - RJ LH RJ LH
+    - LJ RS LH RU
+    - LJ LJ RJ LH RJ
+    - LJ RJ LJ RJ LJ RJ
+    - LJ RY
+    - RY
+    - LJ RJ LH RU LH
+    - LH RH LH
+    - RJ LU RH LJ
+    - LJ . RJ LH
+    - LJ RJ . LH RJ
+    counters:
+    - LJ RJ
+    - LH RJ
+    - RU LH
+    - LJ RJ LJ
+    - LJ RJ LH
+    longestCombo: 040000000500000006000000
+    windUp:
+    - 0.55
+    - 0.5
+    - 0.45
+    gap:
+    - {x: 0.7, y: 1.15}
+    - {x: 0.6, y: 1}
+    - {x: 0.5, y: 0.9}
+    blockChance:
+    - 0.18
+    - 0.2
+    - 0.22
+    slipChance:
+    - 0.3
+    - 0.35
+    - 0.4
+    counterChance:
+    - 0.6
+    - 0.7
+    - 0.8
+    knockdownAt:
+    - 7
+    - 8
+    - 9
+    followWindUp: 0.38
+    travelTimes: 0.8
+    recover: 0.05
+    haymakerFrom: 1
+    haymakerWindUp: 1.05
+    defenceRest: 0.35
+    feintEvery: {x: 1.5, y: 3.5}
+    tauntEvery: {x: 8, y: 12}
+    guard: 2
+    weave: 12
+    duck: 0.12
+    weaveSpeed: {x: 0.7, y: 1.4}
+    circle: 40
+    circleSpeed: 75
+    circleEvery: {x: 0.9, y: 2.2}
+    pivot: 1
+    stepIn: 0.15
+    stayOut: 0.3
+    moveSpeed: 2.6
+    footSmooth: 0.22
+    sideEvery: {x: 5, y: 8}
+    sideAngle: 55
+    sidePunches: 040000000500000006000000
+    stamina: 13
+    breathSeconds: 2
+    candyTimes: 3
+    bounce: 0.03
+    bouncesPerSecond: 2.3
+    shuffle: 1
+    glow: {r: 1, g: 0.02, b: 0, a: 1}
+    missOpenTimes: 0.7
+    missSpin: 0
+    spinDegrees: 40
+    blockedOpen: 0
+    overCommit:
+    - 0.03
+    - 0.04
+    - 0.05
+    overWindUp: 0.25
+    stumbleSeconds: 0.8
+    dropChance:
+    - 0.15
+    - 0.2
+    - 0.25
+    dropFrom: 4
+    dropSeconds: 0.45
+    tauntOnHit: 0.15
+    guardHp:
+    - 60
+    - 60
+    - 70
+    guardBrokenSeconds:
+    - 1.8
+    - 1.6
+    - 1.4
+    guardBackAt: 0.6
+    guardRegenDelay: 0.8
+    guardRegen: 35
+    shatterSeconds: 1.2
+    bodyGuardDrain: 4
+    rangeSpeed: 2.4
+    pullChance:
+    - 0.12
+    - 0.15
+    - 0.18
+    duckHooks: 1
+    tauntTrap:
+    - 0.25
+    - 0.35
+    - 0.4
+    tauntOutside: 1
+    missedMe:
+    - 0.4
+    - 0.5
+    - 0.5
+    baitSeconds: 0.45
+    feintAndGo:
+    - 0.4
+    - 0.5
+    - 0.6
+    punishGuardDown: 0.8
+    breakTurtle: 2
+    punishWhiffs: 1
   headKnock: {x: 0.8, y: 4.5}
   headTip: {x: 110, y: 800}
   headSpring: {x: 2.2, y: 0.36}
@@ -1956,61 +2326,36 @@ MonoBehaviour:
   crazyAfterKnockdown: 2.5
   flinchSeconds: 0.3
   tiredAtDaze: 0.65
-  blockChance:
-  - 0.25
-  - 0.35
-  - 0.45
-  slipChance:
-  - 0.05
-  - 0.12
-  - 0.18
-  counterChance:
-  - 0.2
-  - 0.35
-  - 0.5
   noticeSpeed: 1
   noticeDistance: 0.5
-  defenceRest: 0.45
   blockSeconds: 0.45
   slipSide: 13
   slipBack: 12
   slipSeconds: 0.42
-  feintEvery: {x: 2.5, y: 5}
+  pullSpeed: 1.9
+  duckDeep: 0.16
+  guardDamage: {x: 6, y: 34}
+  flyingGuardShare: 0.5
+  grazeWindow: 0.6
+  readHandsLow: 0.35
   highGuard: {x: 0.33064848, y: -0.04, z: 0.13}
+  closedGuard: {x: 0, y: 0, z: 0}
+  lowHands: {x: 0, y: 0, z: 0}
   lowGuard: {x: 0.17, y: -0.3481093, z: 0.2859014}
   openGuard: {x: 0.5531409, y: -0.47, z: 0}
   restGuard: {x: 0.46661606, y: -0.47, z: 0.05}
-  windUp:
-  - 0.8
-  - 0.65
-  - 0.52
-  gap:
-  - {x: 1.4, y: 2.4}
-  - {x: 1.1, y: 2}
-  - {x: 0.9, y: 1.6}
-  longestCombo: 010000000200000003000000
-  comboChance:
-  - 0
-  - 0.35
-  - 0.5
-  hooksFrom: 2
-  haymakerFrom: 3
   haymakerEvery: 9
-  haymakerWindUp: 1.3
   travel: {x: 0.25, y: 0.3, z: 0.28, w: 0.32}
+  swingTravel: 0.36
   angrierAfterKnockdown: 0.92
-  tauntEvery: {x: 9, y: 14}
   tauntSeconds: 1.3
   shieldCost: {x: 3, y: 4, z: 4, w: 99}
+  swingShieldCost: 4
   parryWindow: 0.45
   catchRadius: 0.16
   dodgeDistance: 0.22
   follow: 0.06
   openSeconds: {x: 1.1, y: 1, z: 0.8, w: 2.2}
-  knockdownAt:
-  - 6
-  - 7
-  - 8
   bodyShotsToDrop: 3
   lowGuardSeconds: 1.5
   downSeconds: 2.4
@@ -2020,8 +2365,9 @@ MonoBehaviour:
   knockdownCandies: 3
   hitCost: 2
   haymakerCost: 3
-  glowColour: {r: 1, g: 0.42, b: 0.08, a: 1}
   glowStrength: 1.1
+  glowAtRest: 0.12
+  glowHidesSkin: 0.8
   haymakerGloveSize: 1.45
   hitEffect: {fileID: 3302900144021982270, guid: 6047e4be91360a34ca17553e8b8cfbed,
     type: 3}
@@ -2033,6 +2379,7 @@ MonoBehaviour:
   starsSize: 1
   splatMaterial: {fileID: 2100000, guid: a12c2cce2ac024240b034106c42c56d6, type: 2}
   splatColour: {r: 1, g: 0.55, b: 0.1, a: 1}
+  acting: 1
   hitSounds:
   - {fileID: 8300000, guid: 91ee0fb710467fa47b637aeee96a5649, type: 3}
   - {fileID: 8300000, guid: 0bab81a9dcd291a4890520fb3dbc2625, type: 3}

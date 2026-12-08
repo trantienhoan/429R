@@ -327,7 +327,8 @@ namespace Game.Saving
                 revivesLeft = RevivesLeft,
                 extraRevives = ExtraRevives,
                 restHealth = RestHealth,
-                gloves = Game.Combat.Gloves.WornId,
+                // The player's own pair, never one only lent (the Boxing Gate's Red gloves: Gloves.Lend).
+                gloves = Game.Combat.Gloves.OwnId,
                 glovesOffered = Game.Combat.Gloves.OfferedId,
                 glovesLastRun = Game.Combat.Gloves.LastRunId,
                 armor = Game.Combat.KnightArmor.SaveIds,

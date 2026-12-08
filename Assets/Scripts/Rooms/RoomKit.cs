@@ -214,7 +214,8 @@ namespace Game.Rooms
             return biggest >= 0f;
         }
 
-        // The set's walls from above: each piece's box (its meshes, standing), and the middle of them all.
+        // The set's walls from above: each piece's box (its meshes, standing), and the middle of them all. A theme's
+        // decoration on a wall (Christmas lights, a wreath) isn't wall.
         private void MakePlan(SetState s)
         {
             s.plan = new List<Vector4>();
@@ -228,6 +229,7 @@ namespace Game.Rooms
                 foreach (var r in w.t.GetComponentsInChildren<Renderer>())
                 {
                     if (!(r is MeshRenderer || r is SkinnedMeshRenderer) || !r.enabled) continue;
+                    if (r.GetComponentInParent<Game.Themes.ThemeDecor>(true) != null) continue;
                     if (!got) { box = r.bounds; got = true; }
                     else box.Encapsulate(r.bounds);
                 }
@@ -441,13 +443,14 @@ namespace Game.Rooms
             w.t.localScale = w.scale;
         }
 
-        // How high a part reaches above its own pivot (its foot), in the set's space: its meshes' tops.
+        // How high a part reaches above its own pivot (its foot), in the set's space: its meshes' tops (not a theme's
+        // decoration on it).
         private static float TopAboveFoot(Transform part, Transform space)
         {
             float top = float.MinValue;
             foreach (var mf in part.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (mf.sharedMesh == null) continue;
+                if (mf.sharedMesh == null || mf.GetComponentInParent<Game.Themes.ThemeDecor>(true) != null) continue;
                 var b = mf.sharedMesh.bounds;
                 for (int i = 0; i < 8; i++)
                 {

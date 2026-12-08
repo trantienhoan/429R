@@ -20,6 +20,10 @@ namespace Game.Combat
     /// (user, 2026-11-12): Boxing the Jab, Swing and Uppercut at once, Throwing exploding throws, Soldier Impact, while
     /// they're worn (outside special stages).
     /// A save from before the gloves has none: no pair until the next run's Knight (user, 2026-11-12).
+    /// A pair can also be lent for a while (Lend, Give Back): the Boxing Gate puts the Red (Boxing) pair on for its fight
+    /// and gives the player's own back after; a player who had none keeps the Red pair (user, 2026-12-07: in gate 2 the
+    /// player always boxes in the Red gloves). Meanwhile the save keeps the player's own pair (Own Id), and a new run, the
+    /// save read or a pair picked up ends the loan, so a lent pair never outlives the gate unless it's kept.
     /// </summary>
     public static class Gloves
     {
@@ -61,13 +65,30 @@ namespace Game.Combat
         /// <summary>The Id of the kind the Knight carried the run before ("" = none): this run's isn't the same.</summary>
         public static string LastRunId { get; private set; } = "";
 
+        // A pair lent for a while (Lend: the Boxing Gate's Red gloves): whether one is, what the player wore before it
+        // (null: none) and who lent it (only they give it back).
+        private static bool lent;
+        private static GloveKinds.Kind own;
+        private static object lender;
+
         public static string WornId => Worn != null ? Worn.id : "";
         public static string OfferedId => Offered != null ? Offered.id : "";
+
+        /// <summary>Whether the pair worn now is only lent (Lend), e.g. the Boxing Gate's Red gloves.</summary>
+        public static bool Lent => lent;
+
+        /// <summary>
+        /// The Id of the player's own pair ("" = none): the one worn, or while a pair is lent the one they wore before.
+        /// The save keeps this one (Checkpoints), so a save written during a loan never keeps the lent pair.
+        /// </summary>
+        public static string OwnId => lent ? (own != null ? own.id : "") : WornId;
 
         /// <summary>The gloves worn changed: put on, taken off (a new run), or read from the save.</summary>
         public static event Action Changed;
 
-        /// <summary>A pair was just picked up (not read from the save): the hands show them for a moment.</summary>
+        /// <summary>
+        /// A pair was just put on (picked up, lent or given back; not read from the save): the hands show them for a moment.
+        /// </summary>
         public static event Action<GloveKinds.Kind> PickedUp;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -78,6 +99,7 @@ namespace Game.Combat
             Worn = null;
             Offered = null;
             LastRunId = "";
+            EndLoan();
             Changed = null;
             PickedUp = null;
         }
@@ -114,6 +136,8 @@ namespace Game.Combat
         public static void PickUp(GloveKinds.Kind kind)
         {
             if (kind == null || kind == Worn) return;
+            // Picked up, a pair is the player's own: a loan under way is over (nothing is given back).
+            EndLoan();
             Offered = kind;
             SetWorn(kind, true);
             PickedUp?.Invoke(kind);
@@ -122,14 +146,19 @@ namespace Game.Combat
         /// <summary>For tests: takes the gloves off (a new run does it by itself).</summary>
         public static void TakeOff()
         {
+            EndLoan();
             SetWorn(null, false);
         }
 
-        /// <summary>A new run (Checkpoints.StartNewRun): the gloves come off, and the next Knight carries a new pair.</summary>
+        /// <summary>
+        /// A new run (Checkpoints.StartNewRun): the gloves come off, and the next Knight carries a new pair. A pair only
+        /// lent comes off with them, and the loan is over: nothing is given back into the new run (Give Back).
+        /// </summary>
         public static void NewRun()
         {
             if (Offered != null) LastRunId = Offered.id;
             Offered = null;
+            EndLoan();
             SetWorn(null, false, false);
         }
 
@@ -138,6 +167,7 @@ namespace Game.Combat
         {
             Offered = null;
             LastRunId = "";
+            EndLoan();
             SetWorn(null, false, false);
         }
 
@@ -147,10 +177,63 @@ namespace Game.Combat
         /// </summary>
         public static void Load(string worn, string offered, string lastRun)
         {
+            EndLoan();
             LastRunId = lastRun ?? "";
             var kind = Find(worn);
             Offered = kind ?? Find(offered);
             SetWorn(kind, false, false);
+        }
+
+        /// <summary>
+        /// Puts this pair on for a while (the Boxing Gate's Red gloves, user 2026-12-07): what the player wears now (or
+        /// none) is kept aside until By gives it back (Give Back). Quiet: no level-up news, no save of its own (a save
+        /// meanwhile keeps the player's own pair, Own Id); its points and what it unlocks count while it's worn, as any
+        /// pair's (not in a special stage). Both hands show it for a moment, as when a pair is picked up, also when it's
+        /// the pair worn already (then nothing is lent). True if it was lent.
+        /// </summary>
+        public static bool Lend(GloveKinds.Kind kind, object by)
+        {
+            if (kind == null || by == null) return false;
+            bool swap = kind != Worn;
+            if (swap)
+            {
+                // The player's own pair aside (a second loan keeps the first one's).
+                if (!lent) own = Worn;
+                lent = true;
+                lender = by;
+                SetWorn(kind, false, false);
+            }
+            PickedUp?.Invoke(kind);
+            return swap;
+        }
+
+        /// <summary>
+        /// Gives back what the player wore before By's loan (Lend), shown on the hands for a moment. A player who wore
+        /// none keeps the lent pair as their own when Keep (the Boxing Gate won, user 2026-12-07), and the save keeps it
+        /// from now on; not Keep, they're back to none. Nothing if By lent nothing, or the loan is over already: a new
+        /// run, the save read or a pair picked up ended it (so nothing comes back into a new run).
+        /// </summary>
+        public static void GiveBack(object by, bool keep = true)
+        {
+            if (!lent || by == null || lender != by) return;
+            var mine = own;
+            EndLoan();
+            if (mine == null && keep)
+            {
+                // Kept: their own pair now (Own Id = the pair worn), so the save keeps it.
+                Checkpoints.RunChanged();
+                return;
+            }
+            SetWorn(mine, false, false);
+            if (mine != null) PickedUp?.Invoke(mine);
+        }
+
+        // No pair lent any more: what's worn now is the player's own.
+        private static void EndLoan()
+        {
+            lent = false;
+            own = null;
+            lender = null;
         }
 
         // Picked Up (a pair just picked up): a raised health cap heals too, and what the pair unlocks is told (Player Level).

@@ -16,8 +16,11 @@ namespace Game.EditorTools
     /// Tools > 429 Game > Bonus > Set Up Pumpkin Sparring (user, 2026-12-05: a sparring pumpkin man to hit, block, dodge
     /// and counter, the bonus round after the Living room). Re-runnable. It makes:
     /// - Prefabs/Bonus/Sparring/Pumpkin_Man: three Pumpkin_On_Tree pumpkins stacked like a snowman (no arms, no hat), two
-    ///   smaller ones as its shoulders (user, 2026-12-05 evening), two small pumpkins floating as gloves
-    ///   (Pumpkin_Man_Glove_Mat: they glow as a punch winds up), and its faces on the head, one showing at a time (user:
+    ///   smaller ones as its shoulders (user, 2026-12-05 evening), two boxing gloves floating as its hands (user,
+    ///   2026-12-07: "real boxing gloves like the one of Player has, but orange and does not have anti pumpkin symbol"):
+    ///   the player's glove meshes (his left hand Glove_L), on Pumpkin_Man_Boxing_Glove_Mat (Glove_Boxing.mat with
+    ///   M_Textures/Gloves/Glove_Pumpkin_Man.png, made by Exports/Sparring/make_glove_texture.py, hue 27; emission on: they
+    ///   glow as a punch winds up), hit as a ball as big as the pumpkin gloves were; and its faces on the head, one showing at a time (user:
     ///   "a few more expressions"): the drawings in Models/Bonus/Sparring/Pumpkin_Man_Faces.json (made by
     ///   Exports/Sparring/make_faces.py: Fight and Taunt from the user's pumpkin_bleh, Hurt from pumpkin_get_hit, Tired,
     ///   Crazy, Scared and Dizzy drawn in their style) wrapped onto its skin: Faces/Pumpkin_Man_Face_*. Ink on the
@@ -29,6 +32,10 @@ namespace Game.EditorTools
     ///   "Pumpkin_7", plays Sparring_Round at --LivingRoom--Sparring-- (made here, where the other bonus stages are) when
     ///   it was earned in "Enemy2 - Wait" (Watch Bonus Round added there: every enemy killed before the seed is taken).
     /// "Pumpkin Sparring Off" takes the scene part out again (the prefabs stay).
+    /// "Pumpkin Man Boxing Gloves" only puts the boxing gloves on the man (nothing else changes); "Pumpkin Man Level Styles"
+    /// writes the EASY, HARD and EXPERT numbers from the code (Pumpkin Boxer's Easy/Hard/Devil Style) into the prefab:
+    /// run it after the code's numbers change (the prefab keeps what it was saved with).
+    /// Pumpkin_Man_Glove_Mat stays: the ring ropes use it.
     /// </summary>
     public static class SparringSetupMenu
     {
@@ -42,6 +49,11 @@ namespace Game.EditorTools
         private const string OldFacePath = FaceFolder + "/Pumpkin_Man_Face.asset";
         private const string MaterialFolder = "Assets/Materials/Sparring";
         private const string GloveMatPath = MaterialFolder + "/Pumpkin_Man_Glove_Mat.mat";
+        private const string BoxingGloveMatPath = MaterialFolder + "/Pumpkin_Man_Boxing_Glove_Mat.mat";
+        private const string BoxingGloveTexPath = "Assets/M_Textures/Gloves/Glove_Pumpkin_Man.png";
+        private const string PlayerGloveMatPath = "Assets/Data/Gloves/Glove_Boxing.mat";
+        private const string PlayerGloveLPath = "Assets/Prefabs/Player/Gloves/Glove_Boxing_L.prefab";
+        private const string PlayerGloveRPath = "Assets/Prefabs/Player/Gloves/Glove_Boxing_R.prefab";
         private const string TongueMatPath = MaterialFolder + "/Pumpkin_Man_Tongue_Mat.mat";
         private const string FaceGlowMatPath = MaterialFolder + "/Pumpkin_Man_Face_Glow_Mat.mat";
         private const string PumpkinPath = "Assets/Prefabs/Items/Breakable/Pumpkin_On_Tree.prefab";
@@ -113,11 +125,13 @@ namespace Game.EditorTools
             MakeFolder(PrefabFolder);
             MakeFolder(FaceFolder);
             MakeFolder(MaterialFolder);
+            // (Kept for the ring ropes; the man's hands are boxing gloves.)
             var glove = GloveMaterial(look.sharedMaterial, log);
+            var boxing = BoxingGloves(log);
             var tongue = PlainMaterial(look.sharedMaterial, TongueMatPath, TongueColour, TongueGlow, TongueSmoothness, log);
             var faceGlow = PlainMaterial(look.sharedMaterial, FaceGlowMatPath, FaceGlowColour, 1f, 0f, log);
             var faces = Faces(filter.sharedMesh, look.sharedMaterial, tongue, faceGlow, log);
-            var man = MakeMan(filter.sharedMesh, look.sharedMaterial, shape != null ? shape.sharedMesh : null, glove, faces, log);
+            var man = MakeMan(filter.sharedMesh, look.sharedMaterial, shape != null ? shape.sharedMesh : null, glove, boxing, faces, log);
             // The first, single face (before 2026-12-05 evening): only the man used it.
             if (man != null && faces.Count > 0 && AssetDatabase.LoadAssetAtPath<Mesh>(OldFacePath) != null)
             {
@@ -183,6 +197,149 @@ namespace Game.EditorTools
 
         [MenuItem("Tools/429 Game/Bonus/Pumpkin Sparring Off", true)]
         private static bool CanTurnOff() => !EditorApplication.isPlaying;
+
+        [MenuItem("Tools/429 Game/Bonus/Pumpkin Man Boxing Gloves")]
+        public static void PutOnBoxingGloves()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError($"{Log} Stop play mode first; nothing changed."); return; }
+            var log = new List<string>();
+            var pumpkin = AssetDatabase.LoadAssetAtPath<GameObject>(PumpkinPath);
+            var filter = pumpkin != null ? pumpkin.GetComponentInChildren<MeshFilter>(true) : null;
+            var boxing = BoxingGloves(log);
+            if (filter == null || filter.sharedMesh == null || boxing == null || AssetDatabase.LoadAssetAtPath<GameObject>(ManPath) == null)
+            {
+                Debug.LogError($"{Log} Boxing gloves: no pumpkin mesh, glove parts or {ManPath}; nothing changed.\n- " + string.Join("\n- ", log));
+                return;
+            }
+            var pb = filter.sharedMesh.bounds;
+            float gloveR = Mathf.Max(pb.extents.x, pb.extents.z) * GloveSize;
+            var root = PrefabUtility.LoadPrefabContents(ManPath);
+            try
+            {
+                foreach (var name in new[] { "Glove_L", "Glove_R" })
+                {
+                    var jiggle = root.transform.Find(name + "/Jiggle");
+                    if (jiggle == null)
+                    {
+                        Debug.LogError($"{Log} Boxing gloves: no {name}/Jiggle on the man (run Set Up Pumpkin Sparring); nothing changed.");
+                        return;
+                    }
+                    var old = jiggle.Find("Model");
+                    if (old != null) Object.DestroyImmediate(old.gameObject);
+                    BoxingGlove(jiggle, name == "Glove_L" ? boxing.left : boxing.right, boxing.material, gloveR);
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, ManPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            AssetDatabase.SaveAssets();
+            log.Add($"Pumpkin_Man: boxing gloves on (his left hand Glove_L), each {gloveR * 2f:0.###} m long, hit as a ball of {gloveR:0.####} m");
+            Debug.Log($"{Log} Boxing gloves:\n- " + string.Join("\n- ", log));
+        }
+
+        [MenuItem("Tools/429 Game/Bonus/Pumpkin Man Boxing Gloves", true)]
+        private static bool CanPutOnBoxingGloves() => !EditorApplication.isPlaying && !EditorApplication.isCompiling;
+
+        [MenuItem("Tools/429 Game/Bonus/Pumpkin Man Level Styles")]
+        public static void WriteLevelStyles()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError($"{Log} Stop play mode first; nothing changed."); return; }
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ManPath) == null) { Debug.LogError($"{Log} No {ManPath}; nothing changed."); return; }
+            var root = PrefabUtility.LoadPrefabContents(ManPath);
+            try
+            {
+                var boxer = root.GetComponent<PumpkinBoxer>();
+                if (boxer == null) { Debug.LogError($"{Log} No Pumpkin Boxer on {ManPath}; nothing changed."); return; }
+                boxer.WriteLevelStylesFromCode();
+                PrefabUtility.SaveAsPrefabAsset(root, ManPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            Debug.Log($"{Log} Level styles EASY, HARD, EXPERT written from the code into Pumpkin_Man (gate 2 and the Living room bonus use it).");
+        }
+
+        [MenuItem("Tools/429 Game/Bonus/Pumpkin Man Level Styles", true)]
+        private static bool CanWriteLevelStyles() => !EditorApplication.isPlaying && !EditorApplication.isCompiling;
+
+        // ---------- The boxing gloves ----------
+
+        private class BoxingGloveParts
+        {
+            public Mesh left, right;
+            public Material material;
+        }
+
+        // The player's boxing glove meshes (from their glove prefabs: only the meshes) and the man's own orange material,
+        // or null (logged) when a part is missing.
+        private static BoxingGloveParts BoxingGloves(List<string> log)
+        {
+            Mesh MeshOf(string path)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var f = prefab != null ? prefab.GetComponentInChildren<MeshFilter>(true) : null;
+                return f != null ? f.sharedMesh : null;
+            }
+            var parts = new BoxingGloveParts { left = MeshOf(PlayerGloveLPath), right = MeshOf(PlayerGloveRPath), material = BoxingGloveMaterial(log) };
+            if (parts.left == null || parts.right == null || parts.material == null)
+            {
+                log.Add($"NO boxing gloves: a mesh ({PlayerGloveLPath}, {PlayerGloveRPath}) or the material is missing");
+                return null;
+            }
+            return parts;
+        }
+
+        // The player's glove material (glossy leather) with the orange, symbol-free texture, its emission on (near black,
+        // not 0, so builds keep it): the man lights each glove up as its punch winds up. Made once; after that it's kept as
+        // tuned (only its emission is switched on again).
+        private static Material BoxingGloveMaterial(List<string> log)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(BoxingGloveMatPath);
+            bool fresh = mat == null;
+            if (fresh)
+            {
+                var from = AssetDatabase.LoadAssetAtPath<Material>(PlayerGloveMatPath);
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(BoxingGloveTexPath);
+                if (from == null || tex == null)
+                {
+                    log.Add($"NO {Path.GetFileName(BoxingGloveMatPath)}: {PlayerGloveMatPath} or {BoxingGloveTexPath} is missing");
+                    return null;
+                }
+                mat = new Material(from) { name = Path.GetFileNameWithoutExtension(BoxingGloveMatPath) };
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+                if (mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", null);
+                mat.SetColor("_EmissionColor", new Color(0.004f, 0.002f, 0f, 1f));
+                AssetDatabase.CreateAsset(mat, BoxingGloveMatPath);
+            }
+            mat.EnableKeyword("_EMISSION");
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(mat);
+            log.Add(fresh ? "Pumpkin_Man_Boxing_Glove_Mat made (the player's glove material, orange texture, emission on)" : "Pumpkin_Man_Boxing_Glove_Mat kept");
+            return mat;
+        }
+
+        // A boxing glove as a glove's look under its Jiggle: unturned (Pumpkin Boxer turns the glove), its middle on the
+        // glove point, as long (knuckles to cuff) as the pumpkin glove was wide (2 x Glove R), so Pumpkin Boxer's glove ball
+        // (the first renderer's width at Awake) stays the same; hit as that ball (a sphere: Pumpkin Boxer treats its
+        // gloves as balls, and a sphere needs no mesh cooking).
+        private static Transform BoxingGlove(Transform jiggle, Mesh mesh, Material mat, float gloveR)
+        {
+            var b = mesh.bounds;
+            float s = 2f * gloveR / Mathf.Max(0.001f, b.size.z);
+            var t = Child(jiggle, "Model", -b.center * s);
+            t.localScale = Vector3.one * s;
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            var ball = t.gameObject.AddComponent<SphereCollider>();
+            ball.center = b.center;
+            ball.radius = b.extents.z;
+            return t;
+        }
 
         // ---------- The glove material ----------
 
@@ -495,8 +652,8 @@ namespace Game.EditorTools
 
         // ---------- The pumpkin man ----------
 
-        private static PumpkinBoxer MakeMan(Mesh pumpkin, Material look, Mesh shape, Material glove, Dictionary<string, MadeFace> faces,
-            List<string> log)
+        private static PumpkinBoxer MakeMan(Mesh pumpkin, Material look, Mesh shape, Material glove, BoxingGloveParts boxing,
+            Dictionary<string, MadeFace> faces, List<string> log)
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(ManPath) == null)
             {
@@ -621,9 +778,13 @@ namespace Game.EditorTools
                     var g = Child(root.transform, k == 0 ? "Glove_L" : "Glove_R", new Vector3(rest.x * side, headMiddle + rest.y, rest.z));
                     var jiggle = Child(g, "Jiggle", Vector3.zero);
                     SetJiggle(jiggle.gameObject.AddComponent<Jiggle>(), GloveJiggle);
-                    // Centred on its glove point (it turns round its middle).
-                    var model = Model(jiggle, pumpkin, glove, shape, GloveSize, 0f, up);
-                    model.localPosition = -pb.center * GloveSize;
+                    // Centred on its glove point (it turns round its middle): a boxing glove (a pumpkin without the parts).
+                    if (boxing != null) BoxingGlove(jiggle, k == 0 ? boxing.left : boxing.right, boxing.material, gloveR);
+                    else
+                    {
+                        var model = Model(jiggle, pumpkin, glove, shape, GloveSize, 0f, up);
+                        model.localPosition = -pb.center * GloveSize;
+                    }
                     gloves[k] = g;
                 }
 
@@ -665,7 +826,8 @@ namespace Game.EditorTools
                 int faceCount = faceObjects.Count(x => x != null);
                 log.Add($"Pumpkin_Man: pumpkins x{Sizes[0]}/{Sizes[1]}/{Sizes[2]} stacked (head middle {headMiddle:0.###} m at " +
                         $"size 1, {roundness * Sizes[2] * 2f:0.##} m wide), shoulders x{ShoulderSize} ({shoulderR * 2f:0.##} m) at " +
-                        $"{shoulders[1].localPosition.x:0.###}/{shoulders[1].localPosition.y:0.###}, gloves x{GloveSize} " +
+                        $"{shoulders[1].localPosition.x:0.###}/{shoulders[1].localPosition.y:0.###}, " +
+                        (boxing != null ? "boxing gloves " : "PUMPKIN gloves (no boxing glove parts) ") + $"x{GloveSize} " +
                         $"({gloveR * 2f:0.##} m); guard at its cheeks {high.x:0.###}/{high.y:0.##}/{high.z:0.##}, belly " +
                         $"{low.x:0.##}/{low.y:0.###}/{low.z:0.###}; gloves clear of the shoulders by (cm) high {Gap(high):0.#}, " +
                         $"rest {Gap(rest):0.#}, open {Gap(open):0.#}, low {Gap(low):0.#}; " +

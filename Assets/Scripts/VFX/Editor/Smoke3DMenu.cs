@@ -433,7 +433,9 @@ namespace Game.EditorTools
         {
             var middle = vertices.Aggregate(Vector3.zero, (a, v) => a + v) / vertices.Length;
             float mean = vertices.Average(v => (v - middle).magnitude);
-            vertices = vertices.Select(v => (v - middle) * (MeanRadius / Mathf.Max(0.0001f, mean))).ToArray();
+            // (At the size 12. Smaller + Clearer Smoke keeps the puffs, so remade shapes stay that size.)
+            float radius = MeanRadius * SmokeSmallerMenu.SizeNow();
+            vertices = vertices.Select(v => (v - middle) * (radius / Mathf.Max(0.0001f, mean))).ToArray();
             var tris = triangles.ToArray();
             var n = Vector3.Cross(vertices[tris[1]] - vertices[tris[0]], vertices[tris[2]] - vertices[tris[0]]);
             if (Vector3.Dot(n, vertices[tris[0]] + vertices[tris[1]] + vertices[tris[2]]) < 0f)
@@ -523,7 +525,7 @@ namespace Game.EditorTools
             var puff = AssetDatabase.LoadAssetAtPath<GameObject>(PuffPath);
             if (puff == null) return $"[Smoke 3D] {PuffPath} isn't there: run 2. Build Shared Smoke Prefabs first.";
 
-            var ball = SaveBall(MakeBall(BallDiameter * 0.5f, 2, Lumps));
+            var ball = SaveBall(MakeBall(BallDiameter * 0.5f * SmokeSmallerMenu.SizeNow(), 2, Lumps));
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             if (material == null)
             {

@@ -25,6 +25,10 @@ namespace Game.Gates
     /// - his knock-out drops the pieces round the player (the seed pieces' own prefabs: each one taken is a Yellow Seed
     ///   and its gear flag); all taken (or after Piece Wait Seconds, taken for the player), Gate Exit takes them to the
     ///   rooftop, and the seal there shows exactly that many pieces joining into the Seed (Seeds Into Soil: Gate Pieces).
+    /// The player boxes in the Red (Boxing) gloves (user, 2026-12-07: "In gate 2, Player will always recieve the Red
+    /// Gloves to fight"): lent as the card goes (Gloves.Lend; both hands show them for a moment), the player's own pair
+    /// back once the pieces are taken (Gloves.Give Back); a player who had none keeps the Red pair (user, 2026-12-07). The
+    /// save keeps their own pair meanwhile, and a Game Over's new run takes the lent pair off with everything else.
     /// The men's punches take HEALTH here (user: "Health, you can die"): the PlayerHealth FSM's events, as every enemy's.
     /// A man the revive's purple hole eats before he's out comes again. Everything it makes goes under
     /// CurrentlySpawnedStuffs (a Game Over clears it). Built by Tools > 429 Game > Gates > Set Up Boxing Gate.
@@ -58,6 +62,15 @@ namespace Game.Gates
         [Min(0f)] [SerializeField] private float puffSize = 1f;
         [SerializeField] private AudioClip riseSound;
 
+        [Header("The Red gloves")]
+        [Tooltip("The pair the player fights in, by its Glove Kinds Id (Boxing: the red ones). Lent as the card goes (both " +
+                 "hands show it for a moment); the player's own pair comes back once the pieces are taken (with none, " +
+                 "they keep it). The " +
+                 "save keeps their own meanwhile. Empty: they fight in their own.")]
+        [SerializeField] private string fightGloves = "Boxing";
+        [Tooltip("Under the card when the player gets them (not when they wear them already). Empty: nothing.")]
+        [SerializeField] private string glovesLine = "Red gloves on for the fight!";
+
         [Header("The pick (punch one of his heads)")]
         [SerializeField] private string[] levelNames = { "EASY", "HARD", "EXPERT" };
         [Tooltip("The seed pieces the Super Man drops at each level.")]
@@ -90,6 +103,8 @@ namespace Game.Gates
         [Range(0.1f, 1f)] [SerializeField] private float superKnockShare = 0.5f;
         [Tooltip("Times his level's daze to knock him down (more head hits each time).")]
         [Min(1f)] [SerializeField] private float superDaze = 1.5f;
+        [Tooltip("Times his level's glove guard health (more blocked punches to break a glove's guard).")]
+        [Min(1f)] [SerializeField] private float superGuard = 1.3f;
         [Min(1)] [SerializeField] private int superKnockdowns = 3;
         [Tooltip("His punches hurt this many times a man's.")]
         [Min(1f)] [SerializeField] private float superHits = 2f;
@@ -220,6 +235,9 @@ namespace Game.Gates
         {
             Menus.PauseMenu.PauseChanged -= HideWhilePaused;
             if (Running == this) Running = null;
+            // Gone before step 7: the player's own gloves back, or none (not won, so not kept; after a Game Over nothing
+            // comes back: its new run has taken the lent pair off already).
+            Gloves.GiveBack(this, false);
             if (song != null) song.Stop();
             Unhush();
             // Gone before it was over (a Game Over): its things go with it.
@@ -236,17 +254,26 @@ namespace Game.Gates
 
         private IEnumerator Run()
         {
-            // 1. The card, after the stage's other notices (GAMESTAGES' WORKING SITE comes 1.5 s in).
+            // 1. The card, after the stage's other notices (GAMESTAGES' WORKING SITE comes 1.5 s in); it says so when the
+            // Red gloves are new on the player's hands.
             Now = Step.Card;
             yield return new WaitForSeconds(2.2f);
             while (NoticeUp()) yield return null;
+            var red = Gloves.Find(fightGloves);
+            if (red == null && !string.IsNullOrEmpty(fightGloves))
+                Debug.LogWarning($"[Boxing] No gloves '{fightGloves}' in Glove Kinds: the player fights in their own.", this);
+            bool newGloves = red != null && Gloves.Worn != red;
             var notice = Menus.TutorialNotice.Find();
             if (notice != null && !string.IsNullOrEmpty(cardTitle))
             {
-                notice.Show(new[] { new Menus.TutorialNotice.Page(cardTitle, cardLine, null) });
+                string line = newGloves && !string.IsNullOrEmpty(glovesLine) ? cardLine + "\n" + glovesLine : cardLine;
+                notice.Show(new[] { new Menus.TutorialNotice.Page(cardTitle, line, null) });
                 yield return null;
                 while (NoticeUp()) yield return null;
             }
+            // As the card goes, the Red gloves go on for the fight (both hands show them for a moment); the player's own
+            // pair waits until step 7.
+            if (red != null) Gloves.Lend(red, this);
 
             // 2. The chest, in front of the player.
             Now = Step.Chest;
@@ -281,8 +308,10 @@ namespace Game.Gates
             Now = Step.Pieces;
             yield return DropPieces();
 
-            // 7. Out: the seal will show these pieces; Gate Exit takes the player to the rooftop.
+            // 7. Out: the player's own gloves back (shown on the hands for a moment; one who had none keeps the Red pair),
+            // the seal will show these pieces, and Gate Exit takes the player to the rooftop.
             Now = Step.Exit;
+            Gloves.GiveBack(this);
             HutongGames.PlayMaker.Actions.SeedsIntoSoil.GatePieces = PiecesToWin;
             if (board != null) Destroy(board.gameObject);
             board = null;
@@ -405,6 +434,7 @@ namespace Game.Gates
                     man.SizeTimes = superSize;
                     man.KnockShare = superKnockShare;
                     man.DazeTimes = superDaze;
+                    man.GuardTimes = superGuard;
                     man.GlowColour = superGlow;
                 }
                 man.PunchEnded += OnPunchEnded;
@@ -413,6 +443,8 @@ namespace Game.Gates
                 Puff(spot + Vector3.up * 0.6f, puffSize * (super ? 3f : 2f));
                 Play(super && superSound != null ? superSound : riseSound, spot, 1f);
                 man.Begin(spot, facing);
+                // His name over him while he builds (not the last man's KO! or the pick's level).
+                ShowBoard(Title(), super ? superGlow : LevelColours[(int)spec.level]);
                 while (man != null && !man.Ready) yield return null;
                 if (man == null) continue;
                 man.Round = spec.round;
@@ -628,7 +660,7 @@ namespace Game.Gates
         {
             if (IsSuperMan) return "SUPER MAN";
             int level = man != null ? (int)man.Difficulty : 0;
-            return "MAN " + ManNumber + "/" + men + "  " + (level == 2 ? "DEVIL" : level == 1 ? "HARD" : "EASY");
+            return "MAN " + ManNumber + "/" + men + "  " + (level == 2 ? "EXPERT" : level == 1 ? "HARD" : "EASY");
         }
 
         // The man's stamina: a bar for each punch he has left, the used ones dim; white while he's winded.
@@ -639,7 +671,7 @@ namespace Game.Gates
             int left = Mathf.Clamp(Mathf.FloorToInt(man.Stamina + 0.01f), 0, all);
             string lit = man.Winded ? "FFFFFF" : IsSuperMan ? ColorUtility.ToHtmlStringRGB(superGlow) : ColorUtility.ToHtmlStringRGB(LevelColours[Mathf.Clamp((int)man.Difficulty, 0, 2)]);
             string ko = IsSuperMan ? "\nKO " + man.Knockdowns + "/" + man.KnockdownsToBeat : "";
-            return ko + "\n<cspace=0.12em><color=#" + lit + ">" + new string('|', left) + "</color><color=#FFFFFF38>" +
+            return ko + "\n<cspace=0.12em><color=#" + lit + ">" + new string('|', left) + "</color><color=#FFFFFF18>" +
                    new string('|', all - left) + "</color></cspace>";
         }
 

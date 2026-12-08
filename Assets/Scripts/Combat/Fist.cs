@@ -553,6 +553,8 @@ namespace Game.Combat
             public Fist By;
             /// <summary>How hard it landed: the punch's speed in metres per second (a flying one's hit speed).</summary>
             public float Speed;
+            /// <summary>A flying fist landed it (not the hand's own fist).</summary>
+            public bool Flying;
         }
 
         /// <summary>Raised for every punch that lands, e.g. for the bonus round's board.</summary>
@@ -1057,6 +1059,7 @@ namespace Game.Combat
                 Perfect = flying ? flyer.Perfect : stroke && strokeJab >= perfectJab,
                 By = this,
                 Speed = punchSpeed,
+                Flying = flying,
             });
             HelpPlayMaker(collision, punchSpeed);
             Push(collision, punchSpeed, flyer, move);

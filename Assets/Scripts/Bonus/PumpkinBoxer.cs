@@ -42,6 +42,14 @@ namespace Game.Bonus
     ///   attack forever, let Player breath also"): it throws 5 / 8 / 10 punches (Easy / Hard / Devil; a dodged one costs
     ///   2, a body shot 1), then stands winded, gloves low, for 3 / 2.5 / 2 s: the player's breather (plain hits, once any
     ///   opening it was in is over).
+    /// - Levels reworked (user, 2026-12-07: "make them more aggressive, the more aggressive they be, the more they can
+    ///   make mistake, especially the easy one ... The hard one even with aggressive trait will still know how to block,
+    ///   add health block for each gloves ... The expert one even when aggressive will still know to dodge, to move back
+    ///   and move inside and hit our Player and do combo and taunt Player"): every level attacks more, and its mistakes
+    ///   are rolled per attack (Easy most: over-committed punches that stumble or spin it, guard drops, cocky taunts);
+    ///   each glove of Hard (and, lighter, the Expert) has guard health that the player's punches wear down and break;
+    ///   the Expert steps in and out, slips, ducks and pulls back, reads the player and lays trap taunts. Every punch is
+    ///   still told (its glow), never thrown from out of the player's view.
     /// The Sparring Round runs it (Difficulty, Begin, Round, Fighting, Leave) and pays out its Candies.
     /// </summary>
     [DisallowMultipleComponent]
@@ -63,6 +71,10 @@ namespace Game.Bonus
         private enum Mode { Waiting, Guard, WindUp, Throw, Recover, Open, Taunt, LowGuard, Down, Gone }
 
         private enum Part { Head, Body, Glove }
+
+        // A real taunt's kind (2026-12-07 acting, see Acting): the wiggle (gloves out wide), the flex (a glove pumped up
+        // by its head), the shimmy (shoulders and jazz hands), the chin (stuck out, gloves behind its back).
+        private enum TauntKind { Wiggle, Flex, Shimmy, Chin }
 
         // As the fist measures punches (Fist: Min Punch Speed, Impact Top Speed).
         private const float SoftestPunch = 1f;
@@ -151,6 +163,71 @@ namespace Game.Bonus
             [Tooltip("The glow of a glove about to punch (its material's emission): the tell's colour. Keep its green and " +
                      "blue low: the night grading fades a bright orange to cream.")]
             [ColorUsage(false)] public Color glow = new(1f, 0.16f, 0f, 1f);
+
+            // ----- 2026-12-07: mistakes, guard health, footwork, defence and reads (0 / off = as before) -----
+            [Header("Mistakes (rolled per attack: the more it attacks, the more it blunders)")]
+            [Tooltip("A dodged punch opens it this many times as long (Open Seconds x this; a haymaker too).")]
+            [Min(0f)] public float missOpenTimes = 1f;
+            [Tooltip("A dodged swing (or an over-committed hook) spins it round, dizzy, Spin Degrees.")]
+            public bool missSpin;
+            [Min(0f)] public float spinDegrees = 90f;
+            [Tooltip("Seconds it's open when the player's guard shield stops its punch and holds (0 = none).")]
+            [Min(0f)] public float blockedOpen;
+            [Tooltip("The chance an attack is over-committed (per round): its biggest punch (never a haymaker) winds up " +
+                     "Over Wind Up longer and wider, with a crazy face and a laugh, and it lunges in; if that punch " +
+                     "doesn't land it stumbles on past, open at least Stumble Seconds (a block, a parry, a catch: 80%).")]
+            public float[] overCommit = { 0f };
+            [Min(0f)] public float overWindUp = 0.25f;
+            [Min(0f)] public float stumbleSeconds = 1.4f;
+            [Tooltip("The chance (per round) it drops its guard to its belly after a combination of at least Drop From " +
+                     "punches, for Drop Seconds (not winded: head hits there are counters).")]
+            public float[] dropChance = { 0f };
+            [Min(1)] public int dropFrom = 1;
+            [Min(0.1f)] public float dropSeconds = 0.8f;
+            [Tooltip("The chance it taunts after an attack that landed a punch (cocky: always a free shot).")]
+            [Range(0f, 1f)] public float tauntOnHit;
+
+            [Header("Guard health (per glove; 0 = none: one hard punch knocks its guard apart instead)")]
+            [Tooltip("Each glove's guard health (per round). The player's punches on a glove that guards wear it down " +
+                     "(the man's Guard Damage), a step darker each quarter; at 0 that glove drops to its belly and can't " +
+                     "block or punch for Guard Broken Seconds, then comes back at Guard Back At. Both broken: open " +
+                     "Shatter Seconds.")]
+            public float[] guardHp = { 0f };
+            public float[] guardBrokenSeconds = { 3f };
+            [Range(0.1f, 1f)] public float guardBackAt = 0.5f;
+            [Tooltip("Seconds after its last hit before a glove's guard health comes back, and how much a second.")]
+            [Min(0f)] public float guardRegenDelay = 1.2f;
+            [Min(0f)] public float guardRegen = 22f;
+            [Min(0f)] public float shatterSeconds = 1.6f;
+            [Tooltip("A body shot takes this off each glove's guard health too.")]
+            [Min(0f)] public float bodyGuardDrain = 6f;
+
+            [Header("Footwork and defence")]
+            [Tooltip("Metres a second it steps in and out (Step In, Stay Out).")]
+            [Min(0.1f)] public float rangeSpeed = 0.9f;
+            [Tooltip("The chance (per round) it pulls back out of reach from a punch at its head, then may counter.")]
+            public float[] pullChance = { 0f };
+            [Tooltip("It ducks under a punch coming across (a hook, a swing) instead of slipping it.")]
+            public bool duckHooks;
+            [Tooltip("The chance (per round) a taunt is a trap: a crazy face, gloves kept in (a real one: tongue out, " +
+                     "gloves out wide); a punch into a trap is dodged for sure and countered.")]
+            public float[] tauntTrap = { 0f };
+            [Tooltip("It taunts from out of reach, planted, beckoning: the free shot costs the player a step in.")]
+            public bool tauntOutside;
+            [Tooltip("The chance (per round) it taunts after dodging two punches within 3 s (missed me: a free shot).")]
+            public float[] missedMe = { 0f };
+
+            [Header("Reading the player (0 = off)")]
+            [Tooltip("Seconds after a feint in which a punch at it is dodged for sure and countered (it baited it).")]
+            [Min(0f)] public float baitSeconds;
+            [Tooltip("The chance (per round) its other glove follows a feint for real (feint and go; still told).")]
+            public float[] feintAndGo = { 0f };
+            [Tooltip("Seconds the player's hands may hang low before it punishes it (armed again once a hand comes up), " +
+                     "and seconds the guard shield may stay up before it throws a guard breaker.")]
+            [Min(0f)] public float punishGuardDown;
+            [Min(0f)] public float breakTurtle;
+            [Tooltip("A fast punch at it that falls short (out of its reach): it may step in and counter.")]
+            public bool punishWhiffs;
         }
 
         [Header("Parts (Set Up Pumpkin Sparring fills them)")]
@@ -195,51 +272,80 @@ namespace Game.Bonus
         [Header("Its levels (picked before the fight)")]
         [Tooltip("Easy: jabs, now and then a swing or a hook, one at a time (a double jab in the last round); slow tells, " +
                  "gloves at its cheeks, no feints, it stands in front.")]
-        [SerializeField] private Style easy = new()
+        [SerializeField] private Style easy = EasyStyle();
+        [Tooltip("Hard: real combinations (1-2, 1-1-2, 1-2-3, 2-3-2, jab jab swing hook ...), both gloves up in front of " +
+                 "its face, more blocks and counters, feints, a little head movement, it circles a little; the haymaker " +
+                 "from round 2.")]
+        [SerializeField] private Style hard = HardStyle();
+        [Tooltip("Devil: hands low, its head and body always moving (it weaves and ducks), it circles and steps off to the " +
+                 "other side after punching, steps in with fast long combinations, and dashes to the player's side for " +
+                 "left-right-left-right; smooth quick feet, a light bounce (float like a butterfly, sting like a bee).")]
+        [SerializeField] private Style devil = DevilStyle();
+
+        // The levels' numbers (user 2026-12-07; static, so Tools > 429 Game > Bonus > Pumpkin Man Level Styles can write
+        // them into the prefab: run it after changing them).
+        // EASY: busy and sloppy. Twice as many attacks, the same slow tells; it lunges in, over-commits, stumbles, spins
+        // on a missed swing, bounces off a guard, drops its guard, taunts after landing one, gasses out (5, 3.5 s).
+        private static Style EasyStyle() => new()
         {
-            combos = new[] { "J", "J", "J", "J", "S", "H", "LJ LJ" },
-            counters = new[] { "J" },
-            longestCombo = new[] { 1, 1, 2 },
+            combos = new[] { "J", "J", "J", "LJ LJ", "RS", "LH", "LJ RS", "RS LS", "LJ RJ", "RY" },
+            counters = new[] { "J", "LJ RJ" },
+            longestCombo = new[] { 2, 2, 3 },
             windUp = new[] { 0.95f, 0.85f, 0.75f },
-            gap = new[] { new Vector2(1.7f, 2.7f), new Vector2(1.5f, 2.4f), new Vector2(1.3f, 2.1f) },
-            blockChance = new[] { 0.15f, 0.2f, 0.25f },
+            gap = new[] { new Vector2(1f, 1.6f), new Vector2(0.9f, 1.5f), new Vector2(0.8f, 1.3f) },
+            blockChance = new[] { 0.12f, 0.15f, 0.18f },
             slipChance = new[] { 0f, 0.03f, 0.05f },
             counterChance = new[] { 0.1f, 0.15f, 0.2f },
             knockdownAt = new[] { 5f, 6f, 6f },
             followWindUp = 0.7f,
             travelTimes = 1.15f,
-            recover = 0.3f,
-            haymakerFrom = 99,
+            recover = 0.35f,
+            // (User 2026-12-07: keep its haymaker from round 3, the longest tell in the game.)
+            haymakerFrom = 3,
+            haymakerWindUp = 1.5f,
             defenceRest = 0.6f,
-            tauntEvery = new Vector2(8f, 12f),
+            tauntEvery = new Vector2(7f, 11f),
             guard = GuardKind.High,
+            stepIn = 0.12f,
             moveSpeed = 1.3f,
             footSmooth = 0.12f,
             stamina = 5,
-            breathSeconds = 3f,
+            breathSeconds = 3.5f,
             candyTimes = 1,
             bounce = 0.025f,
             bouncesPerSecond = 1.6f,
             glow = new Color(1f, 0.42f, 0.02f, 1f),
+            missOpenTimes = 1.5f,
+            missSpin = true,
+            spinDegrees = 90f,
+            blockedOpen = 0.5f,
+            overCommit = new[] { 0.35f, 0.45f, 0.55f },
+            overWindUp = 0.25f,
+            stumbleSeconds = 1.4f,
+            dropChance = new[] { 0.4f, 0.35f, 0.3f },
+            dropFrom = 1,
+            dropSeconds = 1.1f,
+            tauntOnHit = 0.2f,
+            rangeSpeed = 0.9f,
         };
-        [Tooltip("Hard: real combinations (1-2, 1-1-2, 1-2-3, 2-3-2, jab jab swing hook ...), both gloves up in front of " +
-                 "its face, more blocks and counters, feints, a little head movement, it circles a little; the haymaker " +
-                 "from round 2.")]
-        [SerializeField] private Style hard = new()
+
+        // HARD: a pressure fighter behind a closed guard. More and longer combinations, more blocks and counters, and a
+        // guard health bar per glove (90 / 100 / 110) that the player wears down and breaks (3 / 2.7 / 2.4 s without it).
+        private static Style HardStyle() => new()
         {
             combos = new[]
             {
                 "LJ", "RJ", "LH", "LJ RJ", "LJ LJ", "LH RJ", "RJ LH", "LJ RJ LH", "LJ LJ RJ", "LJ RU LH", "RJ LH RJ",
                 "LJ RS LH", "LJ LJ RS LH", "LJ LJ RS LH", "LJ LJ RS LH", "LJ RJ LH RJ", "LJ RJ LU RH", "RY",
+                "LH RH", "RJ LH RU", "LJ RJ LH RU", "LJ RJ LH RJ LH",
             },
             counters = new[] { "LJ", "RJ", "LH", "LJ RJ" },
-            // (3 punches from round 1, so its own jab jab swing hook comes from round 2.)
-            longestCombo = new[] { 3, 4, 4 },
+            longestCombo = new[] { 4, 4, 5 },
             windUp = new[] { 0.75f, 0.65f, 0.55f },
-            gap = new[] { new Vector2(1.3f, 2.1f), new Vector2(1.1f, 1.9f), new Vector2(0.9f, 1.6f) },
-            blockChance = new[] { 0.35f, 0.42f, 0.5f },
+            gap = new[] { new Vector2(0.9f, 1.4f), new Vector2(0.8f, 1.25f), new Vector2(0.65f, 1.05f) },
+            blockChance = new[] { 0.4f, 0.48f, 0.55f },
             slipChance = new[] { 0.08f, 0.12f, 0.15f },
-            counterChance = new[] { 0.35f, 0.45f, 0.55f },
+            counterChance = new[] { 0.4f, 0.5f, 0.6f },
             knockdownAt = new[] { 6f, 7f, 8f },
             followWindUp = 0.38f,
             travelTimes = 0.9f,
@@ -247,7 +353,7 @@ namespace Game.Bonus
             haymakerFrom = 2,
             haymakerWindUp = 1.3f,
             defenceRest = 0.45f,
-            feintEvery = new Vector2(2.5f, 5f),
+            feintEvery = new Vector2(2f, 4f),
             tauntEvery = new Vector2(11f, 16f),
             guard = GuardKind.Closed,
             weave = 4f,
@@ -256,32 +362,54 @@ namespace Game.Bonus
             circle = 15f,
             circleSpeed = 25f,
             circleEvery = new Vector2(2.5f, 4.5f),
+            stepIn = 0.08f,
             moveSpeed = 1.6f,
             footSmooth = 0.15f,
-            stamina = 8,
+            // (User 2026-12-07: 10, was 8.)
+            stamina = 10,
             breathSeconds = 2.5f,
             candyTimes = 2,
             bounce = 0.025f,
             bouncesPerSecond = 1.8f,
             glow = new Color(1f, 0.16f, 0f, 1f),
+            missOpenTimes = 1f,
+            overCommit = new[] { 0.06f, 0.08f, 0.1f },
+            stumbleSeconds = 1f,
+            spinDegrees = 50f,
+            dropChance = new[] { 0.1f, 0.08f, 0.06f },
+            dropFrom = 1,
+            dropSeconds = 0.5f,
+            guardHp = new[] { 90f, 100f, 110f },
+            guardBrokenSeconds = new[] { 3f, 2.7f, 2.4f },
+            guardBackAt = 0.5f,
+            guardRegenDelay = 1.2f,
+            guardRegen = 22f,
+            shatterSeconds = 1.6f,
+            bodyGuardDrain = 6f,
+            rangeSpeed = 1.2f,
+            punishGuardDown = 1.5f,
+            breakTurtle = 3f,
         };
-        [Tooltip("Devil: hands low, its head and body always moving (it weaves and ducks), it circles and steps off to the " +
-                 "other side after punching, steps in with fast long combinations, and dashes to the player's side for " +
-                 "left-right-left-right; smooth quick feet, a light bounce (float like a butterfly, sting like a bee).")]
-        [SerializeField] private Style devil = new()
+
+        // EXPERT (Devil): the menace. Waits out of reach, steps in to strike and back out, long fast combinations with
+        // rhythm breaks, side attacks; slips, ducks hooks and pulls back, then counters; punishes dropped hands, a held
+        // guard and whiffs; feints that bait or go; taunts, a quarter to 40% of them traps; light guard health.
+        // Beatable: caught stepping in, real taunts, missed haymakers, tail drops, smothered flurries, winded (13, 2 s).
+        private static Style DevilStyle() => new()
         {
             combos = new[]
             {
                 "LJ RJ", "LJ RJ LH", "LJ RJ LJ RJ", "LH RJ LH", "RU LH RJ", "LJ LJ RJ LH", "LJ RJ LH RJ", "RJ LH RJ LH",
                 "LJ RS LH RU", "LJ LJ RJ LH RJ", "LJ RJ LJ RJ LJ RJ", "LJ RY", "RY",
+                "LJ RJ LH RU LH", "LH RH LH", "RJ LU RH LJ", "LJ . RJ LH", "LJ RJ . LH RJ",
             },
-            counters = new[] { "LJ RJ", "LH RJ", "RU LH", "LJ RJ LJ" },
+            counters = new[] { "LJ RJ", "LH RJ", "RU LH", "LJ RJ LJ", "LJ RJ LH" },
             longestCombo = new[] { 4, 5, 6 },
             windUp = new[] { 0.55f, 0.5f, 0.45f },
-            gap = new[] { new Vector2(0.9f, 1.5f), new Vector2(0.8f, 1.35f), new Vector2(0.7f, 1.2f) },
-            blockChance = new[] { 0.2f, 0.25f, 0.3f },
-            slipChance = new[] { 0.3f, 0.38f, 0.45f },
-            counterChance = new[] { 0.5f, 0.6f, 0.7f },
+            gap = new[] { new Vector2(0.7f, 1.15f), new Vector2(0.6f, 1f), new Vector2(0.5f, 0.9f) },
+            blockChance = new[] { 0.18f, 0.2f, 0.22f },
+            slipChance = new[] { 0.3f, 0.35f, 0.4f },
+            counterChance = new[] { 0.6f, 0.7f, 0.8f },
             knockdownAt = new[] { 7f, 8f, 9f },
             followWindUp = 0.38f,
             travelTimes = 0.8f,
@@ -290,7 +418,7 @@ namespace Game.Bonus
             haymakerWindUp = 1.05f,
             defenceRest = 0.35f,
             feintEvery = new Vector2(1.5f, 3.5f),
-            tauntEvery = new Vector2(9f, 14f),
+            tauntEvery = new Vector2(8f, 12f),
             guard = GuardKind.Low,
             weave = 12f,
             // (Its roll at the ends of a weave lowers the head too: this is the U of its bob and weave.)
@@ -300,21 +428,58 @@ namespace Game.Bonus
             circleSpeed = 75f,
             circleEvery = new Vector2(0.9f, 2.2f),
             pivot = true,
-            stepIn = 0.08f,
-            stayOut = 0.12f,
+            stepIn = 0.15f,
+            stayOut = 0.3f,
             moveSpeed = 2.6f,
             footSmooth = 0.22f,
-            sideEvery = new Vector2(6f, 10f),
+            sideEvery = new Vector2(5f, 8f),
             sideAngle = 55f,
             sidePunches = new[] { 4, 5, 6 },
-            stamina = 10,
+            // (User 2026-12-07: 13, was 10.)
+            stamina = 13,
             breathSeconds = 2f,
             candyTimes = 3,
             bounce = 0.03f,
             bouncesPerSecond = 2.3f,
             shuffle = true,
             glow = new Color(1f, 0.02f, 0f, 1f),
+            missOpenTimes = 0.7f,
+            overCommit = new[] { 0.03f, 0.04f, 0.05f },
+            stumbleSeconds = 0.8f,
+            spinDegrees = 40f,
+            dropChance = new[] { 0.15f, 0.2f, 0.25f },
+            dropFrom = 4,
+            dropSeconds = 0.45f,
+            tauntOnHit = 0.15f,
+            guardHp = new[] { 60f, 60f, 70f },
+            guardBrokenSeconds = new[] { 1.8f, 1.6f, 1.4f },
+            guardBackAt = 0.6f,
+            guardRegenDelay = 0.8f,
+            guardRegen = 35f,
+            shatterSeconds = 1.2f,
+            bodyGuardDrain = 4f,
+            rangeSpeed = 2.4f,
+            pullChance = new[] { 0.12f, 0.15f, 0.18f },
+            duckHooks = true,
+            tauntTrap = new[] { 0.25f, 0.35f, 0.4f },
+            tauntOutside = true,
+            missedMe = new[] { 0.4f, 0.5f, 0.5f },
+            baitSeconds = 0.45f,
+            feintAndGo = new[] { 0.4f, 0.5f, 0.6f },
+            punishGuardDown = 0.8f,
+            breakTurtle = 2f,
+            punishWhiffs = true,
         };
+
+#if UNITY_EDITOR
+        /// <summary>Editor (the Pumpkin Man Level Styles menu): its three levels set to the numbers in this file.</summary>
+        public void WriteLevelStylesFromCode()
+        {
+            easy = EasyStyle();
+            hard = HardStyle();
+            devil = DevilStyle();
+        }
+#endif
 
         [Header("Feel: how it takes a punch (x = the softest punch, y = the hardest)")]
         [Tooltip("How fast its head is knocked back (m/s): how far it flies back.")]
@@ -373,6 +538,20 @@ namespace Game.Bonus
         [SerializeField] private float slipSide = 13f;
         [SerializeField] private float slipBack = 12f;
         [Min(0.1f)] [SerializeField] private float slipSeconds = 0.42f;
+        [Tooltip("A pull back (its level's Pull Chance): how fast its feet jump back from the punch (m/s; it goes about " +
+                 "a sixth of it in metres). A duck (Duck Hooks): metres its head goes down.")]
+        [Min(0f)] [SerializeField] private float pullSpeed = 1.9f;
+        [Min(0f)] [SerializeField] private float duckDeep = 0.16f;
+
+        [Header("Guard health (its level's Guard Hp, per glove)")]
+        [Tooltip("What the player's punch on a guarding glove takes off: x = the softest punch, y = the hardest.")]
+        [SerializeField] private Vector2 guardDamage = new(6f, 34f);
+        [Tooltip("A flying fist's share of that (and it never knocks a guard apart in one punch).")]
+        [Range(0f, 1f)] [SerializeField] private float flyingGuardShare = 0.5f;
+        [Tooltip("A flying fist landing on its head this soon after it dodged that hand's punch only grazes it (no score).")]
+        [Min(0f)] [SerializeField] private float grazeWindow = 0.6f;
+        [Tooltip("Reading the player: both hands this far under the eyes (metres) is a dropped guard.")]
+        [Min(0f)] [SerializeField] private float readHandsLow = 0.35f;
 
         [Header("Guard (metres from its head's middle at scale 1: x out to the glove's side, y up, z towards the player)")]
         [Tooltip("Fighting (Easy): up at its cheeks, its face open (it blocks with a glove when it sees a punch coming).")]
@@ -462,6 +641,15 @@ namespace Game.Bonus
         [SerializeField] private Material splatMaterial;
         [SerializeField] private Color splatColour = new(1f, 0.55f, 0.1f, 1f);
 
+        [Header("Acting (2026-12-07: funny, yet professional)")]
+        [Tooltip("How lively it acts (looks only: never how it fights or where its gloves guard). Its bounce squashes " +
+                 "and stretches its pumpkins; it coils before a punch and twists into it, its eyes on the player; its " +
+                 "feet waddle and its head lags as it moves; it chuckles when it lands one; it flexes, shimmies or " +
+                 "sticks its chin out to taunt; its gloves windmill as it stumbles; it wobbles dizzy and shakes it off; " +
+                 "its belly heaves when it's tired; a hard counter may spin its head right round; it taps its gloves " +
+                 "when it's built. 0 = its plain moves of before.")]
+        [Range(0f, 1f)] [SerializeField] private float acting = 1f;
+
         [Header("Sounds (the user's clips)")]
         [Tooltip("The player's punch landing on its head or body (louder the harder).")]
         [SerializeField] private AudioClip[] hitSounds = Array.Empty<AudioClip>();
@@ -503,6 +691,11 @@ namespace Game.Bonus
             // Moving into the way of a punch until then, to there (in the man's space).
             public float blockUntil;
             public Vector3 blockLocal;
+            // Its guard health (see Style.guardHp), when it was last hit, and broken (hanging low) until then.
+            public float hp, hpHitAt = -99f, brokenUntil;
+            public bool broken;
+            // Its knuckles turned onto the player (0 in guard, 1 punching), and turned until then (a feint).
+            public float aim, aimUntil;
         }
 
         private class PartInfo
@@ -633,12 +826,75 @@ namespace Game.Bonus
         private float weavePhase, weaveShare, weaveSeed;
         private Vector2 weaveNow;
         private float duckNow;
+        // 2026-12-07 levels: the punch now is over-committed; stepping in to punch; the taunt now is a trap; a forced
+        // counter (bait, trap); its reads (hands low since, armed, guard shield up since, next read, next whiff); a
+        // missed-me taunt coming; the stumble; a spun miss (degrees: wanted, now, speed, until); its duck; the dodges in a
+        // row; the hand it just dodged (a graze); the attack it must throw next (a read, feint and go); the feet's gap to
+        // where they're going; the gate's guard health knob.
+        private bool overPunch, stepping, trapTaunt, forceCounter, readArmed, missedMeNext;
+        private float stumbleUntil, baitUntil, handsLowSince = -1f, turtleSince = -1f, nextReadAt, nextWhiffAt;
+        private float spinWant, spinNow, spinVel, spinUntil;
+        private float duckUntil, duckExtra;
+        private int dodgesRun;
+        private float dodgesSince = -99f;
+        private Fist dodgedBy, whiffBy;
+        private float dodgedUntil, whiffClosest;
+        private Step[] forcedNext;
+        private float footGap;
+        private float guardTimes = 1f;
+        // 2026-12-07 acting (see Acting): the bottom and middle pumpkins' rest sizes and how high on each the pumpkin
+        // above sits (body space: a squash takes the stack above down with it); their squash now and wanted (height
+        // times, on springs; narrower when taller); the twist into its punches (degrees, + = turned to its right, on a
+        // spring); its feet (step phase, share, the bottom pumpkin's waddle in degrees, their speed last frame in its own
+        // space); its head's look (degrees), a shake (from, until) and a big hit's spin (from, which way); its taunt now
+        // and its flexing glove's side; dizzy last frame; its gloves turned for a tap (0-1).
+        private Vector3 bottomScale = Vector3.one, middleScale = Vector3.one;
+        private float bottomLever, middleLever;
+        private float squashB = 1f, squashBVel, squashBWant = 1f, squashM = 1f, squashMVel, squashMWant = 1f;
+        private float twist, twistVel, twistWant;
+        private float stepPhase, stepShare, waddle;
+        private Vector3 lastFeet;
+        private float headLook, shakeFrom = -99f, shakeUntil = -99f, headSpinFrom = -99f, headSpinWay = 1f;
+        private TauntKind tauntKind;
+        private float flexSide = 1f;
+        private bool wasDizzy;
+        private float tapTurn;
+        private static readonly Vector2 TwistSpring = new(3.2f, 0.5f);
+        private static readonly Vector2 SquashBottomSpring = new(7f, 0.45f);
+        private static readonly Vector2 SquashMiddleSpring = new(4.5f, 0.32f);
+        private const float ShakeSeconds = 0.45f;
+        private const float HeadSpinSeconds = 0.55f;
+        // Metres a step (its waddle).
+        private const float StepLength = 0.16f;
+        // A broken glove's size; an over-committed punch's lunge (metres on its step in); a "." in a combination (seconds).
+        private const float BrokenSize = 0.82f;
+        private const float Lunge = 0.08f;
+        private const float RhythmHold = 0.3f;
+
+        // A boxing glove's turn in guard, in its look-at-the-player frame (user 2026-12-07: "they look wrong. like you are
+        // using left glove for the right hand"): knuckles (+Z) 60 degrees up from the player, the palm in (to the other
+        // glove) and the thumb (+Y) back toward his face, turned in 25 degrees, as a boxer's guard looks from the front; a
+        // closed guard turns in 60 degrees, so its gloves meet thumb to thumb in front of the face (a tight shell, no gap).
+        // (It was the palm to his face and the thumb out: the laced back and an outside thumb read as the other hand's.)
+        private static readonly Quaternion GuardTurnL = GuardTurn(-1f, 25f);
+        private static readonly Quaternion GuardTurnR = GuardTurn(1f, 25f);
+        private static readonly Quaternion ClosedTurnL = GuardTurn(-1f, 60f);
+        private static readonly Quaternion ClosedTurnR = GuardTurn(1f, 60f);
+        // Its forced attacks: on the player's dropped hands, on a guard held up too long (with a haymaker when it may),
+        // and its other glove after a feint (feint and go).
+        private static readonly Step[] GuardDownCombo = Read(new[] { "LJ RH" })[0];
+        private static readonly Step[] TurtleCombo = Read(new[] { "LJ LJ LJ RY" })[0];
+        private static readonly Step[] TurtleComboNoHaymaker = Read(new[] { "LJ LJ LJ LJ" })[0];
+        private static readonly Step[] GoAfterLeftFeint = Read(new[] { "RJ LH" })[0];
+        private static readonly Step[] GoAfterRightFeint = Read(new[] { "LJ RH" })[0];
 
         // One punch of a combination: the move, and its hand (-1 left, 1 right, 0 the other one from the last).
         private struct Step
         {
             public Move move;
             public int hand;
+            // A "." before it: its glow held this much longer (a break in the rhythm).
+            public float hold;
         }
 
         /// <summary>The man now (the last one made).</summary>
@@ -735,6 +991,50 @@ namespace Game.Bonus
         public float Circling => orbit;
         public float Sway => slip.x;
         public float Ducking => duckNow;
+
+        /// <summary>2026-12-07 levels, for tests: over-committed attacks, the stumbles and spins after them, its punches
+        /// bounced off a guard that held, guard drops, taunts (traps among them, and traps sprung), feints that baited a
+        /// punch or went on for real, reads of the player, glove breaks (both at once: shatters), ducks, pull backs,
+        /// grazes, step-ins and smothered side attacks.</summary>
+        public int OverCommits { get; private set; }
+        public int Stumbles { get; private set; }
+        public int Spins { get; private set; }
+        public int Bounces { get; private set; }
+        public int Drops { get; private set; }
+        public int Taunts { get; private set; }
+        public int TrapTaunts { get; private set; }
+        public int TrapsSprung { get; private set; }
+        public int Baited { get; private set; }
+        public int FeintGoes { get; private set; }
+        public int Reads { get; private set; }
+        public int GloveBreaks { get; private set; }
+        public int Shatters { get; private set; }
+        public int Ducks { get; private set; }
+        public int ItsPulls { get; private set; }
+        public int Grazes { get; private set; }
+        public int StepIns { get; private set; }
+        public int Smothered { get; private set; }
+
+        /// <summary>Its level has guard health; a glove's share of it left (0 = left, 1 = right; 1 with none) and whether
+        /// that glove is broken.</summary>
+        public bool GuardOn => GuardMax > 0f;
+        public float GuardLeft(int i) => i >= 0 && i < 2 ? GuardShare(gloves[i]) : 1f;
+        public bool GloveBroken(int i) => i >= 0 && i < 2 && Broken(gloves[i]);
+
+        /// <summary>Its guard health times this (the gate's Super Man is tankier); its gloves are full again.</summary>
+        public float GuardTimes
+        {
+            get => guardTimes;
+            set
+            {
+                guardTimes = Mathf.Max(0.2f, value);
+                ResetGuard();
+            }
+        }
+
+        /// <summary>Taunting now, and whether it's a trap: for tests.</summary>
+        public bool Taunting => mode == Mode.Taunt;
+        public bool TrapTaunting => mode == Mode.Taunt && trapTaunt;
 
         /// <summary>Its head's pumpkin with its faces (the level pick floats copies of it). Works on the prefab too.</summary>
         public GameObject HeadPumpkin
@@ -833,6 +1133,7 @@ namespace Game.Bonus
                 round = Mathf.Max(1, value);
                 daze = 0f;
                 breath = StaminaMax;
+                ResetGuard();
             }
         }
 
@@ -846,6 +1147,7 @@ namespace Game.Bonus
                 if (fighting == value) return;
                 fighting = value;
                 circleTo = Vector3.zero;
+                ClearTricks();
                 if (fighting)
                 {
                     fought = true;
@@ -856,7 +1158,7 @@ namespace Game.Bonus
                     // (Its first side attack a little sooner.)
                     nextSideAt = Time.time + Every(style.sideEvery) * 0.6f;
                     nextTurnAt = Time.time + Every(style.circleEvery) * 0.5f;
-                    rangeWant = style.stayOut;
+                    rangeWant = style.stayOut * sizeTimes;
                     return;
                 }
                 // The bell: a punch winding up stops (one in the air still lands, then it waits).
@@ -875,6 +1177,10 @@ namespace Game.Bonus
             bottomRest = RestOf(bottom);
             middleRest = RestOf(middle);
             headRest = RestOf(head);
+            bottomScale = bottom != null ? bottom.localScale : Vector3.one;
+            middleScale = middle != null ? middle.localScale : Vector3.one;
+            bottomLever = bottom != null && middle != null ? Mathf.Max(0f, middleRest.pos.y - bottomRest.pos.y) : 0f;
+            middleLever = middle != null && head != null ? Mathf.Max(0f, headRest.pos.y - middleRest.pos.y) : 0f;
             if (body != null && facePoint != null) faceInBody = body.InverseTransformPoint(facePoint.position);
             float unit = Mathf.Max(0.0001f, transform.lossyScale.x);
             headRadius = Radius(head, headRadius * unit) / unit;
@@ -914,6 +1220,8 @@ namespace Game.Bonus
             counters = Read(style.counters);
             breath = StaminaMax;
             winded = false;
+            ResetGuard();
+            ClearTricks();
         }
 
         private void OnEnable() => Fist.Landed += OnLanded;
@@ -1023,8 +1331,10 @@ namespace Game.Bonus
             // Winded (or down, or between rounds): its stamina comes back, all of it in its Breath Seconds.
             if (winded || mode == Mode.Down || !fighting)
                 breath = Mathf.MoveTowards(breath, StaminaMax, dt * StaminaMax / Mathf.Max(0.1f, style.breathSeconds));
+            RegenGuard(dt);
             if ((mode == Mode.Open || mode == Mode.Taunt || mode == Mode.LowGuard) && Time.time >= modeUntil)
                 mode = fighting ? Mode.Guard : Mode.Waiting;
+            if (mode != Mode.Taunt) trapTaunt = false;
             // Its breath back (or the bell, or knocked down): full again (and its guard back up after a rest).
             if (winded && mode != Mode.LowGuard)
             {
@@ -1035,10 +1345,21 @@ namespace Game.Bonus
             {
                 // Slipped it clean: it may come straight back.
                 slipping = false;
-                if (!slipHit) MaybeCounter();
+                // (Its bait or its trap sprung: it counters for sure, through its told punches as ever.)
+                if (!slipHit && forceCounter && fighting && mode == Mode.Guard && routine == null)
+                {
+                    quickNext = true;
+                    nextActionAt = Mathf.Min(nextActionAt, Time.time + 0.05f);
+                }
+                else if (!slipHit) MaybeCounter();
+                forceCounter = false;
             }
             // A counter it meant to throw is dropped once it's out of its guard (opened, knocked down, the bell).
-            if (mode != Mode.Guard) quickNext = false;
+            if (mode != Mode.Guard)
+            {
+                quickNext = false;
+                forcedNext = null;
+            }
             if (building || mode == Mode.Down || !fighting) return;
             // Walked past as it winds up (out of the player's view; a side attack's well behind them): that punch is
             // called off, and it squares up again.
@@ -1049,6 +1370,7 @@ namespace Game.Bonus
                 nextActionAt = Time.time + 0.3f;
             }
             Defend(e);
+            ReadPlayer(e);
             if (mode == Mode.Guard && Time.time >= nextFeintAt) Feint(e);
             if (Time.time >= nextTurnAt && Time.time >= sideUntil) Turn(false);
             if (mode == Mode.Guard && Time.time >= nextActionAt && routine == null) Act(e);
@@ -1066,15 +1388,26 @@ namespace Game.Bonus
             {
                 // A slip, else its weave (head and body movement).
                 var slipWant = Time.time < slipUntil ? slipTarget : weaveNow;
+                // A spun miss: round, then back (see Spin).
+                float spinTo = Time.time < spinUntil ? spinWant : 0f;
                 for (int i = 0; i < steps; i++)
                 {
+                    spinVel += ((spinTo - spinNow) * (9f * 9f) - spinVel * (2f * 0.75f * 9f)) * h;
+                    spinNow += spinVel * h;
                     Spring(ref headOff, ref headVel, Vector3.zero, headSpring, h);
                     Spring(ref headTilt, ref headTiltVel, Vector3.zero, headSpring, h);
                     Spring(ref rock, ref rockVel, Vector3.zero, bodySpring, h);
                     // A slip is quick and sure: no wobble.
                     slipVel += ((slipWant - slip) * (22f * 22f) - slipVel * (2f * 0.9f * 22f)) * h;
                     slip += slipVel * h;
+                    // Its acting's springs: the twist (a little past, and back), the squashes (the middle softer).
+                    Spring(ref twist, ref twistVel, twistWant, TwistSpring, h);
+                    Spring(ref squashB, ref squashBVel, squashBWant, SquashBottomSpring, h);
+                    Spring(ref squashM, ref squashMVel, squashMWant, SquashMiddleSpring, h);
                 }
+                twist = Mathf.Clamp(twist, -40f, 40f);
+                squashB = Mathf.Clamp(squashB, 0.8f, 1.2f);
+                squashM = Mathf.Clamp(squashM, 0.8f, 1.2f);
                 headOff = Vector3.ClampMagnitude(headOff, headMost.x);
                 headTilt = Vector3.ClampMagnitude(headTilt, headMost.y);
                 rock = Vector3.ClampMagnitude(rock, 30f);
@@ -1082,6 +1415,8 @@ namespace Game.Bonus
                 ApplyHead();
             }
             if (down) return;
+            // (After a glove tap: back to its guard's turn within a fifth of a second.)
+            tapTurn = Mathf.MoveTowards(tapTurn, 0f, dt * 5f);
             foreach (var g in gloves)
             {
                 if (g == null || g.t == null) continue;
@@ -1099,11 +1434,13 @@ namespace Game.Bonus
                     for (int i = 0; i < steps; i++) Spring(ref g.pos, ref g.vel, target, spring, h);
                     // (A spent glove goes dim fast: in a quick combination only the next one glows.)
                     g.glow = Mathf.MoveTowards(g.glow, 0f, dt * 8f);
-                    g.size = Mathf.MoveTowards(g.size, 1f, dt * 2f);
+                    g.size = Mathf.MoveTowards(g.size, g.broken ? BrokenSize : 1f, dt * 2f);
                 }
                 for (int i = 0; i < steps; i++) Spring(ref g.spin, ref g.spinVel, Vector3.zero, new Vector2(2.2f, 0.32f), h);
                 g.spin = Vector3.ClampMagnitude(g.spin, 80f);
                 g.lastPos = g.pos;
+                // Punching (or feinting), its knuckles turn onto the player within 1/6 s; back to its guard after.
+                g.aim = Mathf.MoveTowards(g.aim, g.free || Time.time < g.aimUntil ? 1f : 0f, dt * 6f);
                 Show(g);
             }
             // The shoulders after the gloves: they follow where the gloves are now.
@@ -1123,7 +1460,9 @@ namespace Game.Bonus
         // coast to a stop). A shove pushes it back first.
         private void Place(Transform e, float dt)
         {
-            bool planted = mode == Mode.WindUp || mode == Mode.Throw;
+            // (A taunt from out of reach stands planted too: the free shot costs the player a step in.)
+            bool tauntOut = mode == Mode.Taunt && style.tauntOutside;
+            bool planted = mode == Mode.WindUp || mode == Mode.Throw || tauntOut;
             if (shoveVel.sqrMagnitude > 0.0001f)
             {
                 var pushed = transform.position + shoveVel * dt;
@@ -1137,7 +1476,8 @@ namespace Game.Bonus
             }
             // (Open, taunting or its guard low, it stays in reach: the player's counter, or their free shots while it's
             // winded, land.)
-            range = Mathf.MoveTowards(range, !fighting ? 0f : IsOpen ? Mathf.Min(range, 0f) : rangeWant, dt * 0.9f);
+            range = Mathf.MoveTowards(range, !fighting ? 0f : IsOpen && !tauntOut ? Mathf.Min(range, 0f) : rangeWant,
+                                      dt * Mathf.Max(0.1f, style.rangeSpeed));
             var look = Flat(e.position - transform.position);
             bool staggering = shoveVel.sqrMagnitude > 0.05f * 0.05f;
             // Where it is round the player's front now (degrees, + = the player's right): its footwork goes on from here.
@@ -1239,9 +1579,11 @@ namespace Game.Bonus
                         : eyesFlat + ahead.normalized * least;
                 }
                 target.y = home.y;
-                float speed = style.moveSpeed * (dashing ? 1.7f : 1f);
+                footGap = Flat(target - transform.position).magnitude;
+                // (Stepping in to punch: quick feet, as a dash's.)
+                float speed = style.moveSpeed * (dashing ? 1.7f : stepping ? 1.5f : 1f);
                 var pos = style.footSmooth > 0f
-                    ? Vector3.SmoothDamp(transform.position, target, ref footVel, style.footSmooth * (dashing ? 0.6f : 1f), speed, dt)
+                    ? Vector3.SmoothDamp(transform.position, target, ref footVel, style.footSmooth * (dashing || stepping ? 0.6f : 1f), speed, dt)
                     : Vector3.MoveTowards(transform.position, target, speed * dt);
                 pos.y = home.y;
                 transform.position = pos;
@@ -1299,10 +1641,12 @@ namespace Game.Bonus
         {
             float share = !fighting ? 0f : mode == Mode.Guard || mode == Mode.Recover ? 1f : mode == Mode.WindUp || mode == Mode.Throw ? 0.3f : 0f;
             weaveShare = Mathf.MoveTowards(weaveShare, share, dt * 2.5f);
+            // A duck under a punch coming across (see Duck): quick down, back up.
+            duckExtra = Mathf.MoveTowards(duckExtra, Time.time < duckUntil ? duckDeep * scale : 0f, dt * 1.6f);
             if (style.weave <= 0f && style.duck <= 0f)
             {
                 weaveNow = Vector2.zero;
-                duckNow = 0f;
+                duckNow = -duckExtra;
                 return;
             }
             float t = Time.time;
@@ -1312,14 +1656,19 @@ namespace Game.Bonus
             float most = Mathf.Lerp(0.55f, 1f, Mathf.PerlinNoise(t * 0.27f, weaveSeed + 3.7f)) * weaveShare;
             float s = Mathf.Sin(weavePhase);
             weaveNow = new Vector2(Mathf.Cos(weavePhase) * style.weave * most, 0f);
-            duckNow = -s * s * style.duck * most;
+            duckNow = -s * s * style.duck * most - duckExtra;
         }
 
         // The boxer's bounce and lean: back as it winds up a haymaker, in as it throws, rocking when open, wiggling as it
         // taunts. (Applied with the springs in Late Update.)
         private void Bob(float dt)
         {
-            if (mode == Mode.Down || mode == Mode.Gone || building) return;
+            if (mode == Mode.Down || mode == Mode.Gone || building)
+            {
+                // (Down, it's dizzy: once it's built again it shakes it off, see Acting.)
+                wasDizzy = mode == Mode.Down;
+                return;
+            }
             float t = Time.time;
             float bounce = style.bounce;
             float up = Mathf.Sin(t * style.bouncesPerSecond * Mathf.PI * 2f) * bounce;
@@ -1329,20 +1678,29 @@ namespace Game.Bonus
             switch (mode)
             {
                 case Mode.WindUp:
-                    want = CurrentMove == Move.Haymaker ? -10f : lean - 4f;
+                    want = CurrentMove == Move.Haymaker || overPunch ? -10f : lean - 4f;
                     break;
                 case Mode.Throw:
                     want = lean + 10f;
                     break;
                 case Mode.Open:
-                    want = -6f + Mathf.Sin(t * 9f) * 4f;
-                    roll = Mathf.Sin(t * 5f) * 9f;
+                    if (t < stumbleUntil)
+                    {
+                        // Stumbling on past its missed punch: pitched forward, off balance.
+                        want = lean + 10f + Mathf.Sin(t * 9f) * 3f;
+                        roll = Mathf.Sin(t * 6f) * 7f;
+                    }
+                    else
+                    {
+                        want = -6f + Mathf.Sin(t * 9f) * 4f;
+                        roll = Mathf.Sin(t * 5f) * 9f;
+                    }
                     break;
                 case Mode.Taunt:
                     roll = Mathf.Sin(t * 11f) * 12f;
                     up *= 2f;
-                    // (Its level's foot shuffle: quick little steps from side to side, gloves down.)
-                    if (style.shuffle)
+                    // (Its level's foot shuffle: quick little steps from side to side, gloves down; a wiggle's.)
+                    if (style.shuffle && !trapTaunt && tauntKind == TauntKind.Wiggle)
                     {
                         side = Mathf.Sin(t * 25f) * 0.03f;
                         roll *= 0.5f;
@@ -1381,6 +1739,7 @@ namespace Game.Bonus
                     pose = new Vector2(Mathf.Cos(t * 5f) * 8f, Mathf.Sin(t * 5f) * 12f);
                     break;
             }
+            Acting(dt, t, ref up, ref roll, ref want, ref pose);
             headPose = Vector2.Lerp(headPose, pose, 1f - Mathf.Exp(-12f * dt));
             leanNow = Mathf.Lerp(leanNow, want, 1f - Mathf.Exp(-10f * dt));
             Weave(dt);
@@ -1395,12 +1754,23 @@ namespace Game.Bonus
             float s = Mathf.Max(0.01f, scale);
             body.localPosition = new Vector3(bobSide, bobUp, 0f) / s;
             // (A positive roll tips its top to its left; a positive lean tips it towards the player.)
-            body.localRotation = AngleAxis(rock) * Quaternion.Euler(leanNow + slip.y, 0f, bobRoll + slip.x);
+            // (Its twist into its punches turns it on its spin: see Acting.)
+            body.localRotation = AngleAxis(rock) * Quaternion.Euler(leanNow + slip.y, spinNow + twist, bobRoll + slip.x);
             // Its duck squashes the stack (knees bending): the bottom pumpkin stays on the floor, the middle comes down
-            // half as far as the head. (Not while it lies in pieces: they're where they fell.)
+            // half as far as the head. (Not while it lies in pieces: they're where they fell.) Its acting squashes and
+            // stretches the bottom and middle pumpkins (the stack above rides on them) and waddles its bottom one.
             if (mode == Mode.Down) return;
-            if (bottom != null) bottom.localPosition = bottomRest.pos - Vector3.up * (duckNow / s);
-            if (middle != null) middle.localPosition = middleRest.pos - Vector3.up * (duckNow * 0.5f / s);
+            if (bottom != null)
+            {
+                bottom.localPosition = bottomRest.pos - Vector3.up * (duckNow / s);
+                bottom.localRotation = bottomRest.rot * Quaternion.Euler(0f, 0f, waddle);
+                SetScale(bottom, Squashed(bottomScale, squashB));
+            }
+            if (middle != null)
+            {
+                middle.localPosition = middleRest.pos + Vector3.up * (LiftB - duckNow * 0.5f / s);
+                SetScale(middle, Squashed(middleScale, squashM));
+            }
         }
 
         // The head's knock on top of the stack's pose: back (root space) and tipped round its neck; its face's own pose on
@@ -1409,9 +1779,9 @@ namespace Game.Bonus
         {
             if (head == null || body == null) return;
             var inverse = Quaternion.Inverse(body.localRotation);
-            head.localPosition = headRest.pos + inverse * (headOff / Mathf.Max(0.01f, scale));
+            head.localPosition = headRest.pos + inverse * (headOff / Mathf.Max(0.01f, scale)) + Vector3.up * LiftHead;
             head.localRotation = inverse * AngleAxis(headTilt) * body.localRotation * headRest.rot *
-                                 Quaternion.Euler(headPose.x, 0f, headPose.y);
+                                 Quaternion.Euler(headPose.x, HeadYaw(), headPose.y);
         }
 
         // A shoulder on the stack: knocked back by a punch, rolling with its glove (in with a punch, back with a wind-up),
@@ -1440,10 +1810,251 @@ namespace Game.Bonus
                 Face.Hurt => new Vector3(-0.015f, 0.03f, -0.01f),
                 _ => Vector3.zero,
             };
+            // (Its acting's own: a chuckle, a taunt's, a shiver as it shakes off a daze; see Shoulder Acting.)
+            if (acting > 0f && ShoulderActing(sh, t, out var acted)) pose = Vector3.Lerp(pose, acted, acting);
+            if (t < shakeUntil) pose.y += Mathf.Sin((t - shakeFrom) * 47f + sh.side) * 0.015f * ((shakeUntil - t) / ShakeSeconds) * acting;
             pose.x *= sh.side;
             sh.pose = Vector3.Lerp(sh.pose, pose, 1f - Mathf.Exp(-14f * dt));
             var inverse = Quaternion.Inverse(body.localRotation);
-            sh.t.localPosition = sh.rest.pos + inverse * (sh.off / Mathf.Max(0.01f, scale) + follow) + sh.pose;
+            sh.t.localPosition = sh.rest.pos + inverse * (sh.off / Mathf.Max(0.01f, scale) + follow) + sh.pose +
+                                 Vector3.up * LiftShoulder(sh);
+        }
+
+        // ---------- Acting (2026-12-07: "make it funny, yet professionally") ----------
+
+        // Its acting on top of its moves, Acting times (looks only: its guard, its punches and where it's hit never move
+        // for it). Its bounce is mostly in its knees: the bottom pumpkin squashes and stretches, the middle softer, and
+        // less of it is a hop. It coils down and turns its punching shoulder back as it winds up, then stretches up and
+        // twists into the punch (its eyes stay on the player). Walking, its bottom pumpkin waddles and it leans into the
+        // way it goes, its head a little behind. It chuckles when its punch lands, flexes, shimmies or sticks its chin out
+        // to taunt, wobbles when dizzy (and shakes it off after), and its belly heaves when it's tired.
+        private void Acting(float dt, float t, ref float up, ref float roll, ref float want, ref Vector2 pose)
+        {
+            float a = acting;
+            float s = Mathf.Max(0.01f, scale);
+            // Its knees: its bounce bends the stack instead of hopping it (its bottom stays on the floor), the bottom
+            // pumpkin most; its head bobs a little more than the old hop did (1.4 times), so the squash reads.
+            float bend = up * a;
+            up -= bend;
+            float wantB = 1f + bend * 1f / Mathf.Max(0.05f, bottomLever * s);
+            float wantM = 1f + bend * 0.4f / Mathf.Max(0.05f, middleLever * s);
+            float twistTo = 0f, look = 0f;
+            var g = attacking;
+            bool big = CurrentMove == Move.Haymaker || overPunch;
+            switch (mode)
+            {
+                case Mode.WindUp:
+                    // Coiling: down on its knees, its punching shoulder back, its chin tucked.
+                    wantB -= (big ? 0.08f : 0.05f) * a;
+                    wantM -= 0.03f * a;
+                    if (g != null) twistTo = g.side * (big ? 24f : 14f);
+                    pose.x += 6f * a;
+                    break;
+                case Mode.Throw:
+                    // Uncoiling: up, and its shoulder into it (round ones turn the most).
+                    wantB += 0.06f * a;
+                    wantM += 0.05f * a;
+                    if (g != null)
+                        twistTo = -g.side * (CurrentMove == Move.Hook || CurrentMove == Move.Swing ? 24f
+                                             : CurrentMove == Move.Uppercut ? 12f : big ? 26f : 17f);
+                    break;
+                case Mode.Open:
+                    // Stumbling on: its legs wobble (its gloves windmill, see Guard Point).
+                    if (t < stumbleUntil) wantB += Mathf.Sin(t * 13f) * 0.05f * a;
+                    break;
+                case Mode.Taunt:
+                    if (trapTaunt || tauntKind == TauntKind.Wiggle) break;
+                    // A taunt's own body instead of the wiggle (its gloves: see Taunt Glove).
+                    up *= Mathf.Lerp(1f, 0.5f, a);
+                    switch (tauntKind)
+                    {
+                        case TauntKind.Flex:
+                            // Leaning back, chest out, tipped to its flexed glove and admiring it.
+                            roll = Mathf.Lerp(roll, -flexSide * 6f, a);
+                            want -= 7f * a;
+                            wantM += (0.04f + Mathf.Sin(t * 7f) * 0.015f) * a;
+                            pose = Vector2.Lerp(pose, new Vector2(-6f, -flexSide * 8f), a);
+                            look = flexSide * 28f;
+                            break;
+                        case TauntKind.Shimmy:
+                            // Its shoulders shimmy (its head steady), a little sway.
+                            roll = Mathf.Lerp(roll, Mathf.Sin(t * 8.5f) * 4f, a);
+                            pose = Vector2.Lerp(pose, new Vector2(-3f, Mathf.Sin(t * 8.5f) * 7f), a);
+                            twistTo = Mathf.Sin(t * 17f) * 12f;
+                            break;
+                        case TauntKind.Chin:
+                            // Its chin up and out, a slow sway: "hit me".
+                            roll = Mathf.Lerp(roll, Mathf.Sin(t * 4f) * 5f, a);
+                            wantM += 0.03f * a;
+                            pose = Vector2.Lerp(pose, new Vector2(-15f, Mathf.Sin(t * 5f) * 7f), a);
+                            look = Mathf.Sin(t * 2.5f) * 8f;
+                            break;
+                    }
+                    break;
+            }
+            // Its feelings in its body.
+            if (FaceNow == Face.Taunt && mode != Mode.Taunt && t < laughUntil)
+            {
+                // A chuckle (its punch landed): quick little bounces from its belly, its head thrown back and wagging.
+                float c = Mathf.Abs(Mathf.Sin(t * 15f));
+                up += c * 0.012f * a;
+                wantM += c * 0.04f * a;
+                pose += new Vector2(-9f, Mathf.Sin(t * 7.5f) * 5f) * a;
+            }
+            bool dizzy = FaceNow == Face.Dizzy;
+            if (dizzy)
+            {
+                // A figure of eight on wobbly legs (slower than its rocking: drunk, not shaking).
+                roll = Mathf.Lerp(roll, Mathf.Sin(t * 3.4f) * 9f, a);
+                want = Mathf.Lerp(want, -6f + Mathf.Sin(t * 6.8f) * 4f, a);
+                wantB += Mathf.Sin(t * 6.8f + 1f) * 0.03f * a;
+            }
+            else if (wasDizzy)
+            {
+                // Its head clears (or it's built again after a knockdown): it shakes it off, "brrr".
+                shakeFrom = t;
+                shakeUntil = t + ShakeSeconds;
+            }
+            wasDizzy = dizzy;
+            // Tired: its belly swells and sinks with each breath.
+            if (FaceNow == Face.Tired) wantM += Mathf.Sin(t * 3.6f) * 0.045f * a;
+            // Its feet: the bottom pumpkin waddles from side to side and gives a little each step as it moves (its head
+            // stays steady); it leans into the way it goes; its head lags behind a change of pace and catches up.
+            var feet = Quaternion.Inverse(transform.rotation) * Flat(footVel);
+            float speed = Mathf.Min(feet.magnitude, 2.5f);
+            stepShare = Mathf.MoveTowards(stepShare, Mathf.Clamp01(speed / 0.5f) * a, dt * 4f);
+            stepPhase = Mathf.Repeat(stepPhase + dt * speed / StepLength * Mathf.PI, Mathf.PI * 2f);
+            waddle = Mathf.Sin(stepPhase) * 7f * stepShare;
+            wantB -= Mathf.Abs(Mathf.Sin(stepPhase)) * 0.03f * stepShare;
+            want += Mathf.Clamp(feet.z, -1.2f, 1.2f) * 3f * a;
+            roll -= Mathf.Clamp(feet.x, -1.2f, 1.2f) * 3f * a;
+            var change = feet - lastFeet;
+            lastFeet = feet;
+            if (change.sqrMagnitude < 4f) headVel -= change * (0.3f * a);
+            twistWant = twistTo * a;
+            headLook = Mathf.Lerp(headLook, look, 1f - Mathf.Exp(-8f * dt));
+            squashBWant = Mathf.Clamp(wantB, 0.85f, 1.15f);
+            squashMWant = Mathf.Clamp(wantM, 0.85f, 1.15f);
+        }
+
+        // A shoulder's acting now, if it has one (x out, y up, z towards the player, at scale 1): a flex shrugs the
+        // flexing side; the shimmy shakes them in turn; the chin pulls them back, chest out; both bounce as it chuckles.
+        private bool ShoulderActing(Shoulder sh, float t, out Vector3 pose)
+        {
+            pose = Vector3.zero;
+            if (mode == Mode.Taunt)
+            {
+                if (trapTaunt) return false;
+                switch (tauntKind)
+                {
+                    case TauntKind.Flex:
+                        pose.y = sh.side == flexSide ? 0.05f : -0.015f;
+                        return true;
+                    case TauntKind.Shimmy:
+                        pose.y = Mathf.Max(0f, Mathf.Sin(t * 17f + sh.side * 1.6f)) * 0.03f;
+                        return true;
+                    case TauntKind.Chin:
+                        pose = new Vector3(0f, 0.02f, -0.035f);
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+            if (FaceNow != Face.Taunt || t >= laughUntil) return false;
+            pose.y = Mathf.Abs(Mathf.Sin(t * 15f)) * 0.03f;
+            return true;
+        }
+
+        // The head's own turn (degrees, + = to its right): its eyes stay on the player through its twist; it looks at its
+        // flexed glove; it shakes off a daze; a big hit spins it right round (a little too far, and back).
+        private float HeadYaw()
+        {
+            if (acting <= 0f) return 0f;
+            float t = Time.time;
+            float yaw = -twist * 0.8f + headLook * acting;
+            if (t < shakeUntil) yaw += Mathf.Sin((t - shakeFrom) * 45f) * 18f * ((shakeUntil - t) / ShakeSeconds) * acting;
+            float k = (t - headSpinFrom) / HeadSpinSeconds;
+            if (k >= 0f && k < 1f) yaw += headSpinWay * 360f * EaseOutBack(k);
+            return yaw;
+        }
+
+        // How far its squashes take the stack above up (body space): the bottom's for the middle, both for the head; a
+        // shoulder rides its share of the way up the middle.
+        private float LiftB => bottomLever * (squashB - 1f);
+
+        private float LiftHead => LiftB + middleLever * (squashM - 1f);
+
+        private float LiftShoulder(Shoulder sh) =>
+            LiftB + middleLever * (squashM - 1f) * (middleLever > 0.01f ? Mathf.Clamp01((sh.rest.pos.y - middleRest.pos.y) / middleLever) : 1f);
+
+        // A real taunt's glove spot (as Open Guard: x out to the glove's side, y up, z towards the player, at scale 1): the
+        // wiggle's out wide and low; the flex's up by its head (the other on its hip); the shimmy's out at its chest; the
+        // chin's behind its back. Never in front of its face: a taunt is a free shot.
+        private Vector3 TauntGlove(Glove g) => tauntKind switch
+        {
+            TauntKind.Flex => g.side == flexSide ? new Vector3(0.33f, 0.1f, -0.06f) : new Vector3(0.42f, -0.42f, -0.06f),
+            TauntKind.Shimmy => new Vector3(0.5f, -0.2f, 0.06f),
+            TauntKind.Chin => new Vector3(0.36f, -0.38f, -0.3f),
+            _ => openGuard,
+        };
+
+        // Where its gloves meet for a tap: in front of its chest, this far apart (metres at scale 1; 0 = touching).
+        private Vector3 TapPoint(Glove g, float apart) =>
+            RestHeadPoint() + transform.rotation * (new Vector3(g.side * (gloveRadius * 0.9f + apart), -0.3f, 0.26f) * scale);
+
+        // Built (acting): it taps its gloves together twice in front of its chest, knuckles to knuckles ("let's go"); they
+        // spring up to its guard as it's ready.
+        private IEnumerator TapGloves()
+        {
+            var l = gloves[0];
+            var r = gloves[1];
+            if (l?.t == null || r?.t == null) yield break;
+            var fromL = l.pos;
+            var fromR = r.pos;
+            for (float t = 0f; t < 0.2f; t += Time.deltaTime)
+            {
+                float k = Smooth(t / 0.2f);
+                l.pos = Vector3.Lerp(fromL, TapPoint(l, 0f), k);
+                r.pos = Vector3.Lerp(fromR, TapPoint(r, 0f), k);
+                tapTurn = k;
+                Show(l);
+                Show(r);
+                yield return null;
+            }
+            tapTurn = 1f;
+            Play(gloveSounds, (TapPoint(l, 0f) + TapPoint(r, 0f)) * 0.5f, volume * 0.5f);
+            for (float t = 0f; t < 0.24f; t += Time.deltaTime)
+            {
+                float apart = Mathf.Sin(t / 0.24f * Mathf.PI) * 0.07f;
+                l.pos = TapPoint(l, apart);
+                r.pos = TapPoint(r, apart);
+                Show(l);
+                Show(r);
+                yield return null;
+            }
+            l.pos = l.lastPos = TapPoint(l, 0f);
+            r.pos = r.lastPos = TapPoint(r, 0f);
+            l.vel = r.vel = Vector3.zero;
+            Show(l);
+            Show(r);
+            Play(gloveSounds, (l.pos + r.pos) * 0.5f, volume * 0.6f);
+            yield return new WaitForSeconds(0.1f);
+        }
+
+        // Its acting stops where it is (knocked down: its pieces fall as they are at rest).
+        private void ResetActing()
+        {
+            squashB = squashM = squashBWant = squashMWant = 1f;
+            squashBVel = squashMVel = 0f;
+            twist = twistVel = twistWant = 0f;
+            waddle = stepShare = headLook = 0f;
+            shakeUntil = headSpinFrom = -99f;
+            if (bottom != null)
+            {
+                bottom.localScale = bottomScale;
+                bottom.localRotation = bottomRest.rot;
+            }
+            if (middle != null) middle.localScale = middleScale;
         }
 
         // ---------- How it takes a punch ----------
@@ -1465,6 +2076,8 @@ namespace Game.Bonus
             // (The stack only rocks a little: the head snaps back, and a quick 1-2's second punch still finds it.)
             if (axis.sqrMagnitude > 0.0001f) rockVel += axis.normalized * (Mathf.Lerp(bodyRock.x, bodyRock.y, s) * 0.2f * harder);
             ShoveBack(direction, s * harder);
+            // (Acting: the stack gives a little under it.)
+            squashMVel -= Mathf.Lerp(0.3f, 1.2f, s) * harder * acting;
         }
 
         private void KnockBody(Vector3 direction, float s)
@@ -1476,6 +2089,9 @@ namespace Game.Bonus
             // The head nods with it, a little late.
             headVel += d * (Mathf.Lerp(headKnock.x, headKnock.y, s) * 0.25f * knockShare);
             ShoveBack(direction, s * 1.2f * knockShare);
+            // (Acting: it folds round the punch, oof.)
+            squashMVel -= Mathf.Lerp(0.8f, 2.5f, s) * knockShare * acting;
+            squashBVel -= Mathf.Lerp(0.3f, 1f, s) * knockShare * acting;
         }
 
         // A glove knocked away (and spinning) the way the punch went; the head behind takes some of a punch on its guard.
@@ -1483,7 +2099,7 @@ namespace Game.Bonus
         {
             if (g == null) return;
             s = Mathf.Clamp01(s);
-            g.vel += direction * (Mathf.Lerp(gloveKnock.x, gloveKnock.y, s) * knockShare);
+            g.vel += direction * (Mathf.Lerp(gloveKnock.x, gloveKnock.y, s) * knockShare * (1f + 0.6f * (1f - GuardShare(g))));
             float spin = Mathf.Lerp(gloveSpin.x, gloveSpin.y, s) * knockShare;
             var axis = Vector3.Cross(Vector3.up, direction);
             if (axis.sqrMagnitude > 0.0001f) g.spinVel += axis.normalized * spin;
@@ -1515,33 +2131,83 @@ namespace Game.Bonus
 
         // ---------- Its defence ----------
 
-        // A fist coming at its head (fast, close, pointed at it): it blocks (a glove into the way) or slips (leans out of
-        // the way), by chance, at most once in Defence Rest; a punch it doesn't take on gets through. Hard and Devil
-        // defend while winding up too (with the glove that isn't punching).
+        // A fist coming at its head (fast, close, pointed at it): it blocks (a glove into the way), slips (leans out of
+        // the way; a punch coming across it ducks, Duck Hooks) or pulls back out of reach (Pull Chance), by chance, at
+        // most once in Defence Rest; a punch it doesn't take on gets through. Hard and Devil defend while winding up too
+        // (with the glove that isn't punching). A punch into its trap taunt or its feint's bait is dodged for sure, and
+        // it counters.
         private void Defend(Transform e)
         {
-            if ((mode != Mode.Guard && (mode != Mode.WindUp || level == Level.Easy)) || Time.time < nextDefenceAt || e == null) return;
+            if (e == null || Time.time < nextDefenceAt) return;
+            bool trap = mode == Mode.Taunt && trapTaunt;
+            bool ready = mode == Mode.Guard || trap || (level != Level.Easy && (mode == Mode.WindUp || mode == Mode.Recover));
+            if (!ready) return;
             var face = RestHeadPoint();
-            float reach = headRadius * scale + noticeDistance;
-            foreach (var fist in Fist.All)
+            // (Out at its range, it sees a punch coming from there too.)
+            float reach = headRadius * scale + noticeDistance + Mathf.Max(0f, range);
+            // (Fist.All by index: no enumerator each frame.)
+            var all = Fist.All;
+            for (int i = 0; i < all.Count; i++)
             {
+                var fist = all[i];
                 if (fist == null || !fist.isActiveAndEnabled || !fist.IsFist) continue;
                 var v = WorldVelocity(fist);
                 if (v.sqrMagnitude < noticeSpeed * noticeSpeed) continue;
                 var knuckles = fist.Knuckles;
                 var to = face - knuckles;
-                if (to.magnitude > reach || Vector3.Angle(v, to) > 28f) continue;
+                if (Vector3.Angle(v, to) > 28f) continue;
+                // (A fast one at it: how near it gets, for a whiff that falls short, see Read Player.)
+                if (style.punishWhiffs && v.sqrMagnitude >= 9f)
+                {
+                    if (whiffBy != fist)
+                    {
+                        whiffBy = fist;
+                        whiffClosest = float.MaxValue;
+                    }
+                    whiffClosest = Mathf.Min(whiffClosest, to.magnitude);
+                }
+                if (to.magnitude > reach) continue;
                 if (noticed.TryGetValue(fist, out var until) && Time.time < until) continue;
                 noticed[fist] = Time.time + 0.5f;
                 int r = round - 1;
+                if (trap || Time.time < baitUntil)
+                {
+                    // Sprung: dodged (or pulled back from) for sure, and it counters.
+                    if (trap)
+                    {
+                        TrapsSprung++;
+                        trapTaunt = false;
+                        mode = Mode.Guard;
+                        modeUntil = 0f;
+                    }
+                    else Baited++;
+                    baitUntil = 0f;
+                    if (Random.value < Pick(style.pullChance, r, 0f) * 2f) PullBack(fist);
+                    else Dodge(knuckles, face, v, fist);
+                    forceCounter = true;
+                    nextDefenceAt = Time.time + style.defenceRest;
+                    return;
+                }
                 float block = Pick(style.blockChance, r, 0.3f);
                 float slipping1 = Pick(style.slipChance, r, 0.1f);
+                float pull = Pick(style.pullChance, r, 0f);
                 float roll = Random.value;
-                if (roll < block) Block(knuckles, face);
-                else if (roll < block + slipping1) Slip(knuckles, face);
-                else
+                bool took;
+                if (roll < block) took = Block(knuckles, face);
+                else if (roll < block + slipping1)
                 {
-                    // Not stopping this one: it flinches.
+                    Dodge(knuckles, face, v, fist);
+                    took = true;
+                }
+                else if (roll < block + slipping1 + pull)
+                {
+                    PullBack(fist);
+                    took = true;
+                }
+                else took = false;
+                if (!took)
+                {
+                    // Not stopping this one (or its glove on that side is broken): it flinches.
                     flinchUntil = Time.time + flinchSeconds;
                     continue;
                 }
@@ -1550,23 +2216,33 @@ namespace Game.Bonus
             }
         }
 
-        // The glove on the fist's side snaps into its way, in front of the face.
-        private void Block(Vector3 knuckles, Vector3 face)
+        // The glove on the fist's side snaps into its way, in front of the face (false: it can't: that glove is broken,
+        // and the other one never crosses over for it).
+        private bool Block(Vector3 knuckles, Vector3 face)
         {
             float x = Vector3.Dot(knuckles - face, transform.right);
             var g = x >= 0f ? gloves[1] : gloves[0];
+            if (Broken(g)) return false;
             if (g == null || g.free) g = g == null ? null : Other(g);
-            if (g == null || g.free) return;
+            if (g == null || g.free || g.broken) return false;
             var way = knuckles - face;
             way = way.sqrMagnitude > 0.0001f ? way.normalized : transform.forward;
             var at = face + way * ((headRadius + gloveRadius * 0.85f) * scale);
             g.blockLocal = transform.InverseTransformPoint(at);
             g.blockUntil = Time.time + blockSeconds;
             ItsBlocks++;
+            return true;
+        }
+
+        // A slip, or (its level ducks hooks) a duck under a punch coming across.
+        private void Dodge(Vector3 knuckles, Vector3 face, Vector3 v, Fist fist)
+        {
+            if (style.duckHooks && Mathf.Abs(Vector3.Dot(v, transform.right)) > 0.55f * v.magnitude) Duck(fist);
+            else Slip(knuckles, face, fist);
         }
 
         // Leans away from the fist's side (a straight one: either way), now and then straight back.
-        private void Slip(Vector3 knuckles, Vector3 face)
+        private void Slip(Vector3 knuckles, Vector3 face, Fist fist)
         {
             float x = Vector3.Dot(knuckles - face, transform.right);
             float away = Mathf.Abs(x) < 0.08f ? (Random.value < 0.5f ? -1f : 1f) : -Mathf.Sign(x);
@@ -1577,6 +2253,119 @@ namespace Game.Bonus
             slipping = true;
             slipHit = false;
             ItsSlips++;
+            MarkDodged(fist);
+        }
+
+        // Ducks under a punch coming across (a hook, a swing): its head drops, the stack squashes, a little lean in; then
+        // it may come up punching (as after a slip).
+        private void Duck(Fist fist)
+        {
+            duckUntil = Time.time + slipSeconds;
+            slipTarget = new Vector2(0f, 6f);
+            slipUntil = duckUntil;
+            slipping = true;
+            slipHit = false;
+            Ducks++;
+            MarkDodged(fist);
+        }
+
+        // Snaps back out of reach: its feet jump back (Pull Speed), its head leans back; then it may counter (stepping
+        // back in).
+        private void PullBack(Fist fist)
+        {
+            var e = Eyes();
+            var away = e != null ? Flat(transform.position - e.position) : -transform.forward;
+            if (away.sqrMagnitude < 0.0001f) away = -transform.forward;
+            shoveVel = Flat(away).normalized * (pullSpeed * sizeTimes);
+            slipTarget = new Vector2(0f, -slipBack * 1.3f);
+            slipUntil = Time.time + slipSeconds;
+            slipping = true;
+            slipHit = false;
+            ItsPulls++;
+            MarkDodged(fist);
+        }
+
+        // It dodged that hand's punch: its own flying fist only grazes it for a moment (see On Landed); two dodges within
+        // 3 s may bring a "missed me" taunt.
+        private void MarkDodged(Fist fist)
+        {
+            dodgedBy = fist;
+            dodgedUntil = Time.time + grazeWindow;
+            if (Time.time - dodgesSince > 3f)
+            {
+                dodgesSince = Time.time;
+                dodgesRun = 0;
+            }
+            if (++dodgesRun < 2) return;
+            dodgesRun = 0;
+            if (Random.value < Pick(style.missedMe, round - 1, 0f)) missedMeNext = true;
+        }
+
+        // A punch thrown at it from out of its reach (it falls short): it steps in and counters.
+        private void Whiffed()
+        {
+            if (!fighting || mode != Mode.Guard || routine != null || quickNext || Time.time < nextWhiffAt) return;
+            nextWhiffAt = Time.time + 1.2f;
+            if (Random.value >= Pick(style.counterChance, round - 1, 0f)) return;
+            Reads++;
+            quickNext = true;
+            nextActionAt = Mathf.Min(nextActionAt, Time.time + 0.25f);
+        }
+
+        // Its reads of the player: both hands hanging low too long (armed again once a hand comes up), or the guard
+        // shield held up too long: its next attack comes at once, made for it (told as ever, in view, in reach).
+        private void ReadPlayer(Transform e)
+        {
+            if (e == null) return;
+            float t = Time.time;
+            // A fast punch at it is over (the hand slowed) and never came near its head: it fell short, a whiff.
+            if (whiffBy != null && WorldVelocity(whiffBy).sqrMagnitude < 1.5f * 1.5f)
+            {
+                if (whiffClosest > headRadius * scale + 0.25f) Whiffed();
+                whiffBy = null;
+            }
+            if (style.punishGuardDown <= 0f && style.breakTurtle <= 0f) return;
+            if (!HandsLow(e))
+            {
+                handsLowSince = -1f;
+                readArmed = true;
+            }
+            else if (handsLowSince < 0f) handsLowSince = t;
+            if (!GuardShield.Up) turtleSince = -1f;
+            else if (turtleSince < 0f) turtleSince = t;
+            if (!fighting || mode != Mode.Guard || routine != null || quickNext || forcedNext != null || t < nextReadAt) return;
+            if (Flat(e.position - HeadPoint).magnitude > Distance + style.stayOut + 0.3f) return;
+            if (style.punishGuardDown > 0f && readArmed && handsLowSince >= 0f && t - handsLowSince >= style.punishGuardDown)
+            {
+                readArmed = false;
+                forcedNext = GuardDownCombo;
+                nextReadAt = t + 4f;
+            }
+            else if (style.breakTurtle > 0f && turtleSince >= 0f && t - turtleSince >= style.breakTurtle)
+            {
+                turtleSince = t;
+                bool haymakerOk = round >= style.haymakerFrom && t - lastHaymakerAt >= haymakerEvery;
+                forcedNext = haymakerOk ? TurtleCombo : TurtleComboNoHaymaker;
+                nextReadAt = t + 6f;
+            }
+            else return;
+            Reads++;
+            nextActionAt = Mathf.Min(nextActionAt, t + 0.05f);
+        }
+
+        // Both of the player's hands well under the eyes (Read Hands Low).
+        private bool HandsLow(Transform e)
+        {
+            var all = Fist.All;
+            int seen = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var fist = all[i];
+                if (fist == null || !fist.isActiveAndEnabled) continue;
+                seen++;
+                if (fist.Knuckles.y - e.position.y > -readHandsLow) return false;
+            }
+            return seen >= 2;
         }
 
         // After a block or a clean slip: maybe a quick punch straight back.
@@ -1594,9 +2383,21 @@ namespace Game.Bonus
             nextFeintAt = Time.time + Every(style.feintEvery);
             if (e == null || Time.time > nextActionAt - 0.4f) return;
             var g = gloves[Random.Range(0, 2)];
-            if (g == null || g.free) return;
+            if (g == null || g.free || g.broken) return;
             var at = e.position - g.pos;
             if (at.sqrMagnitude > 0.0001f) g.vel += at.normalized * 2.2f;
+            // Its knuckles turn onto the player as a punch's do (only the glow tells a real one).
+            g.aimUntil = Time.time + 0.3f;
+            // (Acting: its shoulder fakes it too.)
+            twistVel -= g.side * 160f * acting;
+            // Its bait: a punch thrown at the feint is dodged for sure and countered.
+            if (style.baitSeconds > 0f) baitUntil = Time.time + style.baitSeconds;
+            // Feint and go: its other glove follows for real (told as ever).
+            var other = Other(g);
+            if (other == null || other.broken || Random.value >= Pick(style.feintAndGo, round - 1, 0f)) return;
+            FeintGoes++;
+            forcedNext = g.side < 0f ? GoAfterLeftFeint : GoAfterRightFeint;
+            nextActionAt = Mathf.Min(nextActionAt, Time.time + 0.12f);
         }
 
         // ---------- Its punches ----------
@@ -1616,39 +2417,60 @@ namespace Game.Bonus
             if (Mathf.Abs(bearingNow) > 65f)
             {
                 quickNext = false;
+                forcedNext = null;
                 nextActionAt = Time.time + 0.25f;
                 return;
             }
-            if (!quickNext && Time.time >= nextTauntAt)
+            bool counter = quickNext;
+            // Missed me (it dodged two of the player's punches in a row): a cocky taunt, a free shot.
+            if (!counter && missedMeNext)
             {
-                mode = Mode.Taunt;
-                modeUntil = Time.time + tauntSeconds;
-                nextActionAt = modeUntil + 0.4f;
-                nextTauntAt = Time.time + Every(style.tauntEvery);
-                Play(tauntSound, HeadPoint, volume);
+                missedMeNext = false;
+                StartTaunt(tauntSeconds * 0.55f, false);
                 return;
             }
-            bool counter = quickNext;
+            if (!counter && forcedNext == null && Time.time >= nextTauntAt)
+            {
+                nextTauntAt = Time.time + Every(style.tauntEvery);
+                StartTaunt(tauntSeconds, true);
+                return;
+            }
+            // Both gloves broken: no punches (it waits for one to come back).
+            if (Broken(gloves[0]) && Broken(gloves[1]))
+            {
+                quickNext = false;
+                forcedNext = null;
+                nextActionAt = Time.time + 0.3f;
+                return;
+            }
             quickNext = false;
+            var forced = forcedNext;
+            forcedNext = null;
             // (A side attack only with the breath for all of it, or all its breath if it has less: else it waits till
             // after its rest.)
             int sideCost = Mathf.Min(StaminaMax, Mathf.Max(2, Pick(style.sidePunches, round - 1, 4)));
-            bool side = !counter && Time.time >= nextSideAt && (StaminaMax <= 0 || breath >= sideCost);
+            bool side = !counter && forced == null && Time.time >= nextSideAt && (StaminaMax <= 0 || breath >= sideCost);
             if (side) nextSideAt = Time.time + Every(style.sideEvery);
-            var steps = counter ? PickCombo(counters) : side ? Flurry() : PickCombo(combos);
+            var steps = counter ? PickCombo(counters) : forced ?? (side ? Flurry() : PickCombo(combos));
+            // Over-committed (its level's chance; never a counter, a side attack or a read): see Attack and Punch.
+            bool over = !counter && !side && forced == null && Random.value < Pick(style.overCommit, round - 1, 0f) &&
+                        Biggest(steps) >= 0;
+            if (over) OverCommits++;
             LastCombo = Words(steps);
             pressOn = false;
-            routine = StartCoroutine(Attack(steps, counter, side));
+            routine = StartCoroutine(Attack(steps, counter, side, over));
         }
 
         // An attack: a dash to the player's side first (a side attack) or a quick step in (its level's), the punches one
         // after the other (each told by its wind-up's glow), then the gap before the next, and a step off to the other
         // side and back out.
-        private IEnumerator Attack(Step[] steps, bool counter, bool side)
+        private IEnumerator Attack(Step[] steps, bool counter, bool side, bool over)
         {
             // (Never over before StartCoroutine hands back the routine: Act keeps it, and only a running one is cleared.)
             yield return null;
             var e = Eyes();
+            int landedBefore = Landed;
+            int stoppedBefore = Blocks + Parries + Catches;
             if (side && e != null)
             {
                 SideAttacks++;
@@ -1682,14 +2504,29 @@ namespace Game.Bonus
                 }
                 dashing = false;
             }
-            else if (!counter && style.stepIn > 0f)
+            else if (over || (style.stepIn > 0f && (!counter || range > 0.1f)))
             {
-                rangeWant = -style.stepIn;
-                yield return new WaitForSeconds(0.15f);
+                // It steps in to punch (a counter too, from out at its range; an over-committed punch lunges farther) and
+                // waits till its feet get there (its punch plants them); a head hit as it comes in is a counter.
+                // (A bigger man steps that much farther.)
+                rangeWant = -(style.stepIn + (over ? Lunge : 0f)) * sizeTimes;
+                stepping = true;
+                StepIns++;
+                float most = counter ? 0.15f : 0.3f;
+                for (float t = 0f; t < most && fighting && mode == Mode.Guard; t += Time.deltaTime)
+                {
+                    if (t >= 0.1f && Mathf.Abs(range - rangeWant) < 0.02f && footGap < 0.06f) break;
+                    yield return null;
+                }
+                stepping = false;
             }
 
             int r = round - 1;
             Glove last = null;
+            // Its over-committed punch: the biggest of the combination (the last of the biggest; never a haymaker, which
+            // has its own big tell).
+            int overAt = over ? Biggest(steps) : -1;
+            int thrown = 0;
             for (int i = 0; i < steps.Length; i++)
             {
                 // An opening the player made while it stepped in or dashed (a broken guard, body shots) stands; the player
@@ -1701,28 +2538,82 @@ namespace Game.Bonus
                 var g = hand < 0 ? gloves[0] : hand > 0 ? gloves[1] : move == Move.Haymaker ? gloves[1] :
                     last != null ? Other(last) : gloves[Random.Range(0, 2)];
                 if (g == null || g.t == null) break;
+                // (Its broken glove sits it out.)
+                if (g.broken) continue;
+                bool overThis = i == overAt;
                 float w = move == Move.Haymaker ? style.haymakerWindUp : Pick(style.windUp, r, 0.6f) + Slower(move);
                 // (A haymaker always has its full tell: it can only be dodged.)
-                if (i > 0) w *= move == Move.Haymaker ? 1f : style.followWindUp;
+                if (thrown > 0) w *= move == Move.Haymaker ? 1f : style.followWindUp;
                 else if (counter) w *= 0.5f;
+                // A rhythm break holds its glow a little longer; an over-committed one winds up longer (both still told).
+                w += steps[i].hold + (overThis ? style.overWindUp : 0f);
                 // (Driven from here, so stopping the attack stops the punch too.)
-                var punch = Punch(move, g, Mathf.Max(ShortestWindUp, w * quick));
+                var punch = Punch(move, g, Mathf.Max(ShortestWindUp, w * quick), overThis);
                 while (punch.MoveNext()) yield return punch.Current;
+                thrown++;
                 if (mode != Mode.Guard) break;
                 last = g;
+            }
+            // Its glove on that side broken, nothing thrown: one jab with the good one.
+            if (thrown == 0 && fighting && mode == Mode.Guard && Mathf.Abs(bearingNow) <= 75f)
+            {
+                var good = !Broken(gloves[0]) ? gloves[0] : !Broken(gloves[1]) ? gloves[1] : null;
+                if (good != null && good.t != null)
+                {
+                    float w = Pick(style.windUp, r, 0.6f) * (counter ? 0.5f : 1f);
+                    var punch = Punch(Move.Jab, good, Mathf.Max(ShortestWindUp, w * quick), false);
+                    while (punch.MoveNext()) yield return punch.Current;
+                    thrown++;
+                }
             }
             EndAttack();
             routine = null;
             if (mode == Mode.Guard)
             {
+                bool pressed = pressOn;
+                pressOn = false;
+                // A side flurry mostly stopped (two or more blocked, parried or caught): smothered, open a moment.
+                if (side && Blocks + Parries + Catches - stoppedBefore >= 2)
+                {
+                    Smothered++;
+                    Open(0.7f, false);
+                    yield break;
+                }
                 var between = Pick(style.gap, r, new Vector2(1f, 2f));
                 // Broke the player's guard: it presses on at once.
-                float wait = pressOn ? 0.35f : Random.Range(between.x, Mathf.Max(between.x, between.y)) * quick;
-                pressOn = false;
+                float wait = pressed ? 0.35f : Random.Range(between.x, Mathf.Max(between.x, between.y)) * quick;
                 nextActionAt = Mathf.Max(nextActionAt, Time.time + wait);
                 // Off the line after punching: it steps round to the other side.
                 if (style.pivot) Turn(true);
+                // Its mistakes after a combination of its own (not a counter, not as it presses on): cocky after landing
+                // one, else maybe tired arms.
+                if (!counter && !pressed)
+                {
+                    if (Landed > landedBefore && Random.value < style.tauntOnHit) StartTaunt(tauntSeconds * 0.7f, false);
+                    else if (thrown >= style.dropFrom && Random.value < Pick(style.dropChance, r, 0f)) DropGuard();
+                }
             }
+        }
+
+        // The biggest punch of a combination (the last of the biggest), never a haymaker: -1 for none.
+        private static int Biggest(Step[] steps)
+        {
+            int at = -1, most = 0;
+            for (int i = 0; i < steps.Length; i++)
+            {
+                int size = steps[i].move switch
+                {
+                    Move.Swing => 3,
+                    Move.Hook => 2,
+                    Move.Uppercut => 2,
+                    Move.Jab => 1,
+                    _ => 0,
+                };
+                if (size <= 0 || size < most) continue;
+                most = size;
+                at = i;
+            }
+            return at;
         }
 
         // An attack over (or stopped): no side spot (its side angle back within its circle), back out to its level's
@@ -1731,12 +2622,14 @@ namespace Game.Bonus
         {
             sideUntil = 0f;
             dashing = false;
+            stepping = false;
+            overPunch = false;
             if (style != null)
             {
                 float most = Mathf.Max(0f, style.circle);
                 orbitWant = Mathf.Clamp(orbitWant, -most, most);
             }
-            rangeWant = style != null && fighting ? style.stayOut : 0f;
+            rangeWant = style != null && fighting ? style.stayOut * sizeTimes : 0f;
         }
 
         // One of its combinations (or counters) for this round: none longer than Longest Combo, no haymaker before
@@ -1790,23 +2683,34 @@ namespace Game.Bonus
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;
                     var steps = new List<Step>();
+                    // (A "." holds the next punch's glow a little longer: a break in its rhythm.)
+                    float hold = 0f;
                     foreach (var word in line.ToUpperInvariant().Split(new[] { ' ', ',', '-', '+', '/' }, StringSplitOptions.RemoveEmptyEntries))
                     {
                         var w = word;
+                        if (w == ".")
+                        {
+                            hold += RhythmHold;
+                            continue;
+                        }
                         int hand = 0;
                         if (w.Length > 1 && (w[0] == 'L' || w[0] == 'R'))
                         {
                             hand = w[0] == 'L' ? -1 : 1;
                             w = w.Substring(1);
                         }
+                        Move move;
                         switch (w)
                         {
-                            case "J": steps.Add(new Step { move = Move.Jab, hand = hand }); break;
-                            case "H": steps.Add(new Step { move = Move.Hook, hand = hand }); break;
-                            case "S": steps.Add(new Step { move = Move.Swing, hand = hand }); break;
-                            case "U": steps.Add(new Step { move = Move.Uppercut, hand = hand }); break;
-                            case "Y": steps.Add(new Step { move = Move.Haymaker, hand = hand }); break;
+                            case "J": move = Move.Jab; break;
+                            case "H": move = Move.Hook; break;
+                            case "S": move = Move.Swing; break;
+                            case "U": move = Move.Uppercut; break;
+                            case "Y": move = Move.Haymaker; break;
+                            default: continue;
                         }
+                        steps.Add(new Step { move = move, hand = hand, hold = hold });
+                        hold = 0f;
                     }
                     if (steps.Count > 0) made.Add(steps.ToArray());
                 }
@@ -1822,6 +2726,7 @@ namespace Game.Bonus
             foreach (var s in steps)
             {
                 if (sb.Length > 0) sb.Append(' ');
+                if (s.hold > 0f) sb.Append(". ");
                 if (s.hand != 0) sb.Append(s.hand < 0 ? 'L' : 'R');
                 sb.Append(s.move switch
                 {
@@ -1840,9 +2745,10 @@ namespace Game.Bonus
             between.y <= 0f ? float.PositiveInfinity : Random.Range(Mathf.Max(0f, between.x), Mathf.Max(between.x, between.y));
 
         // One punch: the wind-up (the tell), the throw at the face, what came of it, the glove back on its spring.
-        private IEnumerator Punch(Move move, Glove g, float wind)
+        private IEnumerator Punch(Move move, Glove g, float wind, bool over)
         {
             attacking = g;
+            overPunch = over;
             CurrentMove = move;
             g.free = true;
             g.blockUntil = 0f;
@@ -1852,11 +2758,9 @@ namespace Game.Bonus
             mode = Mode.WindUp;
             ThrowAt = Time.time + wind;
             Punches++;
-            if (move == Move.Haymaker)
-            {
-                lastHaymakerAt = Time.time;
-                Play(laughSounds, HeadPoint, volume);
-            }
+            if (move == Move.Haymaker) lastHaymakerAt = Time.time;
+            // (A haymaker or an over-committed punch: it laughs as it pulls back, mad for it.)
+            if (move == Move.Haymaker || over) Play(laughSounds, HeadPoint, volume);
             var from = g.pos;
             // Its reach: as far as the eyes are from its planted feet now (a step back out of it as it winds up: short).
             var e0 = Eyes();
@@ -1873,13 +2777,13 @@ namespace Game.Bonus
                     lockAt = AimPoint(move, Eyes());
                     locked = true;
                 }
-                g.pos = Vector3.Lerp(from, WindUpPoint(move, g), Smooth(Mathf.Min(1f, k * 1.7f)));
+                g.pos = Vector3.Lerp(from, WindUpPoint(move, g, over ? 1.25f : 1f), Smooth(Mathf.Min(1f, k * 1.7f)));
                 if (move == Move.Haymaker)
                 {
                     g.pos += Random.insideUnitSphere * (0.012f * k * scale);
                     g.size = Mathf.Lerp(1f, haymakerGloveSize, k);
                 }
-                g.glow = k * k * (move == Move.Haymaker ? 1.5f : 1f);
+                g.glow = k * k * (move == Move.Haymaker ? 1.5f : over ? 1.3f : 1f);
                 yield return null;
             }
 
@@ -1956,6 +2860,9 @@ namespace Game.Bonus
             var going = dir * ((aim - start).magnitude / flight);
             g.free = false;
             attacking = null;
+            // (Its openings after this punch: how long, with stars, spun round.)
+            float openFor = 0f;
+            bool stars = false, spun = false;
             switch (outcome)
             {
                 case Outcome.Hit:
@@ -1994,6 +2901,12 @@ namespace Game.Bonus
                         ShieldsBroken++;
                         pressOn = true;
                     }
+                    else if (style.blockedOpen > 0f)
+                    {
+                        // The guard held: it bounces off, open a moment (its level's Blocked Open).
+                        Bounces++;
+                        openFor = style.blockedOpen;
+                    }
                     break;
                 case Outcome.Parried:
                 case Outcome.Caught:
@@ -2006,19 +2919,37 @@ namespace Game.Bonus
                     // A parry, its glove punched away, or a hand that met it opens it; a hand only held in the way just
                     // stops it (its combination goes on).
                     if (outcome == Outcome.Parried || punchStopped || caughtMet)
-                        Open(outcome == Outcome.Parried ? openSeconds.y : openSeconds.z, false);
+                        openFor = outcome == Outcome.Parried ? openSeconds.y : openSeconds.z;
                     break;
                 case Outcome.Dodged:
                     Dodges++;
-                    // Nothing there: it carries on past, off balance, and springs back.
-                    g.vel = going * 0.6f;
                     bool big = move == Move.Haymaker;
-                    Open(big ? openSeconds.w : openSeconds.x, big);
-                    if (big) Play(fallSounds, HeadPoint, volume * 0.5f);
+                    // A wild swing (or an over-committed hook) that met nothing spins it round, dizzy.
+                    spun = !big && style.missSpin && (move == Move.Swing || (over && move == Move.Hook));
+                    // Nothing there: it carries on past, off balance (farther when it's careless), and springs back.
+                    g.vel = going * (style.missOpenTimes > 1f || over ? 0.9f : 0.6f);
+                    openFor = (big ? openSeconds.w : openSeconds.x) * style.missOpenTimes;
+                    stars = big || spun;
+                    if (stars) Play(fallSounds, HeadPoint, volume * 0.5f);
                     break;
             }
-            // Each punch costs it one of its stamina, a dodged one two (missing tires it).
-            Tire(outcome == Outcome.Dodged ? 2f : 1f);
+            // Over-committed and it didn't land: it stumbles on past its punch, open longer.
+            bool stumbled = over && outcome != Outcome.Hit;
+            if (stumbled) openFor = Mathf.Max(openFor, outcome == Outcome.Dodged ? style.stumbleSeconds : style.stumbleSeconds * 0.8f);
+            if (openFor > 0f)
+            {
+                Open(openFor, stars);
+                if (spun) Spin(-g.side);
+                else if (stumbled)
+                {
+                    Stumbles++;
+                    stumbleUntil = modeUntil;
+                    pressOn = false;
+                }
+            }
+            overPunch = false;
+            // Each punch costs it one of its stamina, a dodged one two (missing tires it), an over-committed miss one more.
+            Tire((outcome == Outcome.Dodged ? 2f : 1f) + (stumbled ? 1f : 0f));
             PunchEnded?.Invoke(move, outcome);
             if (mode == Mode.Throw)
             {
@@ -2137,6 +3068,8 @@ namespace Game.Bonus
             // (No taunt straight after it: it's tired.)
             nextTauntAt = Mathf.Max(nextTauntAt, modeUntil + style.breathSeconds);
             quickNext = false;
+            forcedNext = null;
+            missedMeNext = false;
             laughUntil = 0f;
             foreach (var g in gloves) if (g != null) g.blockUntil = 0f;
         }
@@ -2208,8 +3141,20 @@ namespace Game.Bonus
                     KnockGlove(g, direction, at, s);
                     if (!scoring) return;
                     GloveHits++;
-                    if (g != null && Time.time < g.blockUntil) MaybeCounter();
-                    if (p.Speed >= guardBreakSpeed && (mode == Mode.Guard || mode == Mode.Recover) && g != null && !g.free)
+                    bool blocking = g != null && Time.time < g.blockUntil;
+                    if (GuardMax > 0f)
+                    {
+                        // Its guard health (Hard, the Expert): a punch on a glove that guards wears it down (a flying fist
+                        // less); at 0 that glove breaks (Break Guard). It replaces the one-punch guard break.
+                        bool guarding = g != null && !g.free && !g.broken &&
+                                        (blocking || mode == Mode.Guard || mode == Mode.Recover || mode == Mode.WindUp || mode == Mode.Throw);
+                        bool broke = guarding && HitGuard(g, s, direction, p.Flying);
+                        if (blocking && !broke) MaybeCounter();
+                        return;
+                    }
+                    if (blocking) MaybeCounter();
+                    // (A flying fist never knocks its guard apart.)
+                    if (!p.Flying && p.Speed >= guardBreakSpeed && (mode == Mode.Guard || mode == Mode.Recover) && g != null && !g.free)
                     {
                         // Knocked its guard apart: both gloves fly out, an opening.
                         GuardBreaks++;
@@ -2225,15 +3170,30 @@ namespace Game.Bonus
                 }
                 case Part.Head:
                 {
+                    // A dodged punch's own flying fist that still finds it (gloved punches fly on): only a graze.
+                    if (p.Flying && p.By != null && p.By == dodgedBy && Time.time < dodgedUntil)
+                    {
+                        Grazes++;
+                        KnockHead(direction, at, s * 0.3f, 1f);
+                        if (hit.jiggle != null) hit.jiggle.Hit(0.8f, by);
+                        Play(hitSounds, at, volume * 0.3f);
+                        return;
+                    }
                     // (Winded, a head hit is a plain one once the opening it was in is over: its rest is the player's
-                    // breather, not a jackpot.)
+                    // breather, not a jackpot. Caught stepping in to punch: a counter.)
                     bool counter = mode == Mode.Open || mode == Mode.Taunt || mode == Mode.WindUp || mode == Mode.Throw ||
-                                   mode == Mode.Recover ||
+                                   mode == Mode.Recover || stepping ||
                                    (mode == Mode.LowGuard && (!winded || Time.time < counterUntil));
                     KnockHead(direction, at, s, scoring && counter ? counterHarder : 1f);
                     if (hit.jiggle != null) hit.jiggle.Hit(Mathf.Lerp(1f, 1.8f, s), by);
                     hurtUntil = Mathf.Max(hurtUntil, Time.time + Mathf.Lerp(hurtFaceSeconds.x, hurtFaceSeconds.y, scoring && counter ? 1f : s));
                     if (hitEffect != null) EffectPool.Play(hitEffect, at, hitEffectSize * scale * Mathf.Lerp(0.7f, 1.2f, s));
+                    // (Acting: now and then a hard counter spins its head right round on its neck.)
+                    if (scoring && counter && s >= 0.8f && Random.value < 0.3f * acting)
+                    {
+                        headSpinFrom = Time.time;
+                        headSpinWay = Random.value < 0.5f ? -1f : 1f;
+                    }
                     Play(hitSounds, at, volume * Mathf.Lerp(0.4f, 1f, s));
                     if (((scoring && counter) || s >= 0.45f) && Time.time - lastHurtAt >= hurtEvery)
                     {
@@ -2276,6 +3236,8 @@ namespace Game.Bonus
                     // (A shoulder only rolls back: not a body shot.)
                     if (hit.shoulder != null || !scoring) return;
                     BodyShots++;
+                    // (Kill the body, the guard follows: it wears its guard health down a little too.)
+                    DrainGuards(style.bodyGuardDrain, direction);
                     if (bodyCandies != 0) Score(bodyCandies * CandyTimes, "body");
                     if (p.By != null) p.By.DamageBuzz(1f);
                     daze += 0.5f * Mathf.Lerp(0.8f, 1.4f, s);
@@ -2349,6 +3311,10 @@ namespace Game.Bonus
             slipping = false;
             slipUntil = 0f;
             EndAttack();
+            ClearTricks();
+            spinUntil = 0f;
+            duckUntil = 0f;
+            ResetActing();
             // (No shove or footwork left over to slide it off once it's back up.)
             footVel = Vector3.zero;
             shoveVel = Vector3.zero;
@@ -2483,8 +3449,11 @@ namespace Game.Bonus
             HideStars();
             // (Angrier, but never more than 20% quicker: it stays at its level.)
             quick = Mathf.Max(0.8f, quick * angrierAfterKnockdown);
-            // (Up again with all its breath.)
+            // (Up again with all its breath, and its guard whole.)
             breath = StaminaMax;
+            ResetGuard();
+            spinNow = spinVel = 0f;
+            duckExtra = 0f;
             routine = null;
             mode = fighting ? Mode.Guard : Mode.Waiting;
             nextActionAt = Time.time + 0.8f;
@@ -2564,10 +3533,203 @@ namespace Game.Bonus
                 Show(g);
                 Play(gloveSounds, g.pos, volume * 0.5f);
             }
+            // Built (acting): a tap of its gloves, "let's go".
+            if (acting > 0f) yield return TapGloves();
             building = false;
             Ready = true;
             mode = fighting ? Mode.Guard : Mode.Waiting;
             routine = null;
+        }
+
+        // ---------- Its mistakes and taunts (2026-12-07) ----------
+
+        // A taunt: gloves out wide, wiggling, tongue out (a free shot); or (its level's Taunt Trap, when it may) a trap:
+        // gloves kept in, a crazy face; a punch into it is dodged for sure and countered (see Defend).
+        private void StartTaunt(float seconds, bool canTrap)
+        {
+            mode = Mode.Taunt;
+            modeUntil = Time.time + seconds;
+            nextActionAt = modeUntil + 0.4f;
+            trapTaunt = canTrap && Random.value < Pick(style.tauntTrap, round - 1, 0f);
+            // (Its acting: a real taunt's kind, never the same twice running; a shuffler mostly shuffles. See Acting.)
+            var lastKind = tauntKind;
+            tauntKind = TauntKind.Wiggle;
+            if (!trapTaunt && acting > 0f)
+            {
+                float r = Random.value;
+                tauntKind = style.shuffle ? r < 0.5f ? TauntKind.Wiggle : r < 0.75f ? TauntKind.Flex : TauntKind.Chin
+                                          : (TauntKind)(((int)lastKind + Random.Range(1, 4)) % 4);
+                flexSide = Random.value < 0.5f ? -1f : 1f;
+            }
+            foreach (var g in gloves) if (g != null) g.blockUntil = 0f;
+            Taunts++;
+            if (trapTaunt)
+            {
+                TrapTaunts++;
+                Play(laughSounds, HeadPoint, volume * 0.8f);
+            }
+            else Play(tauntSound, HeadPoint, volume);
+        }
+
+        // Tired arms after its combination: its guard drops to its belly for Drop Seconds (not winded: a head hit there
+        // is a counter).
+        private void DropGuard()
+        {
+            mode = Mode.LowGuard;
+            modeUntil = Time.time + style.dropSeconds;
+            nextActionAt = Mathf.Max(nextActionAt, modeUntil + 0.3f);
+            foreach (var g in gloves) if (g != null) g.blockUntil = 0f;
+            Drops++;
+        }
+
+        // A spun miss: it turns round on past its punch (Spin Degrees, the way it swung), then back.
+        private void Spin(float way)
+        {
+            Spins++;
+            spinWant = way * style.spinDegrees;
+            spinUntil = Time.time + 0.45f;
+        }
+
+        // Its tricks and reads start over (a bell, a knockdown, a new level).
+        private void ClearTricks()
+        {
+            trapTaunt = false;
+            forceCounter = false;
+            readArmed = false;
+            missedMeNext = false;
+            stepping = false;
+            overPunch = false;
+            forcedNext = null;
+            baitUntil = 0f;
+            stumbleUntil = 0f;
+            handsLowSince = -1f;
+            turtleSince = -1f;
+            dodgesRun = 0;
+            dodgedBy = null;
+            whiffBy = null;
+        }
+
+        // ---------- Guard health (2026-12-07: Hard, and lighter the Expert) ----------
+
+        // Its level's guard health per glove now (this round's, times Guard Times; 0 = none).
+        private float GuardMax => style != null ? Mathf.Max(0f, Pick(style.guardHp, round - 1, 0f)) * guardTimes : 0f;
+
+        private static bool Broken(Glove g) => g != null && g.broken;
+
+        // A glove's share of its guard health left (1 with none; 0 broken).
+        private float GuardShare(Glove g)
+        {
+            float max = GuardMax;
+            if (max <= 0f || g == null) return 1f;
+            return g.broken ? 0f : Mathf.Clamp01(g.hp / max);
+        }
+
+        // Its skin's brightness by guard health: a step darker each quarter lost.
+        private static float GuardShade(float share) => share > 0.75f ? 1f : share > 0.5f ? 0.8f : share > 0.25f ? 0.62f : 0.45f;
+
+        // Both gloves whole and full (a new level, a bell, back up after a knockdown).
+        private void ResetGuard()
+        {
+            float max = GuardMax;
+            foreach (var g in gloves)
+            {
+                if (g == null) continue;
+                g.hp = max;
+                g.broken = false;
+                g.brokenUntil = 0f;
+                g.hpHitAt = -99f;
+            }
+        }
+
+        // A broken glove comes back (at Guard Back At) when its time is up; a whole one fills again once it's left alone
+        // for Guard Regen Delay.
+        private void RegenGuard(float dt)
+        {
+            float max = GuardMax;
+            if (max <= 0f) return;
+            foreach (var g in gloves)
+            {
+                if (g == null) continue;
+                if (g.broken)
+                {
+                    if (Time.time < g.brokenUntil) continue;
+                    // Back up: it pops into its guard again.
+                    g.broken = false;
+                    g.hp = max * style.guardBackAt;
+                    g.hpHitAt = Time.time;
+                    g.size = 1.12f;
+                    if (g.jiggle != null) g.jiggle.Hit(1.5f);
+                    Puff(g.pos, 0.4f * scale);
+                    Play(gloveSounds, g.pos, volume * 0.5f);
+                    continue;
+                }
+                if (g.hp < max && Time.time - g.hpHitAt >= style.guardRegenDelay) g.hp = Mathf.Min(max, g.hp + style.guardRegen * dt);
+            }
+        }
+
+        // The player's punch on a guarding glove: its guard health goes down by how hard (a flying fist's by its share),
+        // a jolt and a puff at each quarter; at 0 it breaks. True if it broke.
+        private bool HitGuard(Glove g, float s, Vector3 dir, bool flying)
+        {
+            float max = GuardMax;
+            if (max <= 0f || g == null || g.broken) return false;
+            float before = g.hp / max;
+            float damage = Mathf.Lerp(guardDamage.x, guardDamage.y, Mathf.Clamp01(s)) * (flying ? flyingGuardShare : 1f);
+            g.hp = Mathf.Max(0f, g.hp - damage);
+            g.hpHitAt = Time.time;
+            if (g.hp <= 0f)
+            {
+                BreakGuard(g, dir);
+                return true;
+            }
+            if (GuardShade(g.hp / max) < GuardShade(before))
+            {
+                if (g.jiggle != null) g.jiggle.Hit(1.4f);
+                Puff(g.pos, 0.35f * scale);
+                Play(thumpSounds, g.pos, volume * 0.35f);
+            }
+            return false;
+        }
+
+        // A body shot wears both gloves' guard health down a little (it may break one).
+        private void DrainGuards(float amount, Vector3 dir)
+        {
+            if (amount <= 0f || GuardMax <= 0f) return;
+            foreach (var g in gloves)
+            {
+                if (g == null || g.broken) continue;
+                g.hp = Mathf.Max(0f, g.hp - amount);
+                g.hpHitAt = Time.time;
+                if (g.hp <= 0f) BreakGuard(g, dir);
+            }
+        }
+
+        // Its guard health gone: that glove is knocked away and hangs at its belly (no blocks, no punches with it) for
+        // its level's Guard Broken Seconds, dark and small; it winces. Both broken: its guard shatters, it's open.
+        private void BreakGuard(Glove g, Vector3 dir)
+        {
+            g.hp = 0f;
+            g.broken = true;
+            g.brokenUntil = Time.time + Pick(style.guardBrokenSeconds, round - 1, 2.5f);
+            g.blockUntil = 0f;
+            g.vel += dir * 3f;
+            g.spinVel += Random.onUnitSphere * 600f;
+            if (g.jiggle != null) g.jiggle.Hit(1.5f);
+            GloveBreaks++;
+            Puff(g.pos, 0.8f * scale);
+            Play(gloveSounds, g.pos, volume);
+            Play(thumpSounds, g.pos, volume * 0.6f);
+            if (Time.time - lastHurtAt >= hurtEvery)
+            {
+                lastHurtAt = Time.time;
+                Play(hurtSounds, HeadPoint, volume);
+            }
+            flinchUntil = Mathf.Max(flinchUntil, Time.time + 0.6f);
+            // (Already open, taunting or resting with its guard low: no more opening than that.)
+            if (!Broken(Other(g)) || !fighting || IsOpen || mode == Mode.Down || mode == Mode.Gone || building) return;
+            Shatters++;
+            if (mode == Mode.WindUp) StopAttack();
+            Open(style.shatterSeconds, false);
         }
 
         // ---------- Gloves ----------
@@ -2608,10 +3770,12 @@ namespace Game.Bonus
             float t = Time.time;
             if (mode == Mode.Down || t < dizzyUntil) return Face.Dizzy;
             if (t < hurtUntil) return Face.Hurt;
-            if (((mode == Mode.WindUp || mode == Mode.Throw) && CurrentMove == Move.Haymaker) || dashing) return Face.Crazy;
+            if (((mode == Mode.WindUp || mode == Mode.Throw) && (CurrentMove == Move.Haymaker || overPunch)) || dashing) return Face.Crazy;
+            // (A trap taunt: crazy, not the tongue: the tell.)
+            if (mode == Mode.Taunt && trapTaunt) return Face.Crazy;
             if (mode == Mode.Taunt || t < laughUntil) return Face.Taunt;
             if (t < crazyUntil) return Face.Crazy;
-            if (mode == Mode.Open || t < flinchUntil) return Face.Scared;
+            if (mode == Mode.Open || t < flinchUntil || (Broken(gloves[0]) && Broken(gloves[1]))) return Face.Scared;
             if (mode == Mode.LowGuard || (mode == Mode.Waiting && fought)) return Face.Tired;
             if (fighting && daze >= Pick(style.knockdownAt, round - 1, 8f) * tiredAtDaze) return Face.Tired;
             return Face.Fight;
@@ -2627,8 +3791,8 @@ namespace Game.Bonus
             if (changed && !building && face != Face.Hurt && face != Face.Dizzy && headJiggle != null) headJiggle.Hit(0.35f);
         }
 
-        // Its head's middle without the head's own knock (the guard follows the stack, not the snap).
-        private Vector3 RestHeadPoint() => body != null ? body.TransformPoint(faceInBody) : HeadPoint;
+        // Its head's middle without the head's own knock (the guard follows the stack and its squash, not the snap).
+        private Vector3 RestHeadPoint() => body != null ? body.TransformPoint(faceInBody + Vector3.up * LiftHead) : HeadPoint;
 
         private Vector3 GloveTarget(Glove g) =>
             Time.time < g.blockUntil ? transform.TransformPoint(g.blockLocal) : GuardPoint(g);
@@ -2639,10 +3803,13 @@ namespace Game.Bonus
         {
             var offset = mode switch
             {
-                Mode.Open or Mode.Taunt => openGuard,
+                Mode.Open => openGuard,
+                // (A trap taunt keeps its gloves in, ready: the tell against a real one's, out wide.)
+                Mode.Taunt => trapTaunt ? lowAt : TauntGlove(g),
                 Mode.LowGuard => lowGuard,
                 Mode.Waiting => restGuard,
-                _ => style.guard switch
+                // (A broken glove hangs at its belly.)
+                _ => g.broken ? lowGuard : style.guard switch
                 {
                     GuardKind.Closed => closedAt,
                     GuardKind.Low => lowAt,
@@ -2655,7 +3822,31 @@ namespace Game.Bonus
             switch (mode)
             {
                 case Mode.Taunt:
-                    local.y += Mathf.Sin(t * 9f + g.side) * 0.06f;
+                    if (trapTaunt)
+                    {
+                        local.y += Mathf.Sin(t * beat * Mathf.PI * 2f + g.side * 1.6f) * 0.012f;
+                        break;
+                    }
+                    switch (tauntKind)
+                    {
+                        case TauntKind.Flex:
+                            // The flexed glove pumps; the other rests on its hip.
+                            if (g.side == flexSide) local.y += Mathf.Sin(t * 7f) * 0.035f;
+                            break;
+                        case TauntKind.Shimmy:
+                            // Jazz hands: quick little circles.
+                            local += new Vector3(0f, Mathf.Sin(t * 17f + g.side), Mathf.Cos(t * 17f + g.side)) * 0.035f;
+                            break;
+                        case TauntKind.Chin:
+                            // Behind its back, swaying a little.
+                            local.y += Mathf.Sin(t * 4f + g.side) * 0.015f;
+                            break;
+                        default:
+                            local.y += Mathf.Sin(t * 9f + g.side) * 0.06f;
+                            // Beckoning from out of reach: its gloves curl in towards it, "come on".
+                            if (style.tauntOutside) local.z += 0.04f - Mathf.Max(0f, Mathf.Sin(t * 8f + g.side * 1.5f)) * 0.09f;
+                            break;
+                    }
                     break;
                 case Mode.Waiting:
                     local.y += Mathf.Sin(t * 2f + g.side * 1.3f) * 0.03f;
@@ -2667,11 +3858,17 @@ namespace Game.Bonus
                     local.z += Mathf.Sin(t * beat * Mathf.PI + g.side * 2.1f) * 0.02f * pump;
                     break;
             }
+            // Stumbling on past its missed punch (acting): its gloves windmill for its balance, opposite ways round.
+            if (mode == Mode.Open && t < stumbleUntil && acting > 0f)
+            {
+                float w = t * 13f + (g.side > 0f ? Mathf.PI : 0f);
+                local += new Vector3(0f, Mathf.Sin(w), Mathf.Cos(w)) * (0.13f * acting);
+            }
             return RestHeadPoint() + transform.rotation * (local * scale);
         }
 
         // Where the glove pulls back to before it throws: the tell.
-        private Vector3 WindUpPoint(Move move, Glove g)
+        private Vector3 WindUpPoint(Move move, Glove g, float wide = 1f)
         {
             var local = move switch
             {
@@ -2682,7 +3879,8 @@ namespace Game.Bonus
                 Move.Haymaker => new Vector3(0.42f * g.side, 0.18f, -0.32f),
                 _ => new Vector3(0.3f * g.side, -0.02f, -0.12f),
             };
-            return RestHeadPoint() + transform.rotation * (local * scale);
+            // (An over-committed punch pulls back wider: the tell.)
+            return RestHeadPoint() + transform.rotation * (local * (scale * wide));
         }
 
         private static Vector3 AimPoint(Move move, Transform e) =>
@@ -2709,24 +3907,48 @@ namespace Game.Bonus
         private void Show(Glove g)
         {
             if (g?.t == null) return;
-            g.t.position = g.pos;
+            var shown = g.pos;
+            // (Its guard health nearly gone: the glove trembles.)
+            if (!g.free && !g.broken && GuardShare(g) < 0.25f)
+            {
+                float k = Time.time * 188f + g.side;
+                shown += new Vector3(Mathf.Sin(k), Mathf.Sin(k * 0.91f + 1.3f), Mathf.Cos(k * 1.08f)) * (0.006f * scale);
+            }
+            g.t.position = shown;
             var e = Eyes();
             var at = e != null ? e.position - g.pos : transform.forward;
             if (at.sqrMagnitude < 0.0001f) at = transform.forward;
-            // Its stem points half up, half at the player, like a knuckle; turned by any knock.
-            g.t.rotation = AngleAxis(g.spin) * Quaternion.LookRotation(at.normalized, Vector3.up) * Quaternion.Euler(45f, 0f, 0f);
+            // A boxing glove (knuckles +Z, thumb +Y; user 2026-12-07): in guard its knuckles point up and a little at the
+            // player, its palm in and its thumb back and a little in (a boxer's guard seen from the front); punching, its
+            // knuckles at the player's eyes, thumb up, palm in. Turned by any knock.
+            var guard = style.guard == GuardKind.Closed ? (g.side < 0f ? ClosedTurnL : ClosedTurnR) : g.side < 0f ? GuardTurnL : GuardTurnR;
+            g.t.rotation = AngleAxis(g.spin) * Quaternion.LookRotation(at.normalized, Vector3.up) *
+                           Quaternion.Slerp(guard, Quaternion.identity, g.aim);
+            // (Tapping its gloves together: knuckles to knuckles, thumbs up.)
+            if (tapTurn > 0f)
+                g.t.rotation = Quaternion.Slerp(g.t.rotation, Quaternion.LookRotation(transform.right * -g.side, transform.up), tapTurn);
             g.t.localScale = g.restScale * g.size;
             Tint(g);
+        }
+
+        // A glove's guard turn (see Guard Turn L): its side (-1 its left), turned in this many degrees (its thumb from back
+        // toward its face round to the other glove).
+        private static Quaternion GuardTurn(float side, float turnIn)
+        {
+            float s = Mathf.Sin(turnIn * Mathf.Deg2Rad), c = Mathf.Cos(turnIn * Mathf.Deg2Rad);
+            return Quaternion.LookRotation(new Vector3(0f, 0.866f, 0.5f), new Vector3(-side * s, 0.5f * c, -0.866f * c));
         }
 
         // Its glow (its level's colour) over its skin, which fades as it glows.
         private void Tint(Glove g)
         {
             if (g?.mat == null) return;
-            // (Winded: its gloves' rest glow goes out; a punch's tell is never touched.)
+            // (Winded or its guard broken: its gloves' rest glow goes out; a punch's tell is never touched.)
             var colour = glowColour.a > 0f ? glowColour : style.glow;
-            g.mat.SetColor(EmissionId, colour * (Mathf.Max(g.glow, winded ? 0f : glowAtRest) * glowStrength));
-            var skin = g.skin * (1f - glowHidesSkin * Mathf.Clamp01(g.glow));
+            g.mat.SetColor(EmissionId, colour * (Mathf.Max(g.glow, winded || g.broken ? 0f : glowAtRest) * glowStrength));
+            // Its guard health shows on its skin only: a step darker each quarter lost, dark when broken.
+            float shade = GuardMax <= 0f ? 1f : g.broken ? 0.3f : GuardShade(GuardShare(g));
+            var skin = g.skin * (shade * (1f - glowHidesSkin * Mathf.Clamp01(g.glow)));
             skin.a = g.skin.a;
             g.mat.SetColor(BaseColourId, skin);
         }
@@ -2792,6 +4014,34 @@ namespace Game.Bonus
             float w = 2f * Mathf.PI * Mathf.Max(0.05f, spring.x);
             v += ((target - x) * (w * w) - v * (2f * Mathf.Clamp01(spring.y) * w)) * dt;
             x += v * dt;
+        }
+
+        private static void Spring(ref float x, ref float v, float target, Vector2 spring, float dt)
+        {
+            float w = 2f * Mathf.PI * Mathf.Max(0.05f, spring.x);
+            v += ((target - x) * (w * w) - v * (2f * Mathf.Clamp01(spring.y) * w)) * dt;
+            x += v * dt;
+        }
+
+        // 0 to 1, a little past 1 before it settles (a spin that comes round a bit too far, and back).
+        private static float EaseOutBack(float k)
+        {
+            const float c1 = 1.70158f, c3 = c1 + 1f;
+            float u = Mathf.Clamp01(k) - 1f;
+            return 1f + c3 * u * u * u + c1 * u * u;
+        }
+
+        // A pumpkin squashed to this height times its rest (narrower when taller: the same size).
+        private static Vector3 Squashed(Vector3 rest, float height)
+        {
+            float w = 1f / Mathf.Sqrt(Mathf.Max(0.5f, height));
+            return Vector3.Scale(rest, new Vector3(w, height, w));
+        }
+
+        // (Only when it changes: its colliders aren't updated each frame for nothing.)
+        private static void SetScale(Transform t, Vector3 to)
+        {
+            if (t.localScale != to) t.localScale = to;
         }
 
         private static Quaternion AngleAxis(Vector3 v)

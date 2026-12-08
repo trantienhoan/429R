@@ -13,7 +13,7 @@ namespace Game.Bonus
     /// Pumpkin Sparring (user 2026-12-05, the PLAN's booth pick), the bonus after the Living room: the Play Bonus Round
     /// action makes it at the bonus stage when the player earned it (every enemy killed before taking the Yellow Seed).
     /// - The chest (the nesting round's, Treasure_Chest_PUMPKIN_EXTRA) comes; touching or punching it open brings three
-    ///   of the man's heads floating up in front of the player: EASY, HARD and DEVIL (user, 2026-12-05: "Punch one to
+    ///   of the man's heads floating up in front of the player: EASY, HARD and EXPERT (user, 2026-12-05: "Punch one to
     ///   fight that level; harder pays more candies"). The one punched flies off and becomes the pumpkin man (Pumpkin
     ///   Boxer) at that level: its pumpkins drop in where the chest was and stack up, its gloves fly in.
     /// - "FISTS UP!" over its head: the first bell rings when the player puts the guard up (both fists in front of the
@@ -41,7 +41,7 @@ namespace Game.Bonus
         [SerializeField] private AudioClip riseSound;
 
         [Header("Level (picked before the fight)")]
-        [Tooltip("Three of the man's heads float up in front of the player: EASY, HARD and DEVIL; the one punched is his " +
+        [Tooltip("Three of the man's heads float up in front of the player: EASY, HARD and EXPERT; the one punched is his " +
                  "level (harder pays more candies). Nothing punched this long (seconds): EASY.")]
         [Min(5f)] [SerializeField] private float pickWaitSeconds = 60f;
         [Tooltip("How far in front of the player's eyes the middle one floats, and how far apart they are (metres).")]
@@ -92,8 +92,9 @@ namespace Game.Bonus
         private static readonly Color Pale = new(1f, 1f, 1f, 1f);
         private static readonly Color Red = new(1f, 0.35f, 0.25f, 1f);
         private const float CandyReach = 15f;
-        // The level pick: EASY, HARD, DEVIL, their colours and the faces their heads wear (cheeky, fighting, crazy).
-        private static readonly string[] LevelNames = { "EASY", "HARD", "DEVIL" };
+        // The level pick: EASY, HARD, EXPERT (Level.Devil; the user's word, 2026-12-07), their colours and the faces their
+        // heads wear (cheeky, fighting, crazy).
+        private static readonly string[] LevelNames = { "EASY", "HARD", "EXPERT" };
         private static readonly Color[] LevelColours = { new(0.55f, 1f, 0.42f, 1f), new(1f, 0.62f, 0.15f, 1f), new(1f, 0.24f, 0.2f, 1f) };
         private static readonly PumpkinBoxer.Face[] LevelFaces = { PumpkinBoxer.Face.Taunt, PumpkinBoxer.Face.Fight, PumpkinBoxer.Face.Crazy };
 
@@ -128,7 +129,7 @@ namespace Game.Bonus
         /// <summary>The level heads are up, waiting for a punch.</summary>
         public bool Picking => pick != null && pick.Picking;
 
-        /// <summary>A level head's collider (0 EASY, 1 HARD, 2 DEVIL) while they're up: for tests.</summary>
+        /// <summary>A level head's collider (0 EASY, 1 HARD, 2 EXPERT) while they're up: for tests.</summary>
         public Collider PickCollider(int level) => pick != null ? pick.PickCollider(level) : null;
 
         /// <summary>The round is over and its candies are eaten: Play Bonus Round goes on.</summary>
@@ -334,7 +335,7 @@ namespace Game.Bonus
 
         // ---------- The level pick ----------
 
-        // Three of his heads float up in front of the player (towards where the chest was): EASY on the left, HARD, DEVIL
+        // Three of his heads float up in front of the player (towards where the chest was): EASY on the left, HARD, EXPERT
         // on the right, each wearing its face (cheeky, fighting, crazy) and its name and candies over it. The first one
         // punched is his level; the others sink away. (None punched for Pick Wait Seconds: EASY.) The heads are the
         // shared Boxer Pick's (the Boxing Gate picks the same way).
@@ -443,7 +444,7 @@ namespace Game.Bonus
             barWhite = white;
             barLevel = level;
             var lit = white ? "FFFFFF" : ColorUtility.ToHtmlStringRGB(LevelColours[Mathf.Clamp(level, 0, LevelColours.Length - 1)]);
-            barText = "\n<cspace=0.12em><color=#" + lit + ">" + new string('|', left) + "</color><color=#FFFFFF38>" +
+            barText = "\n<cspace=0.12em><color=#" + lit + ">" + new string('|', left) + "</color><color=#FFFFFF18>" +
                       new string('|', all - left) + "</color></cspace>";
             return barText;
         }
