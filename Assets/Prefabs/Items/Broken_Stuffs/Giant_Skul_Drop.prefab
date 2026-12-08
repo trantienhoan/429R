@@ -30,7 +30,7 @@ Transform:
   m_GameObject: {fileID: 732946973928601072}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.12469101, y: -0.43283096, z: 0.073149204}
+  m_LocalPosition: {x: 0.19331901, y: 0.6543789, z: 0.4973507}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -112,8 +112,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.2463722, y: 0.42740893, z: 1.2879932}
-  m_Center: {x: -0.11687261, y: 0.05207514, z: -0.17131516}
+  m_Size: {x: 0.25694835, y: 0.26349998, z: 0.14244044}
+  m_Center: {x: 0.000000007450581, y: 0, z: 0}
 --- !u!54 &4898338094557059461
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -414,7 +414,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -537,7 +537,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -923,7 +923,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -1087,7 +1087,7 @@ Transform:
   m_GameObject: {fileID: 1640537820745469687}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.39636612, y: 0.07807204, z: 0.21886921}
+  m_LocalPosition: {x: -0.19331901, y: 0.6543789, z: 0.4973507}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1169,8 +1169,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.9436787, y: 1.0943856, z: 0.78257513}
-  m_Center: {x: -0.12899092, y: -0.018409401, z: -0.069399565}
+  m_Size: {x: 0.25694838, y: 0.26349998, z: 0.14244044}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &6511444503788588131
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1471,7 +1471,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -1594,7 +1594,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -1660,9 +1660,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2049412565174017298}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.13000298, y: -0.45299098, z: 0.9236931}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: -0.38268346, z: -0, w: 0.9238795}
+  m_LocalPosition: {x: 0.47773057, y: 0.08835184, z: 0.3565123}
+  m_LocalScale: {x: 0.99999994, y: 1, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1859700675248587278}
@@ -1700,7 +1700,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1743,8 +1743,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.481911, y: 0.41030332, z: 0.6369749}
-  m_Center: {x: -0.028592855, y: 0.013705805, z: -0.048060566}
+  m_Size: {x: 1.0959004, y: 0.26953506, z: 0.40849233}
+  m_Center: {x: -0.1268013, y: 0.0021659136, z: 0.0138987675}
 --- !u!54 &8476088287309551717
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -2045,7 +2045,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -2168,7 +2168,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -2235,7 +2235,7 @@ Transform:
   m_GameObject: {fileID: 3170037319218389880}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.23886299, y: -0.13713102, z: 0.31740618}
+  m_LocalPosition: {x: 0.0953088, y: 0.22669774, z: 0.627666}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2274,7 +2274,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2317,8 +2317,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.50470364, y: 0.39617163, z: 0.38793078}
-  m_Center: {x: -0.010753751, y: -0.046242215, z: 0.0067153573}
+  m_Size: {x: 0.602754, y: 0.5779137, z: 0.5059133}
+  m_Center: {x: 0.043579504, y: 0.0622591, z: -0.10562256}
 --- !u!54 &3299743913291348633
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -2619,7 +2619,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -2742,7 +2742,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -2809,7 +2809,7 @@ Transform:
   m_GameObject: {fileID: 4061385010313513355}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.42126465, y: 0.05477514, z: -0.47359276}
+  m_LocalPosition: {x: 0.3407309, y: 0.57148343, z: 0.26020765}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2848,7 +2848,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2891,8 +2891,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.3560588, y: 1.2014642, z: 1.1088383}
-  m_Center: {x: 0.023958296, y: -0.016628444, z: -0.047212392}
+  m_Size: {x: 0.66627884, y: 1.0158772, z: 0.8432454}
+  m_Center: {x: -0.09511769, y: 0.086492464, z: -0.062707245}
 --- !u!54 &1231914810583179021
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -3193,7 +3193,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -3316,7 +3316,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -3383,7 +3383,7 @@ Transform:
   m_GameObject: {fileID: 4414660798374972836}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.35583496, y: 0.0595694, z: -0.14560556}
+  m_LocalPosition: {x: -0.17936923, y: 0.25557306, z: 0.20827937}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3422,7 +3422,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3465,8 +3465,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.29160655, y: 0.6256132, z: 0.883121}
-  m_Center: {x: 0.04034408, y: 0.032695517, z: -0.09656368}
+  m_Size: {x: 1.0247767, y: 0.64143753, z: 1.0800377}
+  m_Center: {x: 0.14184764, y: 0.07685348, z: -0.034980655}
 --- !u!54 &3584891694732610260
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -3767,7 +3767,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -3890,7 +3890,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -3957,7 +3957,7 @@ Transform:
   m_GameObject: {fileID: 4773366974528352575}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.25465012, y: -0.25118357, z: -0.05669403}
+  m_LocalPosition: {x: 0.10973276, y: 0.4471594, z: -0.36839008}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3996,7 +3996,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4039,8 +4039,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.89571357, y: 0.6145972, z: 1.3099477}
-  m_Center: {x: -0.15678628, y: 0.005605027, z: -0.13766828}
+  m_Size: {x: 1.1133704, y: 1.1491017, z: 0.73555994}
+  m_Center: {x: -0.09442064, y: 0.12739155, z: -0.03882985}
 --- !u!54 &5070968438785837022
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -4341,7 +4341,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -4464,7 +4464,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -4530,9 +4530,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6468972183934733710}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.7313309, y: -0.34190348, z: -0.37710425}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -3.3138708e-17, y: 0.92387956, z: 3.3138708e-17, w: -0.38268346}
+  m_LocalPosition: {x: -0.4765123, y: 0.08835184, z: 0.3577304}
+  m_LocalScale: {x: 0.99999994, y: 1, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1859700675248587278}
@@ -4570,7 +4570,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4613,8 +4613,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.5836403, y: 0.45855546, z: 0.4544509}
-  m_Center: {x: -0.0072213113, y: -0.0055119917, z: -0.00011370331}
+  m_Size: {x: 1.0959004, y: 0.26953506, z: 0.40849227}
+  m_Center: {x: -0.12680131, y: 0.0021659136, z: 0.013898812}
 --- !u!54 &6352006336485481167
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -4915,7 +4915,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -5038,7 +5038,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -5104,9 +5104,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7017569768189022795}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.40179825, y: -0.3980088, z: 0.642324}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -3.3138708e-17, y: 0.92387956, z: 3.3138708e-17, w: -0.38268346}
+  m_LocalPosition: {x: 0.5359992, y: 0.08798236, z: -0.6575241}
+  m_LocalScale: {x: 0.99999994, y: 1, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1859700675248587278}
@@ -5144,7 +5144,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5187,8 +5187,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.56485987, y: 0.63907695, z: 0.30110985}
-  m_Center: {x: 0.0051968247, y: -0.002594605, z: -0.0053926855}
+  m_Size: {x: 1.0540996, y: 0.2770747, z: 0.41131037}
+  m_Center: {x: 0.2320458, y: 0.0005550012, z: 0.0018601269}
 --- !u!54 &3624488598960128931
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -5489,7 +5489,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -5612,7 +5612,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -5678,9 +5678,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7115804913455695848}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.18478584, y: -0.45711794, z: -0.039208412}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: -0.38268346, z: -0, w: 0.9238795}
+  m_LocalPosition: {x: -0.53752404, y: 0.08798236, z: -0.6559992}
+  m_LocalScale: {x: 0.99999994, y: 1, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1859700675248587278}
@@ -5718,7 +5718,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5761,8 +5761,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.6502557, y: 0.62190396, z: 2.0440297}
-  m_Center: {x: -0.038689405, y: 0.047928065, z: 0.19059637}
+  m_Size: {x: 1.0540994, y: 0.2770747, z: 0.41131037}
+  m_Center: {x: 0.23204583, y: 0.0005550012, z: 0.0018601716}
 --- !u!54 &3664433637895901840
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -6063,7 +6063,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -6186,7 +6186,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -6253,7 +6253,7 @@ Transform:
   m_GameObject: {fileID: 7502787634024156010}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.104631424, y: 0.14661807, z: 0.043815136}
+  m_LocalPosition: {x: -0.27396563, y: 0.83698374, z: 0.22142792}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6292,7 +6292,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 23cbffea3d9712241ad5e90990f71e8e, type: 2}
+  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6335,8 +6335,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.82548094, y: 0.95277673, z: 1.308644}
-  m_Center: {x: -0.20768793, y: -0.037759036, z: -0.17375651}
+  m_Size: {x: 0.81414807, y: 0.84480774, z: 0.99963486}
+  m_Center: {x: 0.10228689, y: -0.06289172, z: -0.12884884}
 --- !u!54 &3383071184065348720
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -6637,7 +6637,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa,
+          value: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -6760,7 +6760,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1

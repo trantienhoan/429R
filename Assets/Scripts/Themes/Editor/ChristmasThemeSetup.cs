@@ -23,13 +23,14 @@ namespace Game.EditorTools
     /// head under the horn), the candy bag (a Santa sack), the bosses' crown (a Santa hat) and pumpkin butt (a snow
     /// shell). The pumpkin boss becomes a snowman on its own bones (BuildBossMesh: every move plays as it is; snow-coloured
     /// cracks); the rooftop's giant keeps its skeleton under a snow head (BuildGiantMesh). The 3 gates with the
-    /// PlayGround around them, and the tree pumpkins (pine cones: 2 Pine Tree) keep theirs. The
+    /// PlayGround around them, and the tree pumpkins (2 Tree Snowballs) keep theirs. The
     /// models come from Exports/Xmas/tools/xmas_models.py (Blender); each Christmas mesh has the name of the Halloween
     /// mesh it stands in for.
     ///
-    /// 2 Pine Tree: the rooftop's Pumpkin_Tree becomes a snowy pine with lights and baubles on the old tree's bones
-    /// (BuildPineMesh), its pumpkin slots on the pine's branch tips; the throwable and growing pumpkins become pine cones.
-    /// The green stone pumpkin in its crown is a snowball (1 Snowballs) and bursts into snow chunks.
+    /// 2 Tree Snowballs: the throwable and growing pumpkins become plain snowballs (user 2026-12-08: the pine cones
+    /// didn't look good). The rooftop's Pumpkin_Tree keeps its own model at Christmas (user 2026-12-08: "use the old
+    /// pumpkin_tree. The new tree is not needed, remove it"). The green stone pumpkin in its crown is a snowball
+    /// (1 Snowballs) and bursts into snow chunks.
     ///
     /// 3 Snow Bugs: the spiders', cockroaches' and bees' pumpkin materials wear Christmas copies of their colour
     /// textures (Exports/Xmas/tools/snow_bugs.py): snow-white shells with twig legs (the bee: candy-cane stripes),
@@ -44,15 +45,19 @@ namespace Game.EditorTools
     /// stripes; drips, moss and dirt gone) and the rooftop (snow on the stones and the pit, a snowed-over lid whose
     /// carved pumpkin is a snowball with red eyes, frosted walls with rime) wear Christmas copies of their textures
     /// (Exports/Xmas/tools/xmas_rooms.py), swapped on the materials (RoomTextures); the lid's purple ring light turns
-    /// frost blue like the pit's glow (RoomColours). The bedroom base's bunting flags go red, white and green.
+    /// frost blue like the pit's glow (RoomColours). The bedroom base's bunting flags go red, white and green. The
+    /// rooftop walls have no crack lines (their own normal map too). The kit rooms' floor tiles wear a snow material
+    /// (Room_Snow_Floor_Mat_Xmas; RoomFloors): the whole floor under snow, inside too (user, 2026-12-08).
     ///
     /// 6 Snow and Sky: the night sky gets moonlit snow clouds and the tree drops snowflake crystals instead of maple
     /// leaves (Exports/Xmas/tools/xmas_sky.py, SkyTextures); the sky's red glow on the south horizon turns frost blue
     /// (SkyColours). The falling snow round the player has no rows: on
-    /// Christmas, Game.Themes.ThemeSnowfall makes Resources/Themes/Xmas_Snowfall when the game starts.
+    /// Christmas, Game.Themes.ThemeSnowfall makes Resources/Themes/Xmas_Snowfall when the game starts; a magic snow
+    /// that falls everywhere, indoors too (user, 2026-12-08 evening; it was rooftop only at noon), with twinkling
+    /// glints (ThemeMagicSnowMenu, menu 11).
     ///
     /// 7 Decor: strings of lights along the tops of the kit rooms' walls, wreaths, garlands and stockings on them, a
-    /// candy cane on each corner block of the rooftop and a little tree with gifts in its north arm (Themes/Christmas/
+    /// candy cane on each corner block of the rooftop and a little tree with gifts in the NW corner of its square (Themes/Christmas/
     /// Decor prefabs, placed in the kit and rooftop prefabs, off on Halloween; the rows switch them on).
     /// </summary>
     public static class ChristmasThemeSetup
@@ -90,28 +95,33 @@ namespace Game.EditorTools
             { "Assets/Models/Bedroom_Stuffs/pumpkin_bowling_enemy.fbx", "Snowball_Bowling.fbx" },
             { "Assets/Models/Bedroom_Stuffs/Furniture_Drops/pumpkin_evil_0_drop.fbx", "Snow_Chunks_Evil.fbx" },
             { "Assets/Models/Bedroom_Stuffs/Furniture_Drops/pumpkin_0_drop.fbx", "Snow_Chunks_Face.fbx" },
-            { "Assets/Models/Bedroom_Stuffs/Furniture_Drops/pumpkin_2_Drop.fbx", "Snow_Chunks_Plain.fbx" },  // the plain pumpkins' pieces (pine cones too)
+            { "Assets/Models/Bedroom_Stuffs/Furniture_Drops/pumpkin_2_Drop.fbx", "Snow_Chunks_Plain.fbx" },  // the plain pumpkins' pieces (the tree snowballs' too)
             // The house's pumpkin props.
             { "Assets/Models/Bedroom_Stuffs/pumpkin_Z.fbx", "Snowball_Z.fbx" },                       // pumpkin rooms: balls + little snowmen
             { "Assets/Models/Bedroom_Stuffs/pumpkin_2.fbx", "Snow_Candle_Bowl.fbx" },                 // Pumpkin_Candle's bowl
             { "Assets/Models/Bedroom_Stuffs/pumpkin_4.fbx", "Snow_Butt.fbx" },                        // the bee/spider bosses' butt
             { "Assets/Models/Bedroom_Stuffs/pumpkin_crown.fbx", "Santa_Hat.fbx" },                    // the bosses' crown
+            // The runners' witch hats (user 2026-12-08: "Santa's hat or elf's hat for some of them"): Witch_Hat
+            // (Pumpkin_3/5, Bad_Pumpkin_3/5, the tower's prize hat) -> a Santa hat; Witch_Hat_2 (Pumpkin_7,
+            // Bad_Pumpkin_7) -> an elf hat. Both sit on the laughing runner snowball.
+            { "Assets/Models/Bedroom_Stuffs/Witch_Hat.fbx", "Runner_Santa_Hat.fbx" },
+            { "Assets/Models/Bedroom_Stuffs/Witch_Hat_2.fbx", "Runner_Elf_Hat.fbx" },
             { "Assets/Models/Bedroom_Stuffs/pumpkin_bag.fbx", "Santa_Sack.fbx" },                     // candy bag
             { "Assets/Models/Bedroom_Stuffs/pumpkin_music_player.fbx", "Snow_Music_Player.fbx" },     // radios
             { "Assets/Models/Bedroom_Stuffs/Furniture_Drops/pumpkin_bag_drop.fbx", "Santa_Sack_Chunks.fbx" },
             { "Assets/Models/Bedroom_Stuffs/Furniture_Drops/pumpkin_music_player_drop.fbx", "Snow_Music_Player_Chunks.fbx" },
-            // The pine's crown lump (Pumpkin_Tree's green stone pumpkin) and its pieces (the rooftop's old stone gate
+            // The tree's crown lump (Pumpkin_Tree's green stone pumpkin) and its pieces (the rooftop's old stone gate
             // pumpkins, switched off, break into the same pieces).
             { "Assets/Models/Bedroom_Stuffs/Stone_Pumpkin.fbx", "Snow_Boulder.fbx" },
             { "Assets/Models/Bedroom_Stuffs/Furniture_Drops/Stone_Pumpkin_Drop.fbx", "Snow_Boulder_Chunks.fbx" },
         };
 
-        // Halloween models painted with their own textures (stone), not the atlas: their snow stand-ins wear the palette
-        // in every slot.
-        private static readonly HashSet<string> PaletteAlways = new() { "Stone_Pumpkin.fbx", "Stone_Pumpkin_Drop.fbx" };
+        // Halloween models painted with their own textures (stone), not the atlas, or wearing other materials (the green
+        // witch hat wears Bedroom_Set_2_Mat): their stand-ins wear the palette in every slot.
+        private static readonly HashSet<string> PaletteAlways = new() { "Stone_Pumpkin.fbx", "Stone_Pumpkin_Drop.fbx", "Witch_Hat.fbx", "Witch_Hat_2.fbx" };
 
         // Prefabs that keep their pumpkins: the 3 gates and the PlayGround around them (user: they stay Halloween) and
-        // the tree pumpkins (pine cones).
+        // the tree pumpkins (2 Tree Snowballs).
         private static readonly string[] Keep = { "/Gates/", "PlayGround", "Play_Ground", "Ball_Valley", "BallValley", "Junkyard", "/Pumpkin_On_Tree.prefab" };
 
         [MenuItem(MenuRoot + "1 Snowballs", false, 40)]
@@ -405,47 +415,33 @@ namespace Game.EditorTools
             return n;
         }
 
-        // ---------------------------------------------------------------- 2 pine tree
+        // ---------------------------------------------------------------- 2 tree snowballs
 
-        private const string TreePrefab = "Assets/Prefabs/Items/Breakable/Pumpkin_Tree.prefab";
-        private const string TreeModel = "Assets/Models/Bedroom_Stuffs/Pumpkin_Tree.fbx";
-        private const string TreeMeshName = "Pumpkin_Tree";
-        private const string TreeGrowClip = "Pumpkin_Tree_Grow";
-        private const string TreeSlots = "Pumpkin_Tree_Armature/Bone/Pumpkin_Spawn"; // the pumpkin slots' parent
-        private const string PineFbx = "Pine_Tree.fbx";
-        private const string PineMeshPath = ModelsFolder + "/Pine_Tree.asset";
-        private const string PineSlotsJson = "Exports/Xmas/tools/pine_slots.json";   // written by xmas_models.py
-        private const string ConeFbx = "Pine_Cone.fbx";
-        private const string ConePrefab = "Assets/Prefabs/Items/Breakable/Pumpkin_On_Tree.prefab";
+        private const string TreePlainFbx = "Snowball_Plain.fbx";
+        private const string TreePrefab = "Assets/Prefabs/Items/Breakable/Pumpkin_On_Tree.prefab";
         private const string GrowingPrefab = "Assets/Prefabs/Items/Breakable/pumpkin_growing.prefab";
+        private const string GrowingSnowPath = ModelsFolder + "/Snowball_Growing.asset";
+        private const string TreeNote = "Tree Snowballs";
+        // The old rows' note (the pine tree, then the pine cones): a re-run drops the ones this step no longer makes.
         private const string PineNote = "Pine Tree";
-        // Pine_Tree.fbx's parts: the bark's submesh (0) and the leaves' (1: the branches with their lights, which
-        // SeedTreeLeaves copies for extra seed pieces). The star moves as one piece.
-        private static readonly string[] PineBark = { "Pine_Tree_Trunk", "Pine_Tree_Snow", "Pine_Tree_Star" };
-        private static readonly string[] PineLeaves = { "Pine_Tree_Fronds" };
-        private const string PineRigid = "Pine_Tree_Star";
 
-        [Serializable] private class PineSlot { public string name; public float x, y, z, moved; }
-        [Serializable] private class PineSlotList { public PineSlot[] slots; }
-
-        [MenuItem(MenuRoot + "2 Pine Tree", false, 41)]
-        private static void PineTreeMenu() => PineTree(false);
+        [MenuItem(MenuRoot + "2 Tree Snowballs", false, 41)]
+        private static void TreeSnowballsMenu() => TreeSnowballs(false);
 
         /// <summary>
-        /// 2 Pine Tree (user, 2026-12-07: "Pine tree in place of Pumpkin_Tree; pine cones in place of Pumpkin_On_Tree").
-        /// The rooftop's tree becomes a snowy pine with lights and baubles on the old tree's bones (BuildPineMesh: it grows
-        /// out of the floor as the old tree did, and extra seed pieces give it extra branches), both its materials the
-        /// palette, its culling box fitted to the taller pine, and its 16 pumpkin slots moved onto the branch tips that
-        /// hold no light (pine_slots.json from xmas_models.py). The throwable pumpkin (Pumpkin_On_Tree: grown on the
-        /// tree, dropped by broken furniture) and the growing one become a pine cone with a holly sprig; the cone keeps a
-        /// convex mesh collider (user rule): its own. Their broken pieces (pumpkin_2_Drop) are snow chunks (1 Snowballs).
-        /// Re-runnable. DryRun: only reports.
+        /// 2 Tree Snowballs (user, 2026-12-08: "the pine cone actually look not that good, let's just use pumpkin tree for
+        /// now. Swap Pumpkin_On_Tree with a Snowball"). The throwable pumpkin (Pumpkin_On_Tree: grown on the tree, dropped
+        /// by broken furniture) becomes the plain snowball (Snowball_Plain); it keeps its own convex collider
+        /// (pumpkin_1_collider, a little bigger than the ball). The growing one becomes the same snowball hanging under
+        /// its stem point (Snowball_Growing.asset, made here). Their broken pieces (pumpkin_2_Drop) are snow chunks
+        /// (1 Snowballs). The tree itself stays the old Pumpkin_Tree. Re-runnable (drops the old pine cone rows). DryRun:
+        /// only reports.
         /// </summary>
-        public static string PineTree(bool dryRun)
+        public static string TreeSnowballs(bool dryRun)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return Log("not in Play mode.");
             if (ThemeMenu.Current != ThemeState.Halloween) return Log("switch to Halloween first (Theme > Halloween).");
-            var report = new StringBuilder($"{Tag} 2 Pine Tree{(dryRun ? " (dry run)" : "")}:\n");
+            var report = new StringBuilder($"{Tag} 2 Tree Snowballs{(dryRun ? " (dry run)" : "")}:\n");
             Material palette;
             if (!dryRun)
             {
@@ -454,283 +450,69 @@ namespace Game.EditorTools
             }
             else palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatPath);
 
-            var tips = ReadPineSlots(report);
-            var pine = BuildPineMesh(report, !dryRun, tips, out var aabb, out var slotLocal);
+            var plain = AssetDatabase.LoadAllAssetsAtPath(ModelsFolder + "/" + TreePlainFbx).OfType<Mesh>().FirstOrDefault(m => m.name == "pumpkin_1");
+            if (plain == null) return Log($"missing {ModelsFolder}/{TreePlainFbx} (run xmas_models.py).");
+            var growing = dryRun ? AssetDatabase.LoadAssetAtPath<Mesh>(GrowingSnowPath) : BuildGrowingSnowball(plain, report);
+
             var plans = new List<(string prefab, List<ThemeSwap> specs)>();
-            try
+            foreach (var (prefab, meshName, snow) in new[] { (TreePrefab, "pumpkin_1", plain), (GrowingPrefab, "pumpkin_growing", growing) })
             {
-                // The tree: the pine, the palette on both slots, the culling box, the slots on the branch tips.
-                var treeAsset = AssetDatabase.LoadAssetAtPath<GameObject>(TreePrefab);
-                var smr = treeAsset != null ? treeAsset.GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                    .FirstOrDefault(s => s.sharedMesh != null && s.sharedMesh.name == TreeMeshName) : null;
-                if (pine != null && smr != null)
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+                if (asset == null || snow == null) { report.AppendLine($"  {prefab}: missing prefab or snowball, not swapped"); continue; }
+                var specs = new List<ThemeSwap>();
+                foreach (var mf in asset.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    var specs = new List<ThemeSwap>();
-                    string part = ThemeMenu.PathOf(smr.transform, treeAsset.transform);
-                    specs.Add(Spec(part, "SkinnedMeshRenderer", "m_Mesh", ThemeValueKind.Object, pine, 0f, PineNote + ": the pine"));
-                    for (int i = 0; i < smr.sharedMaterials.Length; i++)
-                        specs.Add(Spec(part, "Renderer", $"m_Materials.Array.data[{i}]", ThemeValueKind.Object, palette, 0f, PineNote + ": the palette"));
-                    for (int a = 0; a < 3; a++)
-                    {
-                        string ax = "xyz"[a].ToString();
-                        specs.Add(Spec(part, "SkinnedMeshRenderer", "m_AABB.m_Center." + ax, ThemeValueKind.Float, null, aabb.center[a], PineNote + ": culling box"));
-                        specs.Add(Spec(part, "SkinnedMeshRenderer", "m_AABB.m_Extent." + ax, ThemeValueKind.Float, null, aabb.extents[a], PineNote + ": culling box"));
-                    }
-                    foreach (var kv in slotLocal.OrderBy(kv => kv.Key))
-                        for (int a = 0; a < 3; a++)
-                            specs.Add(Spec(TreeSlots + "/" + kv.Key, "Transform", "m_LocalPosition." + "xyz"[a], ThemeValueKind.Float, null, kv.Value[a], PineNote + ": a cone slot on a branch tip"));
-                    plans.Add((TreePrefab, specs));
+                    if (mf.sharedMesh == null || mf.sharedMesh.name != meshName) continue;
+                    string part = ThemeMenu.PathOf(mf.transform, asset.transform);
+                    specs.Add(Spec(part, "MeshFilter", "m_Mesh", ThemeValueKind.Object, snow, 0f, TreeNote + ": snowball"));
+                    if (mf.TryGetComponent(out Renderer r))
+                        for (int i = 0; i < r.sharedMaterials.Length; i++)
+                            specs.Add(Spec(part, "Renderer", $"m_Materials.Array.data[{i}]", ThemeValueKind.Object, palette, 0f, TreeNote + ": snowball"));
                 }
-                else report.AppendLine("  tree: no pine mesh or no skinned " + TreeMeshName + " in " + TreePrefab + ": not swapped");
-
-                // The pumpkins: the pine cone (the thrown one keeps a convex collider, the cone's own) and the growing one.
-                var cones = new Dictionary<string, Mesh>();
-                foreach (var m in AssetDatabase.LoadAllAssetsAtPath(ModelsFolder + "/" + ConeFbx).OfType<Mesh>()) cones[m.name] = m;
-                if (cones.Count == 0) report.AppendLine($"  missing {ModelsFolder}/{ConeFbx} (run xmas_models.py --parts cone)");
-                foreach (var (prefab, meshName, colliderName) in new[] { (ConePrefab, "pumpkin_1", "pumpkin_1_collider"), (GrowingPrefab, "pumpkin_growing", (string)null) })
-                {
-                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
-                    if (asset == null || !cones.TryGetValue(meshName, out var cone)) continue;
-                    var specs = new List<ThemeSwap>();
-                    foreach (var mf in asset.GetComponentsInChildren<MeshFilter>(true))
-                    {
-                        if (mf.sharedMesh == null || mf.sharedMesh.name != meshName) continue;
-                        string part = ThemeMenu.PathOf(mf.transform, asset.transform);
-                        specs.Add(Spec(part, "MeshFilter", "m_Mesh", ThemeValueKind.Object, cone, 0f, PineNote + ": pine cone"));
-                        if (mf.TryGetComponent(out Renderer r))
-                            for (int i = 0; i < r.sharedMaterials.Length; i++)
-                                specs.Add(Spec(part, "Renderer", $"m_Materials.Array.data[{i}]", ThemeValueKind.Object, palette, 0f, PineNote + ": pine cone"));
-                    }
-                    if (colliderName != null && cones.TryGetValue(colliderName, out var coneCollider))
-                        foreach (var mc in asset.GetComponentsInChildren<MeshCollider>(true))
-                            if (mc.sharedMesh != null && mc.sharedMesh.name == colliderName)
-                                specs.Add(Spec(ThemeMenu.PathOf(mc.transform, asset.transform), "MeshCollider", "m_Mesh", ThemeValueKind.Object, coneCollider, 0f, PineNote + ": pine cone collider (convex)"));
-                    if (specs.Count > 0) plans.Add((prefab, specs));
-                    else report.AppendLine($"  {prefab}: no {meshName} mesh found, not swapped");
-                }
-
-                int rows = plans.Sum(p => p.specs.Count);
-                report.AppendLine($"  {rows} rows in {plans.Count} prefabs:");
-                foreach (var p in plans) report.AppendLine($"    {p.prefab}: {p.specs.Count}");
-                if (!dryRun)
-                {
-                    var pack = ThemeMenu.Pack(ThemeState.Christmas);
-                    var want = new HashSet<string>(plans.SelectMany(p => p.specs.Select(s => Key(AssetDatabase.LoadAssetAtPath<GameObject>(p.prefab), s.path, s.component, s.property))));
-                    var old = pack.swaps.Where(r => r.note != null && r.note.StartsWith(PineNote) && !want.Contains(Key(r.asset, r.path, r.component, r.property))).ToList();
-                    if (old.Count > 0) report.AppendLine($"  {ThemeMenu.RemoveRows(pack, old)} old rows dropped.");
-                    foreach (var p in plans) ThemeMenu.SetRows(pack, p.prefab, p.specs);
-                    EditorUtility.SetDirty(pack);
-                    AssetDatabase.SaveAssets();
-                    report.AppendLine($"  The Christmas pack has {pack.swaps.Count} rows now. Theme > Christmas puts them on.");
-                }
+                if (specs.Count > 0) plans.Add((prefab, specs));
+                else report.AppendLine($"  {prefab}: no {meshName} mesh found, not swapped");
             }
-            finally
+
+            int rows = plans.Sum(p => p.specs.Count);
+            report.AppendLine($"  {rows} rows in {plans.Count} prefabs:");
+            foreach (var p in plans) report.AppendLine($"    {p.prefab}: {p.specs.Count}");
+            if (!dryRun)
             {
-                if (pine != null && !AssetDatabase.Contains(pine)) Object.DestroyImmediate(pine); // a dry run's
+                var pack = ThemeMenu.Pack(ThemeState.Christmas);
+                var want = new HashSet<string>(plans.SelectMany(p => p.specs.Select(s => Key(AssetDatabase.LoadAssetAtPath<GameObject>(p.prefab), s.path, s.component, s.property))));
+                var old = pack.swaps.Where(r => r.note != null && (r.note.StartsWith(TreeNote) || r.note.StartsWith(PineNote)) && !want.Contains(Key(r.asset, r.path, r.component, r.property))).ToList();
+                if (old.Count > 0) report.AppendLine($"  {ThemeMenu.RemoveRows(pack, old)} old rows dropped (pine cone collider and the like).");
+                foreach (var p in plans) ThemeMenu.SetRows(pack, p.prefab, p.specs);
+                EditorUtility.SetDirty(pack);
+                AssetDatabase.SaveAssets();
+                report.AppendLine($"  The Christmas pack has {pack.swaps.Count} rows now. Theme > Christmas puts them on.");
             }
             Debug.Log(report.ToString());
             return report.ToString();
         }
 
-        // The branch tips that hold the slots' cones (prefab space, the tree grown), by slot name.
-        private static Dictionary<string, Vector3> ReadPineSlots(StringBuilder report)
-        {
-            var map = new Dictionary<string, Vector3>();
-            string file = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? "", PineSlotsJson);
-            if (!File.Exists(file))
-            {
-                report.AppendLine($"  no {PineSlotsJson} (run xmas_models.py --parts pine): the pumpkin slots stay where they are");
-                return map;
-            }
-            var list = JsonUtility.FromJson<PineSlotList>(File.ReadAllText(file));
-            if (list?.slots == null) return map;
-            foreach (var s in list.slots)
-                if (!string.IsNullOrEmpty(s.name)) map[s.name] = new Vector3(s.x, s.y, s.z);
-            if (list.slots.Length > 0)
-            {
-                float near = list.slots.Min(s => s.moved), far = list.slots.Max(s => s.moved);
-                report.AppendLine($"  {map.Count} pumpkin slots onto branch tips ({near:0.00}-{far:0.00} m from where they were)");
-            }
-            return map;
-        }
-
         /// <summary>
-        /// Pine_Tree: the pine for the rooftop's Pumpkin_Tree. Pine_Tree.fbx's parts were modelled on the grown tree (the
-        /// prefab's space at the end of its grow clip). Each corner takes the bone weights of the old tree's corners
-        /// nearest to it there (the star as one piece) and is put back through those bones' grown pose into the old bind
-        /// pose: grown, the tree shows the pine as modelled, and the grow clip grows it out of the floor as it grew the
-        /// old tree. Submesh 0 = trunk, snow and star; 1 = the branches with their lights (the leaves). Also gives the
-        /// culling box round the grown pine (root bone space) and the slots' new places (the given tips, in their
-        /// parent's space). Save: written to Models/Pine_Tree.asset, named as the old mesh (else a temporary mesh).
+        /// The growing snowball: the plain snowball moved down so its top sits just under the stem point (as the growing
+        /// pumpkin hangs from it). Saved as Snowball_Growing.asset (the mesh takes the file's name).
         /// </summary>
-        public static Mesh BuildPineMesh(StringBuilder report, bool save, Dictionary<string, Vector3> tips, out Bounds aabb, out Dictionary<string, Vector3> slotLocal)
+        private static Mesh BuildGrowingSnowball(Mesh plain, StringBuilder report)
         {
-            aabb = default;
-            slotLocal = new Dictionary<string, Vector3>();
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(PineMeshPath);
-            var src = AssetDatabase.LoadAllAssetsAtPath(TreeModel).OfType<Mesh>().FirstOrDefault(m => m.name == TreeMeshName);
-            var parts = new Dictionary<string, Mesh>();
-            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(ModelsFolder + "/" + PineFbx).OfType<Mesh>()) parts[m.name] = m;
-            var missing = PineBark.Concat(PineLeaves).Where(n => !parts.ContainsKey(n)).ToList();
-            if (src == null || missing.Count > 0)
-            {
-                report.AppendLine("  pine: " + (src == null ? TreeModel + " (" + TreeMeshName + ")" : string.Join(", ", missing)) + " missing, skipped");
-                return existing;
-            }
-            var root = PrefabUtility.LoadPrefabContents(TreePrefab);
-            try
-            {
-                root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                root.transform.localScale = Vector3.one;
-                var smr = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(s => s.sharedMesh != null && s.sharedMesh.name == TreeMeshName);
-                var animator = root.GetComponent<Animator>();
-                var clip = animator != null && animator.runtimeAnimatorController != null
-                    ? animator.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name == TreeGrowClip) : null;
-                if (smr == null || smr.rootBone == null || clip == null)
-                {
-                    report.AppendLine("  pine: the tree's skinned mesh, root bone or " + TreeGrowClip + " clip is missing, skipped");
-                    return existing;
-                }
-                clip.SampleAnimation(root, clip.length); // grown, as the pine was modelled on it
-                var bones = smr.bones;
-                var bind = src.bindposes;
-                if (bones.Length != bind.Length || bones.Any(b => b == null))
-                {
-                    report.AppendLine("  pine: the tree's bones don't match its mesh, skipped");
-                    return existing;
-                }
-                var pose = new Matrix4x4[bones.Length];
-                for (int b = 0; b < bones.Length; b++) pose[b] = bones[b].localToWorldMatrix * bind[b];
-
-                // The old tree as it stands grown.
-                var ov = src.vertices;
-                var ow = src.boneWeights;
-                if (ov.Length == 0 || ow.Length != ov.Length) throw new InvalidOperationException("Can't read the old tree's corners or bone weights (Read/Write).");
-                var grown = new Vector3[ov.Length];
-                for (int i = 0; i < ov.Length; i++) grown[i] = Blend(pose, ow[i]).MultiplyPoint3x4(ov[i]);
-
-                // Each corner's blend of the K nearest old corners (closer counts more).
-                const int K = 6;
-                var bestD = new float[K];
-                var bestI = new int[K];
-                Dictionary<int, float> Near(Vector3 p)
-                {
-                    for (int k = 0; k < K; k++) { bestD[k] = float.MaxValue; bestI[k] = -1; }
-                    for (int j = 0; j < grown.Length; j++)
-                    {
-                        float d = (grown[j] - p).sqrMagnitude;
-                        if (d >= bestD[K - 1]) continue;
-                        int at = K - 1;
-                        while (at > 0 && bestD[at - 1] > d) { bestD[at] = bestD[at - 1]; bestI[at] = bestI[at - 1]; at--; }
-                        bestD[at] = d; bestI[at] = j;
-                    }
-                    var acc = new Dictionary<int, float>();
-                    for (int k = 0; k < K && bestI[k] >= 0; k++) AddWeights(acc, ow[bestI[k]], 1f / (bestD[k] + 1e-4f));
-                    return acc;
-                }
-
-                var V = new List<Vector3>(); var N = new List<Vector3>(); var U = new List<Vector2>(); var W = new List<BoneWeight>();
-                var sub0 = new List<int>(); var sub1 = new List<int>();
-                var share = new Dictionary<int, float>();
-                float worst = 0f;
-                foreach (string name in PineBark.Concat(PineLeaves))
-                {
-                    var part = parts[name];
-                    var pv = part.vertices; var pn = part.normals; var pu = part.uv; var ptri = part.GetTriangles(0);
-                    var weights = new BoneWeight[pv.Length];
-                    if (name == PineRigid)
-                    {
-                        var all = new Dictionary<int, float>();
-                        foreach (var p in pv)
-                        {
-                            var acc = Near(p);
-                            float total = acc.Values.Sum();
-                            foreach (var kv in acc) all[kv.Key] = (all.TryGetValue(kv.Key, out float x) ? x : 0f) + kv.Value / total;
-                        }
-                        var one = TopFour(all);
-                        for (int i = 0; i < pv.Length; i++) weights[i] = one;
-                    }
-                    else
-                        for (int i = 0; i < pv.Length; i++) weights[i] = TopFour(Near(pv[i]));
-                    int start = V.Count;
-                    for (int i = 0; i < pv.Length; i++)
-                    {
-                        var m = Blend(pose, weights[i]);
-                        var inv = m.inverse;
-                        var v = inv.MultiplyPoint3x4(pv[i]);
-                        worst = Mathf.Max(worst, (m.MultiplyPoint3x4(v) - pv[i]).magnitude);
-                        V.Add(v);
-                        N.Add(pn.Length == pv.Length ? inv.MultiplyVector(pn[i]).normalized : Vector3.up); // skinning turns it back
-                        U.Add(pu.Length == pv.Length ? pu[i] : Vector2.zero);
-                        W.Add(weights[i]);
-                        AddWeights(share, weights[i], 1f);
-                    }
-                    var into = PineLeaves.Contains(name) ? sub1 : sub0;
-                    foreach (int i in ptri) into.Add(start + i);
-                }
-
-                // The culling box: the grown pine in the root bone's space, with a little room.
-                var toRoot = smr.rootBone.worldToLocalMatrix;
-                Vector3 lo = Vector3.one * float.MaxValue, hi = -lo;
-                foreach (string name in PineBark.Concat(PineLeaves))
-                    foreach (var p in parts[name].vertices)
-                    {
-                        var q = toRoot.MultiplyPoint3x4(p);
-                        lo = Vector3.Min(lo, q);
-                        hi = Vector3.Max(hi, q);
-                    }
-                aabb = new Bounds((lo + hi) * 0.5f, hi - lo);
-                aabb.Expand(aabb.size * 0.08f);
-
-                // The slots: the tips in their parent's space (the grown pose).
-                var spawn = ThemeMenu.FindPart(root.transform, TreeSlots);
-                if (spawn != null)
-                    foreach (var kv in tips)
-                    {
-                        if (spawn.Find(kv.Key) == null) { report.AppendLine("  pine: no slot " + kv.Key + " under " + TreeSlots); continue; }
-                        slotLocal[kv.Key] = spawn.worldToLocalMatrix.MultiplyPoint3x4(kv.Value);
-                    }
-                else if (tips.Count > 0) report.AppendLine("  pine: no " + TreeSlots + ": the slots stay");
-
-                var mesh = save && existing != null ? existing : new Mesh();
-                bool create = save && existing == null;
-                mesh.Clear();
-                mesh.indexFormat = V.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-                mesh.SetVertices(V); mesh.SetNormals(N); mesh.SetUVs(0, U);
-                mesh.boneWeights = W.ToArray();
-                mesh.bindposes = bind;
-                mesh.subMeshCount = 2;
-                mesh.SetTriangles(sub0, 0);
-                mesh.SetTriangles(sub1, 1);
-                mesh.RecalculateBounds();
-                if (create) AssetDatabase.CreateAsset(mesh, PineMeshPath);
-                mesh.name = TreeMeshName; // CreateAsset names it after the file
-                if (save)
-                {
-                    EditorUtility.SetDirty(mesh);
-                    AssetDatabase.SaveAssetIfDirty(mesh);
-                }
-                float sum = share.Values.Sum();
-                report.AppendLine($"  pine: {V.Count} corners, {(sub0.Count + sub1.Count) / 3} triangles ({sub1.Count / 3} on the branches) on the old bones " +
-                                  string.Join("/", share.OrderByDescending(kv => kv.Value).Select(kv => bones[kv.Key].name + " " + Mathf.RoundToInt(kv.Value / sum * 100f) + "%")) +
-                                  $" (round trip off by {worst * 1000f:0.###} mm); culling box {aabb.center.ToString("F3")} +- {aabb.extents.ToString("F3")} in {smr.rootBone.name}'s space");
-                return mesh;
-            }
-            finally { PrefabUtility.UnloadPrefabContents(root); }
-        }
-
-        // A corner's skinning matrix: its bones' matrices (bone x bind pose) blended by its weights, as Unity skins.
-        private static Matrix4x4 Blend(Matrix4x4[] pose, BoneWeight w)
-        {
-            var m = new Matrix4x4();
-            void Add(int bone, float weight)
-            {
-                if (weight <= 0f) return;
-                var b = pose[bone];
-                for (int e = 0; e < 16; e++) m[e] += b[e] * weight;
-            }
-            Add(w.boneIndex0, w.weight0); Add(w.boneIndex1, w.weight1); Add(w.boneIndex2, w.weight2); Add(w.boneIndex3, w.weight3);
-            return m;
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(GrowingSnowPath);
+            bool create = mesh == null;
+            if (create) mesh = new Mesh();
+            CopyMeshInto(plain, mesh);
+            float dy = -0.003f - plain.bounds.max.y;
+            var v = new List<Vector3>();
+            mesh.GetVertices(v);
+            for (int i = 0; i < v.Count; i++) v[i] += new Vector3(0f, dy, 0f);
+            mesh.SetVertices(v);
+            mesh.RecalculateBounds();
+            mesh.name = "Snowball_Growing";
+            if (create) AssetDatabase.CreateAsset(mesh, GrowingSnowPath);
+            else EditorUtility.SetDirty(mesh);
+            AssetDatabase.SaveAssetIfDirty(mesh);
+            report.AppendLine($"  growing snowball: {v.Count} verts, moved {dy:F3} m (top {mesh.bounds.max.y:F3})");
+            return mesh;
         }
 
         // ---------------------------------------------------------------- 3 snow bugs
@@ -750,20 +532,26 @@ namespace Game.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode) return Log("not in Play mode.");
             if (ThemeMenu.Current != ThemeState.Halloween) return Log("switch to Halloween first (Theme > Halloween).");
             var report = new StringBuilder($"{Tag} 3 Snow Bugs{(dryRun ? " (dry run)" : "")}:\n");
-            var plan = new List<(Material mat, Texture2D tex)>();
+            var plan = new List<(Material mat, Texture2D tex, Texture2D nrm)>();
             foreach (var bug in BugNames)
                 foreach (var look in BugLooks)
                 {
                     string matPath = $"Assets/Materials/{bug}_Smol_Pumpkin{look}_Mat.mat";
                     string srcPath = $"Assets/M_Textures/{bug}_Smol/{bug}_Enemy_Pumpkin{look}_Color.png";
                     string texPath = $"{BugTextures}/{bug}_Enemy_Pumpkin{look}_Color_Xmas.png";
+                    // The snowball bugs (2026-12-08) also have their own bumps (snow lumps, grooves, icicles, candy
+                    // stripes). The ghost look has none: it keeps the Halloween normal map.
+                    string nrmSrc = $"Assets/M_Textures/{bug}_Smol/{bug}_Enemy_Pumpkin_Normal.png";
+                    string nrmPath = $"{BugTextures}/{bug}_Enemy_Pumpkin{look}_Normal_Xmas.png";
                     var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
                     if (mat == null) { report.AppendLine("  missing " + matPath); continue; }
                     if (!dryRun && CopyTextureSettings(srcPath, texPath)) report.AppendLine("  import settings: " + Path.GetFileName(texPath));
+                    if (!dryRun && CopyTextureSettings(nrmSrc, nrmPath)) report.AppendLine("  import settings: " + Path.GetFileName(nrmPath));
                     var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
-                    if (tex == null) { report.AppendLine($"  missing {texPath} (run snow_bugs.py --write)"); continue; }
-                    plan.Add((mat, tex));
-                    report.AppendLine($"  {mat.name}: {tex.name}");
+                    if (tex == null) { report.AppendLine($"  missing {texPath} (Exports/Xmas/tools/snow_bugs_blender)"); continue; }
+                    var nrm = mat.HasProperty("_BumpMap") ? AssetDatabase.LoadAssetAtPath<Texture2D>(nrmPath) : null;
+                    plan.Add((mat, tex, nrm));
+                    report.AppendLine($"  {mat.name}: {tex.name}" + (nrm != null ? " + " + nrm.name : ""));
                 }
             if (!dryRun)
             {
@@ -771,7 +559,11 @@ namespace Game.EditorTools
                 var want = new HashSet<Material>(plan.Select(p => p.mat));
                 var old = pack.swaps.Where(r => r.note != null && r.note.StartsWith(BugNote) && !(r.asset is Material m && want.Contains(m))).ToList();
                 if (old.Count > 0) report.AppendLine($"  {ThemeMenu.RemoveRows(pack, old)} old rows dropped.");
-                foreach (var (mat, tex) in plan) ThemeMenu.SetTexture(pack, mat, "_BaseMap", tex, BugNote + ": " + mat.name);
+                foreach (var (mat, tex, nrm) in plan)
+                {
+                    ThemeMenu.SetTexture(pack, mat, "_BaseMap", tex, BugNote + ": " + mat.name);
+                    if (nrm != null) ThemeMenu.SetTexture(pack, mat, "_BumpMap", nrm, BugNote + ": " + mat.name);
+                }
                 EditorUtility.SetDirty(pack);
                 AssetDatabase.SaveAssets();
                 report.AppendLine($"  The Christmas pack has {pack.swaps.Count} rows now. Theme > Christmas puts them on.");
@@ -958,9 +750,13 @@ namespace Game.EditorTools
             ("Assets/Materials/Livingroom_Wall_Spooky.mat", "_EmissionMap", WallTex + "Livingroom_Wallpaper_Spooky.png", RoomsTex + "Livingroom_Wallpaper_Spooky_Xmas.png"),
             ("Assets/Materials/Livingroom_Wall_Spooky_Arm_End.mat", "_BaseMap", WallTex + "Livingroom_Wallpaper_Spooky.png", RoomsTex + "Livingroom_Wallpaper_Spooky_Xmas.png"),
             ("Assets/Materials/Rooftop_Cursed_Mat.mat", "_BaseMap", RockTex + "rooftop_cursed_albedo.png", RooftopTex + "rooftop_cursed_albedo_Xmas.png"),
+            // the snow's own soft bumps: the stone's normal map drew its grout and cracks back onto the snow (user, 2026-12-08)
+            ("Assets/Materials/Rooftop_Cursed_Mat.mat", "_BumpMap", RockTex + "rooftop_cursed_normal.png", RooftopTex + "rooftop_cursed_normal_Xmas.png"),
             ("Assets/Materials/Rooftop_Pit_Cursed_Mat.mat", "_BaseMap", RockTex + "rooftop_pit_cursed_albedo.png", RooftopTex + "rooftop_pit_cursed_albedo_Xmas.png"),
             ("Assets/Materials/Rooftop_Pit_Cursed_Mat.mat", "_EmissionMap", RockTex + "rooftop_pit_cursed_emission.png", RooftopTex + "rooftop_pit_cursed_emission_Xmas.png"),
             ("Assets/Materials/Rooftop_Wall_Mat.mat", "_BaseMap", RockTex + "rooftop_wall_albedo.png", RooftopTex + "rooftop_wall_albedo_Xmas.png"),
+            // no crack lines (user, 2026-12-08): the stone's normal map drew them in as grooves; this copy is the plaster's grain only
+            ("Assets/Materials/Rooftop_Wall_Mat.mat", "_BumpMap", RockTex + "rooftop_wall_normal.png", RooftopTex + "rooftop_wall_normal_Xmas.png"),
             ("Assets/Materials/Rock_Floor_Lid_Mat.mat", "_BaseMap", "Assets/M_Textures/rooftop_lid_cursed_albedo.png", RooftopTex + "rooftop_lid_cursed_albedo_Xmas.png"),
             ("Assets/Materials/Rock_Floor_Lid_Mat.mat", "_EmissionMap", "Assets/M_Textures/rooftop_lid_cursed_emission.png", RooftopTex + "rooftop_lid_cursed_emission_Xmas.png"),
             // the bunting under the bedroom base's ceiling (only it wears this small copy of the furniture atlas)
@@ -977,9 +773,110 @@ namespace Game.EditorTools
         [MenuItem(MenuRoot + "5 Rooms", false, 44)]
         private static void RoomsMenu() => Rooms(false);
 
-        /// <summary>Adds the room and rooftop texture rows (DryRun: only reports). Returns the report.</summary>
-        public static string Rooms(bool dryRun) =>
-            SwapOnMaterials("5 Rooms", RoomsNote, "xmas_rooms.py", RoomTextures, RoomColours, dryRun);
+        /// <summary>Adds the room and rooftop texture rows and the snow floor rows (DryRun: only reports). Returns the
+        /// report.</summary>
+        public static string Rooms(bool dryRun)
+        {
+            string report = SwapOnMaterials("5 Rooms", RoomsNote, "xmas_rooms.py", RoomTextures, RoomColours, dryRun);
+            if (EditorApplication.isPlayingOrWillChangePlaymode || ThemeMenu.Current != ThemeState.Halloween) return report;
+            return report + RoomFloors(dryRun);
+        }
+
+        // The kit rooms' floor tiles under snow (user, 2026-12-08: "Fill all the floor with snow, even inside room"). Their
+        // wood material (Wood_Floor_Mat 1) is also on broken doors and a roof drop, so the tiles get a material of their
+        // own instead of a texture swap: a copy of the wood one wearing the snow (xmas_rooms.py --only roomfloor), a touch
+        // glossier. Rugs and furniture stay.
+        private const string FloorNote = "Room Floors";
+        private const string WoodFloorMatPath = "Assets/Materials/Wood_Floor_Mat 1.mat";
+        private const string WoodFloorTex = "Assets/M_Textures/Combos/Wood_Floor_Stylize_Set_2/";
+        public const string RoomSnowFloorMatPath = MaterialsFolder + "/Room_Snow_Floor_Mat_Xmas.mat";
+        private const string RoomSnowFloorPng = RoomsTex + "Room_Snow_Floor_Xmas.png";
+        private const string RoomSnowFloorNormalPng = RoomsTex + "Room_Snow_Floor_Normal_Xmas.png";
+        private const float RoomSnowSmoothness = 0.2f;
+
+        private static string RoomFloors(bool dryRun)
+        {
+            var report = new StringBuilder($"{Tag} 5 Rooms, snow floors{(dryRun ? " (dry run)" : "")}:\n");
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(WoodFloorMatPath);
+            if (wood == null) { report.AppendLine("  missing " + WoodFloorMatPath); return Done(report); }
+            Material snow;
+            if (dryRun) snow = AssetDatabase.LoadAssetAtPath<Material>(RoomSnowFloorMatPath);
+            else
+            {
+                snow = RoomSnowFloorMaterial(wood, report);
+                if (snow == null) return Done(report);
+            }
+
+            var plans = new List<(string prefab, List<ThemeSwap> specs)>();
+            foreach (var prefab in new[] { BedroomKit, LivingKit })
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+                if (asset == null) { report.AppendLine("  missing " + prefab); continue; }
+                var specs = new List<ThemeSwap>();
+                foreach (var r in asset.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!r.name.Contains("_Kit_Floor")) continue;
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                        if (mats[i] == wood)
+                            specs.Add(Spec(ThemeMenu.PathOf(r.transform, asset.transform), "Renderer", $"m_Materials.Array.data[{i}]",
+                                ThemeValueKind.Object, snow, 0f, FloorNote + ": snow floor"));
+                }
+                report.AppendLine($"  {prefab}: {specs.Count} floor tiles");
+                if (specs.Count > 0) plans.Add((prefab, specs));
+            }
+            if (!dryRun)
+            {
+                var pack = ThemeMenu.Pack(ThemeState.Christmas);
+                var want = new HashSet<string>(plans.SelectMany(p => p.specs.Select(sp => Key(AssetDatabase.LoadAssetAtPath<GameObject>(p.prefab), sp.path, sp.component, sp.property))));
+                var old = pack.swaps.Where(r => r.note != null && r.note.StartsWith(FloorNote) && !want.Contains(Key(r.asset, r.path, r.component, r.property))).ToList();
+                if (old.Count > 0) report.AppendLine($"  {ThemeMenu.RemoveRows(pack, old)} old rows dropped.");
+                foreach (var p in plans) ThemeMenu.SetRows(pack, p.prefab, p.specs);
+                EditorUtility.SetDirty(pack);
+                AssetDatabase.SaveAssets();
+                report.AppendLine($"  The Christmas pack has {pack.swaps.Count} rows now. Theme > Christmas puts them on.");
+            }
+            return Done(report);
+
+            static string Done(StringBuilder r)
+            {
+                Debug.Log(r.ToString());
+                return r.ToString();
+            }
+        }
+
+        /// <summary>The snow floor material: made from the wood one (its shader and values), every slot that showed the wood
+        /// shows the snow (colour, glow, normal map). Its textures take the wood's import settings.</summary>
+        private static Material RoomSnowFloorMaterial(Material wood, StringBuilder report)
+        {
+            if (AssetImporter.GetAtPath(RoomSnowFloorPng) == null || AssetImporter.GetAtPath(RoomSnowFloorNormalPng) == null) AssetDatabase.Refresh();
+            CopyTextureSettings(WoodFloorTex + "wood_floor3_albedo.png", RoomSnowFloorPng);
+            CopyTextureSettings(WoodFloorTex + "wood_floor3_normal.png", RoomSnowFloorNormalPng);
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(RoomSnowFloorPng);
+            var nrm = AssetDatabase.LoadAssetAtPath<Texture2D>(RoomSnowFloorNormalPng);
+            var woodTex = AssetDatabase.LoadAssetAtPath<Texture2D>(WoodFloorTex + "wood_floor3_albedo.png");
+            var woodNrm = AssetDatabase.LoadAssetAtPath<Texture2D>(WoodFloorTex + "wood_floor3_normal.png");
+            if (tex == null || nrm == null) { report.AppendLine($"  missing {RoomSnowFloorPng} or its normal map (run Exports/Xmas/tools/xmas_rooms.py --only roomfloor)"); return null; }
+            if (!AssetDatabase.IsValidFolder(MaterialsFolder)) AssetDatabase.CreateFolder(Folder, "Materials");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(RoomSnowFloorMatPath);
+            bool create = mat == null;
+            if (create) mat = new Material(wood);
+            else mat.CopyPropertiesFromMaterial(wood);
+            mat.name = "Room_Snow_Floor_Mat_Xmas";
+            foreach (var prop in mat.GetTexturePropertyNames())
+            {
+                if (!mat.HasProperty(prop)) continue;
+                var t = mat.GetTexture(prop);
+                if (t != null && t == woodTex) mat.SetTexture(prop, tex);
+                else if (t != null && t == woodNrm) mat.SetTexture(prop, nrm);
+            }
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", RoomSnowSmoothness);
+            if (create) AssetDatabase.CreateAsset(mat, RoomSnowFloorMatPath);
+            else EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssetIfDirty(mat);
+            report.AppendLine($"  {mat.name}: {tex.name} + {nrm.name}, smoothness {RoomSnowSmoothness}");
+            return mat;
+        }
 
         // ---------------------------------------------------------------- 6 snow and sky
 
@@ -1009,7 +906,7 @@ namespace Game.EditorTools
         {
             string report = SwapOnMaterials("6 Snow and Sky", SkyNote, "xmas_sky.py", SkyTextures, SkyColours, dryRun);
             bool snow = Resources.Load<GameObject>(ThemeSnowfall.PrefabPath) != null;
-            string line = snow ? $"  Falling snow: Resources/{ThemeSnowfall.PrefabPath} (made at runtime on Christmas)."
+            string line = snow ? $"  Falling snow: Resources/{ThemeSnowfall.PrefabPath} (made at runtime on Christmas; a magic snow everywhere, with glints: menu 11)."
                                : $"  Falling snow: Resources/{ThemeSnowfall.PrefabPath} is missing!";
             Debug.Log(line);
             return report + line + "\n";
@@ -1126,13 +1023,18 @@ namespace Game.EditorTools
         private const float OffWall = 0.004f;  // a decoration's back off the wall
 
         // The decorations: meshes in Models/Xmas_Decor.fbx (xmas_models.py --parts decor), each a prefab in
-        // Themes/Christmas/Decor wearing the palette, no collider, with a ThemeDecor marker. A wall piece's front is its
+        // Themes/Christmas/Decor wearing the palette (GlowingDecor: the presents' glow), no collider, with a ThemeDecor marker. A wall piece's front is its
         // +Z and its origin on the wall; a floor piece stands at y 0.
         private static readonly string[] DecorPieces =
         {
             "Xmas_Lights", "Xmas_Lights_1p5", "Xmas_Lights_0p75", "Xmas_Garland", "Xmas_Wreath", "Xmas_Stockings",
             "Xmas_Candy_Cane", "Xmas_Small_Tree", "Xmas_Gifts",
         };
+
+        // Pieces that glow a little at night like the presents (user, 2026-12-08: "Yes, make them glow"; red and white have
+        // no self-light on the palette, so the rooftop canes looked black at night): they wear Xmas_Present_Mat, the palette
+        // with its own colours as a faint glow (made by 9 Present Boxes; the palette if it isn't there yet).
+        private static readonly HashSet<string> GlowingDecor = new() { "Xmas_Candy_Cane" };
 
         // The kit rooms: the wall pieces (by place under the set) with a string of lights along the top, the string as
         // long as the piece (3, 1.5 or 0.75 m).
@@ -1164,15 +1066,19 @@ namespace Game.EditorTools
         // The rooftop, on its root bone (which carries the battlements and the pebbles), placed where the rooftop stands
         // once it has come: a candy cane on each of the 4 corner blocks round the square the player stands in, turned so
         // its hook curls to the left as seen from the middle (a hook pointing at the middle looks like a plain pole),
-        // and the little tree with its gifts in the north arm, past the square.
+        // and the little tree with its gifts in the square's NORTH-WEST inside corner, between the north and west gates
+        // (user, 2026-12-08, "easy to see from the rooftop middle": at the west arm's end, 13 m out, it was too small and
+        // the gate hid it; the NE corner has a pole light, the SE one the start rooftop's table). Whack 6's candy
+        // baskets spawn about a metre further in (-5, 4.3): no colliders, so they can touch without trouble. No
+        // colliders: the NavMesh (built from colliders) and teleporting don't see them.
         private static readonly (string name, string piece, Vector3 at, float yaw, float scale)[] RooftopSpots =
         {
             ("Xmas_Candy_Cane_NW", "Xmas_Candy_Cane", new Vector3(-6.15f, 1.28f, 6.15f), 135f, 1.3f),
             ("Xmas_Candy_Cane_NE", "Xmas_Candy_Cane", new Vector3(6.15f, 1.36f, 6.15f), -135f, 1.3f),
             ("Xmas_Candy_Cane_SE", "Xmas_Candy_Cane", new Vector3(6.15f, 1.36f, -6.15f), -45f, 1.3f),
             ("Xmas_Candy_Cane_SW", "Xmas_Candy_Cane", new Vector3(-6.15f, 1.28f, -6.15f), 45f, 1.3f),
-            ("Xmas_Small_Tree", "Xmas_Small_Tree", new Vector3(-4.6f, 0.02f, 9.2f), 0f, 1.3f),
-            ("Xmas_Gifts", "Xmas_Gifts", new Vector3(-4.3f, 0.02f, 8.25f), 200f, 1.3f),
+            ("Xmas_Small_Tree", "Xmas_Small_Tree", new Vector3(-5.1f, 0.03f, 5.1f), 135f, 1.3f),
+            ("Xmas_Gifts", "Xmas_Gifts", new Vector3(-3.8f, 0.03f, 5.3f), 160f, 1.3f),
         };
 
         // One decoration to place: under Parent (a path in its prefab), named Name, an instance of Piece's prefab.
@@ -1190,7 +1096,7 @@ namespace Game.EditorTools
         /// 7 Decor (user, 2026-12-07: "add a few more x-mas deco"): strings of lights along the tops of the kit rooms'
         /// walls (mini and big bedroom, living room, playroom), a wreath, a garland and stockings in the bedrooms, two
         /// garlands with the wreath and stockings in the living room (KitLights, KitSpots); on the rooftop a candy cane on
-        /// each corner block and a little tree with gifts in the north arm (RooftopSpots). Each one is a prefab instance
+        /// each corner block and a little tree with gifts in the square's NW corner (RooftopSpots). Each one is a prefab instance
         /// placed in the kit or rooftop prefab, off on Halloween; the rows switch them on (they come and go with their
         /// walls). Room code doesn't count them as wall (ThemeDecor). Re-runnable: pieces the tables no longer list are
         /// taken out with their rows. DryRun: only reports.
@@ -1210,6 +1116,7 @@ namespace Game.EditorTools
             var plans = new Dictionary<string, List<DecorSpot>>();
             PlanKitDecor(report, plans);
             PlanRooftopDecor(report, plans);
+            PlanSnowCaps(report, plans, prefabs, !dryRun);
             foreach (var kv in plans)
                 report.AppendLine($"  {kv.Key}: {kv.Value.Count} pieces (" + string.Join(", ", kv.Value.GroupBy(s => s.piece).Select(g => $"{g.Count()} {g.Key}")) + ")");
             if (dryRun)
@@ -1246,10 +1153,12 @@ namespace Game.EditorTools
             var meshes = new Dictionary<string, Mesh>();
             foreach (var m in AssetDatabase.LoadAllAssetsAtPath(ModelsFolder + "/" + DecorFbx).OfType<Mesh>()) meshes[m.name] = m;
             var palette = write ? PaletteMaterial() : AssetDatabase.LoadAssetAtPath<Material>(PaletteMatPath);
+            var glow = AssetDatabase.LoadAssetAtPath<Material>(ThemePresentBoxMenu.PresentMatPath);
             if (write && !AssetDatabase.IsValidFolder(DecorFolder)) AssetDatabase.CreateFolder(Folder, "Decor");
             foreach (var piece in DecorPieces)
             {
                 string path = DecorFolder + "/" + piece + ".prefab";
+                var mat = GlowingDecor.Contains(piece) && glow != null ? glow : palette;
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (!meshes.TryGetValue(piece, out var mesh))
                 {
@@ -1258,7 +1167,7 @@ namespace Game.EditorTools
                     continue;
                 }
                 bool Right(GameObject g) => g.TryGetComponent(out MeshFilter f) && f.sharedMesh == mesh && g.TryGetComponent(out MeshRenderer r)
-                    && r.sharedMaterials.Length == 1 && r.sharedMaterial == palette && r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off
+                    && r.sharedMaterials.Length == 1 && r.sharedMaterial == mat && r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off
                     && g.GetComponent<ThemeDecor>() != null && g.GetComponent<Collider>() == null;
                 if (asset != null && Right(asset))
                 {
@@ -1277,12 +1186,12 @@ namespace Game.EditorTools
                     if (!root.TryGetComponent(out MeshFilter mf)) mf = root.AddComponent<MeshFilter>();
                     mf.sharedMesh = mesh;
                     if (!root.TryGetComponent(out MeshRenderer mr)) mr = root.AddComponent<MeshRenderer>();
-                    mr.sharedMaterials = new[] { palette };
+                    mr.sharedMaterials = new[] { mat };
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     if (root.GetComponent<ThemeDecor>() == null) root.AddComponent<ThemeDecor>();
                     foreach (var c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
                     found[piece] = PrefabUtility.SaveAsPrefabAsset(root, path);
-                    report.AppendLine($"  {(asset == null ? "made" : "updated")} {path}");
+                    report.AppendLine($"  {(asset == null ? "made" : "updated")} {path} ({mat.name})");
                 }
                 finally
                 {
@@ -1390,6 +1299,498 @@ namespace Game.EditorTools
             finally { PrefabUtility.UnloadPrefabContents(root); }   // never saved: the sampled pose stays out
         }
 
+        // ---------------------------------------------------------------- snow caps (part of 7 Decor)
+
+        // Snow on the tops of the rooftop's walls, blocks and columns (user, 2026-12-08: "add a layer of snow on top of
+        // these collumns"): every flat top of its stone (the Rooftop_Wall_Mat faces that look up once the rooftop has
+        // come, above the floor) gets a soft cap of snow, rounded at its edges and hanging a little over them. One mesh
+        // per part that carries such tops (the battlements; the bones that raise the square's walls), built in that
+        // part's own space so it rises with it; each is a prefab in Decor/Snow_Caps, placed like the other decorations
+        // (off on Halloween, the rows switch it on). Palette UVs: the SNOW swatch, darker at the rim.
+        private const string SnowCapsFolder = DecorFolder + "/Snow_Caps";
+        private const string SnowCapsName = "Xmas_Snow_Caps";
+        private const string RooftopWallMat = "Assets/Materials/Rooftop_Wall_Mat.mat";
+        private const float CapMinY = 0.4f;        // tops lower than this (the floor's edges) get none
+        private const float CapMinArea = 0.03f;    // nor do slivers (m², seen from above)
+        private const float CapOver = 0.03f;       // how far a cap hangs over its top's edge
+        private const float CapDroop = 0.035f;     // and how far down its rim hangs there (varies 0.6..1.4 times)
+        private const float CapRectRatio = 0.85f;  // a top filling this much of its rectangle is a rectangle
+        private const float CapRingAbove = 1.9f;   // tops above this (above the eyes) get an underside round the rim
+        private const float CapCornerSoft = 0.016f; // how much a cap's corner is rounded off (a smooth min, m; 0.012 looked sharp)
+        private const float CapDrape = 0.008f;     // how far the snow stays above stone standing up through its rim
+        private const float SnowSwatchU = 0.5f / 32f;   // the palette's SNOW swatch (xmas_models.py SW, 32 swatches)
+
+        // One flat top: its triangles (world, the rooftop come) and the rectangle a cap covers.
+        private sealed class CapTop
+        {
+            public Transform part;
+            public readonly List<Vector3[]> tris = new List<Vector3[]>();
+            public Vector2 centre, axis;   // the rectangle (world x, z): middle and its first side's direction
+            public float hu, hv;           // half sizes along Axis and across it
+            public Vector3 normal, point;  // the top's plane
+            public float area, ratio;
+            public bool dropped;
+            public float Y(float x, float z) => point.y - (normal.x * (x - point.x) + normal.z * (z - point.z)) / Mathf.Max(normal.y, 0.2f);
+            public float Thick => Mathf.Clamp(0.16f * Mathf.Min(hu, hv) * 2f, 0.06f, 0.12f);
+            public Vector2 Across => new Vector2(-axis.y, axis.x);
+            public bool InRect(Vector3 p, float pad) =>
+                Mathf.Abs(Vector2.Dot(new Vector2(p.x, p.z) - centre, axis)) <= hu + pad && Mathf.Abs(Vector2.Dot(new Vector2(p.x, p.z) - centre, Across)) <= hv + pad;
+        }
+
+        /// <summary>
+        /// Finds the rooftop's flat stone tops, builds a snow cap mesh for each part that carries them and its prefab
+        /// (Write; else only reports) and adds them to the plans (on the part, at its origin).
+        /// </summary>
+        private static void PlanSnowCaps(StringBuilder report, Dictionary<string, List<DecorSpot>> plans, Dictionary<string, GameObject> prefabs, bool write)
+        {
+            var root = PrefabUtility.LoadPrefabContents(RooftopBase);
+            try
+            {
+                root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var animator = root.GetComponentInChildren<Animator>(true);
+                var come = animator != null && animator.runtimeAnimatorController != null
+                    ? animator.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith("_COME")) : null;
+                var bone = root.transform.Find(RooftopBone);
+                var wallMat = AssetDatabase.LoadAssetAtPath<Material>(RooftopWallMat);
+                if (come == null || bone == null || wallMat == null)
+                {
+                    report.AppendLine($"  {RooftopBase}: no COME clip, {RooftopBone} or {RooftopWallMat}, no snow caps");
+                    return;
+                }
+                come.SampleAnimation(animator.gameObject, come.length);
+
+                // every triangle (for what stands round a top) and the wall stone's ones on the armature (the caps' tops)
+                var all = new List<Vector3[]>();
+                var stone = new List<(Transform part, Vector3[] t)>();
+                foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (mr.GetComponent<ThemeDecor>() != null || !mr.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) continue;
+                    var m = mf.sharedMesh;
+                    var v = m.vertices;
+                    var mats = mr.sharedMaterials;
+                    bool onBone = mr.transform.IsChildOf(bone);
+                    for (int s = 0; s < m.subMeshCount; s++)
+                    {
+                        var t = m.GetTriangles(s);
+                        for (int i = 0; i < t.Length; i += 3)
+                        {
+                            var tri = new[] { mr.transform.TransformPoint(v[t[i]]), mr.transform.TransformPoint(v[t[i + 1]]), mr.transform.TransformPoint(v[t[i + 2]]) };
+                            all.Add(tri);
+                            if (onBone && s < mats.Length && mats[s] == wallMat) stone.Add((mr.transform, tri));
+                        }
+                    }
+                }
+                foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (smr.sharedMesh == null) continue;
+                    var baked = new Mesh();
+                    smr.BakeMesh(baked, true);
+                    var v = baked.vertices;
+                    var bw = smr.sharedMesh.boneWeights;
+                    var mats = smr.sharedMaterials;
+                    for (int s = 0; s < baked.subMeshCount; s++)
+                    {
+                        var t = baked.GetTriangles(s);
+                        for (int i = 0; i < t.Length; i += 3)
+                        {
+                            var tri = new[] { smr.transform.TransformPoint(v[t[i]]), smr.transform.TransformPoint(v[t[i + 1]]), smr.transform.TransformPoint(v[t[i + 2]]) };
+                            all.Add(tri);
+                            if (s >= mats.Length || mats[s] != wallMat || bw.Length == 0) continue;
+                            int bi = bw[t[i]].boneIndex0;
+                            var part = bi < smr.bones.Length ? smr.bones[bi] : null;
+                            if (part != null && part.IsChildOf(bone)) stone.Add((part, tri));
+                        }
+                    }
+                    Object.DestroyImmediate(baked);
+                }
+
+                // the flat tops: triangles that look up, above the floor, joined where they share an edge
+                var up = stone.Where(x => { var n = Vector3.Cross(x.t[1] - x.t[0], x.t[2] - x.t[0]); return n.sqrMagnitude > 1e-12f && n.normalized.y > 0.9f && (x.t[0].y + x.t[1].y + x.t[2].y) / 3f > CapMinY; }).ToList();
+                var tops = new List<CapTop>();
+                foreach (var byPart in up.GroupBy(x => x.part))
+                {
+                    var list = byPart.ToList();
+                    var parent = Enumerable.Range(0, list.Count).ToArray();
+                    int Find(int x) => parent[x] == x ? x : parent[x] = Find(parent[x]);
+                    string Key(Vector3 p) => $"{Mathf.RoundToInt(p.x * 200)},{Mathf.RoundToInt(p.y * 200)},{Mathf.RoundToInt(p.z * 200)}";
+                    var edges = new Dictionary<string, int>();
+                    for (int k = 0; k < list.Count; k++)
+                        for (int j = 0; j < 3; j++)
+                        {
+                            string a = Key(list[k].t[j]), b = Key(list[k].t[(j + 1) % 3]);
+                            string e = string.CompareOrdinal(a, b) < 0 ? a + "|" + b : b + "|" + a;
+                            if (edges.TryGetValue(e, out int o)) parent[Find(k)] = Find(o);
+                            else edges[e] = k;
+                        }
+                    foreach (var g in Enumerable.Range(0, list.Count).GroupBy(Find))
+                    {
+                        var top = MakeCapTop(byPart.Key, g.Select(k => list[k].t));
+                        if (top != null) tops.Add(top);
+                    }
+                }
+
+                // a top that isn't a rectangle (a ring round a raised middle, two blocks touching at a corner): one cap over
+                // its rectangle when whatever fills the rest stands as high or higher (it hides the cap there), else a cap
+                // for each rectangle in it (two triangles that make one), and none for the rest
+                int split = 0, lost = 0;
+                foreach (var top in tops.ToList())
+                {
+                    if (top.ratio >= CapRectRatio || top.area < CapMinArea) continue;
+                    if (RestStandsHigh(top, all)) continue;
+                    tops.Remove(top);
+                    var left = top.tris.ToList();
+                    while (left.Count > 0)
+                    {
+                        var a = left[0];
+                        left.RemoveAt(0);
+                        var pair = left.Select(b => MakeCapTop(top.part, new[] { a, b })).Where(p => p != null && p.ratio >= CapRectRatio && SharesEdge(a, p.tris[1])).OrderByDescending(p => p.area).FirstOrDefault();
+                        if (pair == null) { lost++; continue; }
+                        left.Remove(pair.tris[1]);
+                        tops.Add(pair);
+                        split++;
+                    }
+                }
+                // a smaller top inside a cap's rectangle, a little higher than its stone (a cap stone's raised middle): the
+                // big cap covers it
+                foreach (var b in tops)
+                    foreach (var a in tops)
+                        if (a != b && !a.dropped && a.area > b.area && b.tris.All(t => t.All(p => a.InRect(p, 0.01f))) && b.point.y >= a.point.y - 0.005f && b.point.y <= a.point.y + 0.6f * a.Thick)
+                        {
+                            b.dropped = true;
+                            break;
+                        }
+                var keep = tops.Where(t => !t.dropped && t.area >= CapMinArea).ToList();
+                report.AppendLine($"  rooftop snow caps: {keep.Count} tops ({tops.Count(t => t.dropped)} covered by a bigger cap, {tops.Count(t => t.area < CapMinArea)} too small, {split} rectangles split from odd tops, {lost} triangles left bare)");
+
+                if (write && !AssetDatabase.IsValidFolder(SnowCapsFolder)) AssetDatabase.CreateFolder(DecorFolder, "Snow_Caps");
+                var palette = write ? PaletteMaterial() : AssetDatabase.LoadAssetAtPath<Material>(PaletteMatPath);
+                var ground = new HeightField(all);
+                foreach (var byPart in keep.GroupBy(t => t.part))
+                {
+                    var part = byPart.Key;
+                    string key = SnowCapsName + "_" + part.name;
+                    var mesh = BuildSnowCaps(part, byPart.ToList(), key, ground);
+                    report.AppendLine($"    {part.name}: {byPart.Count()} caps, {mesh.vertexCount} vertices, {mesh.triangles.Length / 3} triangles");
+                    if (write)
+                    {
+                        var prefab = SaveSnowCaps(key, mesh, palette, report);
+                        if (prefab == null) continue;
+                        prefabs[key] = prefab;
+                    }
+                    else
+                    {
+                        var have = AssetDatabase.LoadAssetAtPath<GameObject>(SnowCapsFolder + "/" + key + ".prefab");
+                        if (have != null) prefabs[key] = have;
+                        Object.DestroyImmediate(mesh);
+                    }
+                    Add(plans, RooftopBase, new DecorSpot
+                    {
+                        parent = ThemeMenu.PathOf(part, root.transform), name = SnowCapsName, piece = key,
+                        label = $"snow caps on {part.name}", pos = Vector3.zero, rot = Quaternion.identity, scale = Vector3.one,
+                    });
+                }
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }   // never saved: the sampled pose stays out
+        }
+
+        /// <summary>A flat top from its triangles: its plane and the smallest rectangle round it (null if flat to nothing).</summary>
+        private static CapTop MakeCapTop(Transform part, IEnumerable<Vector3[]> tris)
+        {
+            var top = new CapTop { part = part };
+            top.tris.AddRange(tris);
+            var n = Vector3.zero;
+            var c = Vector3.zero;
+            int count = 0;
+            foreach (var t in top.tris)
+            {
+                var cr = Vector3.Cross(t[1] - t[0], t[2] - t[0]);
+                n += cr;
+                top.area += Mathf.Abs(cr.y) * 0.5f;
+                foreach (var p in t) { c += p; count++; }
+            }
+            if (n.sqrMagnitude < 1e-12f || count == 0) return null;
+            top.normal = n.normalized;
+            top.point = c / count;
+            float best = float.MaxValue;
+            foreach (var t in top.tris)
+                for (int j = 0; j < 3; j++)
+                {
+                    var d = new Vector2(t[(j + 1) % 3].x - t[j].x, t[(j + 1) % 3].z - t[j].z);
+                    if (d.sqrMagnitude < 1e-8f) continue;
+                    d.Normalize();
+                    var across = new Vector2(-d.y, d.x);
+                    float u0 = float.MaxValue, u1 = float.MinValue, v0 = float.MaxValue, v1 = float.MinValue;
+                    foreach (var q in top.tris)
+                        foreach (var p in q)
+                        {
+                            var p2 = new Vector2(p.x, p.z);
+                            float u = Vector2.Dot(p2, d), v = Vector2.Dot(p2, across);
+                            u0 = Mathf.Min(u0, u); u1 = Mathf.Max(u1, u); v0 = Mathf.Min(v0, v); v1 = Mathf.Max(v1, v);
+                        }
+                    float a = (u1 - u0) * (v1 - v0);
+                    if (a >= best - 1e-6f) continue;
+                    best = a;
+                    top.axis = d;
+                    top.hu = (u1 - u0) * 0.5f;
+                    top.hv = (v1 - v0) * 0.5f;
+                    top.centre = d * ((u0 + u1) * 0.5f) + across * ((v0 + v1) * 0.5f);
+                }
+            top.ratio = best > 1e-6f ? top.area / best : 0f;
+            return top;
+        }
+
+        private static bool SharesEdge(Vector3[] a, Vector3[] b) => a.Count(p => b.Any(q => (p - q).sqrMagnitude < 1e-6f)) >= 2;
+
+        /// <summary>Whether everything in a top's rectangle that isn't the top stands at least as high as it.</summary>
+        private static bool RestStandsHigh(CapTop top, List<Vector3[]> all)
+        {
+            const int N = 7;
+            for (int i = 0; i < N; i++)
+                for (int j = 0; j < N; j++)
+                {
+                    var p2 = top.centre + top.axis * (top.hu * ((i + 0.5f) / N * 2f - 1f)) + top.Across * (top.hv * ((j + 0.5f) / N * 2f - 1f));
+                    if (top.tris.Any(t => HeightOn(t, p2.x, p2.y, out _))) continue;
+                    float high = float.NegativeInfinity;
+                    foreach (var t in all)
+                        if (HeightOn(t, p2.x, p2.y, out float y) && y > high) high = y;
+                    if (high < top.point.y - 0.01f) return false;
+                }
+            return true;
+        }
+
+        /// <summary>The height of a triangle at (x, z), if (x, z) is on it (seen from above).</summary>
+        private static bool HeightOn(Vector3[] t, float x, float z, out float y)
+        {
+            y = 0f;
+            Vector3 a = t[0], b = t[1], c = t[2];
+            float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+            if (Mathf.Abs(d) < 1e-9f) return false;
+            float l1 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d;
+            float l2 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+            float l3 = 1f - l1 - l2;
+            if (l1 < -1e-4f || l2 < -1e-4f || l3 < -1e-4f) return false;
+            y = l1 * a.y + l2 * b.y + l3 * c.y;
+            return true;
+        }
+
+        // A cap's grid along one side: the rim (Over past the stone's edge), the edge itself (a row there keeps the snow
+        // well clear of it: without one the rim's slope left 7 mm and the stone's bumps showed through, dark notches),
+        // rows in the rounded shoulder, sparse in the middle, and the same out to the other rim (about 30k triangles
+        // for the whole rooftop).
+        // 2026-12-08 (user: "some of the parts look too sharp"): a wider round and two shoulder rows, placed evenly round
+        // the quarter-round (at 55 and 75 deg of it), so the light turns over the edge softly instead of in one crease.
+        private static List<float> CapAxis(float half, float over, float round)
+        {
+            var list = new List<float> { -(half + over), -half, half, half + over };
+            float inner = -half;
+            foreach (float deg in new[] { 55f, 75f })
+            {
+                float d = (over + round) * (1f - Mathf.Cos(deg * Mathf.Deg2Rad));   // in from the rim
+                float x = -half - over + d;
+                if (x <= -half + 0.005f || x >= -0.005f) continue;
+                list.Add(x);
+                list.Add(-x);
+                inner = Mathf.Max(inner, x);
+            }
+            float in0 = inner, in1 = -inner;
+            int n = Mathf.Max(1, Mathf.CeilToInt((in1 - in0) / 0.45f));
+            for (int i = 1; i < n; i++) list.Add(in0 + (in1 - in0) * i / n);
+            list.Sort();
+            var outList = new List<float>();
+            foreach (var x in list)
+                if (outList.Count == 0 || x - outList[outList.Count - 1] > 1e-4f) outList.Add(x);
+            return outList;
+        }
+
+        /// <summary>The highest surface at a point seen from above, over a set of triangles (bucketed by a quarter metre).</summary>
+        private sealed class HeightField
+        {
+            private readonly Dictionary<long, List<Vector3[]>> cells = new Dictionary<long, List<Vector3[]>>();
+            private static long Cell(int x, int z) => ((long)x << 32) ^ (uint)z;
+
+            public HeightField(IEnumerable<Vector3[]> tris)
+            {
+                foreach (var t in tris)
+                {
+                    int x0 = Mathf.FloorToInt(Mathf.Min(t[0].x, Mathf.Min(t[1].x, t[2].x)) * 4f), x1 = Mathf.FloorToInt(Mathf.Max(t[0].x, Mathf.Max(t[1].x, t[2].x)) * 4f);
+                    int z0 = Mathf.FloorToInt(Mathf.Min(t[0].z, Mathf.Min(t[1].z, t[2].z)) * 4f), z1 = Mathf.FloorToInt(Mathf.Max(t[0].z, Mathf.Max(t[1].z, t[2].z)) * 4f);
+                    for (int x = x0; x <= x1; x++)
+                        for (int z = z0; z <= z1; z++)
+                        {
+                            if (!cells.TryGetValue(Cell(x, z), out var list)) cells[Cell(x, z)] = list = new List<Vector3[]>();
+                            list.Add(t);
+                        }
+                }
+            }
+
+            public float Top(float x, float z)
+            {
+                float best = float.NegativeInfinity;
+                if (!cells.TryGetValue(Cell(Mathf.FloorToInt(x * 4f), Mathf.FloorToInt(z * 4f)), out var list)) return best;
+                foreach (var t in list)
+                    if (HeightOn(t, x, z, out float y) && y > best) best = y;
+                return best;
+            }
+        }
+
+        /// <summary>
+        /// The caps of one part, in its space: a rounded pillow on each top, hanging over the edges. Near an edge the
+        /// snow drapes over any stone standing up through it (Ground: the rooftop's surfaces), a few centimetres at most.
+        /// </summary>
+        private static Mesh BuildSnowCaps(Transform part, List<CapTop> tops, string name, HeightField ground)
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            bool mirrored = part.localToWorldMatrix.determinant < 0f;
+            void Tri(int a, int b, int c, bool wantUp)
+            {
+                var n = Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]);
+                if ((n.y < 0f) == wantUp) (b, c) = (c, b);
+                tris.Add(a); tris.Add(b); tris.Add(c);
+            }
+            foreach (var top in tops)
+            {
+                float thick = top.Thick;
+                float round = Mathf.Min(Mathf.Clamp(0.8f * Mathf.Min(top.hu, top.hv), 0.08f, 0.24f), Mathf.Min(top.hu, top.hv));
+                var us = CapAxis(top.hu, CapOver, round);
+                var vs = CapAxis(top.hv, CapOver, round);
+                var U = new Vector3(top.axis.x, 0f, top.axis.y);
+                var V = new Vector3(top.Across.x, 0f, top.Across.y);
+                var C = new Vector3(top.centre.x, 0f, top.centre.y);
+                int start = verts.Count;
+                var droops = new float[us.Count, vs.Count];
+                for (int j = 0; j < vs.Count; j++)
+                    for (int i = 0; i < us.Count; i++)
+                    {
+                        float u = us[i], v = vs[j];
+                        var w = C + U * u + V * v;
+                        float droop = CapDroop * (0.6f + 0.8f * Mathf.PerlinNoise(w.x * 3.1f + 11.3f, w.z * 3.1f + 4.7f));
+                        droops[i, j] = droop;
+                        // the distance in from the top's edge, its corners square (round ones left the stone's corners
+                        // bare, dark notches) and only softened a little, then a quarter-round profile from the rim
+                        float eu = top.hu - Mathf.Abs(u), ev = top.hv - Mathf.Abs(v);
+                        float lo = Mathf.Min(eu, ev);
+                        float e = lo - CapCornerSoft * Mathf.Log(Mathf.Exp(-(eu - lo) / CapCornerSoft) + Mathf.Exp(-(ev - lo) / CapCornerSoft));
+                        float s = Mathf.Clamp01((e + CapOver) / (CapOver + round));
+                        float h = -droop + (thick + droop) * Mathf.Sqrt(1f - (1f - s) * (1f - s));
+                        float du = u / (top.hu + CapOver), dv = v / (top.hv + CapOver);
+                        h += 0.25f * thick * (1f - du * du) * (1f - dv * dv) * s;                       // a soft dome
+                        h += 0.012f * (2f * Mathf.PerlinNoise(w.x * 2.3f + 31.7f, w.z * 2.3f + 7.3f) - 1f) * s;   // lumps
+                        w.y = top.Y(w.x, w.z) + h;
+                        if (s < 1f && ground != null)
+                        {
+                            // the stone round this point (half way to the next rows): drape over a bump, not under it
+                            float u0 = i > 0 ? (us[i - 1] - u) * 0.5f : 0f, u1 = i + 1 < us.Count ? (us[i + 1] - u) * 0.5f : 0f;
+                            float v0 = j > 0 ? (vs[j - 1] - v) * 0.5f : 0f, v1 = j + 1 < vs.Count ? (vs[j + 1] - v) * 0.5f : 0f;
+                            float high = float.NegativeInfinity;
+                            for (int a = 0; a <= 2; a++)
+                                for (int b = 0; b <= 2; b++)
+                                {
+                                    var p = w + U * Mathf.Lerp(u0, u1, a * 0.5f) + V * Mathf.Lerp(v0, v1, b * 0.5f);
+                                    high = Mathf.Max(high, ground.Top(p.x, p.z));
+                                }
+                            if (high > w.y - CapDrape && high < w.y + 0.08f)
+                            {
+                                h += high + CapDrape - w.y;
+                                w.y = high + CapDrape;
+                            }
+                        }
+                        verts.Add(w);
+                        uvs.Add(new Vector2(SnowSwatchU, 0.06f + 0.88f * (0.45f + 0.55f * Mathf.Clamp01((h + droop) / (thick * 1.15f + droop)))));
+                    }
+                int nu = us.Count;
+                for (int j = 0; j + 1 < vs.Count; j++)
+                    for (int i = 0; i + 1 < nu; i++)
+                    {
+                        int a = start + j * nu + i, b = a + 1, c = a + nu + 1, d = a + nu;
+                        Tri(a, b, c, true);
+                        Tri(a, c, d, true);
+                    }
+                if (top.point.y < CapRingAbove) continue;
+                // seen from below: an underside from the rim in to the stone's edge
+                var ring = new List<(int i, int j)>();
+                for (int i = 0; i < nu; i++) ring.Add((i, 0));
+                for (int j = 1; j < vs.Count; j++) ring.Add((nu - 1, j));
+                for (int i = nu - 2; i >= 0; i--) ring.Add((i, vs.Count - 1));
+                for (int j = vs.Count - 2; j > 0; j--) ring.Add((0, j));
+                int inner = verts.Count;
+                foreach (var (i, j) in ring)
+                {
+                    float u = Mathf.Clamp(us[i], -top.hu + 0.005f, top.hu - 0.005f), v = Mathf.Clamp(vs[j], -top.hv + 0.005f, top.hv - 0.005f);
+                    var w = C + U * u + V * v;
+                    w.y = top.Y(w.x, w.z) - droops[i, j] - 0.004f;
+                    verts.Add(w);
+                    uvs.Add(new Vector2(SnowSwatchU, 0.06f + 0.88f * 0.3f));
+                }
+                for (int k = 0; k < ring.Count; k++)
+                {
+                    int k2 = (k + 1) % ring.Count;
+                    int o1 = start + ring[k].j * nu + ring[k].i, o2 = start + ring[k2].j * nu + ring[k2].i;
+                    Tri(o1, o2, inner + k2, false);
+                    Tri(o1, inner + k2, inner + k, false);
+                }
+            }
+            for (int k = 0; k < verts.Count; k++) verts[k] = part.InverseTransformPoint(verts[k]);
+            if (mirrored)
+                for (int k = 0; k < tris.Count; k += 3) (tris[k + 1], tris[k + 2]) = (tris[k + 2], tris[k + 1]);
+            var mesh = new Mesh { name = name };
+            if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Saves a part's caps (the mesh into its asset, kept in place so the prefab's link holds) and their prefab.</summary>
+        private static GameObject SaveSnowCaps(string key, Mesh built, Material palette, StringBuilder report)
+        {
+            string meshPath = SnowCapsFolder + "/" + key + ".asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if (mesh == null)
+            {
+                AssetDatabase.CreateAsset(built, meshPath);
+                mesh = built;
+            }
+            else
+            {
+                mesh.Clear();
+                mesh.indexFormat = built.indexFormat;
+                mesh.SetVertices(built.vertices);
+                mesh.SetUVs(0, built.uv);
+                mesh.SetNormals(built.normals);
+                mesh.SetTriangles(built.triangles, 0);
+                mesh.RecalculateBounds();
+                EditorUtility.SetDirty(mesh);
+                Object.DestroyImmediate(built);
+            }
+            string path = SnowCapsFolder + "/" + key + ".prefab";
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            bool loaded = asset != null;
+            var root = loaded ? PrefabUtility.LoadPrefabContents(path) : new GameObject(key);
+            try
+            {
+                if (!root.TryGetComponent(out MeshFilter mf)) mf = root.AddComponent<MeshFilter>();
+                mf.sharedMesh = mesh;
+                if (!root.TryGetComponent(out MeshRenderer mr)) mr = root.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = new[] { palette };
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (root.GetComponent<ThemeDecor>() == null) root.AddComponent<ThemeDecor>();
+                foreach (var c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
+                asset = PrefabUtility.SaveAsPrefabAsset(root, path);
+                report.AppendLine($"    {(asset == null ? "could not save" : "saved")} {path}");
+            }
+            finally
+            {
+                if (loaded) PrefabUtility.UnloadPrefabContents(root);
+                else Object.DestroyImmediate(root);
+            }
+            AssetDatabase.SaveAssets();
+            return asset;
+        }
+
         private static void Add(Dictionary<string, List<DecorSpot>> plans, string prefab, DecorSpot spot)
         {
             if (!plans.TryGetValue(prefab, out var list)) plans[prefab] = list = new List<DecorSpot>();
@@ -1473,8 +1874,8 @@ namespace Game.EditorTools
             {
                 string p = AssetDatabase.GUIDToAssetPath(g);
                 if (AssetImporter.GetAtPath(p) is not ModelImporter mi) continue;
-                // Merged into the mob's, the boss's and the pine's meshes here.
-                bool readable = Path.GetFileName(p) == "Snowball_Mob_Head.fbx" || Path.GetFileName(p) == BossPartsFbx || Path.GetFileName(p) == PineFbx;
+                // Merged into the mob's and the boss's meshes here.
+                bool readable = Path.GetFileName(p) == "Snowball_Mob_Head.fbx" || Path.GetFileName(p) == BossPartsFbx;
                 bool dirty = false;
                 if (mi.materialImportMode != ModelImporterMaterialImportMode.None) { mi.materialImportMode = ModelImporterMaterialImportMode.None; dirty = true; }
                 if (mi.animationType != ModelImporterAnimationType.None) { mi.animationType = ModelImporterAnimationType.None; dirty = true; }
@@ -1536,6 +1937,7 @@ namespace Game.EditorTools
                 mat.DisableKeyword(k);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.12f);
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+            XmasSnowSetup.ApplyTo(mat); // the seamless snow on the snow swatches (2026-12-08)
             if (create) AssetDatabase.CreateAsset(mat, PaletteMatPath);
             else EditorUtility.SetDirty(mat);
             AssetDatabase.SaveAssetIfDirty(mat);
@@ -1645,6 +2047,7 @@ namespace Game.EditorTools
             mesh.subMeshCount = 2;
             mesh.SetTriangles(body, 0);
             mesh.SetTriangles(snow, 1);
+            XmasSnowSetup.AddRestData(mesh, 1); // the snow tile's rest positions + normals (uv4, uv5); the snow = slot 1
             mesh.RecalculateBounds();
             if (create) AssetDatabase.CreateAsset(mesh, MobSnowPath);
             else EditorUtility.SetDirty(mesh);
@@ -1670,6 +2073,9 @@ namespace Game.EditorTools
             ("Snowman_Waist", new[] { "Waist" }, Follow.Vertex),
             ("Snowman_Chest", BossChest, Follow.Vertex),
             ("Snowman_Buttons", new[] { "Waist", "Chest", "Spine" }, Follow.Piece),
+            ("Snowman_Collars", new[] { "Waist", "Chest", "Spine" }, Follow.Vertex), // packed snow where the balls meet
+            ("Snowman_Light_Wire", new[] { "Waist" }, Follow.Vertex),                // the light string round the waist
+            ("Snowman_Light_Bulbs", new[] { "Waist" }, Follow.Piece),                // its bulbs: each stays a bulb
             ("Snowman_Shoulder.L", new[] { "UpperArm.L" }, Follow.Vertex),
             ("Snowman_Shoulder.R", new[] { "UpperArm.R" }, Follow.Vertex),
             ("Snowman_Elbow.L", new[] { "LowerArm.L" }, Follow.Vertex),
@@ -1685,11 +2091,9 @@ namespace Game.EditorTools
             ("Snowman_Scarf", BossChest, Follow.Part),
         };
         private const string BossButtPart = "Snowman_Base"; // the slide butt: its own submesh (1), as Pumpkin Boss Butt Split makes it
-        private const int BossPumpkinVerts = 200;           // a loose part of the old mesh this big is a pumpkin; smaller ones are vines
-        // Vines on these bones go (they wrapped the body's pumpkins: brown streaks on snow); the arms' and fists' stay as
-        // stick arms and twig fingers.
-        private static readonly string[] BossBodyVines = { "Hips", "Waist", "Spine", "Chest" };
-        private const int BarkSwatch = 7;                   // Xmas palette: the twigs' brown
+        // A loose part of the old mesh this big is a pumpkin; smaller ones are its vines, all left out (user 2026-12-08: "the
+        // snowman does not need those vines, remove them").
+        private const int BossPumpkinVerts = 200;
         private const int PaletteSwatches = 32;
 
         // The boss's cracks in snow: dark blue-grey cores, an icy lip, a cold tint near the break (not pumpkin flesh).
@@ -1704,7 +2108,7 @@ namespace Game.EditorTools
         /// <summary>
         /// Snowman_Boss_Z (user, 2026-12-07: "use the Pumpkin Man, change the pumpkin to snow ball ... use Pumpkin_Boss_Z's
         /// moves"): Pumpkin_Boss_Z's mesh with every pumpkin swapped for the snowman parts of Snowman_Boss_Parts.fbx, on the
-        /// same bones and bind pose, so all its moves play as they are. The vines stay (brown twigs). Each part follows the
+        /// same bones and bind pose, so all its moves play as they are. The vines are left out. Each part follows the
         /// bones as the old pumpkin under it did (BossRules); the bottom ball is the slide butt's part (submesh 1: the crack
         /// overlay and the butt collider), and every corner keeps its rest position in UV3 (the crack overlay reads it).
         /// Saved as Models/Snowman_Boss_Z.asset, named as the old mesh.
@@ -1722,11 +2126,12 @@ namespace Game.EditorTools
                 return AssetDatabase.LoadAssetAtPath<Mesh>(BossSnowPath);
             }
             var boneNames = smr.bones.Select(b => b != null ? b.name : "").ToArray();
-            var v = src.vertices; var n = src.normals; var t = src.tangents; var bw = src.boneWeights;
+            var v = src.vertices; var n = src.normals; var bw = src.boneWeights;
             if (v.Length == 0 || bw.Length != v.Length || n.Length != v.Length)
                 throw new InvalidOperationException("Can't read Pumpkin_Boss_Z's mesh (corners, normals or bone weights).");
 
-            // The old mesh's loose parts (joined by triangles and by shared positions): big ones are pumpkins, small ones vines.
+            // The old mesh's loose parts (joined by triangles and by shared positions): big ones are pumpkins, small ones vines
+            // (left out).
             var parent = Enumerable.Range(0, v.Length).ToArray();
             int Root(int x) { while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
             void Join(int a, int b) { a = Root(a); b = Root(b); if (a != b) parent[a] = b; }
@@ -1762,18 +2167,6 @@ namespace Game.EditorTools
                 if (!byBone.TryGetValue(b, out var list)) byBone[b] = list = new List<int>();
                 list.Add(i);
             }
-            // Each vine by the bone that moves most of it: the body's go.
-            var vineVotes = new Dictionary<int, Dictionary<string, int>>();
-            for (int i = 0; i < v.Length; i++)
-            {
-                if (Pumpkin(i)) continue;
-                int r = Root(i);
-                if (!vineVotes.TryGetValue(r, out var votes)) vineVotes[r] = votes = new Dictionary<string, int>();
-                string b = Main(bw[i]);
-                votes[b] = votes.TryGetValue(b, out int c) ? c + 1 : 1;
-            }
-            var bodyVine = new HashSet<int>(vineVotes.Where(kv => BossBodyVines.Contains(kv.Value.OrderByDescending(x => x.Value).First().Key)).Select(kv => kv.Key));
-            bool Kept(int i) => !Pumpkin(i) && !bodyVine.Contains(Root(i));
             // Where each bone sits in the bind pose (mesh space).
             var bindposes = src.bindposes;
             var restAt = bindposes.Select(m => m.inverse.MultiplyPoint3x4(Vector3.zero)).ToArray();
@@ -1781,41 +2174,6 @@ namespace Game.EditorTools
             var V = new List<Vector3>(); var N = new List<Vector3>(); var T = new List<Vector4>(); var U = new List<Vector2>();
             var W = new List<BoneWeight>();
             var sub0 = new List<int>(); var sub1 = new List<int>();
-
-            // The vines, as they were, painted the palette's bark brown (darker low down, as the palette's swatches go).
-            var vineLo = new Dictionary<int, float>(); var vineHi = new Dictionary<int, float>();
-            for (int i = 0; i < v.Length; i++)
-            {
-                if (Pumpkin(i)) continue;
-                int r = Root(i);
-                vineLo[r] = vineLo.TryGetValue(r, out float lo) ? Mathf.Min(lo, v[i].y) : v[i].y;
-                vineHi[r] = vineHi.TryGetValue(r, out float hi) ? Mathf.Max(hi, v[i].y) : v[i].y;
-            }
-            var remap = new Dictionary<int, int>();
-            int Map(int i)
-            {
-                if (remap.TryGetValue(i, out int k)) return k;
-                k = V.Count; remap[i] = k;
-                int r = Root(i);
-                float share = Mathf.InverseLerp(vineLo[r], vineHi[r], v[i].y);
-                V.Add(v[i]); N.Add(n[i]); T.Add(t.Length == v.Length ? t[i] : new Vector4(1, 0, 0, 1));
-                U.Add(new Vector2((BarkSwatch + 0.5f) / PaletteSwatches, 0.06f + 0.88f * share));
-                W.Add(bw[i]);
-                return k;
-            }
-            int vineTris = 0;
-            for (int s = 0; s < subTris.Length; s++)
-            {
-                var into = s == 1 ? sub1 : sub0;
-                for (int i = 0; i < subTris[s].Length; i += 3)
-                {
-                    int a = subTris[s][i], b = subTris[s][i + 1], c = subTris[s][i + 2];
-                    if (!Kept(a) || !Kept(b) || !Kept(c)) continue;
-                    into.Add(Map(a)); into.Add(Map(b)); into.Add(Map(c));
-                    vineTris++;
-                }
-            }
-            int vineVerts = V.Count;
 
             // The snowman parts, each on the bones of the old pumpkin corners nearest to it.
             const int K = 6;
@@ -1941,12 +2299,12 @@ namespace Game.EditorTools
             mesh.subMeshCount = 2;
             mesh.SetTriangles(sub0, 0);
             mesh.SetTriangles(sub1, 1);
+            XmasSnowSetup.AddRestData(mesh, 0, 1); // the snow tile's rest positions + normals (uv4, uv5); both slots = palette
             mesh.RecalculateBounds();
             if (create) AssetDatabase.CreateAsset(mesh, BossSnowPath);
             else EditorUtility.SetDirty(mesh);
             AssetDatabase.SaveAssetIfDirty(mesh);
-            report.AppendLine($"  boss: {vineVerts} vine corners kept as twigs ({vineTris} triangles; {bodyVine.Count} vines off the body balls), " +
-                              $"{V.Count - vineVerts} snowman corners on the old bones:");
+            report.AppendLine($"  boss: no vines, {V.Count} snowman corners on the old bones:");
             report.AppendLine("    " + string.Join("; ", summary));
             return mesh;
         }
@@ -2071,6 +2429,7 @@ namespace Game.EditorTools
             using (var bw = new Unity.Collections.NativeArray<BoneWeight1>(newWeights.ToArray(), Unity.Collections.Allocator.Temp))
                 copy.SetBoneWeights(bpv, bw);
             copy.SetTriangles(tris, 0);
+            XmasSnowSetup.AddRestData(copy, 0); // the snow tile's rest positions + normals (uv4, uv5); the head = slot 0
             copy.RecalculateBounds();
             copy.name = GiantMeshName;
 
@@ -2078,7 +2437,10 @@ namespace Game.EditorTools
             if (mesh == null) AssetDatabase.CreateAsset(mesh = copy, GiantSnowPath);
             else
             {
-                EditorUtility.CopySerialized(copy, mesh); // keeps the asset (and the rows pointing at it)
+                // Into the old asset (keeps the rows pointing at it) through the Mesh calls: EditorUtility.CopySerialized
+                // left the graphics card's copy of the old corners in place for the rest of the Editor session (2026-12-08:
+                // the snow read stale uv4/uv5 on the giant's head and showed no bumps).
+                CopyMeshInto(copy, mesh);
                 Object.DestroyImmediate(copy);
             }
             mesh.name = GiantMeshName; // CreateAsset names it after the file
@@ -2088,6 +2450,37 @@ namespace Game.EditorTools
                               $" corners on the palette ({copies.Count} corner copies for {mixed} faces across two colours" +
                               (shared > 0 ? $", {shared} barrel corners left" : "") + ")");
             return mesh;
+        }
+
+        // A whole mesh (corners, every uv channel at its own size, skin, slots) into another one through the Mesh calls.
+        internal static void CopyMeshInto(Mesh from, Mesh to)
+        {
+            var so = new SerializedObject(to); // the giant's old asset was saved not readable (a CopySerialized FBX mesh)
+            var readable = so.FindProperty("m_IsReadable");
+            if (readable != null && !readable.boolValue) { readable.boolValue = true; so.ApplyModifiedPropertiesWithoutUndo(); }
+            to.Clear();
+            to.indexFormat = from.indexFormat;
+            var v = new List<Vector3>(); from.GetVertices(v); to.SetVertices(v);
+            var n = new List<Vector3>(); from.GetNormals(n); if (n.Count == v.Count) to.SetNormals(n);
+            var t = new List<Vector4>(); from.GetTangents(t); if (t.Count == v.Count) to.SetTangents(t);
+            var c = new List<Color>(); from.GetColors(c); if (c.Count == v.Count) to.SetColors(c);
+            for (int ch = 0; ch < 8; ch++)
+            {
+                var attr = UnityEngine.Rendering.VertexAttribute.TexCoord0 + ch;
+                if (!from.HasVertexAttribute(attr)) continue;
+                var uv = new List<Vector4>(); from.GetUVs(ch, uv);
+                switch (from.GetVertexAttributeDimension(attr))
+                {
+                    case 2: to.SetUVs(ch, uv.ConvertAll(x => (Vector2)x)); break;
+                    case 3: to.SetUVs(ch, uv.ConvertAll(x => (Vector3)x)); break;
+                    default: to.SetUVs(ch, uv); break;
+                }
+            }
+            to.bindposes = from.bindposes;
+            to.SetBoneWeights(from.GetBonesPerVertex(), from.GetAllBoneWeights());
+            to.subMeshCount = from.subMeshCount;
+            for (int s = 0; s < from.subMeshCount; s++) to.SetTriangles(from.GetTriangles(s), s, false);
+            to.RecalculateBounds();
         }
 
         // The giant's atlas colours: dark = the face holes, red = the tongue, pale = the bones, green = the stem, the

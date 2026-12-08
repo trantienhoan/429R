@@ -6,7 +6,8 @@ exports every object that has an "export_file" to Assets/Themes/Christmas/Models
 into Exports/Xmas/Pictures/blender/.
 
   blender -b --python Exports/Xmas/tools/xmas_models.py -- --parts palette,snowballs,chunks,extras,boss,pine,cone,
-      plainchunks,decor [--no-export] [--export Xmas_Decor,...]   (--export: only those FBX files)
+      plainchunks,decor,hats [--no-export] [--export Xmas_Decor,...] [--reset-faces]   (--export: only those FBX files;
+      --reset-faces: throw away the hand-placed face pieces (FACE_COLL) and make the script's face again)
 
 Running a part REPLACES that part's collection. After editing the .blend by hand, save it and run with --parts none:
 nothing is rebuilt, every part is exported as it is in the .blend.
@@ -242,6 +243,7 @@ def add_body(bm, body, cuts=4, sw="SNOW"):
                     y * math.sqrt(max(0.0, 1 - z2 / 2 - x2 / 2 + z2 * x2 / 3)),
                     z * math.sqrt(max(0.0, 1 - x2 / 2 - y2 / 2 + x2 * y2 / 3)))).normalized()
         v.co = body.shape(d)
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
     merge_into(bm, tmp, sw, smooth=True)
     tmp.free()
@@ -284,8 +286,27 @@ def add_box(bm, center, rot, size, sw, rnd=None, jitter=0.0, smooth=False):
     if rnd is not None and jitter > 0:
         for v in tmp.verts:
             v.co += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * jitter * min(size)
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
     merge_into(bm, tmp, sw, smooth=smooth)
+    tmp.free()
+
+
+def add_pebble(bm, center, rot, size, sw, rnd=None, jitter=0.0):
+    """A round stone (user 2026-12-08: "make them stones rounder, don't just use cube"): a smooth quad ball of 24 quads,
+    size = its full width, height and depth (like add_box), lumpy when jittered."""
+    tmp = new_bm()
+    bmesh.ops.create_cube(tmp, size=2.0)
+    bmesh.ops.subdivide_edges(tmp, edges=tmp.edges[:], cuts=1, use_grid_fill=True)
+    M = Matrix.Translation(center) @ rot.to_4x4() @ Matrix.Diagonal((size[0] * 0.55, size[1] * 0.55, size[2] * 0.55, 1.0))
+    for v in tmp.verts:
+        d = v.co.normalized()
+        if rnd is not None and jitter > 0:
+            d = d * (1 + rnd.uniform(-1, 1) * jitter)
+        v.co = M @ d
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    merge_into(bm, tmp, sw, smooth=True)
     tmp.free()
 
 
@@ -329,6 +350,7 @@ def add_tube(bm, points, radii, sw, sides=6, smooth=True, cap_start=True, cap_en
         cap(rings[0][::-1])
     if cap_end:
         cap(rings[-1])
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
     merge_into(bm, tmp, sw, smooth=smooth)
     tmp.free()
@@ -348,7 +370,7 @@ def coal(bm, body, yaw, pitch, size, twist=0.0, sink=0.6, rnd=None, base=(0.0, 0
     n = body.normal(d)
     rot = frame_at(p, n, twist)
     center = p + n * (size[2] * (0.5 - sink))
-    add_box(bm, center, rot, size, "COAL", rnd=rnd or random.Random(int(yaw * 7 + pitch * 13)), jitter=0.10)
+    add_pebble(bm, center, rot, size, "COAL", rnd=rnd or random.Random(int(yaw * 7 + pitch * 13)), jitter=0.10)
     return center
 
 
@@ -401,6 +423,66 @@ def face_hungry(bm, body, s=1.0, base=(0.0, 0.0), seed=13):
         coal(bm, body, side * 19, 22, (0.068 * s, 0.046 * s, 0.040 * s), twist=side * 16, rnd=rnd, base=base)
         coal(bm, body, side * 21, 37, (0.090 * s, 0.024 * s, 0.030 * s), twist=side * 26, rnd=rnd, base=base)
     carrot(bm, body, 0, 10, 0.14 * s, 0.030 * s, droop=0.018 * s, base=base)
+
+
+def surface_patch(bm, body, yaws, pitch_fn, sw, lift, nv=3, base=(0.0, 0.0)):
+    """A thin sheet lying on the body (lift m above it): columns at yaws (deg), each from pitch_fn(yaw) = (top, bottom)
+    in nv rows. Faces look outward."""
+    L = layer(bm)
+    grid = []
+    for yaw in yaws:
+        top, bot = pitch_fn(yaw)
+        col = []
+        for j in range(nv + 1):
+            d = surface_dir(yaw, top + (bot - top) * j / nv, *base)
+            col.append(bm.verts.new(body.shape(d) + body.normal(d) * lift))
+        grid.append(col)
+    for i in range(len(grid) - 1):
+        for j in range(nv):
+            f = bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+            f.normal_update()
+            if f.normal.dot(f.calc_center_median() - body.c) < 0:
+                f.normal_flip()
+            f[L] = swi(sw)
+            f.smooth = True
+
+
+def face_laugh(bm, body, s=1.0, base=(0.0, 0.0), seed=31):
+    """A laughing snowman (user 2026-12-08: "laughing snowball head ... black stones for their eyes and mouth, a carrot
+    for a nose"): eyes squeezed shut in two coal arcs (^ ^), the carrot, and a wide-open mouth (dark, a red tongue)
+    ringed by coal stones."""
+    rnd = random.Random(seed)
+    for side in (-1, 1):  # ^ ^: four round stones in an arch each
+        for dy in (-9.0, -3.0, 3.0, 9.0):
+            coal(bm, body, side * 19 + dy, 20 + 2.0 - 6.5 * (dy / 9.0) ** 2, (0.034 * s, 0.031 * s, 0.032 * s),
+                 twist=rnd.uniform(-30, 30), rnd=rnd, base=base)
+    carrot(bm, body, 0, 5, 0.15 * s, 0.030 * s, droop=0.012 * s, base=base)
+    W, top_p, depth = 33.0, -8.5, 25.0
+
+    def mouth(yaw):
+        u = yaw / W
+        top = top_p + 3.0 * u * u                              # the top lip smiles a little
+        bot = top - 2.0 - depth * max(0.0, 1 - u * u) ** 0.65  # the big open bottom
+        return top, bot
+    surface_patch(bm, body, [W * (2 * i / 12 - 1) * 0.97 for i in range(13)], mouth, "MOUTH", 0.0035 * s, nv=4, base=base)
+    tw_ = 14.0  # the tongue, low in the middle
+
+    def tongue(yaw):
+        top, bot = mouth(yaw)
+        u = yaw / tw_
+        return bot + (top - bot) * (0.45 - 0.15 * u * u), bot + 1.5
+    surface_patch(bm, body, [tw_ * (2 * i / 6 - 1) for i in range(7)], tongue, "RED", 0.0055 * s, nv=2, base=base)
+    # round coal stones round the mouth: small ones along the top lip, bigger ones round the deep bottom
+    for k in range(5):
+        yaw = W * 0.9 * (2 * k / 4 - 1)
+        size = 0.027 * s
+        coal(bm, body, yaw, mouth(yaw)[0] + 1.5, (size, size * 0.9, size * 0.9), twist=rnd.uniform(-25, 25), rnd=rnd,
+             base=base)
+    for k in range(9):
+        yaw = W * (2 * k / 8 - 1)
+        size = 0.035 * s * (1.1 - 0.2 * abs(yaw / W))
+        coal(bm, body, yaw, mouth(yaw)[1] - 1.5, (size, size * 0.9, size * 0.9), twist=rnd.uniform(-25, 25), rnd=rnd,
+             base=base)
 
 
 def cut_keep(bm, co, no, cap_sw="SNOW_IN"):
@@ -516,6 +598,132 @@ def face_direction(m):
 # ------------------------------------------------------------------------------------------------ snowballs
 SNOWBALLS = {}  # name -> Body (for the chunks)
 
+# Faces the user sets up by hand (user 2026-12-08: "I want to set up them stone of their faces myself"): every stone,
+# the carrot and the mouth are their own objects in this collection, children of the head. Move, turn, scale, copy
+# (Shift+D) or delete them in Blender and save; a rebuild keeps them where they are (only --reset-faces makes the
+# script's face again), the export joins them into the head's mesh, and the broken pieces take them too.
+FACE_COLL = {"XS_Snowball_Evil": "Xmas_Face_Laugh"}
+
+
+def face_pieces_saved(head_name):
+    """The hand-placed face pieces of a head, with where they are, before the head is rebuilt."""
+    coll = bpy.data.collections.get(FACE_COLL[head_name])
+    if coll is None or "--reset-faces" in ARGS:
+        return []
+    return [(o, o.matrix_world.copy()) for o in coll.objects if o.type == "MESH"]
+
+
+def attach_face(head, body, face_fn, saved):
+    """Puts the face pieces on the (new) head: the saved ones where they were, else the script's face, one object per
+    piece (named by what it is), each pivoting round its own middle."""
+    if saved:
+        for o, mw in saved:
+            o.parent = head
+            o.matrix_parent_inverse = head.matrix_world.inverted()
+            o.matrix_world = mw
+        print("FACE kept", head.name, len(saved), "pieces")
+        return
+    coll = collection(FACE_COLL[head.name])
+    feats = new_bm()
+    face_fn(feats, body)
+    L = layer(feats)
+    zr = (body.zmin, body.zmax)
+    islands, seen = [], set()
+    for v in feats.verts:
+        if v in seen:
+            continue
+        stack, isl = [v], []
+        seen.add(v)
+        while stack:
+            x = stack.pop()
+            isl.append(x)
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y not in seen:
+                    seen.add(y)
+                    stack.append(y)
+        islands.append(isl)
+    carrot_z = max((sum((x.co.z for x in isl), 0.0) / len(isl) for isl in islands
+                    if any(f[L] == swi("CARROT") for x in isl for f in x.link_faces)), default=body.c.z)
+    count = {}
+    for isl in sorted(islands, key=lambda i: (-sum(x.co.z for x in i) / len(i), sum(x.co.x for x in i) / len(i))):
+        mid = sum((x.co for x in isl), Vector()) / len(isl)
+        faces = {f for x in isl for f in x.link_faces}
+        sw = next(iter(faces))[L]
+        kind = {swi("CARROT"): "Carrot", swi("MOUTH"): "Mouth", swi("RED"): "Tongue"}.get(sw)
+        if kind is None:
+            kind = "Stone_Eye" if mid.z > carrot_z else "Stone_Mouth"
+        count[kind] = count.get(kind, 0) + 1
+        bm = new_bm()
+        Lb = layer(bm)
+        vmap = {x: bm.verts.new(x.co - mid) for x in isl}
+        for f in faces:
+            nf = bm.faces.new([vmap[x] for x in f.verts])
+            nf[Lb] = f[L]
+            nf.smooth = f.smooth
+        name = f"{kind}_{count[kind]:02d}" if kind.startswith("Stone") else kind
+        o = to_object(bm, name, coll, location=mid, zrange=zr)
+        bm.free()
+        o.parent = head
+        o.matrix_parent_inverse = head.matrix_world.inverted()
+        o.matrix_world = Matrix.Translation(mid)
+    feats.free()
+    print("FACE made", head.name, len(islands), "pieces")
+
+
+def mesh_parts(o):
+    """(mesh, matrix into o's space) for o and its mesh children (the face pieces)."""
+    inv = o.matrix_world.inverted()
+    return [(o.data, Matrix.Identity(4))] + [(c.data, inv @ c.matrix_world) for c in o.children if c.type == "MESH"]
+
+
+def joined_mesh(o, name):
+    """o's mesh with its children's joined in (o's space; UVs, smoothing and the palette kept; a mirrored piece's faces
+    turned back out)."""
+    verts, faces, uvs, smooth = [], [], [], []
+    for me, M in mesh_parts(o):
+        uvl = me.uv_layers.active.data
+        flip = M.determinant() < 0
+        base = len(verts)
+        verts += [M @ v.co for v in me.vertices]
+        for p in me.polygons:
+            vs = [base + vi for vi in p.vertices]
+            us = [tuple(uvl[li].uv) for li in p.loop_indices]
+            if flip:
+                vs, us = vs[::-1], us[::-1]
+            faces.append(vs)
+            uvs.append(us)
+            smooth.append(p.use_smooth)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    uv = me.uv_layers.new(name="UVMap")
+    for p, us, s in zip(me.polygons, uvs, smooth):
+        for li, u in zip(p.loop_indices, us):
+            uv.data[li].uv = u
+        p.use_smooth = s
+    me.materials.append(o.data.materials[0] if o.data.materials else palette_material())
+    me.update()
+    return me
+
+
+def pieces_into(head_name):
+    """A face function for the chunks: the hand-placed pieces (head space), each face on its palette swatch."""
+    def fn(bm, body):
+        head = bpy.data.objects[head_name]
+        for me, M in mesh_parts(head)[1:]:
+            tmp = new_bm()
+            tmp.from_mesh(me)
+            bmesh.ops.transform(tmp, matrix=M, verts=tmp.verts[:])
+            if M.determinant() < 0:
+                bmesh.ops.reverse_faces(tmp, faces=tmp.faces[:])
+            uv = tmp.loops.layers.uv.active
+            Lt = layer(tmp)
+            for f in tmp.faces:
+                f[Lt] = min(NSW - 1, int(f.loops[0][uv].uv.x * NSW))
+            merge_into(bm, tmp)
+            tmp.free()
+    return fn
+
 
 def head_body(m, seed, shrink=0.97, flat=0.82, top_add=0.0):
     """A snowball that fills a pumpkin's body: about its width, the same bottom, the top raised by top_add (a
@@ -534,17 +742,19 @@ def head_body(m, seed, shrink=0.97, flat=0.82, top_add=0.0):
 
 
 def build_snowballs():
+    saved = face_pieces_saved("XS_Snowball_Evil")
     coll = collection("Xmas_Snowballs")
 
-    # Runner heads (Pumpkin_0-10, chaos, bad pumpkins, skull pumpkin): pumpkin_evil -> an evil snowman head.
+    # Runner heads (Pumpkin_0-10, chaos, bad pumpkins, skull pumpkin): pumpkin_evil -> a laughing snowman head
+    # (2026-12-08, was face_evil); its face is hand-placed pieces (FACE_COLL).
     m = measure("Bedroom_Stuffs/pumpkin_evil.fbx")
     body = head_body(m, seed=3, shrink=0.90, flat=0.88, top_add=0.03)
     SNOWBALLS["evil"] = body
     bm = new_bm()
     add_body(bm, body, cuts=4)
-    face_evil(bm, body, s=1.0)
-    to_object(bm, "XS_Snowball_Evil", coll, "Snowball_Evil", "pumpkin_evil")
+    head = to_object(bm, "XS_Snowball_Evil", coll, "Snowball_Evil", "pumpkin_evil")
     bm.free()
+    attach_face(head, body, face_laugh, saved)
 
     # Faced pumpkins (tutorial start, Pumpkin_00, nesting, bug pumpkin, whack machine): pumpkin_0 -> a friendly one.
     m0 = measure("Bedroom_Stuffs/pumpkin_0.fbx")
@@ -589,8 +799,8 @@ def build_snowballs():
                 p = bodyf.shape(d)
                 n = bodyf.normal(d)
                 p.z = -0.012
-                add_box(bm, p + n * -0.01, frame_at(p, n, rnd.uniform(-10, 10)), (0.034, 0.026, 0.03), "COAL",
-                        rnd=rnd, jitter=0.08)
+                add_pebble(bm, p + n * -0.01, frame_at(p, n, rnd.uniform(-10, 10)), (0.034, 0.026, 0.03), "COAL",
+                           rnd=rnd, jitter=0.08)
         zr = (bodyf.zmin, bodyf.zmax)
         to_object(bm, "XS_Snowball_Fat_" + half.title(), coll, "Snowball_Fat", "pumpkin_fat_" + half,
                   location=(0, 0.2981 + 1.6, 0), zrange=(zr[0], zr[1]))
@@ -778,6 +988,7 @@ def add_torus(bm, center, R, r, sw, segs=12, sides=6, axis=Vector((0, 0, 1)), sm
         r0, r1 = rings[i], rings[(i + 1) % segs]
         for k in range(sides):
             tmp.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
     merge_into(bm, tmp, sw, smooth=smooth)
     tmp.free()
@@ -924,6 +1135,136 @@ def build_santa_hat(coll):
     return to_object(bm, "XS_Santa_Hat", coll, "Santa_Hat", "pumpkin_crown", location=(-4.0, 1.6, 0))
 
 
+# Runner hats (user 2026-12-08: "Santa's hat or elf's hat for some of them"). They stand in for the runners' witch hats,
+# which sit on the head at the head's own origin (Witch_Hat: Pumpkin_3/5, Bad_Pumpkin_3/5 and the tower's prize hat;
+# Witch_Hat_2: Pumpkin_7, Bad_Pumpkin_7), so each is built on the runner snowball (pumpkin_evil's space).
+def hat_ring(body, tilt=12.0, side=0.0, alpha=58.0, segs=16):
+    """Where a hat meets the head: a ring of (point, normal) on the body round an axis leaning back by tilt (deg) and to
+    the viewer's right by side, alpha deg out from the axis. Returns (ring, axis, e1, e2)."""
+    A = Matrix.Rotation(math.radians(side), 3, "Y") @ Matrix.Rotation(math.radians(-tilt), 3, "X") @ Vector((0, 0, 1))
+    X = Vector((1, 0, 0))
+    e1 = (X - A * X.dot(A)).normalized()
+    e2 = A.cross(e1).normalized()
+    a = math.radians(alpha)
+    ring = []
+    for k in range(segs):
+        ph = 2 * math.pi * k / segs
+        d = (A * math.cos(a) + (e1 * math.cos(ph) + e2 * math.sin(ph)) * math.sin(a)).normalized()
+        ring.append((body.shape(d), body.normal(d)))
+    return ring, A, e1, e2
+
+
+def add_loop_tube(bm, pts, r, sw, sides=6, fluff=0.0, rnd=None, smooth=True):
+    """A closed tube round a closed loop of points (a hat's fur band); fluff jitters it (share of r)."""
+    tmp = new_bm()
+    n = len(pts)
+    c = sum(pts, Vector()) / n
+    rings = []
+    for i, p in enumerate(pts):
+        t = (pts[(i + 1) % n] - pts[i - 1]).normalized()
+        out = p - c
+        out = (out - t * out.dot(t)).normalized()
+        b = t.cross(out).normalized()
+        ring = []
+        for k in range(sides):
+            ang = 2 * math.pi * k / sides
+            rr = r * (1 + (rnd.uniform(-1, 1) * fluff if rnd else 0.0))
+            ring.append(tmp.verts.new(p + (out * math.cos(ang) + b * math.sin(ang)) * rr))
+        rings.append(ring)
+    for i in range(n):
+        r0, r1 = rings[i], rings[(i + 1) % n]
+        for k in range(sides):
+            tmp.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    merge_into(bm, tmp, sw, smooth=smooth)
+    tmp.free()
+
+
+def cone_hat(bm, body, cone_sw, band_sw, tilt, side, height, flop, flop_dir, droop, band_r, fluff=0.0, segs=16,
+             steps=8, tip_r=0.016, alpha=58.0, seed=1):
+    """A soft cone hat on the body: it starts at the head (a fur band over the seam), rises along the leaning axis and
+    flops toward flop_dir (Blender space), its tip drooping by droop. Returns the tip's centre and direction."""
+    rnd = random.Random(seed)
+    ring, A, e1, e2 = hat_ring(body, tilt, side, alpha, segs)
+    pts = [p for p, _ in ring]
+    C0 = sum(pts, Vector()) / segs
+    R0 = sum(((p - C0) - A * (p - C0).dot(A)).length for p in pts) / segs
+    F = Vector(flop_dir)
+    F = (F - A * F.dot(A)).normalized()
+    centres, radii = [C0], [R0]
+    for i in range(1, steps + 1):
+        s = i / steps
+        centres.append(C0 + A * (height * math.sin(s * math.pi * 0.5) - droop * s ** 3) + F * (flop * s * s))
+        radii.append(R0 * (1 - s) ** 1.15 + tip_r)
+    tmp = new_bm()
+    rings = [[tmp.verts.new(p + A * 0.004) for p in pts]]   # the first ring hugs the head under the band
+    for i in range(1, steps + 1):
+        t = (centres[min(i + 1, steps)] - centres[i - 1]).normalized()
+        a1 = (e1 - t * e1.dot(t)).normalized()
+        a2 = t.cross(a1).normalized()
+        rings.append([tmp.verts.new(centres[i] + (a1 * math.cos(2 * math.pi * k / segs) + a2 * math.sin(2 * math.pi * k / segs)) * radii[i])
+                      for k in range(segs)])
+    for i in range(steps):
+        for k in range(segs):
+            tmp.faces.new((rings[i][k], rings[i][(k + 1) % segs], rings[i + 1][(k + 1) % segs], rings[i + 1][k]))
+    tmp.faces.new(rings[0][::-1])   # closed: flat inside the head (a hat on its own shows a bottom)
+    tmp.faces.new(rings[-1])
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    merge_into(bm, tmp, cone_sw, smooth=True)
+    tmp.free()
+    add_loop_tube(bm, [p + nn * band_r * 0.45 for p, nn in ring], band_r, band_sw, sides=6, fluff=fluff, rnd=rnd)
+    return centres[-1], (centres[-1] - centres[-2]).normalized()
+
+
+def runner_head_body():
+    if "evil" not in SNOWBALLS:
+        m = measure("Bedroom_Stuffs/pumpkin_evil.fbx")
+        SNOWBALLS["evil"] = head_body(m, seed=3, shrink=0.90, flat=0.88, top_add=0.03)
+    return SNOWBALLS["evil"]
+
+
+def build_runner_hats():
+    """The Santa hat (Witch_Hat) and the elf hat (Witch_Hat_2), each also shown on a laughing head (not exported)."""
+    coll = collection("Xmas_Runner_Hats")
+    body = runner_head_body()
+    made = {}
+    # Santa: red, a fluffy white band, flopping back to the viewer's right, a pompom on the drooping tip.
+    bm = new_bm()
+    tip, d = cone_hat(bm, body, "RED", "WHITE", tilt=12, side=-6, height=0.27, flop=0.17, flop_dir=(0.75, 0.65, 0),
+                      droop=0.10, band_r=0.034, fluff=0.18, seed=91)
+    pom = Body(tip + d * 0.03, Vector((0.047, 0.047, 0.045)), lump=0.10, seed=93)
+    add_body(bm, pom, cuts=2, sw="WHITE")
+    made["santa"] = to_object(bm, "XS_Runner_Santa_Hat", coll, "Runner_Santa_Hat", "Witch_Hat", location=(2.4, 0, 0),
+                              zrange=(body.zmin, body.zmax + 0.3))
+    bm.free()
+    # Elf: green and tall, a red band, the tip curling over to the viewer's left with a gold bell.
+    bm = new_bm()
+    tip, d = cone_hat(bm, body, "GREEN", "RED", tilt=8, side=5, height=0.40, flop=0.24, flop_dir=(-1.0, 0.25, 0),
+                      droop=0.16, band_r=0.026, fluff=0.04, seed=95, tip_r=0.012)
+    bell = Body(tip + d * 0.028, Vector((0.033, 0.033, 0.036)), lump=0.0, seed=97)
+    add_body(bm, bell, cuts=2, sw="GOLD")
+    made["elf"] = to_object(bm, "XS_Runner_Elf_Hat", coll, "Runner_Elf_Hat", "Witch_Hat_2", location=(3.2, 0, 0),
+                            zrange=(body.zmin, body.zmax + 0.4))
+    bm.free()
+    # The laughing head (with its hand-placed face) under each hat, for the pictures only.
+    head = bpy.data.objects.get("XS_Snowball_Evil")
+    for key, x in (("head_santa", 2.4), ("head_elf", 3.2)):
+        if head is not None:
+            ob = bpy.data.objects.new("XP_" + key, joined_mesh(head, "XP_" + key))
+            coll.objects.link(ob)
+        else:
+            bm = new_bm()
+            add_body(bm, body, cuts=4)
+            face_laugh(bm, body, s=1.0)
+            ob = to_object(bm, "XP_" + key, coll)
+            bm.free()
+        ob.location = (x, 0, 0)
+        made[key] = ob
+    return made
+
+
 def sack_parts(bm):
     """The Santa sack's top: gathered neck, gold rope, frill and a present peeking out (each a separate piece)."""
     neck = [U2B(0, y, 0.006) for y in (-0.30, -0.22, -0.15, -0.10)]
@@ -1050,7 +1391,7 @@ def build_extras():
 # ------------------------------------------------------------------------------------------------ snowman boss
 # Pumpkin_Boss_Z's pumpkins as snowballs, in its bind pose (Unity mesh space; its face looks along +Z). The parts go to
 # Snowman_Boss_Parts.fbx, one mesh per part; Tools > 429 Game > Theme > Christmas Setup > 1 Snowballs merges them onto
-# the boss's own bones (Snowman_Boss_Z.asset): the vines stay (as twigs) and every pumpkin goes. To change the snowman:
+# the boss's own bones (Snowman_Boss_Z.asset): every pumpkin and every vine goes (user: no vines). To change the snowman:
 # move or reshape the parts in Exports/Xmas/Xmas_Models.blend (collection Xmas_Snowman_Boss; keep their names), save,
 # run this script with --parts none (exports without rebuilding), then the Unity menu (on Halloween).
 # How each part follows the bones (ChristmasThemeSetup.BossRules): Base = Hips, Head = Head; Hat, Brows, Nose and
@@ -1076,6 +1417,166 @@ def ball_from(isl, scale=1.0, seed=1, flat=None, top=None, lump=0.012):
     return body_between(cx, cz, bottom, t, rx, ry, flat=flat, seed=seed, lump=lump)
 
 
+def add_ring(bm, center, R, thick, half_h, sw_of_seg, segs=20, sides=6, puff=0.0, seed=0):
+    """A closed horizontal ring (quads) round center: radii R = (x, y), an oval section thick (out) x half_h (up),
+    puffed per segment (smooth bumps: a fluffy brim, packed snow). sw_of_seg(i) = the swatch of segment i."""
+    tmp = new_bm()
+    L = layer(tmp)
+    rnd = random.Random(seed)
+    ph = [rnd.uniform(0, 6.283) for _ in range(3)]
+    rings = []
+    for i in range(segs):
+        a = 2 * math.pi * i / segs
+        f = 1 + puff * (0.55 * math.sin(3 * a + ph[0]) + 0.3 * math.sin(7 * a + ph[1]) + 0.25 * math.sin(11 * a + ph[2]))
+        radial = Vector((math.cos(a) * R[0], math.sin(a) * R[1], 0))
+        out = Vector((math.cos(a), math.sin(a), 0))
+        ring = []
+        for k in range(sides):
+            b = 2 * math.pi * k / sides
+            ring.append(tmp.verts.new(center + radial + out * math.cos(b) * thick * f + Vector((0, 0, math.sin(b) * half_h * f))))
+        rings.append(ring)
+    for i in range(segs):
+        r0, r1 = rings[i], rings[(i + 1) % segs]
+        for k in range(sides):
+            fc = tmp.faces.new((r0[k], r1[k], r1[(k + 1) % sides], r0[(k + 1) % sides]))
+            fc[L] = swi(sw_of_seg(i))
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    merge_into(bm, tmp, None, smooth=True)
+    tmp.free()
+
+
+def add_band(bm, points, widths, thick, side_hint, sw_of_seg, cap_start=True, cap_end=True):
+    """A flat closed strip through points (a scarf's tail): an oval section widths[i] wide (along side_hint, kept
+    square to the path) and thick deep; segment i (points i..i+1) on swatch sw_of_seg(i)."""
+    tmp = new_bm()
+    L = layer(tmp)
+    sides = 6
+    rings = []
+    for i, p in enumerate(points):
+        d = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+        s = (side_hint - d * side_hint.dot(d)).normalized()
+        n = d.cross(s).normalized()
+        ring = []
+        for k in range(sides):
+            b = 2 * math.pi * k / sides
+            ring.append(tmp.verts.new(p + s * math.cos(b) * widths[i] * 0.5 + n * math.sin(b) * thick * 0.5))
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        r0, r1 = rings[i], rings[i + 1]
+        for k in range(sides):
+            fc = tmp.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+            fc[L] = swi(sw_of_seg(i))
+    for ring, i, on in ((rings[0][::-1], 0, cap_start), (rings[-1], len(rings) - 2, cap_end)):
+        if not on:
+            continue
+        for quad in ((ring[0], ring[1], ring[2], ring[3]), (ring[3], ring[4], ring[5], ring[0])):
+            fc = tmp.faces.new(quad)
+            fc[L] = swi(sw_of_seg(i))
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    merge_into(bm, tmp, None, smooth=True)
+    tmp.free()
+
+
+def add_loop(bm, points, r, sw, sides=4):
+    """A closed tube round a closed path (a light string's wire)."""
+    tmp = new_bm()
+    n_ = len(points)
+    rings = []
+    for i, p in enumerate(points):
+        d = (points[(i + 1) % n_] - points[i - 1]).normalized()
+        a = Vector((0, 0, 1)).cross(d)
+        if a.length < 1e-4:
+            a = Vector((1, 0, 0)).cross(d)
+        a.normalize()
+        b = d.cross(a).normalized()
+        rings.append([tmp.verts.new(p + (a * math.cos(2 * math.pi * k / sides) + b * math.sin(2 * math.pi * k / sides)) * r)
+                      for k in range(sides)])
+    for i in range(n_):
+        r0, r1 = rings[i], rings[(i + 1) % n_]
+        for k in range(sides):
+            tmp.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    merge_into(bm, tmp, sw, smooth=True)
+    tmp.free()
+
+
+def add_holly_leaf(bm, base, along, flat_n, length, width, sw="HOLLY"):
+    """A low-poly holly leaf: a thin spindle from base along `along`, its blade square to flat_n, with spiky edges."""
+    tmp = new_bm()
+    along = along.normalized()
+    s = flat_n.cross(along).normalized()
+    n = along.cross(s).normalized()
+    st = 7
+    rings = []
+    for i in range(st):
+        t = i / (st - 1)
+        w = width * 0.5 * (math.sin(math.pi * t) ** 0.7) * (1.25 if i % 2 else 0.8) + 0.002
+        if i in (0, st - 1):
+            w = 0.002
+        th = max(0.003, w * 0.18)
+        bend = n * (0.12 * length * math.sin(math.pi * t))  # a gentle curl
+        c = base + along * (length * t) + bend
+        rings.append([tmp.verts.new(c + s * w), tmp.verts.new(c + n * th), tmp.verts.new(c - s * w), tmp.verts.new(c - n * th)])
+    for i in range(st - 1):
+        r0, r1 = rings[i], rings[i + 1]
+        for k in range(4):
+            tmp.faces.new((r0[k], r0[(k + 1) % 4], r1[(k + 1) % 4], r1[k]))
+    tmp.faces.new(rings[0][::-1])
+    tmp.faces.new(rings[-1])
+    # the midrib's crease: the top side's middle line sits a little lower
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    merge_into(bm, tmp, sw, smooth=False)
+    tmp.free()
+
+
+def carrot_ringed(bm, body, yaw, pitch, length, r0, droop=0.012, sink=0.022, rings=4, sw="CARROT"):
+    """carrot() with growth rings: a tube of 2 * rings + 1 stations, every other one pinched in."""
+    d = surface_dir(yaw, pitch)
+    p = body.shape(d)
+    n = body.normal(d)
+    fwd = (n * 0.75 + d * 0.25).normalized()
+    down = Vector((0, 0, -1))
+    st = 2 * rings + 1
+    pts, rads = [], []
+    for i in range(st):
+        s = i / (st - 1)
+        pts.append(p - fwd * sink + fwd * (length + sink) * s + down * droop * s * s)
+        r = r0 * (1 - s) + r0 * 0.12 * s
+        rads.append(r * (0.86 if (i % 2 and 0 < i < st - 1) else 1.0))
+    add_tube(bm, pts, rads, sw, sides=6)
+
+
+def junction(lower, upper):
+    """Where upper sits on lower: (centre, radii x/y) of the ring where their sides meet (the closest match of their
+    widths between upper's bottom and lower's top)."""
+    lo_z, hi_z = upper.zmin, lower.zmax
+    if hi_z <= lo_z:
+        z = (lo_z + hi_z) / 2
+        return Vector((upper.c.x, upper.c.y, z)), (upper.r.x * 0.3, upper.r.y * 0.3)
+
+    def width(b, z):
+        k = 1 - ((z - b.c.z) / b.r.z) ** 2
+        return math.sqrt(max(0.0, k))
+
+    best = None
+    for i in range(1, 60):
+        z = lo_z + (hi_z - lo_z) * i / 60
+        wl, wu = width(lower, z), width(upper, z)
+        rl, ru = (lower.r.x + lower.r.y) / 2 * wl, (upper.r.x + upper.r.y) / 2 * wu
+        if best is None or abs(rl - ru) < best[0]:
+            best = (abs(rl - ru), z, wl, wu)
+    _, z, wl, wu = best
+    w = min(wl, wu)
+    t = 0.5
+    cx = lower.c.x + (upper.c.x - lower.c.x) * t
+    cy = lower.c.y + (upper.c.y - lower.c.y) * t
+    return Vector((cx, cy, z)), (min(lower.r.x * wl, upper.r.x * wu), min(lower.r.y * wl, upper.r.y * wu))
+
+
 def build_snowman_boss():
     coll = collection("Xmas_Snowman_Boss")
     isl, bones = boss_islands()
@@ -1085,31 +1586,71 @@ def build_snowman_boss():
         made[name] = to_object(bm, "XB_" + name, coll, "Snowman_Boss_Parts", name, location=tuple(BOSS_SHOW))
         bm.free()
 
-    # The big bottom ball (the slide butt: same place and size, the crack overlay and collider fit it).
+    # The big bottom ball (the slide butt: same place and size, the crack overlay and collider fit it). Nothing else
+    # rides it: it hides when the butt breaks.
+    base = ball_from(isl["Hips"], seed=101, flat=0.86, lump=0.010)
     bm = new_bm()
-    add_body(bm, ball_from(isl["Hips"], seed=101, flat=0.86, lump=0.010), cuts=10)
+    add_body(bm, base, cuts=10)
     part("Snowman_Base", bm)
-    # Waist and chest balls with coal buttons; shoulders, elbows and fists.
+    # Waist and chest balls; shoulders, elbows and fists.
     waist = ball_from(isl["Waist"], seed=102)
     chest = ball_from(isl["Chest"], seed=103)
     for name, body, cuts in (("Snowman_Waist", waist, 7), ("Snowman_Chest", chest, 6)):
         bm = new_bm()
         add_body(bm, body, cuts=cuts)
         part(name, bm)
-    bm = new_bm()
-    rnd = random.Random(104)
-    for body, pitches in ((waist, (22, -8, -36)), (chest, (-28,))):
-        for p in pitches:
-            coal(bm, body, rnd.uniform(-4, 4), p, (0.055, 0.055, 0.045), twist=rnd.uniform(-30, 30), rnd=rnd)
-    part("Snowman_Buttons", bm)
     for side in ("L", "R"):
         for bone, name, cuts in (("UpperArm", "Snowman_Shoulder", 5), ("LowerArm", "Snowman_Elbow", 5), ("Hand", "Snowman_Fist", 6)):
             bm = new_bm()
             add_body(bm, ball_from(isl[bone + "." + side], scale=0.98, seed=110 + len(made)), cuts=cuts)
             part(f"{name}.{side}", bm)
+
+    # Packed snow where the balls were pressed together (a snowman someone built): lumpy collars, a shade darker.
+    bm = new_bm()
+    for k, (lower, upper, thick) in enumerate(((base, waist, 0.055), (waist, chest, 0.045))):
+        c, (rx, ry) = junction(lower, upper)
+        add_ring(bm, c, (rx - thick * 0.35, ry - thick * 0.35), thick, thick * 0.9, lambda i: "SNOW_IN",
+                 segs=22, sides=6, puff=0.28, seed=130 + k)
+    part("Snowman_Collars", bm)
+
+    # Coal buttons down the front: three on the waist, two on the chest.
+    bm = new_bm()
+    rnd = random.Random(104)
+    for body, pitches in ((waist, (30, 8, -14)), (chest, (-4, -30))):
+        for p in pitches:
+            coal(bm, body, rnd.uniform(-3, 3), p, (0.068, 0.068, 0.052), twist=rnd.uniform(-30, 30), rnd=rnd)
+    part("Snowman_Buttons", bm)
+
+    # A string of Christmas lights slung round the waist's lower half: it hangs from 6 points and sags between them;
+    # 12 glowing bulbs (red, gold, green, blue) on little dark sockets.
+    hang, sag, n_hang = -26.0, 13.0, 6
+    def light_at(yaw):
+        t = (yaw % (360 / n_hang)) / (360 / n_hang)
+        pitch = hang - sag * math.sin(math.pi * t) ** 1.5
+        d = surface_dir(yaw, pitch)
+        return waist.shape(d), waist.normal(d)
+    pts = []
+    for i in range(72):
+        p, n = light_at(i * 5.0)
+        pts.append(p + n * 0.016)
+    bm = new_bm()
+    add_loop(bm, pts, 0.011, "PINE_DARK", sides=4)
+    part("Snowman_Light_Wire", bm)
+    bm = new_bm()
+    cols = ["BULB_RED", "BULB_GOLD", "BULB_GREEN", "BULB_BLUE"]
+    rnd = random.Random(140)
+    for k in range(12):
+        yaw = k * 30.0 + 15.0
+        p, n = light_at(yaw)
+        out = (n * 0.75 + Vector((0, 0, -0.65))).normalized()  # bulbs hang outward and down
+        rot = frame_at(p, out, rnd.uniform(-20, 20))
+        add_pebble(bm, p + n * 0.016 + out * 0.012, rot, (0.026, 0.026, 0.026), "PINE_DARK")
+        add_pebble(bm, p + n * 0.016 + out * 0.045, rot, (0.040, 0.040, 0.062), cols[k % 4], rnd=rnd, jitter=0.04)
+    part("Snowman_Light_Bulbs", bm)
+
     # The head: a ball round the face's pivot (HeadTop, Face and Jaw turn about it), down to the old head's bottom, so
     # the coal face and the hat slide over it and stay on it whatever the head does. The coal eyes sit on the eye bones
-    # (they grow when the old eyes did); an angry coal face, the carrot, a coal grin.
+    # (they grow when the old eyes did); an angry coal face, the ringed carrot, a coal grin.
     h = isl["Stem.01"]  # the head island (its biggest share of verts rides the stem's first bone)
     pivot = Vector(bones["HeadTop"])
     R = pivot.y - h["lo"][1]
@@ -1136,7 +1677,7 @@ def build_snowman_boss():
         coal(bm, head, side * (eye_yaw - 2), eye_pitch + 14, (0.090 * s, 0.024 * s, 0.032 * s), twist=side * 32, rnd=rnd)
     part("Snowman_Brows", bm)
     bm = new_bm()
-    carrot(bm, head, 0, 4, 0.20, 0.040, droop=0.02)
+    carrot_ringed(bm, head, 0, 4, 0.23, 0.042, droop=0.02, rings=4)
     part("Snowman_Nose", bm)
     bm = new_bm()
     for k in range(9):
@@ -1144,26 +1685,61 @@ def build_snowman_boss():
         size = 0.040 * (1.15 - 0.25 * abs(t))
         coal(bm, head, t * 34, -18 + 13 * t * t, (size, size * 0.85, size * 0.85), twist=rnd.uniform(-25, 25), rnd=rnd)
     part("Snowman_Mouth", bm)
-    # Santa hat on the head top (its brim on the ball), flopping back and to the left (where the old stem curled).
+
+    # Santa hat on the head top (a fluffy brim on the ball), flopping back and to the left (where the old stem curled),
+    # a fluffy pompom, a holly sprig (2 leaves, 3 berries) on the brim's front left.
     bm = new_bm()
     top_y = pivot.y + 0.18
     ring_r = math.sqrt(R * R - 0.18 * 0.18)
-    add_torus(bm, U2B(cx, top_y, cz - 0.01), ring_r, 0.046, "WHITE", segs=16, sides=6)
+    brim_c = U2B(cx, top_y, cz - 0.01)
+    add_ring(bm, brim_c, (ring_r, ring_r), 0.050, 0.056, lambda i: "WHITE", segs=22, sides=6, puff=0.20, seed=122)
     pts, rads = [], []
-    for i in range(8):
-        q = i / 7
+    for i in range(10):
+        q = i / 9
         y = top_y + 0.03 + 0.36 * math.sin(q * math.pi * 0.5) - 0.10 * q ** 3
         pts.append(U2B(cx - 0.16 * q * q, y, cz - 0.03 - 0.16 * q * q))
         rads.append(0.21 * (1 - q) ** 1.1 + 0.022)
     add_tube(bm, pts, rads, "RED", sides=10)
-    add_body(bm, Body(pts[-1] + Vector((0.0, 0.0, -0.02)), Vector((0.065, 0.065, 0.065)), lump=0.08, seed=122), cuts=3, sw="WHITE")
+    add_body(bm, Body(pts[-1] + Vector((0.0, 0.0, -0.02)), Vector((0.072, 0.072, 0.068)), lump=0.16, seed=123), cuts=3, sw="WHITE")
+    hy = -38.0  # the holly's place round the brim (viewer's left of the front)
+    out = Vector((math.sin(math.radians(hy)), -math.cos(math.radians(hy)), 0.0))
+    hb = brim_c + out * (ring_r + 0.045) + Vector((0, 0, 0.025))
+    for ang, ln in ((-55.0, 0.115), (-150.0, 0.105)):  # up-left and down-left in the brim's outer face
+        side = Vector((0, 0, 1)).cross(out).normalized()
+        along = (side * math.cos(math.radians(ang)) + Vector((0, 0, 1)) * math.sin(math.radians(-ang))).normalized()
+        along = (along + out * 0.35).normalized()
+        add_holly_leaf(bm, hb, along, out, ln, 0.050)
+    rnd = random.Random(124)
+    for k in range(3):
+        a = math.radians(90 + k * 120)
+        side = Vector((0, 0, 1)).cross(out).normalized()
+        c = hb + out * 0.018 + (side * math.cos(a) + Vector((0, 0, 1)) * math.sin(a)) * 0.020
+        add_pebble(bm, c, frame_at(c, out), (0.030, 0.030, 0.030), "BERRY", rnd=rnd, jitter=0.05)
     part("Snowman_Hat", bm)
-    # A red scarf where the head meets the chest, one end hanging at the front.
+
+    # A knitted scarf where the head meets the chest: red with green and white stripes, a knot on the front left, a
+    # long tail down the front and a short one over the shoulder, both with fringes.
+    stripes = ["RED", "RED", "WHITE", "GREEN", "WHITE"]
+    def stripe(i):
+        return stripes[i % len(stripes)]
     bm = new_bm()
     neck_y = 1.752
-    add_torus(bm, U2B(0.0, neck_y, 0.0), 0.168, 0.052, "RED", segs=16, sides=6)
-    tail = [U2B(0.09, neck_y - 0.01, 0.17), U2B(0.12, neck_y - 0.12, 0.215), U2B(0.13, neck_y - 0.26, 0.235)]
-    add_tube(bm, tail, [0.05, 0.048, 0.046], "RED", sides=6)
+    add_ring(bm, U2B(0.0, neck_y, 0.0), (0.168, 0.168), 0.050, 0.064, stripe, segs=25, sides=6, puff=0.10, seed=125)
+    knot = U2B(0.075, neck_y - 0.035, 0.175)
+    add_body(bm, Body(knot, Vector((0.062, 0.050, 0.060)), lump=0.10, seed=126), cuts=2, sw="RED")
+    long_tail = [U2B(0.085, neck_y - 0.06, 0.20), U2B(0.11, neck_y - 0.16, 0.235), U2B(0.13, neck_y - 0.28, 0.255),
+                 U2B(0.14, neck_y - 0.40, 0.262), U2B(0.145, neck_y - 0.50, 0.262)]
+    short_tail = [U2B(0.035, neck_y - 0.05, 0.19), U2B(-0.02, neck_y - 0.13, 0.225), U2B(-0.045, neck_y - 0.24, 0.24),
+                  U2B(-0.055, neck_y - 0.32, 0.245)]
+    for tail, w in ((long_tail, 0.092), (short_tail, 0.082)):
+        side = (tail[0] - tail[-1]).cross(Vector((0, -1, 0))).normalized()  # across the tail, in the front plane
+        add_band(bm, tail, [w] * len(tail), 0.026, side, lambda i: stripe(i * 2 + 1))
+        end, before = tail[-1], tail[-2]
+        down = (end - before).normalized()
+        for f in range(5):
+            o = side * (w * 0.42) * ((f - 2) / 2)
+            add_tube(bm, [end + o - down * 0.005, end + o + down * 0.045, end + o + down * 0.075 + side * 0.006 * (f - 2)],
+                     [0.009, 0.008, 0.006], "RED", sides=4)
     part("Snowman_Scarf", bm)
     print("SNOWMAN parts", len(made))
     return made
@@ -1263,6 +1839,7 @@ def add_frond(bm, ya, R, yt, ang, width, snow_to):
         face([a[k1], tip, a[k2]], sw)
     a = rings[0]
     face([a["L2"], a["L1"], a["C"], a["R1"], a["R2"], a["B"]], "PINE_DARK")
+    bm.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(bm, faces=faces)
     return tip
 
@@ -1297,6 +1874,7 @@ def add_hanging_ball(bm, top_co, r, sw, stretch=1.0, cap_sw="GOLD", segs=6, ring
             face([rings[i][j], rings[i + 1][j], rings[i + 1][(j + 1) % segs], rings[i][(j + 1) % segs]], sw)
     for j in range(segs):
         face([rings[-1][j], bottom, rings[-1][(j + 1) % segs]], sw)
+    bm.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(bm, faces=faces)
 
 
@@ -1322,6 +1900,7 @@ def add_star(bm, center_u, R, r, thick, yaw_deg, sw="STAR"):
             f[L] = swi(sw)
             f.smooth = False
             faces.append(f)
+    bm.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(bm, faces=faces)
 
 
@@ -1494,6 +2073,7 @@ def build_pine_cone():
                     sw = "SNOW"
                 faces.append(face([a_, b_, vt], sw))
                 faces.append(face([b_, a_, vk], "CONE"))
+            bm.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
             bmesh.ops.recalc_face_normals(bm, faces=faces)
             N += 1
 
@@ -1520,6 +2100,7 @@ def build_pine_cone():
             a, b = vo[k], vo[(k + 1) % len(vo)]
             faces.append(face([a, b, vt], "HOLLY"))
             faces.append(face([b, a, vb], "HOLLY"))
+        bm.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
         bmesh.ops.recalc_face_normals(bm, faces=faces)
     for k, off in enumerate((Vector((0.018, 0.022, 0.012)), Vector((-0.016, 0.02, 0.02)), Vector((0.0, 0.03, -0.018)))):
         add_body(bm, Body(U2B(*(foot + off)), Vector((0.021, 0.021, 0.021)), lump=0.0, seed=k + 1), cuts=0, sw="BERRY")
@@ -1610,11 +2191,29 @@ def export_all():
     for f, objs in sorted(groups.items()):
         if only and f not in only:
             continue
+        if f in RETIRED_FILES:
+            print("SKIPPED", f, "(not used any more)")
+            continue
         export_file(f, objs)
+
+
+# FBX files the game no longer uses: never exported again (user 2026-12-08: "use the old pumpkin_tree. The new tree is
+# not needed, remove it" -> at Christmas the rooftop keeps the old Pumpkin_Tree; the pine cones stay).
+RETIRED_FILES = {"Pine_Tree"}
 
 
 def export_file(fname, objs):
     view = bpy.context.view_layer
+    # A head with hand-placed face pieces goes out as one mesh: a joined copy stands in for it.
+    joined = []
+    for i, o in enumerate(objs):
+        if any(c.type == "MESH" for c in o.children):
+            t = bpy.data.objects.new(o.name + "_joined", joined_mesh(o, o.name + "_joined"))
+            t["export_name"] = o["export_name"]
+            t.matrix_world = o.matrix_world.copy()
+            bpy.context.scene.collection.objects.link(t)
+            objs[i] = t
+            joined.append(t)
     renamed = {}
     # Free the export names (other objects may hold them), then name each object and mesh after the Halloween mesh.
     for o in objs:
@@ -1630,6 +2229,16 @@ def export_file(fname, objs):
     for o in objs:
         o.name = o["export_name"]
         o.data.name = o["export_name"]
+    # A collection hidden with the outliner's eye (saved in the file) can't have its objects selected, and the FBX
+    # export would come out empty: open the eye while exporting, then put it back.
+    shut = []
+    def open_eyes(lc):
+        if lc.hide_viewport and any(o.name in lc.collection.all_objects for o in objs):
+            shut.append(lc)
+            lc.hide_viewport = False
+        for c in lc.children:
+            open_eyes(c)
+    open_eyes(view.layer_collection)
     for o in bpy.data.objects:
         o.select_set(False)
     for o in objs:
@@ -1639,6 +2248,9 @@ def export_file(fname, objs):
         o.select_set(True)
         view.objects.active = o
     path = f"{MODELS_OUT}/{fname}.fbx"
+    left_out = [o.name for o in objs if not o.select_get()]
+    if left_out:
+        raise RuntimeError(f"{fname}.fbx: can't select {left_out} (hidden?), not exporting an incomplete file")
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"MESH"}, apply_unit_scale=True,
                              apply_scale_options="FBX_SCALE_ALL", bake_space_transform=True, axis_forward="-Z",
                              axis_up="Y", mesh_smooth_type="OFF", use_mesh_modifiers=True, add_leaf_bones=False,
@@ -1651,8 +2263,14 @@ def export_file(fname, objs):
         o.select_set(False)
     for o, n in renamed.items():
         o.name = n
-    view.update()
+    for lc in shut:
+        lc.hide_viewport = True
     print("EXPORTED", path, [o["export_name"] for o in objs])
+    for t in joined:
+        me = t.data
+        bpy.data.objects.remove(t)
+        bpy.data.meshes.remove(me)
+    view.update()
 
 
 def setup_render():
@@ -1686,6 +2304,7 @@ def render(objs, path, view=(0.55, -1.0, 0.35), margin=1.2, res=(900, 600)):
     cam = setup_render()
     scene.render.resolution_x, scene.render.resolution_y = res
     bpy.context.view_layer.update()  # matrix_world is stale after export_file moved and restored the objects
+    objs = list(objs) + [c for o in objs for c in o.children_recursive if c.type == "MESH" and c not in objs]
     shown = set(objs)
     hidden = []
     for o in scene.objects:
@@ -1760,39 +2379,167 @@ def tuft(bm, rnd, c, along_deg, sw):
          roll=along_deg + rnd.uniform(-35, 35), rnd=rnd, jitter=0.15)
 
 
-def add_striped_tube(bm, points_u, r, sw_a, sw_b, pitch=0.28, stripes=4, sides=8):
-    """A closed tube through Unity points with helical stripes (a candy cane): stripes bands of sw_a and sw_b go
-    round once every pitch metres."""
+def cane_path(H, rr, ext, below=0.05, step=0.01):
+    """A candy cane's centre line in Unity numbers: up the shaft from below the floor, over the hook (a half circle
+    round (rr, H)) and a short drop at the tip."""
+    pts = []
+    n = max(2, int(math.ceil((H + below) / step)))
+    for i in range(n):
+        pts.append(Vector((0.0, -below + (H + below) * i / n, 0.0)))
+    m = max(8, int(math.ceil(math.pi * rr / step)))
+    for i in range(m):
+        th = math.pi - math.pi * i / m
+        pts.append(Vector((rr + rr * math.cos(th), H + rr * math.sin(th), 0.0)))
+    k = max(2, int(math.ceil(ext / step)))
+    for i in range(k + 1):
+        pts.append(Vector((2 * rr, H - ext * i / k, 0.0)))
+    return pts
+
+
+def add_candy_cane_tube(bm, rnd, pts, r, band=0.15, tilt=30.0, sw_a="RED", sw_b="WHITE", sides=16, rows=3,
+                        tip_band=None, dots=2):
+    """A candy cane (user, 2026-12-08 picture): a thick tube through Unity points with wide tilted rings of sw_a and
+    sw_b, band metres long, their edges tilted by tilt degrees. The mesh rows follow the ring edges (w = s / band +
+    A cos(angle), a band per whole w), so every edge is a clean slanted line. The foot is closed flat (it stands in
+    the snow), the tip is a round dome. tip_band: shift the rings so the tip sits mid-band in that colour. dots: pairs
+    of little white sugar sparkles per sw_a band."""
+    import bisect
     tmp = new_bm()
     L = layer(tmp)
-    pts = [U2B(*p) for p in points_u]
     dist = [0.0]
     for i in range(1, len(pts)):
         dist.append(dist[-1] + (pts[i] - pts[i - 1]).length)
-    rings, prev = [], None
-    for i, p in enumerate(pts):
+    Ls = dist[-1]
+    dirs, aas, prev = [], [], None
+    for i in range(len(pts)):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
         if prev is None:
-            a = Vector((1, 0, 0)).cross(d)
+            a = Vector((0, 0, 1)).cross(d)
             if a.length < 1e-4:
-                a = Vector((0, 1, 0)).cross(d)
+                a = Vector((1, 0, 0)).cross(d)
         else:
-            a = prev - d * prev.dot(d)  # carried along the bend, so the stripes don't jump
+            a = prev - d * prev.dot(d)  # carried along the bend, so the rings don't twist
         a.normalize()
-        b = d.cross(a).normalized()
         prev = a
-        rings.append([tmp.verts.new(p + (a * math.cos(2 * math.pi * k / sides) + b * math.sin(2 * math.pi * k / sides)) * r)
-                      for k in range(sides)])
-    for i in range(len(rings) - 1):
-        s = (dist[i] + dist[i + 1]) / 2
+        dirs.append(d)
+        aas.append(a)
+
+    def frame(s):
+        s = min(max(s, 0.0), Ls)
+        i = min(max(bisect.bisect_right(dist, s) - 1, 0), len(pts) - 2)
+        t = (s - dist[i]) / max(1e-9, dist[i + 1] - dist[i])
+        d = dirs[i].lerp(dirs[i + 1], t).normalized()
+        a = aas[i].lerp(aas[i + 1], t)
+        a = (a - d * a.dot(d)).normalized()
+        return pts[i].lerp(pts[i + 1], t), d, a, d.cross(a).normalized()
+
+    def surface(s, u, rad=r):
+        p, d, a, b = frame(s)
+        ang = 2 * math.pi * u
+        nrm = a * math.cos(ang) + b * math.sin(ang)
+        return p + nrm * rad, nrm, d
+
+    A = math.tan(math.radians(tilt)) * r / band
+    phase = 0.0
+    if tip_band is not None:  # the tip mid-band in that colour (an even band is sw_a)
+        want = 0 if tip_band == sw_a else 1
+        w_tip = Ls / band
+        n = math.floor(w_tip)
+        if n % 2 != want:
+            n -= 1
+        phase = n + 0.5 - w_tip
+
+    def s_of(w, u):
+        return (w - phase - A * math.cos(2 * math.pi * u)) * band
+
+    def colour(w):
+        return sw_a if int(math.floor(w)) % 2 == 0 else sw_b
+
+    verts = {}
+
+    def vert(j, k):
+        k %= sides
+        s = s_of(j / rows, k / sides)
+        if s <= 0.0:
+            key, s = ("foot", k), 0.0
+        elif s >= Ls:
+            key, s = ("tip", k), Ls
+        else:
+            key = (j, k)
+        v = verts.get(key)
+        if v is None:
+            co, _, _ = surface(s, k / sides)
+            v = verts[key] = tmp.verts.new(U2B(*co))
+        return v
+
+    j0 = int(math.floor((phase - A) * rows)) - 1
+    j1 = int(math.ceil((Ls / band + phase + A) * rows)) + 1
+    for j in range(j0, j1):
         for k in range(sides):
-            f = tmp.faces.new((rings[i][k], rings[i][(k + 1) % sides], rings[i + 1][(k + 1) % sides], rings[i + 1][k]))
-            f[L] = swi(sw_a if int(math.floor((s / pitch + (k + 0.5) / sides) * stripes)) % 2 == 0 else sw_b)
+            quad = [vert(j, k), vert(j, k + 1), vert(j + 1, k + 1), vert(j + 1, k)]
+            vs = []
+            for v in quad:
+                if v not in vs:
+                    vs.append(v)
+            if len(vs) < 3:
+                continue
+            try:
+                f = tmp.faces.new(vs)
+            except ValueError:
+                continue
+            f[L] = swi(colour((j + 0.5) / rows))
             f.smooth = True
-    for ring in (rings[0][::-1], rings[-1]):
-        f = tmp.faces.new(ring)
-        f[L] = swi(sw_b)
-        f.smooth = False
+    # The foot: closed flat (in the snow).
+    f = tmp.faces.new([verts[("foot", k)] for k in range(sides)][::-1])
+    f[L] = swi(sw_b)
+    f.smooth = False
+    # The tip: a round dome.
+    p, d, a, b = frame(Ls)
+    ring = [verts[("tip", k)] for k in range(sides)]
+    for th in (35.0, 65.0):
+        t = math.radians(th)
+        nxt = []
+        for k in range(sides):
+            ang = 2 * math.pi * k / sides
+            nxt.append(tmp.verts.new(U2B(*(p + d * r * math.sin(t) + (a * math.cos(ang) + b * math.sin(ang)) * r * math.cos(t)))))
+        for k in range(sides):
+            f = tmp.faces.new((ring[k], ring[(k + 1) % sides], nxt[(k + 1) % sides], nxt[k]))
+            f[L] = swi(colour(Ls / band + phase + A * math.cos(2 * math.pi * (k + 0.5) / sides)))
+            f.smooth = True
+        ring = nxt
+    apex = tmp.verts.new(U2B(*(p + d * r)))
+    for k in range(sides):
+        f = tmp.faces.new((ring[k], ring[(k + 1) % sides], apex))
+        f[L] = swi(colour(Ls / band + phase))
+        f.smooth = True
+    # Sugar sparkles: pairs of little white dots on the sw_a bands, round the tube.
+    if dots:
+        rd, up, down = 0.13 * r, 0.035 * r, 0.12 * r
+        for n in range(int(math.floor(phase - A)) - 1, int(math.ceil(Ls / band + phase + A)) + 1):
+            if colour(n + 0.5) != sw_a:
+                continue
+            for i in range(dots):
+                u = (i + rnd.uniform(0.15, 0.85)) / dots
+                for ds, du in ((-0.065, -0.02), (0.065, 0.02)):
+                    uu = u + du
+                    s = s_of(n + 0.5 + ds, uu)
+                    if s < 0.12 or s > Ls - 1.2 * r:
+                        continue
+                    c, nrm, dd = surface(s, uu)
+                    t2 = nrm.cross(dd).normalized()
+                    top, bot = [], []
+                    for q in range(6):
+                        ang = 2 * math.pi * q / 6
+                        off = (dd * math.cos(ang) + t2 * math.sin(ang)) * rd
+                        top.append(tmp.verts.new(U2B(*(c + nrm * up + off))))
+                        bot.append(tmp.verts.new(U2B(*(c - nrm * down + off))))
+                    faces = [tmp.faces.new(top), tmp.faces.new(bot[::-1])]
+                    for q in range(6):
+                        faces.append(tmp.faces.new((top[q], bot[q], bot[(q + 1) % 6], top[(q + 1) % 6])))
+                    for f in faces:
+                        f[L] = swi("WHITE")
+                        f.smooth = False
+    tmp.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
     merge_into(bm, tmp)
     tmp.free()
@@ -1815,6 +2562,7 @@ def cone_tier(bm, y0, y1, R, rnd, n=12, sw="PINE", sw_under="PINE_DARK"):
             f[L] = swi(s)
             f.smooth = False
             faces.append(f)
+    bm.normal_update()  # recalc reads the stored face normals: stale ones flip pieces inside out
     bmesh.ops.recalc_face_normals(bm, faces=faces)
 
 
@@ -1967,13 +2715,25 @@ def decor_small_tree(bm, rnd):
         add_star(bm, (0, 1.82, 0), 0.12, 0.05, 0.045, yaw, "STAR")
 
 
-def decor_candy_cane(bm, rnd, H=0.95, rr=0.13):
-    pts = [(0, H * i / 24, 0) for i in range(24)]
-    for i in range(15):
-        th = math.pi - (math.pi + 0.55) * i / 14
-        pts.append((rr + rr * math.cos(th), H + rr * math.sin(th), 0))
-    add_striped_tube(bm, pts, 0.036, "RED", "WHITE")
-    uball(bm, (0, 0.0, 0), 0.1, "SNOW", squash=0.45)  # a little snow round its foot
+def decor_candy_cane(bm, rnd, H=0.92, rr=0.145, r=0.068, ext=0.13):
+    """User, 2026-12-08 (a picture): a thick cane (about a ninth of its height across) with wide tilted red and white
+    rings, white sugar dots in pairs on the red, a round white tip; in a little snow."""
+    add_candy_cane_tube(bm, rnd, cane_path(H, rr, ext), r, band=0.15, tilt=30.0, tip_band="WHITE")
+    uball(bm, (0, 0.0, 0), 0.13, "SNOW", squash=0.45)  # a little snow round its foot
+
+
+# Decor whose colours stay bright from top to bottom (the palette's lower, darker end not used): name -> the share of
+# the swatch's dark-to-light strip used (from the top).
+DECOR_BRIGHT = {"Xmas_Candy_Cane": 0.3}
+
+
+def decor_zrange(name, bm):
+    share = DECOR_BRIGHT.get(name)
+    if share is None:
+        return None
+    zs = [v.co.z for v in bm.verts]
+    z0, z1 = min(zs), max(zs)
+    return (z1 - (z1 - z0) / share, z1)
 
 
 DECOR = [  # name, builder, render view
@@ -1996,8 +2756,10 @@ def build_decor():
     for i, (name, fn, _) in enumerate(DECOR):
         bm = new_bm()
         fn(bm, random.Random(100 + i))
-        ob = to_object(bm, name, coll, export_file=DECOR_FBX, export_name=name,
-                       location=DECOR_SHOW + Vector((-2.2 * i, 0, 0)))
+        loc = DECOR_SHOW + Vector((-2.2 * i, 0, 0))
+        zr = decor_zrange(name, bm)
+        ob = to_object(bm, name, coll, export_file=DECOR_FBX, export_name=name, location=loc,
+                       zrange=(zr[0] + loc.z, zr[1] + loc.z) if zr else None)
         bm.free()
         made[name] = ob
         print(f"DECOR {name}: {len(ob.data.polygons)} faces")
@@ -2020,6 +2782,8 @@ def main():
         made["snowballs"] = build_snowballs()
     if "extras" in PARTS:
         made["extras"] = build_extras()
+    if "hats" in PARTS:
+        made["hats"] = build_runner_hats()
     if "boss" in PARTS:
         made["boss"] = build_snowman_boss()
     if "pine" in PARTS:
@@ -2038,7 +2802,7 @@ def main():
                                             Vector((1.6, 1.6, 0)))
     if "chunks" in PARTS:
         coll = collection("Xmas_Snow_Chunks")
-        made["chunks_evil"] = build_chunks("Evil", EVIL_CELLS, SNOWBALLS["evil"], face_evil, "Snow_Chunks_Evil", coll,
+        made["chunks_evil"] = build_chunks("Evil", EVIL_CELLS, SNOWBALLS["evil"], pieces_into("XS_Snowball_Evil"), "Snow_Chunks_Evil", coll,
                                            Vector((0, 1.6, 0)))
         made["chunks_face"] = build_chunks("Face", FACE_CELLS, SNOWBALLS["face"], face_friendly, "Snow_Chunks_Face",
                                            coll, Vector((0.8, 1.6, 0)))
@@ -2069,6 +2833,14 @@ def main():
                 render([ex[key]], PICS + f"/{ex[key].name}.png", view=(0.45, -1.0, 0.25), margin=1.0, res=(600, 600))
             back = ex["butt"]
             render([back], PICS + "/XS_Snow_Butt_back.png", view=(-0.3, 1.0, 0.1), margin=1.0, res=(600, 600))
+        if "hats" in made:
+            h = made["hats"]
+            for key in ("santa", "elf"):
+                both = [h[key], h["head_" + key]]
+                render(both, PICS + f"/runner_{key}_hat.png", view=(0.45, -1.0, 0.25), margin=1.0, res=(600, 600))
+                render(both, PICS + f"/runner_{key}_hat_front.png", view=(0.0, -1.0, 0.1), margin=1.0, res=(600, 600))
+                render(both, PICS + f"/runner_{key}_hat_side.png", view=(1.0, 0.1, 0.15), margin=1.0, res=(600, 600))
+                render([h[key]], PICS + f"/runner_{key}_hat_alone.png", view=(0.45, -1.0, -0.25), margin=1.0, res=(600, 600))
         if "boss" in made:
             objs = list(made["boss"].values())
             render(objs, PICS + "/boss_snowman_front.png", view=(0.0, -1.0, 0.12), margin=1.1, res=(700, 900))

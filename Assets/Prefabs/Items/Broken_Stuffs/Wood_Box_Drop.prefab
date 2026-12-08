@@ -540,6 +540,7 @@ GameObject:
   - component: {fileID: 271123953268973983}
   - component: {fileID: 104989780293323014}
   - component: {fileID: 181010688021092224}
+  - component: {fileID: 4547349050583952286}
   m_Layer: 0
   m_Name: Wood_Box_Drop
   m_TagString: Untagged
@@ -1021,6 +1022,36 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &4547349050583952286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614997948031449893}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd887873372847048b15db62bea89fb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeRandomLook
+  group: Present
+  parts:
+  - filter: {fileID: 3248636635054218840}
+    looks:
+    - {fileID: 314918630311679093, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: 2713213910904180696, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: 8991584868030941958, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: 2382686154482852825, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: 6425838099544349753, guid: 29a960b06697bc440ba740924562c925, type: 3}
+  - filter: {fileID: 2067567958502043404}
+    looks:
+    - {fileID: -5881768879769336228, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: 8569379603967951075, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: -2458556042467541416, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: -9072680115343890079, guid: 29a960b06697bc440ba740924562c925, type: 3}
+    - {fileID: -3177919093952952599, guid: 29a960b06697bc440ba740924562c925, type: 3}
+  matchBroken: 1
+  matchRadius: 0.75
 --- !u!1 &1231504180343834930
 GameObject:
   m_ObjectHideFlags: 0

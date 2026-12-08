@@ -1638,6 +1638,7 @@ GameObject:
   - component: {fileID: 5385274898617237451}
   - component: {fileID: 4465319878597254270}
   - component: {fileID: 3216911324228418080}
+  - component: {fileID: 3681731503560463753}
   m_Layer: 0
   m_Name: Candy_Basket_Drop.000
   m_TagString: Untagged
@@ -2198,6 +2199,29 @@ MonoBehaviour:
     handleAnimatorIK: 0
   fsmTemplate: {fileID: 0}
   eventHandlerComponentsAdded: 0
+--- !u!114 &3681731503560463753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3336244852390931175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd887873372847048b15db62bea89fb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeRandomLook
+  group: Candy Present
+  parts:
+  - filter: {fileID: 7441896120346048866}
+    looks:
+    - {fileID: 4300000, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 5497406734676938609, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 1015233064693144209, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 332956372034824292, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 5134098684649580347, guid: f603d7371701e094ab20bf911691c965, type: 2}
+  matchBroken: 1
+  matchRadius: 0.75
 --- !u!1 &7158219530555827030
 GameObject:
   m_ObjectHideFlags: 0

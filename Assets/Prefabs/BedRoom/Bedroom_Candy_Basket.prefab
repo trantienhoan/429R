@@ -237,6 +237,7 @@ GameObject:
   - component: {fileID: 5285837453408798976}
   - component: {fileID: 7460335268641307536}
   - component: {fileID: 75886431171376054}
+  - component: {fileID: 3804876262208973432}
   m_Layer: 0
   m_Name: Bedroom_Candy_Basket
   m_TagString: Weapon
@@ -1921,6 +1922,10 @@ MonoBehaviour:
   power: 1
   damage: 2
   thrownBonus: 1
+  stunSeconds: 0
+  knockBackTimes: 0
+  hitSounds: []
+  hitVolume: 0.9
 --- !u!114 &5285837453408798976
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1953,6 +1958,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 0.35
   wieldedShare: 1
   settleSeconds: 2
@@ -2013,6 +2019,29 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3804876262208973432
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1114522520595683438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd887873372847048b15db62bea89fb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeRandomLook
+  group: Candy Present
+  parts:
+  - filter: {fileID: 7460335268641307536}
+    looks:
+    - {fileID: 4300000, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 5497406734676938609, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 1015233064693144209, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 332956372034824292, guid: f603d7371701e094ab20bf911691c965, type: 2}
+    - {fileID: 5134098684649580347, guid: f603d7371701e094ab20bf911691c965, type: 2}
+  matchBroken: 0
+  matchRadius: 0.75
 --- !u!1 &6186164352261710943
 GameObject:
   m_ObjectHideFlags: 0

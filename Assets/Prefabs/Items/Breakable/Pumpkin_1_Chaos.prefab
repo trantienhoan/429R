@@ -4397,6 +4397,7 @@ MonoBehaviour:
   faceRange: 1
   turnAwayAfterRun: 1
   turnAwaySpeed: 240
+  showFaceSpeed: 900
   hitSpeed: 1.5
   hitSettings: {fileID: 11400000, guid: a4bb7cba2ad24374b96f92f2938fdc52, type: 2}
   toughness: 1
@@ -4431,6 +4432,13 @@ MonoBehaviour:
   blendFleeRange: 1.4
   cornerPenalty: 3
   laughAfterHidden: {x: 3, y: 4}
+  stayInRoom: 1
+  outsideGrace: 1
+  comeBackSeconds: 8
+  startBlinkSeconds: 6
+  blinkSpread: 3
+  blinkEffect: {fileID: 0}
+  blinkEffectSize: 1
   healthFsm: Health
   healthVariable: health
   laughClip: randomLaughSFX

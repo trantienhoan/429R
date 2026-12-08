@@ -3,15 +3,19 @@
 #   the living room wallpaper (Livingroom_Kit_Base) -> green and deep red stripes, gold pins and diamonds; drips gone
 # The wallpapers are regular patterns: each one's horizontal repeat finds the stains (whatever breaks the repeat) and
 # fills them from the clean repeats beside them. The wood (trim, wainscot) stays.
-#   the rooftop floor (Rooftop_Cursed_Mat)  -> snow on the stones; the leaves gone, the curse craters snowed over
+#   the rooftop floor (Rooftop_Cursed_Mat)  -> one clean snow layer: no grout lines, no cracks (user 2026-12-08); the
+#                                              leaves gone, the craters snowed over; its own soft normal map too
 #   the rooftop pit floor (Rooftop_Pit_...) -> the same snow; a dusting on the pit's dirt; its purple glow frost blue
 #   the rooftop walls (Rooftop_Wall_Mat)    -> frosted, cooler plaster with rime; the moss gone (the walls' UVs
 #                                              repeat up the walls: nothing can sit at the texture's bottom)
 #   the rooftop lid (Rock_Floor_Lid_Mat)    -> the carved pumpkin is a snowball: red coal eyes (they glow red like the
 #                                              rooftop giants'), a carrot nose, a coal grin; frosty roots glowing blue
 #   the bedroom base's bunting (Bedroom_Bunting_Halloween) -> red, white and green flags (were orange, black, purple)
+#   the house rooms' floors (BR_/LR_Kit_Floor_3m)  -> a new seamless snow texture and its normal map (user 2026-12-08:
+#                                              "fill all the floor with snow, even inside room"); its own material,
+#                                              only on the floor tiles (Wood_Floor_Mat 1 is on broken doors too)
 #   uv run --python 3.12 --no-project --with pillow --with numpy --with scipy python -I xmas_rooms.py [--preview]
-#       [--only bedroom,livingroom,floor,pit,wall,lid,bunting]
+#       [--only bedroom,livingroom,floor,pit,wall,lid,bunting,roomfloor]
 import os
 import sys
 
@@ -19,7 +23,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-REPO = "C:/Github_Repository/429R/"
+REPO = next(p for p in ("K:/Repository/429R/", "C:/Github_Repository/429R/") if os.path.isdir(p))   # K: PC, 2nd PC
 SRC = REPO + "Assets/M_Textures/"
 OUT = REPO + "Assets/Themes/Christmas/Textures/Rooms/"
 PREVIEW = REPO + "Exports/Xmas/Pictures/rooms/"
@@ -333,6 +337,67 @@ def glow_recolour(e, colour, mask=None):
 
 
 def rooftop_floor():
+    """One clean layer of snow (user, 2026-12-08: "I don't want these lines crack on the snowy floor"): no grout
+    lines and no cracks, in the colour or in the light. The leaves go, the craters are closed and lifted, then every
+    line the Halloween normal map shows (grout, cracks) and every dark line in the colour is filled from the stone
+    around it; the snow lies over all of it, thinner in a few soft patches where the cold stone shows through. Its
+    own normal map: soft snow lumps and the snow's grain (the Halloween one drew the grout and cracks back in)."""
+    a = load(ROCK + "rooftop_cursed_albedo.png")
+    nm = load(ROCK + "rooftop_cursed_normal.png")
+    tilt = tilt_of(ROCK + "rooftop_cursed_normal.png", a.shape)
+    h, s, v = hsv(a)
+    leaf = nd.binary_dilation(((h < 60) | (h > 330)) & (s > 0.25) & (v > 0.12), iterations=3)
+    base = fill_from_around(a, leaf)
+    L = lum(base)
+    soot = np.median(L) - wrap_blur(L, 24)
+    crater = smooth(wrap_blur(soot, 20), 0.01, 0.04)
+    disk = np.hypot(*np.mgrid[-4:5, -4:5]) <= 4.2
+    closed = np.stack([nd.grey_closing(base[..., c], footprint=disk, mode="wrap") for c in range(3)], -1)
+    lift = (np.median(L) / np.maximum(wrap_blur(lum(closed), 24), 1e-3))[..., None]
+    k = crater[..., None]
+    base = base * (1 - k) + np.clip(closed * lift, 0, 1) * k
+    # the lines: where the normal map leans (grout, cracks; its fine grain is specks) or the colour has a dark line
+    L = lum(base)
+    leans = specks_off(wrap_blur(tilt, 1.0) > 0.10, 80)
+    dark = specks_off((nd.median_filter(L, size=15, mode="wrap") - L) > 0.022, 40)
+    ridge = specks_off(wrap_blur(wrap_blur(L, 2.0) - L, 1.0) > 0.012, 50)   # thin cracks the grain would pick up
+    hole = nd.binary_dilation(leans | dark | ridge, iterations=3)
+    base = blur_fill(base, hole)                 # plain: borrowed grain brought other cracks along
+    # the snow: thick everywhere, thinner in soft patches; the craters fully under it
+    L = lum(base)
+    f = fbm(L.shape, 21)
+    patches = smooth(np.quantile(f, 0.82) - f, -0.8, 0.8)
+    solid = wrap_blur(smooth(crater, 0.1, 0.5), 24.0)         # soft-edged: a hard edge showed the crater's shape
+    c = np.maximum(0.85 + 0.15 * patches, solid)
+    # the grain: the stone's own, and on the closed craters (smooth) a matching noise, so they don't show as blobs
+    fine = L - wrap_blur(L, 2.0)
+    rng = np.random.default_rng(26)
+    noise = wrap_blur(rng.normal(size=L.shape), 0.7)
+    noise *= 0.75 * fine[solid < 0.1].std() / max(noise.std(), 1e-9)
+    w = np.maximum(solid, wrap_blur(nd.binary_dilation(hole | leaf, iterations=2).astype(float), 1.5))   # filled: no step edges
+    fine = (fine * (1 - w) + noise * w)[..., None]
+    thick = smooth(c, 0.35, 1.0)[..., None]
+    snow = SNOW_SHADE * (1 - thick) + SNOW * thick + fine * 0.6
+    cc = c[..., None]
+    out = np.clip(base * COLD * (1 - cc) + snow * cc, 0, 1)
+    # the normal map (its own size): soft lumps plus the snow's grain, gently (about 8 degrees at most)
+    n = nm.shape[0]
+    Ls = nd.zoom(lum(out), n / out.shape[0], order=1, mode="grid-wrap")
+    grain = Ls - wrap_blur(Ls, 1.5)
+    hgt = fbm((n, n), 25, scales=(40, 14, 5), weights=(0.6, 0.3, 0.1)) + grain / max(grain.std(), 1e-6) * 0.35
+    dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) / 2
+    dr = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) / 2     # rows run down the picture = -v
+    kk = 0.14 / max(np.quantile(np.hypot(dx, dr), 0.98), 1e-9)
+    nv = np.stack([-dx * kk, dr * kk, np.ones_like(hgt)], -1)
+    nv /= np.linalg.norm(nv, axis=-1, keepdims=True)
+    nrm = nv * 0.5 + 0.5
+    print(f"rooftop floor: leaves {leaf.mean() * 100:.1f}%, craters {(crater > 0.5).mean() * 100:.1f}%, "
+          f"lines filled {hole.mean() * 100:.1f}%, snow {c.mean() * 100:.0f}%")
+    return [(ROOF_OUT, "rooftop_cursed_albedo", a, out), (ROOF_OUT, "rooftop_cursed_normal", nm, nrm)]
+
+
+def rooftop_floor_old():
+    """The first Christmas floor (2026-12-07): snow on the stones with shaded grout joints (kept for reference)."""
     a = load(ROCK + "rooftop_cursed_albedo.png")
     tilt = tilt_of(ROCK + "rooftop_cursed_normal.png", a.shape)
     h, s, v = hsv(a)
@@ -404,14 +469,55 @@ def rooftop_pit():
     return [(ROOF_OUT, "rooftop_pit_cursed_albedo", a, np.clip(out, 0, 1)), (ROOF_OUT, "rooftop_pit_cursed_emission", e, e2)]
 
 
+def crack_mask(L, tilt, strong=(0.16, 0.06), weak=(0.10, 0.035), min_area=60, grow=3):
+    """The crack lines of a stone texture: where its normal map leans hard (Tilt) or its colour has a dark line (the
+    median around minus the texel), as lines of at least Min_area texels (grain is specks). Hysteresis: a crack also
+    takes the fainter lines joined to it (its thin tail). Dilated by Grow texels."""
+    dark = nd.median_filter(L, size=15, mode="wrap") - L
+    t = wrap_blur(tilt, 1.0)
+    sel = specks_off((t > strong[0]) | (dark > strong[1]), min_area)
+    lab, _ = nd.label(sel | (t > weak[0]) | (dark > weak[1]))
+    ids = np.unique(lab[sel])
+    sel = np.isin(lab, ids[ids > 0])
+    return nd.binary_dilation(sel, iterations=grow)
+
+
+def borrow_fill(img, hole, shifts=((157, 311), (-283, 97), (419, -233), (-61, -467)), keep_low=True, sigma=3.0):
+    """Fills a mask from the texture itself further on (it tiles): the texels of a spot a shift away whose own spot is
+    clear. Keep_low: only the fine detail is borrowed, the broad colour comes from around the hole (a colour map's
+    broad patches differ from spot to spot); off for a normal map. A soft edge (1.5 texels)."""
+    clear = ~nd.binary_dilation(hole, iterations=2)
+    if keep_low:
+        low = blur_fill(img, hole)
+        hp = img - np.stack([wrap_blur(img[..., c], sigma) for c in range(img.shape[-1])], -1)
+    fill = blur_fill(img, hole) if keep_low else img.copy()
+    todo = hole.copy()
+    for sh in shifts:
+        ok = todo & np.roll(clear, sh, axis=(0, 1))
+        src = (low + np.roll(hp, sh, axis=(0, 1))) if keep_low else np.roll(img, sh, axis=(0, 1))
+        fill[ok] = src[ok]
+        todo &= ~ok
+    if todo.any():
+        fill[todo] = blur_fill(img, hole)[todo]
+    alpha = np.maximum(hole.astype(float), nd.gaussian_filter(hole.astype(float), 1.5, mode="wrap"))[..., None]
+    return np.clip(img * (1 - alpha) + fill * alpha, 0, 1), int(todo.sum())
+
+
 def rooftop_wall():
     """The walls, the battlements and the gates' stone. Their UVs repeat many times up the walls (V spans about 8
     repeats), so nothing can sit at the texture's bottom (a snow drift there would stack up as stripes): an even frost
-    all over instead, and the moss gone."""
+    all over instead, and the moss gone. No crack lines (user, 2026-12-08: "remove the crack lines on the rooftop
+    walls"): the cracks are filled from clean plaster further on, in the colour and in their own normal map (the
+    Halloween one drew them back in as grooves)."""
     a = load(ROCK + "rooftop_wall_albedo.png")
+    nm = load(ROCK + "rooftop_wall_normal.png")
+    tilt = tilt_of(ROCK + "rooftop_wall_normal.png", a.shape)
     h, s, v = hsv(a)
     moss = nd.binary_dilation(specks_off((h > 55) & (h < 175) & (s > 0.12), 20), iterations=4)
     base = fill_from_around(a, moss)
+    cracks = crack_mask(lum(base), tilt)
+    base, left = borrow_fill(base, cracks)
+    nrm, left_n = borrow_fill(nm, cracks, keep_low=False)
     # frost: the lavender patches go cool blue-grey, a little lighter, with a fine rime on the plaster's bumps
     L = lum(base)
     frosty = (base * 0.3 + L[..., None] * np.array((0.95, 1.0, 1.07)) * 0.7) * 1.07
@@ -419,8 +525,9 @@ def rooftop_wall():
     f = smooth(fbm(L.shape, 32, scales=(20, 6, 2), weights=(0.4, 0.4, 0.2)), -0.2, 1.2)
     rime = (bumps * f * 0.5)[..., None]
     out = frosty * (1 - rime) + SNOW * rime
-    print(f"rooftop wall: moss {moss.mean() * 100:.1f}%, rime {rime.mean() * 100:.1f}%")
-    return [(ROOF_OUT, "rooftop_wall_albedo", a, np.clip(out, 0, 1))]
+    print(f"rooftop wall: moss {moss.mean() * 100:.1f}%, cracks {cracks.mean() * 100:.1f}% (no clear spot: {left} + "
+          f"{left_n} texels), rime {rime.mean() * 100:.1f}%")
+    return [(ROOF_OUT, "rooftop_wall_albedo", a, np.clip(out, 0, 1)), (ROOF_OUT, "rooftop_wall_normal", nm, nrm)]
 
 
 CARROT = np.array((0.93, 0.47, 0.12))
@@ -538,6 +645,40 @@ def bunting():
     return [(OUT, "Bedroom_Bunting", a, np.clip(out, 0, 1))]
 
 
+ROOM_SNOW = SNOW * 0.86                   # indoors a touch dimmer: the rooms' warm lamps are brighter than the night sky
+ROOM_SNOW_SHADE = (SNOW_SHADE * 0.6 + SNOW * 0.4) * 0.86
+
+
+def room_floor(size=1024):
+    """The house rooms' floor: one even, clean layer of snow over the whole 3 m tile (the tile's top shows the texture
+    once). It tiles both ways; only fine and soft detail, so a tile turned next to another shows no seam: soft lumps a
+    hand wide, the snow's grain, a few faint glints. Its own normal map from the same lumps, gently."""
+    shape = (size, size)
+    hgt = fbm(shape, 51, scales=(24, 8, 3), weights=(0.5, 0.35, 0.15))
+    # the colour nearly even (soft blue patches looked like camouflage and showed a seam on a turned tile): the
+    # lumps show in the light, through the normal map; a slight shade in their dips
+    t = (0.5 + 0.5 * np.tanh(hgt * 0.8))[..., None] * 0.35 + 0.65
+    rng = np.random.default_rng(52)
+    grain = wrap_blur(rng.normal(size=shape), 0.7)
+    grain = (grain / max(grain.std(), 1e-9) * 0.018)[..., None]
+    glint = wrap_blur((rng.random(shape) > 0.9985).astype(float), 0.6)
+    glint = (glint / max(glint.max(), 1e-9) * 0.10)[..., None]
+    out = np.clip(ROOM_SNOW_SHADE * (1 - t) + ROOM_SNOW * t + grain + glint * np.array((0.9, 0.95, 1.0)), 0, 1)
+    fine = wrap_blur(rng.normal(size=shape), 0.8)
+    h2 = hgt + fine / max(fine.std(), 1e-9) * 0.30
+    dx = (np.roll(h2, -1, 1) - np.roll(h2, 1, 1)) / 2
+    dr = (np.roll(h2, -1, 0) - np.roll(h2, 1, 0)) / 2
+    kk = 0.14 / max(np.quantile(np.hypot(dx, dr), 0.98), 1e-9)
+    nv = np.stack([-dx * kk, dr * kk, np.ones_like(h2)], -1)
+    nv /= np.linalg.norm(nv, axis=-1, keepdims=True)
+    nrm = nv * 0.5 + 0.5
+    wood = load(SRC + "Combos/Wood_Floor_Stylize_Set_2/wood_floor3_albedo.png")
+    wood_n = load(SRC + "Combos/Wood_Floor_Stylize_Set_2/wood_floor3_normal.png")
+    print(f"room floor: {size} px, snow {lum(out).mean():.3f} mean light (the wood {lum(wood).mean():.3f})")
+    wood = np.asarray(Image.fromarray((wood * 255).astype(np.uint8)).resize(shape)) / 255.0
+    wood_n = np.asarray(Image.fromarray((wood_n * 255).astype(np.uint8)).resize(shape)) / 255.0
+    return [(OUT, "Room_Snow_Floor", wood, out), (OUT, "Room_Snow_Floor_Normal", wood_n, nrm)]
+
 JOBS = {
     "bedroom": bedroom,
     "livingroom": livingroom,
@@ -546,6 +687,7 @@ JOBS = {
     "wall": rooftop_wall,
     "lid": rooftop_lid,
     "bunting": bunting,
+    "roomfloor": room_floor,
 }
 
 

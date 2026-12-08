@@ -1,3 +1,5 @@
+# 2026-12-08: SUPERSEDED for the normal and green looks by snow_bugs_blender/ (the snowball bugs). --write now writes only
+# the ghost look; --write --all would overwrite the snowball bugs with this older, simpler look.
 # Snow bugs (Christmas step 4): Christmas copies of the 9 pumpkin-bug colour textures, painted from each bug's orange
 # <Bug>_Enemy_Pumpkin_Color.png so all three looks share the same shapes. The UVs, normal maps and glow maps stay.
 #   normal look (Normal, Smarter, Tree bugs)  -> snow-white shell, twig-brown legs (the bee: candy-cane red stripes),
@@ -130,7 +132,7 @@ def main():
             print(name, " ".join(f"{k} {v:.3f}" for k, v in shares.items()))
             if prev:
                 out.convert("RGB").resize((out.size[0] // 4, out.size[1] // 4), Image.LANCZOS).save(os.path.join(prev, name))
-            if write:
+            if write and (variant == "_Ghost" or "--all" in sys.argv):   # 2026-12-08: snow_bugs_blender/ owns the normal + green looks
                 out.save(OUT + name)
                 print("  wrote", OUT + name)
 

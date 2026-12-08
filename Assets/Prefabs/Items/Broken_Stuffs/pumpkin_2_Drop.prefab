@@ -2128,6 +2128,7 @@ GameObject:
   - component: {fileID: 5968986056714286850}
   - component: {fileID: 4791520434143454327}
   - component: {fileID: 8369563834511951359}
+  - component: {fileID: 2753265200007242163}
   m_Layer: 0
   m_Name: pumpkin_2_Drop
   m_TagString: Untagged
@@ -2613,6 +2614,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.VFX.BurstShake
   near: 2
   far: 6
+--- !u!114 &2753265200007242163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6470502820101553460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8fbdd564677c148905789e7b118671, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeGateTwin
+  gateTwin: {fileID: 6470502820101553460, guid: 18668ed9d0ae51b469eb73cb39ec3cfe,
+    type: 3}
 --- !u!1 &6746518341730255592
 GameObject:
   m_ObjectHideFlags: 0

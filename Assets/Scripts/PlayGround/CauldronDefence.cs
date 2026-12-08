@@ -328,6 +328,21 @@ namespace Game.PlayGround
         [Tooltip("How high over the floor a dropped seed piece waits, in metres.")]
         [Min(0f)] [SerializeField] private float seedHeight = 1.1f;
 
+        [Header("Junkyard: the Fairy's ring, the last stand (user, 2026-12-08)")]
+        [Tooltip("Every dish cooked and every mini boss beaten: the yard is cleared and the Fairy's ring lights by the pot, " +
+                 "its weapon rack in it. Step in and its waves come (beaten = its candies); step out and it fades; not " +
+                 "stepped into: skipped. Then the pot bursts The_Seed as before. Prefabs/Bowling/Fairy_Ring (Tools > 429 Game " +
+                 "> PlayGround > Fairy Ring Last Stand). Empty: straight to the win, as before.")]
+        [SerializeField] private FairyRing fairyRing;
+        [Tooltip("The ring's middle this far from the pot (metres), on the player's side (never round them).")]
+        [Min(1f)] [SerializeField] private float ringOut = 3.2f;
+        [Tooltip("It waits for the seed pieces still lying to be taken (at most this many seconds), then this many more.")]
+        [Min(0f)] [SerializeField] private float ringSeedWait = 25f;
+        [Min(0f)] [SerializeField] private float ringDelay = 1.5f;
+        [Tooltip("Where the ring's bugs come out: this far from the pot (metres, random between), in the dark (gate 2's " +
+                 "were 11-14 m up its lanes: about 9 s to crawl in).")]
+        [SerializeField] private Vector2 ringBugs = new(10f, 13f);
+
         [Header("Lost: the cauldron breaks")]
         [Tooltip("What climbs out where the pot stood, always as a chaos boss: pumpkin_boss_Z_Doom (made by the setup menu: " +
                  "a variant of pumpkin_boss_Z that rises out of the floor after 4 s instead of 33, chaos every time). Killing " +
@@ -422,10 +437,15 @@ namespace Game.PlayGround
         private Coroutine nextDish;
         private readonly List<GameObject> roaming = new();
         private float nextRoamer;
+        // The Fairy's ring (the last stand): asked for once every dish and mini boss is done, lit after the seed wait.
+        private bool ringAsked, ringDone;
+        private FairyRing ringNow;
 
         private const string SpawnedStuffVariable = "CurrentlySpawnedStuffs";
         // GAMESTAGES' chest seeds wait in this FSM state; "next" eats them (item, heal, gear bool).
         private const string SeedWaitState = "Rotate and Wait";
+        // ...after growing in here.
+        private const string SeedGrowState = "tween scale";
         private const string SeedEatenEvent = "next";
         // How often the monsters' target is checked, and the list of them refreshed.
         private const float TargetEvery = 0.25f;
@@ -1590,7 +1610,7 @@ namespace Game.PlayGround
                 dishMonsters.RemoveAt(i);
                 dishKills++;
             }
-            KeepRoamers();
+            if (!ringAsked) KeepRoamers();   // no new playful slimes once the last stand is on its way
             var dish = CurrentDish;
             if (running && dish != null && !dishBossCalled && dishKills >= dish.bossAfterKills) CallDishBoss(dish);
             LetDishBossesOut();
@@ -1602,9 +1622,184 @@ namespace Game.PlayGround
             }
             if (dishesDone && bossesOwed.Count == 0 && dishBosses.TrueForAll(b => b.done))
             {
+                // The Fairy's ring first (the last stand), the win once it's over.
+                if (fairyRing != null && !ringDone)
+                {
+                    if (!ringAsked)
+                    {
+                        ringAsked = true;
+                        StartCoroutine(LastStand());
+                    }
+                    return;
+                }
                 Debug.Log("[Cauldron Defence] Junkyard: every dish cooked and every mini boss beaten: won.", this);
                 StartCoroutine(Win());
             }
+        }
+
+        // ------------------------------------------------------------------ the junkyard's last stand: the Fairy's ring
+
+        /// <summary>The Fairy's ring while it's out (Play tests).</summary>
+        public FairyRing Ring => ringNow;
+
+        // Every dish cooked and every mini boss beaten: the seed pieces still lying are taken first (at most Ring Seed
+        // Wait), then the yard is cleared and the ring lights by the pot. The win comes once it's over (cleared, faded or
+        // skipped); a ring gone without a word (cleared away) still lets it come.
+        private IEnumerator LastStand()
+        {
+            Debug.Log("[Cauldron Defence] Junkyard: every dish cooked and every mini boss beaten: the Fairy's ring comes (the last stand).", this);
+            float waited = 0f;
+            while (waited < ringSeedWait && GearSeedLying())
+            {
+                yield return new WaitForSeconds(0.5f);
+                waited += 0.5f;
+            }
+            if (ringDelay > 0f) yield return new WaitForSeconds(ringDelay);
+            if (over || doomed)
+            {
+                ringDone = true;
+                yield break;
+            }
+            // The monsters still out and the playful slimes go: the ring's waves are the last fight.
+            EnemyWave.KillAll(this);
+            SlimeBody.ClearAll();
+            roaming.Clear();
+            var spot = RingSpot(out var outward);
+            ringNow = Instantiate(fairyRing, spot, Quaternion.LookRotation(outward, Vector3.up), SpawnedStuff());
+            ringNow.name = fairyRing.name;
+            ringNow.Begin(RingBugSpot, OnRingDone);
+            Debug.Log("[Cauldron Defence] Junkyard: the Fairy's ring lights " + FlatDistance(spot, transform.position).ToString("0.0") +
+                      " m from the pot (seed pieces waited for " + waited.ToString("0.0") + " s).", this);
+            while (!ringDone)
+            {
+                if (ringNow == null)
+                {
+                    OnRingDone(null);
+                    break;
+                }
+                yield return new WaitForSeconds(1f);
+            }
+        }
+
+        private void OnRingDone(FairyRing ring)
+        {
+            if (ringDone) return;
+            ringDone = true;
+            Debug.Log("[Cauldron Defence] Junkyard: the Fairy's ring is over (" + (ring != null ? ring.Now.ToString() : "gone") +
+                      "): the win.", this);
+        }
+
+        // A gear seed piece still lying under Currently Spawned Stuffs (growing in, or waiting to be taken).
+        private bool GearSeedLying()
+        {
+            var spawned = SpawnedStuff();
+            if (spawned == null) return false;
+            foreach (var fsm in spawned.GetComponentsInChildren<PlayMakerFSM>())
+            {
+                if (fsm == null) continue;
+                var state = fsm.ActiveStateName;
+                if ((state == SeedWaitState || state == SeedGrowState) && IsGearSeed(fsm.transform, spawned)) return true;
+            }
+            return false;
+        }
+
+        // The ring's middle: about Ring Out metres from the pot, as near the player's side as it can be, but never round
+        // them already (they step in to start it), inside the PlayGround, on the NavMesh, on the floor, and clear of the
+        // yard's logs, crates and tables (Ring Blocked); none clear: the first spot that's fine but for that. Faces away from
+        // the pot (its rack on the far side, in front of a player stepping in from the pot's side).
+        private Vector3 RingSpot(out Vector3 outward)
+        {
+            var pot = transform.position;
+            var eye = Head();
+            var toPlayer = eye != null ? eye.position - pot : transform.forward;
+            toPlayer.y = 0f;
+            if (toPlayer.sqrMagnitude < 0.0001f) toPlayer = transform.forward;
+            toPlayer.Normalize();
+            float radius = fairyRing != null ? fairyRing.Radius : 1f;
+            var area = GhostRoamArea.Around(pot);
+            float[] turns = { 0f, 30f, -30f, 60f, -60f, 90f, -90f, 120f, -120f, 150f, -150f, 180f };
+            float[] outs = { ringOut, ringOut + 0.7f, ringOut - 0.6f, ringOut + 1.4f };
+            Vector3? second = null;
+            var secondWay = toPlayer;
+            var moved = new List<string>();
+            foreach (float turn in turns)
+            {
+                var way = Quaternion.Euler(0f, turn, 0f) * toPlayer;
+                foreach (float far in outs)
+                {
+                    var at = pot + way * far;
+                    if (eye != null && FlatDistance(at, eye.position) < radius + 0.4f) continue;
+                    if (area != null && !area.ContainsFlat(at, radius)) continue;
+                    if (!NavMesh.SamplePosition(at, out var nav, 1.5f, NavMesh.AllAreas)) continue;
+                    var floor = FloorUnder(new Vector3(at.x, nav.position.y, at.z));
+                    if (RingBlocked(floor, radius, out var what))
+                    {
+                        if (second == null)
+                        {
+                            second = floor;
+                            secondWay = way;
+                        }
+                        if (moved.Count < 4 && !moved.Contains(what)) moved.Add(what);
+                        continue;
+                    }
+                    if (moved.Count > 0)
+                        Debug.Log("[Cauldron Defence] The Fairy's ring moved off " + string.Join(", ", moved) + " (" + turn.ToString("0") +
+                                  " deg from the player's side, " + far.ToString("0.0") + " m from the pot).", this);
+                    outward = way;
+                    return floor;
+                }
+            }
+            Debug.LogWarning("[Cauldron Defence] No clear spot for the Fairy's ring round the pot (" + string.Join(", ", moved) +
+                             " in the way): it lights where it can.", this);
+            outward = secondWay;
+            return second ?? FloorUnder(pot + toPlayer * ringOut);
+        }
+
+        private readonly Collider[] ringOverlap = new Collider[48];
+
+        // Something in the way where the ring would light, from a hand over the floor to head height, a bit inside its edge:
+        // anything bigger than a candy (a log, a crate, a table, a junk heap) that isn't the player, a bug or a trigger.
+        private bool RingBlocked(Vector3 floorAt, float radius, out string what)
+        {
+            what = null;
+            var rig = FindAnyObjectByType<XROrigin>();
+            float half = radius * 0.85f;
+            // 0.25 to 1.65 m up: a bumpy floor stays under it, a log lying on it doesn't.
+            int n = Physics.OverlapBoxNonAlloc(floorAt + Vector3.up * 0.95f, new Vector3(half, 0.7f, half), ringOverlap, Quaternion.identity,
+                                               Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = ringOverlap[i];
+                if (c == null) continue;
+                if (rig != null && c.transform.IsChildOf(rig.transform)) continue;
+                if (c.GetComponentInParent<SpiderBrain>() != null) continue;
+                var size = c.bounds.size;
+                if (Mathf.Max(size.x, size.z) < 0.5f && size.y < 0.5f) continue;   // a candy, a can: it gets kicked
+                what = c.name;
+                return true;
+            }
+            return false;
+        }
+
+        // The highest floor under a point (not the cauldron's own parts, nothing loose), a hair over it.
+        private Vector3 FloorUnder(Vector3 at)
+        {
+            float best = float.NegativeInfinity;
+            foreach (var hit in Physics.RaycastAll(at + Vector3.up * 2f, Vector3.down, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.IsChildOf(transform) || hit.rigidbody != null) continue;
+                if (hit.point.y > best) best = hit.point.y;
+            }
+            if (!float.IsNegativeInfinity(best)) at.y = best;
+            return at + Vector3.up * 0.01f;
+        }
+
+        // Where a ring bug comes out: in the dark round the pot (Ring Bugs metres out), on the NavMesh.
+        private Vector3 RingBugSpot()
+        {
+            if (RingSpawnPoint(ringBugs, out var at)) return at;
+            var way = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+            return transform.position + way * Mathf.Lerp(ringBugs.x, ringBugs.y, 0.5f);
         }
 
         // Roamers playful slimes about the yard, a new one Roamer Wait after one is gone: out of the dark like the rest, in a
@@ -1769,14 +1964,17 @@ namespace Game.PlayGround
         }
 
         // A spot in the dark round the pot (Spawn Ring metres out), on the NavMesh, not right next to the player.
-        private bool RingSpawnPoint(out Vector3 at)
+        private bool RingSpawnPoint(out Vector3 at) => RingSpawnPoint(spawnRing, out at);
+
+        // The same, this far out (metres, random between).
+        private bool RingSpawnPoint(Vector2 range, out Vector3 at)
         {
             var eye = Head();
             var headAt = eye != null ? eye.position : transform.position;
             for (int i = 0; i < 16; i++)
             {
                 var way = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
-                var spot = transform.position + way * Random.Range(spawnRing.x, Mathf.Max(spawnRing.x, spawnRing.y));
+                var spot = transform.position + way * Random.Range(range.x, Mathf.Max(range.x, range.y));
                 if (Physics.Raycast(spot + Vector3.up * 3f, Vector3.down, out var floor, 15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     spot = floor.point;
                 if (!NavMesh.SamplePosition(spot, out var hit, 2.5f, NavMesh.AllAreas)) continue;

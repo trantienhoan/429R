@@ -240,8 +240,29 @@ namespace Game.PlayGround
                 }
             }
 
-            if (leftBehind != null) Instantiate(leftBehind, foot, transform.rotation, transform.parent);
+            if (leftBehind != null) Instantiate(leftBehind, GroundUnder(foot), transform.rotation, transform.parent);
             Destroy(gameObject, fsmHealth != null ? FsmRemoveSeconds : 0f);
+        }
+
+        // Where it stood: the ground under its foot. Its own break pieces appear inside it and can shove it up in the
+        // frame it breaks (0.2-0.4 m on the giant skull, 2026-12-08), and the bush it leaves is fixed in place, so it
+        // would hang in the air. Only ever lower: a foot already on or in the ground stays where it is.
+        private static readonly RaycastHit[] GroundHits = new RaycastHit[16];
+
+        private Vector3 GroundUnder(Vector3 foot)
+        {
+            int count = Physics.RaycastNonAlloc(foot + Vector3.up * 0.05f, Vector3.down, GroundHits, 3f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = GroundHits[i];
+                if (hit.collider.transform.IsChildOf(transform)) continue;
+                var body = hit.collider.attachedRigidbody;
+                if (body != null && !body.isKinematic) continue;   // its pieces, firewood, anything loose
+                if (hit.point.y > best) best = hit.point.y;
+            }
+            return best > float.NegativeInfinity && best < foot.y ? new Vector3(foot.x, best, foot.z) : foot;
         }
 
         // The health of its own Health FSM, when it also has a Damage FSM to lower it (the PlayMaker way of breaking

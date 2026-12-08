@@ -234,6 +234,8 @@ GameObject:
   - component: {fileID: 4076323656125111435}
   - component: {fileID: 4344851140455197594}
   - component: {fileID: 5570303350162230110}
+  - component: {fileID: 8265492821442099893}
+  - component: {fileID: 7269657898421569845}
   m_Layer: 0
   m_Name: Wood_Box
   m_TagString: Weapon
@@ -1761,6 +1763,10 @@ MonoBehaviour:
   power: 1
   damage: 1
   thrownBonus: 1
+  stunSeconds: 0
+  knockBackTimes: 0
+  hitSounds: []
+  hitVolume: 0.9
 --- !u!114 &4076323656125111435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1793,6 +1799,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 0.35
   wieldedShare: 1
   settleSeconds: 2
@@ -1854,6 +1861,103 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8265492821442099893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6407918727996856298}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16b7e368a2c1e164db99548eee03a006, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.BoxBomb
+  chance: 0
+  wakeDelay: 3
+  stillSeconds: 1
+  stillSpeed: 0.2
+  wakeRange: 2.2
+  wakeHeight: 2
+  viewAngle: 60
+  maxAwake: 1
+  restSeconds: 7
+  checkEvery: 0.2
+  shakeSeconds: 1
+  outOfViewShakeSeconds: 1.4
+  kicksPerSecond: 11
+  hopSpeed: 0.45
+  tiltSpeed: 1.5
+  rattle: {fileID: 8300000, guid: 84ec0c1975986024ba74bc4051f12de0, type: 3}
+  rattleVolume: 0.8
+  beep: {fileID: 8300000, guid: 6ffd5f3eee896794fa17506c74259fe3, type: 3}
+  beepBefore: 0.35
+  beepVolume: 0.8
+  glow: 1
+  glowColour: {r: 1, g: 0.45, b: 0.2, a: 1}
+  glowPulse: 6
+  glowSolid: 0.25
+  calmDistance: 3.2
+  lastHop: 1.5
+  hopSeconds: 0.15
+  lockAimAtWindUp: 1
+  flySpeed: {x: 3, y: 5.5}
+  speedUpSeconds: 0.25
+  tumble: 2
+  launchSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+  launchVolume: 0.8
+  launchPitch: {x: 1.15, y: 1.35}
+  launchGrace: 0.12
+  pushMass: 100
+  stopNames:
+  - Paper_Box
+  - Candy_Box
+  faceReach: 0.2
+  duckHeight: 0.2
+  missPast: 0.6
+  maxFlightSeconds: 1
+  faceEvent: DamageHeavy
+  faceShare: 0.3
+  shove: {x: 0.15, y: 0.6}
+  bangInFront: 0.45
+  nearEvent: Damage
+  nearReach: 0.6
+  bangRadius: 1
+  bangDamage: 1
+  bangPush: 1.5
+  effects:
+  - {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+  - {fileID: 8680598818964007281, guid: dcd90c4976197424b9958a7c54b6bb8c, type: 3}
+  effectSize: 0.6
+  bangSound: {fileID: 8300000, guid: 35c5562e9f2ca0541a862a77bc565469, type: 3}
+  bangVolume: 0.8
+  swatSpeed: 1
+  healthFsm: Health
+  healthVariable: health
+  shieldTag: Fairy_Shield
+--- !u!114 &7269657898421569845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6407918727996856298}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd887873372847048b15db62bea89fb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeRandomLook
+  group: Present
+  parts:
+  - filter: {fileID: 4344851140455197594}
+    looks:
+    - {fileID: 1415451725360678935, guid: 3b7f79ef616071d43bc36eb4d797927f, type: 3}
+    - {fileID: 3737614840586756195, guid: 3b7f79ef616071d43bc36eb4d797927f, type: 3}
+    - {fileID: -3259797841413778491, guid: 3b7f79ef616071d43bc36eb4d797927f, type: 3}
+    - {fileID: 5192699238571524737, guid: 3b7f79ef616071d43bc36eb4d797927f, type: 3}
+    - {fileID: 3192286473001859747, guid: 3b7f79ef616071d43bc36eb4d797927f, type: 3}
+  matchBroken: 0
+  matchRadius: 0.75
 --- !u!1001 &6142077785094391263
 PrefabInstance:
   m_ObjectHideFlags: 0

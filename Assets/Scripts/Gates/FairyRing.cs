@@ -25,6 +25,9 @@ namespace Game.Gates
     /// the next one come anyway (the last one: its leftovers go into the hole and the candies still come), so it never
     /// gets stuck. The look is the green path's fairy ring (Fairy Dust) and a soft green light in its middle.
     /// Gate 2: Prefabs/Bowling/Fairy_Ring, made and linked by Tools > 429 Game > Bowling > Set Up Fairy Ring.
+    /// Since 2026-12-08 (user: "Gate 1, last stand"): gate 1's junkyard lights it by the pot once every dish is cooked and
+    /// every mini boss beaten, before the pot bursts The_Seed (Cauldron Defence's Fairy Ring; Tools > 429 Game > PlayGround >
+    /// Fairy Ring Last Stand). Gate 1 has no gate HUD, so the ring shows its own line there.
     /// </summary>
     [DisallowMultipleComponent]
     public class FairyRing : MonoBehaviour
@@ -95,6 +98,14 @@ namespace Game.Gates
         [SerializeField] private string waveLine = "WAVE {0}/{1}";
         [SerializeField] private string waveFlash = "WAVE {0}";
 
+        [Header("Its own label (a gate with no HUD, e.g. gate 1's junkyard: the line floats over the ring)")]
+        [Tooltip("How far out from its middle, on the rack's side (metres).")]
+        [SerializeField] private float labelOut = 1.7f;
+        [Tooltip("How high over the floor (metres).")]
+        [SerializeField] private float labelHeight = 2.05f;
+        [Min(0.1f)] [SerializeField] private float labelSize = 2.4f;
+        [SerializeField] private Color labelColour = new(0.75f, 1f, 0.6f, 1f);
+
         [Header("Sounds (the user's own clips; empty = none)")]
         [SerializeField] private AudioClip lightSound;
         [Range(0f, 1f)] [SerializeField] private float lightVolume = 0.8f;
@@ -136,18 +147,23 @@ namespace Game.Gates
         private float nextNudge;
         private readonly List<GameObject> mine = new();
         private readonly List<WeaponStand> rack = new();
+        private TMPro.TextMeshPro label;
+        private string labelLine, labelFlash;
+        private float labelFlashUntil;
 
         /// <summary>
         /// Lights it here and runs it: Spawn At gives a bug's spawn point (a floor point; snapped to the NavMesh), Done is
-        /// called once when it's over and has faded, Hud Line / Hud Flash show the gate's HUD text (null = the gate's own).
+        /// called once when it's over and has faded, Hud Line / Hud Flash show the gate's HUD text. No Hud Line: the ring
+        /// shows its line (and flashes) itself, floating over its rack side (gate 1 has no gate HUD).
         /// </summary>
         public void Begin(Func<Vector3> spawnAt, Action<FairyRing> whenDone, Action<string> hudLine = null, Action<string> hudFlash = null)
         {
             if (Now != Step.Off) return;
             spawnPoint = spawnAt;
             done = whenDone;
-            line = hudLine;
+            line = hudLine ?? (Action<string>)OwnLine;
             flash = hudFlash;
+            if (flash == null && hudLine == null) flash = OwnFlash;
             StartCoroutine(Run());
         }
 
@@ -178,6 +194,60 @@ namespace Game.Gates
                 glow.intensity = lightIntensity * strength;
                 glow.enabled = strength > 0.001f;
             }
+            UpdateLabel();
+        }
+
+        // ------------------------------------------------------------------ its own label (no gate HUD)
+
+        private void OwnLine(string text)
+        {
+            labelLine = text;
+            MakeLabel();
+        }
+
+        private void OwnFlash(string text)
+        {
+            labelFlash = text;
+            labelFlashUntil = Time.time + 1.5f;
+            MakeLabel();
+        }
+
+        private void MakeLabel()
+        {
+            if (label != null) return;
+            var go = new GameObject("Ring Label");
+            go.transform.SetParent(transform, false);
+            label = go.AddComponent<TMPro.TextMeshPro>();
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            label.fontSize = labelSize;
+            label.fontStyle = TMPro.FontStyles.Bold;
+            label.outlineWidth = 0.2f;
+            label.outlineColor = new Color32(10, 30, 5, 255);
+            label.rectTransform.sizeDelta = new Vector2(4f, 0.8f);
+            label.text = "";
+            UpdateLabel();
+        }
+
+        // Over the rack's side of the ring, upright and turned to the player; it lights and fades with the ring.
+        private void UpdateLabel()
+        {
+            if (label == null) return;
+            bool flashing = Time.time < labelFlashUntil && !string.IsNullOrEmpty(labelFlash);
+            string text = flashing ? labelFlash : labelLine ?? "";
+            if (label.text != text) label.text = text;
+            var c = labelColour;
+            c.a *= Mathf.Clamp01(strength);
+            label.color = c;
+            label.transform.localScale = Vector3.one * (flashing ? 1.4f : 1f);
+            var outward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            if (outward.sqrMagnitude < 0.0001f) outward = Vector3.forward;
+            label.transform.position = transform.position + outward.normalized * labelOut + Vector3.up * labelHeight;
+            var h = Head();
+            if (h == null) return;
+            var away = label.transform.position - h.position;
+            away.y = 0f;
+            if (away.sqrMagnitude > 0.0001f) label.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
         }
 
         private void OnDestroy()

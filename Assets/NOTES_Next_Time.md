@@ -1,6 +1,149 @@
-# Next time: where we stopped (2026-12-08 EARLY MORNING, SECOND PC: the CHRISTMAS EVENT is built and editor-tested, the project is left on Halloween, the user's morning check is Exports/Xmas/MORNING_NOTES.md; it's the first block under RESUME HERE. Before that, 2026-12-07 NIGHT, SECOND PC: all 3 TONIGHT jobs are DONE (Pumpkin Man Easy / Hard / Expert + orange boxing gloves + the Red Gloves in gate 2; the wooden sword + shield re-UV; smoke smaller + clearer), then the Pumpkin Man's glove turn was fixed and he got an ACTING pass ("funny, yet professionally"). They are the first blocks under RESUME HERE. All Editor-tested on _claude_test (deleted), none in the headset, nothing committed, 2 Game Scene not changed tonight. Earlier the same day (K: PC): the other 2026-12-07 blocks under them: Boss Z roar + minions, seed pieces Keep In Reach, gate 1 junk close + dark, Boxing Gate = gate 2 + its crowd, Magic Bow charge + the user's new bow, gate 3 dark + sonic boom, intro Knight's dieu cay, Pumpkin Tree leaves by pieces, totem +70%, wooden sword/shield + hammer fix. All Editor-tested only, none in the headset. Earlier: 2026-12-06, second PC: Pumpkin Man STAMINA for all 3 levels + a 3rd feel round (play-tested, not in the headset; the sparring hook re-made in the scene: SAVE 2 Game Scene); earlier the same day: Pumpkin Man levels EASY / HARD / DEVIL built (punch one of 3 heads to pick) + an ultra FEEL PASS (42 review fixes, play-tested; not in the headset); 2026-12-05: Pumpkin Sparring built, the Living room's bonus (PLAN item 4; SAVE 2 Game Scene; evening: 7 faces + 2 shoulders; USER idea: him as Gate 2's keeper if the fight feels good) + the Fairy's ring in gate 2 built (PLAN item 1) + junkyard bow defence built (PLAN item 2) + bug merge reworked into fat bugs + portal fix on top of the K: PC's night wrap-up; read the PLAN, then RESUME HERE)
+# Next time: where we stopped (2026-12-08 NIGHT, K: PC: Christmas main game: no rooftop wall cracks, snow floors indoors, magic snow + glints everywhere (Setup 11), the tree's broken pieces snow on top (Setup 12), the 4 rooftop pumpkin gates snow on top (Setup 13, the standing tree stays bare: user), Xmas Snow shader fix (_SnowUseRest: meshes without uv4/uv5 no longer read their tangents). All Editor-tested in Play on Christmas on _claude_test (deleted), 0 errors from it, none in the headset; project left on Halloween, 2 Game Scene not changed, nothing committed. See the "Changed 2026-12-08 night" blocks in LEFT TO DO. Before that, 2026-12-08 EVENING, K: PC: the LEFT TO DO checklist right below is the current to-do list; start there. Before that, 2026-12-08 EARLY MORNING, SECOND PC: the CHRISTMAS EVENT is built and editor-tested, the project is left on Halloween, the user's morning check is Exports/Xmas/MORNING_NOTES.md; it's the first block under RESUME HERE. Before that, 2026-12-07 NIGHT, SECOND PC: all 3 TONIGHT jobs are DONE (Pumpkin Man Easy / Hard / Expert + orange boxing gloves + the Red Gloves in gate 2; the wooden sword + shield re-UV; smoke smaller + clearer), then the Pumpkin Man's glove turn was fixed and he got an ACTING pass ("funny, yet professionally"). They are the first blocks under RESUME HERE. All Editor-tested on _claude_test (deleted), none in the headset, nothing committed, 2 Game Scene not changed tonight. Earlier the same day (K: PC): the other 2026-12-07 blocks under them: Boss Z roar + minions, seed pieces Keep In Reach, gate 1 junk close + dark, Boxing Gate = gate 2 + its crowd, Magic Bow charge + the user's new bow, gate 3 dark + sonic boom, intro Knight's dieu cay, Pumpkin Tree leaves by pieces, totem +70%, wooden sword/shield + hammer fix. All Editor-tested only, none in the headset. Earlier: 2026-12-06, second PC: Pumpkin Man STAMINA for all 3 levels + a 3rd feel round (play-tested, not in the headset; the sparring hook re-made in the scene: SAVE 2 Game Scene); earlier the same day: Pumpkin Man levels EASY / HARD / DEVIL built (punch one of 3 heads to pick) + an ultra FEEL PASS (42 review fixes, play-tested; not in the headset); 2026-12-05: Pumpkin Sparring built, the Living room's bonus (PLAN item 4; SAVE 2 Game Scene; evening: 7 faces + 2 shoulders; USER idea: him as Gate 2's keeper if the fight feels good) + the Fairy's ring in gate 2 built (PLAN item 1) + junkyard bow defence built (PLAN item 2) + bug merge reworked into fat bugs + portal fix on top of the K: PC's night wrap-up; read the PLAN, then RESUME HERE)
 
 Two PCs: the **K: PC** (has K:/WORK_2026/08_04/_claude/ with the boss round-3 files) and the **second PC** (no K:). Claude's memory, backups and test scripts stay on each PC, so everything needed to go on is written here.
+
+## LEFT TO DO (checklist, 2026-12-08 evening, K: PC; the user asked "what left to do?" and said "save it")
+
+Made from the PLAN, RESUME HERE and `Exports/Xmas/MORNING_NOTES.md`. Tick items off here as they get done.
+Checked 2026-12-08 evening: 2 Game Scene has NO unsaved changes (the older "SAVE 2 Game Scene" notes are done). The
+project is on Halloween.
+
+**FOCUS (user 2026-12-08 evening): "no need to worry about them gates. We do xmas main game for now."** So: the
+Christmas look of the MAIN game (house rooms, rooftop, snowman boss, runners, bugs). The gate items are set aside
+below; don't raise them until the user does.
+
+**Played 2026-12-08 evening (K: PC), Editor only, on Christmas, `_claude_test` (deleted):** theme switch to Christmas =
+1622 values in 104 files, 0 problems; 5 Play runs, **0 errors in every run**. Start rooftop: snow on (about 1,010
+flakes), 15 decor pieces. Bedroom (CP Bedroom) and living room (CP LivingRoom): Christmas wallpapers, light strings,
+garlands, wreaths, stockings; no snow indoors (0 flakes). Rooftop boss (CP Boss, then "next" at Wait For the Punch to
+skip the 189 s roof song): snow on, tree + gifts + snow caps + candy canes, the snowman boss (Santa hat, coal smile,
+scarf, no vines) sunk in the floor until he wakes at 33 s (by design), his culling box covers his body, the pine grown
+behind him. PC Editor frame time 16-18 ms mean (not a Quest number). Back on Halloween after: Check = 1622 on Halloween,
+2 Game Scene not dirty. Pictures: `Exports/Xmas/Pictures/unity/xmas_check/christmas_main_game_play_2026-12-08.png`;
+all shots + driver `K:/WORK_2026/08_04/_claude/xmas_check_2026-12-08/` (`xc_main*.cs`). Not seen in this Play run: the
+radio and the laughing runners (they weren't out yet at those points; checked in pictures earlier).
+
+**Changed 2026-12-08 late evening (K: PC), user asks, Editor-tested on Christmas (`_claude_test`, deleted), 0 errors:**
+- "use the old pumpkin_tree. The new tree is not needed, remove it": the rooftop keeps Pumpkin_Tree at Christmas; the
+  pine's rows are out, Pine_Tree.fbx/.asset deleted (in git).
+- "the pine cone actually look not that good ... Swap Pumpkin_On_Tree with a Snowball": Christmas Setup > 2 is now
+  **2 Tree Snowballs** (Pumpkin_On_Tree = Snowball_Plain with its own convex collider; pumpkin_growing =
+  Snowball_Growing.asset, made by the menu). Pine_Cone.fbx kept unused.
+- "Some Candy basket, remove it and swap with a box of present. Still keep candies inside": new **Christmas Setup > 10
+  Candy Basket Presents** (`ThemeCandyPresentMenu.cs`): Bedroom_Candy_Basket(_P) = the open present base in 5 random
+  colours (ThemeRandomLook group "Candy Present"), candies kept; Candy_Basket_Drop: bottom = the open box in the same
+  colour (picker on piece .000: the drop's root spawns 3.3 m away at Candy_Basket_Drop_Pos), 4 walls renderer-hidden
+  only (each still spawns its tree snowball on Gone). PG_Candy_Basket(_Drop) pinned to their baskets (16 rows that read
+  the same in both themes, so Check says "16 on Christmas" while on Halloween: expected).
+- Candy cane remade from the user's picture (thick, tilted rings, sugar dots, round tip): `add_candy_cane_tube` in
+  xmas_models.py, rebuilt in a COPY of the .blend + exported (only Xmas_Candy_Cane changed in Xmas_Decor.fbx). The
+  user's open Blender has the new cane too, NOT saved: the user saves Xmas_Models.blend.
+- Pack 1602 rows; switch = 1600 values in 108 files, 0 problems; back on Halloween after, 2 Game Scene not dirty.
+  MORNING_NOTES sections 4, 12, 13. Pictures `Exports/Xmas/Pictures/unity/xmas_check/candy_cane_*`, `basket_present_*`.
+- "Yes, make them glow": the cane decor prefab wears Xmas_Present_Mat (the presents' faint self-light); `GlowingDecor`
+  in ChristmasThemeSetup.cs keeps it on a Decor re-run. Seen at night in Play on Christmas: visible, 0 errors.
+
+**Changed 2026-12-08 night (K: PC), user: "remove the crack lines on the rooftop walls. Fill all the floor with snow,
+even inside room, change all the Pumpkin_On_Tree to Snowball_Throwable" + "Do snow particle everywhere. It's a magic
+snow." Analysed first, then "Yes, build all". Editor-tested on Christmas (`_claude_test`, deleted), 0 errors:**
+- **Rooftop walls, no cracks:** xmas_rooms.py `rooftop_wall` finds the cracks (normal map leans hard or a dark line in
+  the colour, with their thin tails) and fills them from clean plaster further on, in the colour AND in a new Christmas
+  normal map (`rooftop_wall_normal_Xmas.png`; the Halloween one drew the cracks back in as grooves). One new row:
+  Rooftop_Wall_Mat _BumpMap. Also on 2 gate drop pieces (Round_Gate / Stone_Pumpkin_Gate drops, same material).
+- **Snow on the indoor floors:** the 40 kit floor tiles (18 BR_Kit_Floor_3m + 22 LR_Kit_Floor_3m) wear NEW
+  `Themes/Christmas/Materials/Room_Snow_Floor_Mat_Xmas` at Christmas (a copy of Wood_Floor_Mat 1 with the new seamless
+  `Room_Snow_Floor_Xmas.png` + its normal map, smoothness 0.2). Not a texture swap: Wood_Floor_Mat 1 is also on broken
+  doors and a roof drop. Made by Christmas Setup > 5 Rooms (`RoomFloors`); texture = xmas_rooms.py `--only roomfloor`.
+- **Snowball_Throwable:** nothing by that name exists; at Christmas Pumpkin_On_Tree already IS the snowball and works the
+  same (one prefab). NOT renamed (user agreed): the name is checked by 5 scripts, 10 pumpkin prefabs' lists, 2 scene
+  limit groups and the recipe id; 45 files point at the prefab.
+- **Magic snow everywhere:** `ThemeSnowfall.everywhere` (on by default) = it snows in the rooms, on the rooftops, at the
+  boss and in the gates (the noon "rooftop only" rule is the Off setting). The dark walk still hides it. NEW **Christmas
+  Setup > 11 Magic Snow Glints** (`ThemeMagicSnowMenu.cs`): a "Magic Glints" child on Resources/Themes/Xmas_Snowfall =
+  14 a second (1 per 10 flakes), the 4-point Flare02 sparkle, frost blue or gold, twinkling 4 times in its life,
+  `Themes/Christmas/Effects/Xmas_Snow_Glint_Mat`. Flakes fall through ceilings and furniture (no collisions: Quest).
+- MEASURED: pack 1643 rows; switch = 1641 values in 108 files, 0 problems. Bedroom + living room: snowing, about 1,010
+  flakes + 100 glints, all 18 + 22 floor tiles on the snow material; bedroom PC Editor 15.1 ms mean (not Quest). Main
+  rooftop (CP Boss): walls + gates show no cracks. Back on Halloween: Check 1643 rows (16 PG pins on Christmas, as
+  before), floors/wall back to Halloween, 2 Game Scene not dirty. Pictures:
+  `Exports/Xmas/Pictures/unity/xmas_check/snow_everywhere_rooms_2026-12-08.png`, `rooftop_walls_no_cracks_2026-12-08.png`,
+  `rooftop_wall_textures_before_after_2026-12-08.png`. Drivers `K:/WORK_2026/08_04/_claude/xmas_snowall_2026-12-08/`.
+
+**Changed 2026-12-08 night, later (K: PC), user: "Snow the tree's broken pieces too". Editor-tested on Christmas
+(`_claude_test`, deleted), 0 errors in 7 Play runs:**
+- **Snow on top:** the 18 Pumpkin_Tree_Drop pieces wear NEW `Themes/Christmas/Materials/Pumpkin_Tree_Drop_Snow_Mat_Xmas`
+  at Christmas: a copy of Pumpkin_Tree_Green_Mat (same bark, normal map, glow) on 429/Xmas Snow Lit with its NEW
+  "Snow On Top" on. Snow lies where a piece faced up on the standing tree (object space, so it stays on that side as the
+  piece tumbles): branch tops, the crown, the flat root flares; the trunk (leans back ~25 degrees) stays bark and keeps
+  its glow. Starts At 0.6 / Full At 0.72 / Ragged 0.3, colour (0.88, 0.91, 0.96). 18 rows, note "Tree Pieces Snow".
+  NEW **Christmas Setup > 12 Tree Pieces Snow** (`ThemeTreePiecesSnowMenu.cs`; run on Halloween; safe to run again).
+- **Shader:** `make_shader.py` (K:/WORK_2026/08_04/_claude/xmas_snowtex_2026-12-08/) gained the Snow On Top inputs
+  (_SnowTop 0 = off, so the palette material is unchanged) and a fix: "has rest data" now tests uv5's direction only.
+  A mesh with no uv5 read as having an all-zero rest normal before; all 267 palette meshes have uv5, so nothing
+  else changed.
+- MEASURED: pack 1661 rows; switch = 1659 values in 109 files, 0 problems; Check on Halloween: 16 PG pins on Christmas,
+  as before. The pieces still burst apart 5-30 m and shrink away (their own colliders overlap; Halloween does the same).
+  Pictures: `Exports/Xmas/Pictures/unity/xmas_check/tree_pieces_snow_in_game_2026-12-08.png` (pieces held together,
+  bark vs snow, game light), `tree_pieces_snow_where_2026-12-08.png` (red = where the snow is). Job folder
+  `K:/WORK_2026/08_04/_claude/xmas_treesnow_2026-12-08/` (backups of the generator + shader, drivers).
+
+**Changed 2026-12-08 night, last (K: PC), user: "snow the pumpkin gate. leave the tree". Editor-tested on Christmas
+(`_claude_test`, deleted), 0 errors:**
+- **Rooftop pumpkin gates:** the 4 Stone_Pumpkin_Gate.000-.003 (the stone pumpkin, its Round_Gate arch, its Gate bars) in
+  Rooftop_Base_Kit AND Rooftop_Base_Z, plus the arch's 12 broken pieces (Round_Gate.000_Drop), wear NEW
+  `Themes/Christmas/Materials/Rooftop_Gate_Snow_Mat_Xmas` at Christmas: Rooftop_Wall_Mat's crack-free Christmas textures
+  (read from its own rows) + Snow On Top (0.55 / 0.7 / ragged 0.3): snow on the arch's top and the pumpkin's cap. The walls
+  keep Rooftop_Wall_Mat (they have their own snow caps). The pumpkin's broken pieces were already snowball chunks (Setup 1).
+  36 rows, note "Rooftop Gate Snow". NEW **Christmas Setup > 13 Rooftop Gate Snow** (`ThemeGateSnowMenu.cs`, run on
+  Halloween). The standing tree stays bare (user).
+- **Shader fix (also changes the tree pieces):** a mesh with no uv4/uv5 does NOT read zeros there: the gate stones read
+  their TANGENTS back, so the snow followed the UV direction (snow on one half of the pumpkin, one slope of the arch). The
+  tree pieces had the same fault. NEW `_SnowUseRest` (1 = use uv4/uv5, the default for the palette; the snow-on-top
+  copies set 0). Re-checked: the snow lands on the true tops (straight-down render: the whole arch top; aimed down: none).
+  The tree pieces now carry snow on the branch tops, the crown and the flat root flares; their sides stay bark.
+  `ThemeTreePiecesSnowMenu.SnowTopCopy` / `SlotsWearing` = shared helpers for any later snow-on-top copy.
+- MEASURED: pack 1697 rows; switch 1695 values in 111 files, 0 problems; all 4 gates on the main rooftop wear the snowy
+  stone in Play; Check on Halloween: 16 PG pins on Christmas, as before. Pictures in `Exports/Xmas/Pictures/unity/xmas_check/`:
+  `rooftop_gate_snow_in_game_2026-12-08.png`, `rooftop_gate_snow_where_2026-12-08.png`, and the tree ones re-taken.
+
+### 1. Christmas main game: the user's look check
+- [ ] Look through the pictures in `MORNING_NOTES.md` sections 2-11 (the "please check" items): snowballs, snowman boss,
+      tree, snow bugs, prints, rooms and rooftop, decor and snow, seamless snow, coal stones, laughing face.
+- [x] **Rooftop walls:** cracks removed 12-08 night (colour + own normal map).
+- [ ] **New 12-08 night:** snow floors indoors, magic snow + glints everywhere (MORNING_NOTES 14). Snow brightness in the
+      warm rooms OK? Glints too small / too many?
+- [ ] **Tree:** the old Pumpkin_Tree at Christmas (pine removed). Its broken pieces now carry snow on top (12-08 night,
+      menu 12; picture `tree_pieces_snow_in_game_2026-12-08.png`): enough snow? The standing tree stays bare (user).
+- [ ] **Rooftop pumpkin gates:** snow on the arch tops + the stone pumpkins' caps (12-08 night, menu 13; picture
+      `rooftop_gate_snow_in_game_2026-12-08.png`).
+- [ ] **New 12-08 late evening:** tree snowballs, candy basket presents, the new candy cane (MORNING_NOTES 4, 12, 13).
+- [ ] **Whack mob:** MORNING_NOTES says its orange pants stay "for now". Nobody has looked at them again since.
+- [ ] **15 XR sample materials** (`Assets/Samples/XR Interaction Toolkit/...`, `Assets/XRI_Examples/...`): Unity
+      re-saved them during the theme switching. Not game materials. Keep, or the user undoes them with git.
+- [ ] **Boss butt cracks:** off on purpose (user 2026-11-11). Only if the user wants them back (MORNING_NOTES section 3).
+- [ ] **Before a Christmas build:** switch with Tools > 429 Game > Theme > Christmas (Halloween puts everything back).
+
+### 2. Headset pass of the main game (everything since 12-05 is Editor-tested only)
+- [ ] **Christmas speed on the Quest:** 326 snow caps (about 43k triangles), up to about 1,400 snowflakes + 200
+      glints, now in every room too (transparent overdraw indoors). Does the snow (and the white floors) glare?
+- [ ] **Snowman / Boss Z:** the roar, the minions, the killer moves; frame time with 8 bugs + the boss.
+- [ ] **Smaller items:** seed pieces that come back into reach; the wooden sword and shield; the smaller smoke; the web
+      on the view; the tutorial pages that follow the head.
+- [ ] Earning the sparring in a real Living room round (the test forced it).
+
+### 3. Set aside: the gates (user 2026-12-08 evening: "no need to worry about them gates")
+- Christmas: the present boxes also show where Wood_Box is used in gate 1's junk piles and the PlayGround (keep, or a
+  gate-only wood copy?).
+- Headset: gate 1 (fairy's ring last stand, dark night + junk, bow charge + new bow model, giant skull); gate 2 Boxing
+  (Super Man, rope walls, Pumpkin Man levels / stamina / acting / faces / gloves); gate 3 (dark night, sonic boom).
+- Never played in a full run: gate 1 from its own start (seed, pot, 3 dishes); the Fairy ring from a real round-3 seed.
+
+### 4. Parked or not planned (nothing to do unless the user asks)
+Pumpkin Beat (rhythm); more booths (need a better idea first); the weapon repair bench; the spooky save menu restyle;
+random jigsaw pictures; the boss butt round 3 changes; Chopper (not in Unity).
+
+Already done from older notes: gate 2's keeper is the Pumpkin Man (the Boxing Gate); the PlayGround jobs list
+(rewards, gate circles, locked dice) is finished.
 
 ## PLAN (user, 2026-11-27 afternoon; we continue tonight)
 
@@ -31,6 +174,106 @@ nothing of today was checked in the headset (green hallway walk + portal + tube,
 drops, boss punch timing).
 
 ## RESUME HERE
+
+**2026-12-08 afternoon (K: PC): SEAMLESS SNOW ON ALL SNOWY THINGS + SNOWMAN BOSS RE-DRAWN, VINES REMOVED.** User: "add texture snow seamless for all the current snowy things we are using", "Do the giant snowman now" (picked: the snowman boss), "the snowman does not need those vines, remove them vines". Menus + pictures only (Christmas Setup > 1 Snowballs re-run on Halloween, 1622 rows); NO Play run, NO scene change, NOT in the headset, nothing committed. Project left ON HALLOWEEN. User summary: `Exports/Xmas/MORNING_NOTES.md` sections 3, 9 and 10.
+- **Seamless snow:** `Xmas_Palette_Mat` uses NEW shader `429/Xmas Snow Lit` (`Assets/Shader/XmasSnow/`, generated from URP Lit by `K:/WORK_2026/08_04/_claude/xmas_snowtex_2026-12-08/make_shader.py`): tiling snow albedo + normal on the snow swatches only (mask texture), in object rest space (uv4 = rest position, uv5 = rest normal, made by `XmasSnowSetup.AddRestData`). Skinned snow uses a rest-tangent frame (uv5.w = 0) so the giant's 180° root bone doesn't break it. Picture: `Exports/Xmas/Pictures/unity/xmas_snow/snow_before_after.png`.
+- **Giant mesh fix:** `BuildGiantMesh` copied into the existing mesh asset with `EditorUtility.CopySerialized`, which left a stale GPU copy for the session (flat snow on the head). Now `CopyMeshInto` (Mesh API copy).
+- **Snowman boss:** `build_snowman_boss` in `Exports/Xmas/tools/xmas_models.py` re-written (collars, 5 buttons, waist light string + 12 bulbs, holly hat with fluffy brim and pompom, striped knitted scarf with tails + fringes, ringed carrot). 3 new parts need `BossRules` lines (added: Snowman_Collars / Light_Wire = Vertex, Light_Bulbs = Piece). ALL old vines removed in `BuildBossMesh` (user; the twig arms too). Backups: `K:/WORK_2026/08_04/_claude/xmas_boss_2026-12-08/` (old .blend, old FBX, old scripts). Pictures: `Exports/Xmas/Pictures/unity/xmas_boss/boss_before_after.png`.
+- **Script fixes in xmas_models.py:** (1) the FBX export opens collections hidden with the outliner's eye while exporting (it wrote an EMPTY Snowman_Boss_Parts.fbx once) and refuses to export an incomplete file; (2) `normal_update()` before every `recalc_face_normals`: Blender's recalc reads stale face normals, so turned coal stones came out INSIDE OUT at random (92 of 200 in a test). Unity culls back faces: hollow ring eyes.
+- **Inside-out stones FIXED (user: "Yes, fix them"):** 43 closed pieces with negative world volume flipped in `Xmas_Models.blend` (faces only; all 132 objects' corners/placement compared with the backup = unchanged), FBX re-exported (Snowball_Face/Evil/Fat/Mob_Head/Bowling/Z, Snow_Chunks_Evil/Face; same mesh sizes as before), Christmas Setup > 1 re-run. Unity check `u_normals_all.cs`: only Snow_Butt (a hollow shell, false alarm). Tool: `K:/WORK_2026/08_04/_claude/xmas_stones_2026-12-08/stones.py` (FLIP=1 to apply). **Gotcha:** the 12:05 tidy of the 4 little snowmen (round buttons + smooth) had been lost in the .blend by a 12:08 save of the pre-tidy state (an open Blender window?); re-applied with `xmas_snowheads_2026-12-08/pz_tidy.py --apply`. Snow_Music_Player still has square coal (needs `--parts extras`: forbidden).
+- **Laughing face -> coal smile (user picked C):** deleted Mouth, Tongue, Stone_Mouth_01-07 (children of XS_Snowball_Evil) from Xmas_Models.blend, then `--parts snowballs,chunks --export Snowball_Evil,Snow_Chunks_Evil` (FACE kept 16 pieces; only pumpkin_evil + 3 evil chunk cells changed in Unity); Christmas Setup > 1 re-run. Little snowmen kept as they are: the "too many stones" was my picture switching on all 9 pumpkin_Z.* variants at once (they share one spot; the game shows one). Render them one at a time (`K:/WORK_2026/08_04/_claude/xmas_stones_2026-12-08/u_faces_render.cs`).
+- **Snow radio round coal (user: "make the snow radio's coal stones round too"):** rebuilt ONLY `XS_Snow_Music_Player` + `XC_Music_0..10` in Xmas_Models.blend with the script's own `build_music_player` / `build_chunks` (`K:/WORK_2026/08_04/_claude/xmas_stones_2026-12-08/radio_rebuild.py`; NOT `--parts extras`, which would rebuild the user's 4 little snowmen). 7 cube stones -> pebbles on the head (5 on cell 5, 2 on cell 10); the other 123 objects unchanged, 0 inside out. Exported Snow_Music_Player + _Chunks; Unity: head 656 -> 670 verts, cells .005/.010 changed only; Christmas Setup > 1 re-run; `u_normals_all.cs` = only Snow_Butt (hollow shell, known false alarm). Picture `Exports/Xmas/Pictures/unity/xmas_stones/radio/radio_round_coal_before_after.png`. Backup `.../xmas_stones_2026-12-08/Xmas_Models_before_radio.blend` + `fbx_before/`.
+- The MCP-connected Blender window had an OLDER, unsaved copy of Xmas_Models.blend open (no stones on the little snowmen): don't save it there.
+
+**2026-12-08 noon (K: PC): SNOWBALL BUGS (Christmas look of the spider, cockroach and bee), user: "now re-draw the new snow bug", picked "Snowball bug" + "No, paint only" (no hats).** Textures + menu only; NO Play run, NO scene change, NOT in the headset, nothing committed. Project left ON HALLOWEEN.
+- Look: packed-snow shells with blue grooves, lumps and sparkles, icicles under a rim, candy-cane legs and antennae, ice fangs/jaws/stinger, coal eye sockets; holly on the spider's back; red bands on the bee. The eyes keep their colours. Small / fat / boss bugs (the `_Green` look) stay GREEN with only a little snow on top (user rule). Ghost look (not used) keeps the older ice-blue texture.
+- Files: `Assets/Themes/Christmas/Textures/Bugs/<Bug>_Enemy_Pumpkin[_Green]_Color_Xmas.png` (repainted) + NEW `..._Normal_Xmas.png` / `..._Green_Normal_Xmas.png` (snow lumps, grooves, icicles). Old colour PNGs backed up in `K:/WORK_2026/08_04/_claude/backups/*_Xmas_20261208_1237*.png`.
+- `ChristmasThemeSetup.SnowBugs` now also adds `_BumpMap` rows (normal looks + green) and copies the Halloween normal map's import settings (NormalMap type). Christmas Setup > 3 Snow Bugs re-run on Halloween: 1622 rows.
+- Paint scripts (headless Blender, the bug .blend files are only read): `Exports/Xmas/tools/snow_bugs_blender/` (README there). Cockroach gotcha: its back-leg pieces squeeze a whole segment onto a small piece of a middle leg's UV island, so the leg texels are painted from the most stretched face (else the stripes became solid red pieces).
+- Unity picture (real prefabs, Christmas textures on in-memory material copies): `Exports/Xmas/Pictures/unity/xmas_bugs/snowball_bugs_unity.png` (columns: Halloween, snow front, snow back, green front, green back). Driver: `K:/WORK_2026/08_04/_claude/xmas_snowbugs_2026-12-08/u_render.cs`. The bug prefabs keep all 3 model versions OFF (the game turns one on), so a picture script must switch one on.
+
+**2026-12-08 late morning (K: PC): SOFTER ROOFTOP SNOW CAPS + LAUGHING SNOWBALL HEADS WITH SANTA / ELF HATS + ROUND COAL STONES.** Editor-tested in Play on `_claude_test` (deleted), 0 errors. NOT in the headset. Project left ON HALLOWEEN, no scene change, nothing committed. Details + how-to in `Exports/Xmas/MORNING_NOTES.md` (Rooftop floor and walls / Laughing snowball heads).
+- Caps (user: "some of the part look too sharp"): `CapAxis` now has 2 shoulder rows (55/75 deg of the quarter-round), round = 0.8 x the short half (0.08-0.24 m), dome 0.25, `CapCornerSoft` 0.016. 7 Decor re-run: 326 caps, **43,312 triangles** (was 29k): check Quest fps.
+- Runner head `Snowball_Evil` = `face_laugh` (xmas_models.py): ^ ^ eyes, carrot, open mouth (MOUTH patch + RED tongue) ringed by coal. `coal()` makes round pebbles now (`add_pebble`, 24 quads) for every face (user: "don't just use cube"); re-exported Snowball_Evil/Face/Fat/Bowling/Mob_Head + Snow_Chunks_Evil/Face. Extras (pumpkin_Z snowmen, music player) still have cube coal (not rebuilt).
+- Hats: Twins `Witch_Hat.fbx -> Runner_Santa_Hat.fbx`, `Witch_Hat_2.fbx -> Runner_Elf_Hat.fbx` (both in PaletteAlways); 1 Snowballs re-run (pack 1616 rows). Also hits Tower_Witch_Hat (Santa hat prize, pictured alone: fine) and Pumpkin_Mob_Pumpkin_7 (elf hat: NOT pictured).
+- **User places the laughing face's stones by hand** (user: "I want to set up them stone of their faces myself"): pieces are children of `XS_Snowball_Evil` in collection `Xmas_Face_Laugh` in `Exports/Xmas/Xmas_Models.blend`; `--parts snowballs` keeps them (`--reset-faces` to regenerate); export joins them (`joined_mesh`); chunks use them (`pieces_into`).
+- Pictures: `K:/WORK_2026/08_04/_claude/xmas_snowheads_2026-12-08/pics/soft_*.png`; Blender: `Exports/Xmas/Pictures/blender/runner_*_hat*.png`.
+- **11:53 the user's own stones on the 4 little snowmen** (user: "ok I placed the stones, check them and export"): the user rounded the cube coal on `XS_pumpkin_Z_001/004/005/008` (eyes, mouth, buttons). 12:10 user "Yes, tidy them": 005's 3 cube buttons rebuilt as round stones in place (r 0.023, like the others) and every stone on the 4 set smooth (`pz_tidy.py` in the work folder); re-exported, Unity reimported (594 verts each, 008 781 = tangent splits only). All COAL swatch, one palette material, half sunk. Exported with `--parts none --export Snowball_Z` (no rebuild); Unity reimported (pumpkin_Z.001/004/005/008 = 1294/1294/1078/1241 verts). The laughing head's stones were NOT moved (export = the generated face). **Never run `--parts extras`** now: it rebuilds pumpkin_Z and wipes the user's stones. Backups: `K:/WORK_2026/08_04/_claude/xmas_snowheads_2026-12-08/backup/` (`Xmas_Models_user_stones_1142.blend`, `Snowball_Z_before_user.fbx`). Picture: `.../pics/pz_user_export.png`.
+- A second Blender (pid 21368, title `* Xmas_Models`) still holds an OLD copy (cube-coal snowmen): saving from it would wipe the user's stones. Revert or close it without saving.
+
+**2026-12-08 (K: PC, present-boxes session): CHRISTMAS PRESENT BOXES: THE CANDY WOOD BOX IS A FLYING PRESENT THAT BREAKS IN TWO.** User: "change all the candy wood box to empty_box thing but use new x-mas presents box model, use the same flying to Player's face function" (Christmas only, the candy box only, the paper boxes' 15% roll), "add random colors like the rooftop gifts", "them boxes x-mas break and drop like lego ... Let them be top and down part". Editor-tested in Play on `_claude_test` (deleted), 2 runs, 0 errors. Christmas look only; the project is ON HALLOWEEN. NOT in the headset. No scene change. Nothing committed.
+- **Box:** `Wood_Box` (Prefabs/BedRoom) wears `Present_Box.fbx` at Christmas, in 5 random colours: red/gold, green/red, blue/silver, gold/red, white/green. NEW `ThemeRandomLook.cs` picks the colour. Material: `Xmas_Present_Mat` (the palette with a faint glow, so the warning pulse shows). It gets a copy of Paper_Box_1's `BoxBomb`: chance 0 on Halloween, 0.15 at Christmas (a row). The weapon box isn't touched.
+- **Break:** 2 pieces, like the paper boxes. `Wood_Box_Drop.001` = the lid with the bow, `.006` = the open base (cream inside). The other 16 wood pieces are off at Christmas (Active rows). The colliders are refitted. The pieces take their box's colour. The candy spots don't change.
+- **Model:** the user's `Exports/Xmas/Present_Box.blend`, collection "Edit me": `Present_Base`, `Present_Lid`, `Present_Bow` (the user remodelled the bow).
+  - Colour comes from the material: Present_Paper / Present_Ribbon / Present_Inside.
+  - After an edit: `blender -b --factory-startup --python Exports/Xmas/tools/xmas_present.py` (it reads the .blend and never saves it). Then, on Halloween, Tools > 429 Game > Theme > Christmas Setup > 9 Present Boxes (NEW `ThemePresentBoxMenu.cs`), which refits the colliders.
+  - Backups taken before the lid and base were added: `K:/WORK_2026/08_04/_claude/xmas_present_2026-12-08/backups/`.
+- **Numbers:** fly test: wakes at 2.8-3.1 s, flies at 3.9-4.3 s, breaks at the face 0.3 s later. Colour test with 8 boxes: all 4 broken boxes' pieces match their box, 2 pieces per drop.
+- **Open:** the presents show wherever Wood_Box is used (gate 1 junk piles, PlayGround). A gate copy could keep those wood if the user wants.
+- **Pictures:** `K:/WORK_2026/08_04/_claude/xmas_present_2026-12-08/pics/` (`v1_18pieces/` = the first, rejected break).
+- **Small tree:** the user is hand-editing `Xmas_Small_Tree` in `Exports/Xmas/Xmas_Models.blend` (collection Xmas_Decor). Never run `xmas_models.py --parts decor` (it rebuilds the decor and wipes hand edits). Export with `--parts none --export Xmas_Decor`.
+
+**2026-12-08 (K: PC, hub): CHRISTMAS ROOFTOP: CLEAN SNOW FLOOR, SNOW CAPS ON THE WALLS AND COLUMNS, TREE + GIFTS SEEN FROM THE MIDDLE.** User: "Make the Christmas tree and gifts easy to see from the rooftop middle? Yes, fix it" and "I don't want these lines crack on the snowy floor ... add a layer of snow on top of these collumns". Editor-tested in Play on `_claude_test` (deleted), 3 runs, 0 game errors. Christmas look only; the project is still ON HALLOWEEN (setup menus 5 + 7 re-run there). NOT in the headset. No scene change. Nothing committed.
+- **Tree + gifts:** `RooftopSpots` moved them into the square's NW inside corner, between the north and west gates: tree (-5.1, 5.1), gifts (-3.8, 5.3). Seen from the middle, left of the north gate, next to Whack 6's candy-basket crates (no colliders, so they may touch). The NE corner has a pole light; the SE corner has the start rooftop's table.
+- **Floor:** `xmas_rooms.py` `rooftop_floor` repainted `rooftop_cursed_albedo_Xmas.png` as one clean snow layer: no grout lines, no crack lines, soft thinner patches only. NEW `rooftop_cursed_normal_Xmas.png` (soft snow bumps), because the stone's normal map drew the grout and cracks back in the light. New row in `RoomTextures` (Rooftop_Cursed_Mat `_BumpMap`); Christmas Setup > 5 Rooms re-run (1561 rows). The tool finds the repo on either PC now. Old picture: `K:/WORK_2026/08_04/_claude/xmas_snow_2026-12-08/backup/`.
+- **Snow caps:** a part of Christmas Setup > 7 Decor (`PlanSnowCaps` in `ChristmasThemeSetup.cs`).
+  - Every flat top of the rooftop's wall stone (Rooftop_Wall_Mat faces looking up, above 0.4 m) gets a soft rounded cap: 6-12 cm thick, 3 cm overhang, a drooping rim.
+  - Built in the space of each part that carries the tops: the battlements, plus Bone.001-008 (the square's rising walls), so they rise with them.
+  - 326 caps in 9 meshes, 29k triangles. Palette SNOW swatch, no collider, no shadows. Tops above 1.9 m get an underside.
+  - Near an edge the snow drapes over stone bumps; without that, dark notches showed.
+  - Files: `Assets/Themes/Christmas/Decor/Snow_Caps/` (mesh .asset + prefab per part), placed in `Rooftop_Base_Z.prefab` like the other decor. 1570 rows now.
+  - The candy canes stand about 10 cm deep in the cap snow.
+  - The caps also run inside the 4 gate arches' legs, where they can't be seen.
+- **Check pictures:** `K:/WORK_2026/08_04/_claude/xmas_snow_2026-12-08/pics/`.
+  - `snow_*.png` = final. `v1/` = before the corner fix; `v2/` = the notches.
+  - Taken in Play on Halloween, with the rooftop's decor switched on and the Christmas pictures on material copies.
+  - Driver: `xs_main.cs` (C# 6, for the backup Unity link: the main link died after a recompile this session).
+- OPEN: the caps' 29k triangles on Quest (headset check); the walls' own crack lines are kept (the stone look), say if they should go too.
+
+**2026-12-08 (K: PC, hub): NEW GIANT SKULL (the PlayGround's haunted skull), user: "it does not sit well on the ground ... improve the skull".** Editor-tested on `_claude_test` (deleted), 4 runs, 0 game errors. NOT in the headset. Models + prefabs + 1 small code fix, NO scene change. Nothing committed.
+- WHY IT SAT BADLY: the old model (play_ground_z.blend) was built tipped back (its eyes looked 30 deg up at the sky), its crossbones stuck out underneath like legs (the lowest point, so the skull hovered 0.13 m over them), its convex collider wrapped the bones too, and it wore the glossy orange slime material.
+- NEW LOOK = the user's own cracked bone skull (`Skull_2`, Bedroom_Set_1 atlas, its own UVs, no paint) made giant (1.55 m long, 1.2 m high). It sits upright on its real resting face, with the old bone (Bone_Fuel) as 2 crossbones lying flat under it (sunk 5 cm). The eyes glow with the old skull's own eye glow (Giant_Slime_Mat, the same orange). Face looks along the prefab's +Z (the yard middle is 42 deg off that; turn `Giant_Skull_Pos` in Play_Ground_Z if you want it to face the middle).
+- ALSO NEW, so it matches: the mini skull it leaves behind (`Skull_Mini`, the 'bush' that grows back into the giant) = the same skull small (0.55 m); the 11 break pieces (`Giant_Skul_Drop`) = the user's Skull_drop pieces + 2 eyes + 4 bone halves (same names, so the prefab kept its parts; places and boxes refitted); the dropped bones (cauldron fuel, `Dropped_Bone_Fuel`) are bone-coloured now (same shape).
+- COLLIDER: `Giant_Skull_Collider.fbx` = the skull alone (convex), so the bones on the ground don't make an invisible ramp. Pivots are on the ground now (the old one was 0.72 m up): the spawned skull rests at y 0.00 (collider -0.007).
+- CODE FIX (GhostTree.cs `GroundUnder`): breaking it, its own pieces shove it up 0.2-0.4 m in that frame, and the mini (fixed in place) was left hanging that high (the old skull did this too). What a haunted prop leaves behind now goes on the ground under it (only ever lowered). Tested: mini at y 0.000.
+- FILES: Assets/Models/PlayGround/Giant_Skull.fbx, Giant_Skull_Collider.fbx (new), Giant_Skull_Mini.fbx, Bone_Fuel.fbx, Assets/Models/Bedroom_Stuffs/Furniture_Drops/Giant_Skul_Drop.fbx (FBX material remaps: Bedroom_Furniture_Set1 -> Bedroom_Set_1_Mat, Giant_Skull_Eyes -> Giant_Slime_Mat); prefabs Giant_Skull, Skull_Mini, Giant_Skul_Drop, Dropped_Bone_Fuel; Assets/Scripts/PlayGround/GhostTree.cs.
+- SOURCE: Exports/PlayGround/Giant_Skull/ = build_giant_skull.py (re-run: `blender -b --factory-startup --python build_giant_skull.py -- --to-assets`; sizes at its top) + Giant_Skull_Remodel.blend (its own file; play_ground_z.blend untouched) + pics/ (before_after.png: left = old, right = new; game_*.png). Old files backed up in K:/WORK_2026/08_04/_claude/giant_skull_2026-12-08/backup_before/.
+
+**2026-12-08 (K: PC, hub): THE FAIRY'S RING HAS A NEW HOME = GATE 1's LAST STAND (user picked "Gate 1, last stand").** Editor-tested on `_claude_test` (deleted), 3 runs, 0 game errors. NOT in the headset. Prefabs + code only: NO scene change (no scene save needed). Nothing committed.
+- WHEN: gate 1's junkyard, once all 3 dishes are cooked and every mini boss is beaten. It waits until the seed pieces still lying are taken (at most 25 s, `Ring Seed Wait`), then 1.5 s. The monsters still out and the playful slimes are cleared, and the ring lights by the pot with its rack (pan, bat, broom). Step in: 3 waves (4 / 5 / 6 spiders + roaches, out 10-13 m from the pot in the dark, `Ring Bugs`). Beaten: 10 candies. Then the win as before: the sweep, the pot bursts, The_Seed, Gate Exit. Stepping out (fades) or never stepping in within 20 s (skipped) also goes on to the win.
+- WHERE: about 3.2 m from the pot (`Ring Out`), on the player's side but never round them. It checks 12 directions x 4 distances (2.6-4.6 m) and skips spots with anything bigger than a candy inside 0.25-1.65 m up: the junk's 2.5 m cement pipes, candy baskets, shelves.
+  - Run 1 (before this check) lit it on 3 cement pipes + a candy basket. The spot test now logs "moved off PG_Candy_Basket, Lair_Stuffs_Shelf, Cement_Pipe (30 deg, 4.6 m)" and lights on clear ground.
+- ITS OWN LABEL: gate 1 has no gate HUD, so the ring shows its line itself ("STEP INTO THE RING", "WAVE 1", "WAVE 2/3"). Socake, green, 2.05 m up over its rack side, turned to the player, fading with the ring. Gate 2's bowling still passes its HUD (unchanged).
+- TEST (stand-in fighter kills a ring bug 0.8 s after it comes within 1.6 m; god mode at 60 hp):
+  - The ring waited 7 s while seed 3 lay, then lit 1.7 s after it was eaten.
+  - Waves beaten 11-14 / 16-20 / 21-22 s after they came. CLEARED 55-63 s after stepping in, 15 bugs, 20-22 hp lost.
+  - Win 1.5 s after the ring ended; The_Seed exit 6.2 s after; ring + rack gone.
+- FILES: `Gates/FairyRing.cs` (own label when Begin gets no HUD line: Label Out / Height / Size / Colour), `PlayGround/CauldronDefence.cs` (Fairy Ring, Ring Out, Ring Seed Wait, Ring Delay, Ring Bugs; `LastStand`, `RingSpot`, `RingBlocked`; `Ring` for tests), new `PlayGround/Editor/FairyRingLastStandMenu.cs`; `Fire_Woods_n_Cauldron.prefab` (the link + 4 numbers). Menu **Tools > 429 Game > PlayGround > Fairy Ring Last Stand** (re-runnable, links when empty) and **... Off** (unlinks: straight to the win; the prefab stays). The bowling's own link on Bowling_Arena is untouched.
+- Test drivers, logs, pictures: `K:/WORK_2026/08_04/_claude/fairy_ring_2026-12-08/` (`ring_g1.cs` = whole gate fast, `ring_spot.cs` = spot choice; `pics/`).
+- OPEN: headset feel (about 10 s per wave crawling in; 3 waves on top of 3 dishes = a long gate 1?); whether the floating label sits well (it's above the rack side, so it stays out of view while you face the pot).
+
+**2026-12-08 (K: PC, hub-xmas): CHRISTMAS DECISIONS DONE (user's 4 calls from MORNING_NOTES).** Editor-tested on Christmas with `_claude_test` (deleted), 0 game errors. NOT tested in the headset. Project LEFT ON HALLOWEEN (Check: 1560 rows on Halloween, rooftop decor 0/6). Nothing committed.
+- **Snow on the rooftops only.** `Themes/ThemeSnowfall.cs` is now a MonoBehaviour on the snow prefab. It snows while the `Rooftop_Base` global is alive, active and within 80 m of the camera. Fades: in 2 s, out 1.5 s, then it stops and clears. The dark walk still hides it until the fairy, then it fades in. Measured: start rooftop about 1,010 flakes; bedroom and gate 1 at 0 within 2.1-2.4 s; main rooftop back to full in 2 s.
+- **Gifts:** (MOVED AGAIN later on 12-08 into the square's NW corner, see the block at the top of RESUME HERE) `RooftopSpots` first moved the tree to (-13.1, -0.45) and the gifts to (-11.5, 0.75), at the west arm's end. Pictures: `Exports/Xmas/Pictures/unity/xmas_decor/X_rooftop_gifts_*.png`.
+- **Gate 1 drops pumpkins:**
+  - New menu: Christmas Setup > 8 Gate 1 Pumpkins (`Themes/Editor/ThemeGatePumpkinsMenu.cs`).
+  - Gate copies: `Prefabs/Gates/Pumpkin_On_Tree_Gate` and `pumpkin_2_Drop_Gate`. The cauldron and PG_Bench, PG_Table_2, Wood_Barrel2 and Giant_Skul drops now point at them.
+  - The house pumpkin and its pieces wear the gate look while gate 1 is out (new `Themes/ThemeGateTwin.cs`).
+  - Left: in gate 1 a woken pumpkin still becomes a snowball enemy.
+- **Gate bed:** kept as built.
+- **Unity re-save noise** from the Christmas/Halloween round trip and the menus (not reverted):
+  - Line endings only: about 27 files.
+  - New default fields written or float rounding: Pumpkin_1-7 and the Chaos copies, Bad_Pumpkin_3/5/7, pumpkin_bag, pumpkin_Z, Pumpkin_Candle, Bedroom_Candy_Basket_P, Bedroom_Bed, the music players, Picture_Hang_1-3, Bug_Pumpkin, Boss_Butt_Cracks.mat.
+  - `Pumpkin_Boss.prefab`: dropped old `playerEvent` / `hurtCooldown`, added `groundReach`.
+  - PlayMaker `preprocessed: 1` on the gate-1 drop prefabs and the cauldron.
+  - `EditorStartupPrefs.asset`.
+
+**2026-12-08 (K: PC, hub-fixes): BOSS BUTT CRACKS CHECKED (NOT changed, on purpose) + THE 2 SPARRING BOARD FIXES PLAYED.** Editor-tested on `_claude_test` (deleted), 0 game errors; NOT in the headset; no code, prefab, material or scene change; nothing committed.
+- **Butt cracks: not a bug.** `Boss_Butt_Cracks.mat` `_Collapse = 1` is the user's 2026-11-11 call ("not really good, remove it for now", set 17:07 as the stand-in until round 3's `drawCracks` off, which was never applied). The boss's copy (`crackMade`, `PrepareButtLook`) and its hiding material copy it, so nothing draws; the 1/5 damage and the break at 20% still work. The Doom copy is a plain variant (same crack fields, same 3 renderer materials), so it does whatever pumpkin_boss_Z does.
+  - To bring the cracks back (user's word only): one line after `crackMade.SetFloat(CrackAmountId, 0f);` in `PumpkinBossBrain.PrepareButtLook` (line 3780): `crackMade.SetFloat(CollapseId, 0f);`. Leave the shared .mat alone (the shader's Collapse is also the hide switch).
+  - Proof (Collapse forced to 0 on the boss's copy in Play only): at 30 / 60 / 95% cracked (66 / 132 / 208 of 219 full damage, chaos boss 1094 hp), 7,884 / 18,490 / 27,039 pixels change; as it is, none show. Pictures: `K:/WORK_2026/08_04/_claude/hub_fixes_2026-12-08/boss_cracks/` (`stage*_fixed_collapse0.png` vs `stage*_asis_collapse1.png`).
+- **Board fixes work (gate 2 EXPERT pick driven to Whack 6 twice: 6 men, 9 pieces; Sparring_Round EXPERT once):** used bars are `#FFFFFF18` on every board (measured: dim bar 86/255 grey on the night sky, lit 250); gate 2 shows "MAN 2/5  HARD" (orange) from the first frame he builds, "MAN 1/5  EASY" for man 1, "SUPER MAN" (purple) for the Super Man; the gold "KO!" now only stays while nobody is in the ring (about 5.8 s, between men). Pictures: `.../hub_fixes_2026-12-08/boxing_board/*_close.png` (man 2 building, man 2 / man 4 EXPERT / Super Man with 2 bars used) and `.../sparring_board/` (EXPERT, 2 used and winded).
+- Seen, not changed: the Sparring board shows the picked level's name ("EXPERT") while he builds (that's the pick's name, by design). Test drivers: `.../hub_fixes_2026-12-08/drive.cs`, `drive2.cs` (the pick punch must wait for `PickCollider(i) != null`: the heads appear 0.18 s apart after Picking turns on).
 
 **2026-12-08 MORNING (second PC): PACKED UP, THE USER IS MOVING.** Nothing committed: 64 changed + 25 new files since `bc0dec7c` (12-07 17:12); main = origin/main. To carry on on another PC, commit + push here first (or copy the repo folder). Claude's backups (pictures, test drivers, the Christmas round-trip baseline) are only on this PC: `C:/Users/ADMIN/Documents/429R_claude_backups/2026-12-01 ... 12-08` (about 670 MB; 12-07 + 12-08 matter most).
 - Project is LEFT ON HALLOWEEN (`Resources/Theme State`).

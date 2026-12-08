@@ -12,8 +12,8 @@ namespace Game.Themes
     /// Halloween values back (and takes back an override the prefab didn't have before). Nothing is renamed and no prefab
     /// is copied: FSMs and code find things by name, and every reference to a prefab stays as it is.
     ///
-    /// Map per prefab, not per model file: pumpkin_1.fbx is a pine cone on Pumpkin_On_Tree and a snowball on the Pumpkin
-    /// Man. The rows are made by the theme's setup menus (they record the Halloween value the first time); they can be
+    /// Map per prefab, not per model file: pumpkin_1.fbx is a snowball on Pumpkin_On_Tree and on the Pumpkin Man, but
+    /// the Pumpkin Man's comes from another menu. The rows are made by the theme's setup menus (they record the Halloween value the first time); they can be
     /// read and fixed by hand in the Inspector.
     /// </summary>
     [CreateAssetMenu(menuName = "429/Theme Pack", fileName = "Theme Pack")]

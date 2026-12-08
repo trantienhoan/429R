@@ -16158,7 +16158,7 @@ MonoBehaviour:
   - {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
   - {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f, type: 3}
   maxKinds: 3
-  pumpkin: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa, type: 3}
+  pumpkin: {fileID: 8690403555129543112, guid: 98bbd0b95716f2646837fdbe3a9188fd, type: 3}
   hatEachRound: 1
   addEffect: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
     type: 3}
@@ -16687,7 +16687,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 0
+    preprocessed: 1
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -16707,7 +16707,7 @@ MonoBehaviour:
     handleTriggerEnter: 0
     handleTriggerExit: 0
     handleTriggerStay: 0
-    handleCollisionEnter: 0
+    handleCollisionEnter: 1
     handleCollisionExit: 0
     handleCollisionStay: 0
     handleParticleCollision: 0
@@ -17166,6 +17166,12 @@ MonoBehaviour:
   seedEffect: {fileID: 0}
   seedEffectScale: 0.8
   seedHeight: 1.1
+  fairyRing: {fileID: 1784082597906752474, guid: 2ccf09ff96d18a8409df76ee50f9fadf,
+    type: 3}
+  ringOut: 3.2
+  ringSeedWait: 25
+  ringDelay: 1.5
+  ringBugs: {x: 10, y: 13}
   chaosBoss: {fileID: 1311611032248163501, guid: 022dafcfb46152645a387cc42919ea2b,
     type: 3}
   bossDelay: 1.5
@@ -27492,6 +27498,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: Smoke_Blast
+      objectReference: {fileID: 0}
+    - target: {fileID: 2749824368772633005, guid: a47daad1ccbf2de439cd134aebe0afe5,
+        type: 3}
+      propertyPath: fsm.preprocessed
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2749824368772633005, guid: a47daad1ccbf2de439cd134aebe0afe5,
         type: 3}
