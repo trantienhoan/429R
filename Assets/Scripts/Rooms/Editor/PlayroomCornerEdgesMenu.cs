@@ -10,7 +10,7 @@ namespace Game.EditorTools
     /// room kit's cross: a 9 m middle and four 3 m wide arms out to 7.5 m, all x1.5 in the game) stands on the scene's
     /// invisible Ground, and its fall edges only ringed it from 7.6 m out (the living room's own ring stops counting once
     /// the playroom's floor grows), so the black corners between the arms were solid ground. Eight fall edges now fill
-    /// those corners (two each, from 0.25 m past the floor's edge out to the ring), counting only once the playroom's
+    /// those corners (two each, from 4 cm past the floor's edge out to the ring; 0.25 m until 2026-12-09), counting only once the playroom's
     /// floor has grown (Only While Bigger Than 2.5 on the same Livingroom_Floor marker the round-1 ring watches): never in
     /// the living room. Each copies Fall Edge North's settings. Prefab only (Prefabs/Bases/Livingroom_Kit_Base),
     /// re-runnable; "Back As Before" takes them out. No scene change.
@@ -25,7 +25,8 @@ namespace Game.EditorTools
         private const float Middle = 4.5f;
         private const float Arm = 1.5f;
         private const float Ring = 7.7f;
-        private const float Margin = 0.25f;
+        // 4 cm, as the bedrooms' (was 0.25: things lying on the black strip left stayed; user 2026-12-09).
+        private const float Margin = LivingroomFallEdgesMenu.Margin;
         private const float Bigger = 2.5f;
 
         [MenuItem("Tools/429 Game/Rooms/Playroom Corner Fall Edges")]

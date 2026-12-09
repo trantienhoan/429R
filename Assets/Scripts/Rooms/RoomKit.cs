@@ -132,6 +132,8 @@ namespace Game.Rooms
             public readonly List<(NavMeshObstacle o, bool on)> obstacles = new();
             public bool shown;
             public Coroutine running;
+            // How far up its walls stand now (0 = sunk or not there, 1 = fully up): Walls Up.
+            public float up;
             // Its walls seen from above (each piece's flat box: x min/max, z min/max) and their middle, worked out once
             // it stands (Behind Wall); cleared when it starts to come or go.
             public List<Vector4> plan;
@@ -155,6 +157,21 @@ namespace Game.Rooms
 
         /// <summary>Whether this set is standing (came, not gone).</summary>
         public bool IsUp(string set) => states.TryGetValue(set, out var s) && s.shown && s.running == null;
+
+        /// <summary>
+        /// How far up the walls standing now are: 0 = none (gone, or not come yet: the floor alone in the dark), 1 = a set
+        /// fully up; in between while they rise or sink. Floor Edge Fade shows the floor's soft edge only while it's low.
+        /// </summary>
+        public float WallsUp
+        {
+            get
+            {
+                float up = 0f;
+                foreach (var s in states.Values)
+                    if (s.shown && s.up > up) up = s.up;
+                return up;
+            }
+        }
 
         /// <summary>
         /// Whether a spot is behind the walls of the room standing now (user 2026-11-28: a laughing pumpkin hid behind
@@ -392,6 +409,8 @@ namespace Game.Rooms
         private void Pose(SetState s, float p, bool come)
         {
             p = Mathf.Clamp01(p);
+            // How far up the walls are (come: rising; go: sinking once the roof is off), for Walls Up.
+            s.up = come ? EaseOutCubic(p) : 1f - EaseInCubic(Mathf.InverseLerp(wallsWait, 1f, p));
             if (come)
             {
                 if (comeStyle == WallMove.Rise)

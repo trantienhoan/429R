@@ -47,6 +47,7 @@ namespace Game.Combat.EditorTools
             { "Weapon/Weapon_Baseball_Bat", (2f, 2f, 60f, Wear, 0f, 2.5f) },
             { "Weapon/Weapon_Frying_Pan", (1.5f, 2f, 50f, Wear, 1.2f, 0f) },
             { "Weapon/Hammer_Broom", (1.4f, 2f, 45f, Wear, 0f, 0f) },
+            { "Weapon/Weapon_Candy_Cane", (1.4f, 2f, 45f, Wear, 0f, 0f) }, // the broom's (user 2026-12-09: "almost same stat as broom")
             { "Weapon/Flip_Flop_L", (1.3f, 2f, 40f, Wear, 0f, 0f) },
             { "Weapon/Flip_Flop_R", (1.3f, 2f, 40f, Wear, 0f, 0f) },
             { "Weapon/Flip_Flop2_L", (1.3f, 2f, 40f, Wear, 0f, 0f) },

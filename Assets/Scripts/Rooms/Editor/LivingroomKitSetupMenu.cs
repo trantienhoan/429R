@@ -168,6 +168,10 @@ namespace Game.EditorTools
                 KitDoorFitMenu.Fit(root, notes);
                 // The playroom arms' floors on the grid and their end walls' wallpaper (user, 2026-11-24).
                 PlayroomArmsMenu.Fit(root, notes);
+                // The fall edges start 4 cm past the floor, not on the dark ground past it (user, 2026-12-09).
+                LivingroomFallEdgesMenu.Fit(root, notes);
+                // The floor's soft edge into the dark while the walls are down (user, 2026-12-09: "B: edge fade").
+                FloorEdgeFadeMenu.Fit(root, notes);
                 PrefabUtility.SaveAsPrefabAsset(root, NewRoom);
             }
             finally

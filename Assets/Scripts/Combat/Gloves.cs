@@ -132,6 +132,18 @@ namespace Game.Combat
             return Offered;
         }
 
+        /// <summary>
+        /// The Knight carries another pair this run (Glove Pickup's Next Kind: the player hit him; user, 2026-12-09). Kept
+        /// with the run like the random pick. Only before the player wears gloves; returns whether it changed.
+        /// </summary>
+        public static bool Offer(GloveKinds.Kind kind)
+        {
+            if (kind == null || Has || kind == Offered) return false;
+            Offered = kind;
+            Checkpoints.RunChanged();
+            return true;
+        }
+
         /// <summary>The player picked up a pair (Glove Pickup): both hands are gloved for the rest of the run.</summary>
         public static void PickUp(GloveKinds.Kind kind)
         {

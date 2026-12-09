@@ -156,7 +156,7 @@ namespace Game.EditorTools
             return (size <= MediumSize ? "medium" : "heavy", size);
         }
 
-        private static readonly string[] WeaponWords = { "Sword", "Shield", "Bow", "Gun", "Hammer", "Boong", "Broom" };
+        private static readonly string[] WeaponWords = { "Sword", "Shield", "Bow", "Gun", "Hammer", "Boong", "Broom", "Cane" };
 
         private static bool IsWeapon(Component grab) =>
             WeaponWords.Any(w => grab.name.Contains(w));

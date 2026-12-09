@@ -68,10 +68,14 @@ namespace Game.Themes
         public Renderer body;
 
         [Header("Look")]
-        [Tooltip("A gap between the elbow and fist balls up to this (in this object's own units: m at its scale 1) grows " +
-                 "nothing; at twice this the chain fills the whole gap. Walking and the clap reach about 0.2 m, the spin " +
-                 "0.4-0.6 m, a punch 1.4-1.6 m.")]
-        public float startGap = 0.22f;
+        [Tooltip("A gap between two balls (shoulder-elbow or elbow-fist) up to this (in this object's own units: m at its " +
+                 "scale 1) grows nothing; at twice this the chain fills the whole gap. Walking and the clap reach about 0.2 m, " +
+                 "the spin 0.4-0.6 m, a punch 1.4-1.6 m. 0.02 (user, 2026-12-09: \"some of it still not fill the chain of " +
+                 "snowball arms\"): every move's arms are filled (was 0.22: only punches).")]
+        public float startGap = 0.02f;
+        [Tooltip("New balls puff snow only when their gap is wider than this (same units), or in the clap, spin and slam: " +
+                 "the idle sway grows and shrinks the small chains all the time.")]
+        public float puffFromGap = 0.22f;
         [Tooltip("Ball size at the shoulder end (the clap's shoulder-to-elbow fill), x the shoulder ball.")]
         public float shoulderSize = 1f;
         [Tooltip("Ball size at the elbow end, x the elbow ball.")]
@@ -114,8 +118,9 @@ namespace Game.Themes
         public float spinRamp = 1.3f;
 
         [Header("Jump slam")]
-        [Tooltip("Animator states (base layer) in which both gaps of each arm fill up with the Slam Size balls.")]
-        public string[] slamStates = { "jump_slam" };
+        [Tooltip("Animator states (base layer) in which both gaps of each arm fill up with the Slam Size balls. \"attack\" " +
+                 "too: the real jump (Slide On Pumpkin) and the two-arm slam play it, not jump_slam (only the opening does).")]
+        public string[] slamStates = { "jump_slam", "attack" };
         [Tooltip("The jump slam's ball size, x the elbow/fist sizes (user, 2026-12-09: \"make the jump slam snowballs " +
                  "bigger too\"). The slam stretches the arm only a little, so it fills both gaps: at least one full ball " +
                  "each, never a half-grown one.")]
@@ -219,8 +224,9 @@ namespace Game.Themes
         }
 
         /// <summary>
-        /// The balls of one gap, from ball A (the body end) to ball B. A stretch past Start Gap grows them (elbow to fist
-        /// only); the clap fill fills the whole gap, at least one ball, however small it is.
+        /// The balls of one gap, from ball A (the body end) to ball B. A stretch past Start Gap grows them (both gaps, the
+        /// shoulder-to-elbow one with the shoulder-to-elbow sizes); the clap fill fills the whole gap, at least one ball,
+        /// however small it is.
         /// </summary>
         private void Place(int g, Ball from, Ball to, float sizeA, float sizeB, bool upper)
         {
@@ -257,8 +263,9 @@ namespace Game.Themes
             float widths = Mathf.Max(0f, gap) * perMetre / 2f;
             float scale = Mathf.Abs(transform.lossyScale.x);
             float k = 0f, big = 1f; // big: the balls' size x ra..rb (bigger balls: the gap holds fewer of them)
-            if (!upper)
             {
+                // Both gaps (2026-12-09: the shoulder-to-elbow one stood open, about 0.24 m, in every clip but the clap,
+                // spin and slam). Upper = the shoulder-to-elbow gap: its sizes come in as Size A/B already.
                 float start = startGap * scale;
                 float grow = Mathf.Clamp01((gap - start) / Mathf.Max(0.01f, start)); // nothing at startGap, the full chain at 2x it
                 big = Mathf.Max(0.1f, Mathf.Lerp(Mathf.Lerp(punchSize, spinSize, spin), slamSize, slam));
@@ -289,7 +296,9 @@ namespace Game.Themes
             int shown = Mathf.CeilToInt(k);
             int before = lastShown[g];
             lastShown[g] = shown;
-            if (shown > before) puffOwed[g] += shown - before;
+            // Only a real stretch (or the clap, spin, slam) puffs: the small chains of the idle sway come and go quietly.
+            bool puffs = gap > puffFromGap * scale || fillWeight > 0f;
+            if (shown > before) { if (puffs) puffOwed[g] += shown - before; }
             else if (shown == 0) puffOwed[g] = 0;
             var row = rends[g];
             if (shown == 0 && (row[0] == null || !row[0].enabled)) return;
@@ -319,8 +328,8 @@ namespace Game.Themes
             var material = body.sharedMaterial;
             // Ball i sits at u = 1 - (i + 0.5) / k along the gap (0 = A's surface, 1 = B's), placed so each sits one of its
             // own widths x spacing from the next: as k grows, the old ones slide towards B and the newest swells out of A
-            // (its size k - i, up to 1).
-            float kk = Mathf.Max(k, 0.5f);
+            // (its size k - i, up to 1). A first ball still growing (k under 1) swells in the gap's middle, not against A.
+            float kk = Mathf.Max(k, 1f);
             bool even = Mathf.Abs(q - 1f) < 0.001f;
             for (int i = 0; i < maxBalls; i++)
             {

@@ -184,6 +184,14 @@ namespace Game.EditorTools
         /// </summary>
         public static string Apply(ThemePack pack, bool toTheme, IList<ThemeSwap> only = null)
         {
+            // Always closes its progress bar: the row setters (SetMaterials, SetOnPrefab, ...) call Apply outside Switch,
+            // and their "Theme" bar once stayed up for hours (2026-12-09, Boss_Area.prefab).
+            try { return ApplyRows(pack, toTheme, only); }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
+        private static string ApplyRows(ThemePack pack, bool toTheme, IList<ThemeSwap> only)
+        {
             var rows = (only ?? pack.swaps).Where(r => r.IsComplete && r.HasThemeValue).ToList();
             if (!toTheme) rows.Reverse();
             int changed = 0, same = 0, skipped = (only ?? pack.swaps).Count - rows.Count, files = 0;

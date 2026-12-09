@@ -137,7 +137,12 @@ namespace Game.Enemies
                 var around = Random.insideUnitCircle * punchBugSpread;
                 if (!NavMesh.SamplePosition(at + new Vector3(around.x, 0f, around.y), out var hit, 2.5f, NavMesh.AllAreas)) continue;
                 var bug = Instantiate(prefab, hit.position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
-                if (bug.TryGetComponent(out SpiderBrain brain)) brain.ComeAtOnce();
+                // The boss's bugs: they attack non-stop and never merge (Mark Boss Minion, user 2026-12-09).
+                if (bug.TryGetComponent(out SpiderBrain brain))
+                {
+                    brain.MarkBossMinion();
+                    brain.ComeAtOnce();
+                }
                 made++;
             }
             return made;

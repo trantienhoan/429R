@@ -1351,7 +1351,14 @@ namespace Game.EditorTools.Testing
                     var pc = Game.Locomotion.PcControls.Active;
                     if (pc != null) pc.enabled = true;
                 }
-                if (Game.Saving.SaveManager.Profile == Profile) DeleteSaves();
+                if (Game.Saving.SaveManager.Profile == Profile)
+                {
+                    DeleteSaves();
+                    // The game goes on in Play on this profile and saves again (2026-12-09: the folder was back a moment
+                    // after the report): delete it once more a few seconds after Play ends.
+                    EditorApplication.playModeStateChanged -= DeleteAfterPlay;
+                    EditorApplication.playModeStateChanged += DeleteAfterPlay;
+                }
                 runner = null;
             }
 
@@ -1360,6 +1367,22 @@ namespace Game.EditorTools.Testing
                 string dir = Path.Combine(Application.persistentDataPath, "Saves", Profile);
                 try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
                 catch (Exception e) { Debug.LogWarning("[Bot] couldn't delete " + dir + ": " + e.Message); }
+            }
+
+            private static void DeleteAfterPlay(PlayModeStateChange change)
+            {
+                if (change != PlayModeStateChange.EnteredEditMode) return;
+                EditorApplication.playModeStateChanged -= DeleteAfterPlay;
+                double at = EditorApplication.timeSinceStartup + 5.0;
+                EditorApplication.CallbackFunction wait = null;
+                wait = () =>
+                {
+                    if (EditorApplication.timeSinceStartup < at) return;
+                    EditorApplication.update -= wait;
+                    DeleteSaves();
+                    Debug.Log("[Bot] Saves/" + Profile + " deleted after Play.");
+                };
+                EditorApplication.update += wait;
             }
 
             private void WriteReport(string why)

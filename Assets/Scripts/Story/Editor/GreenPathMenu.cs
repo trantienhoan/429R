@@ -999,6 +999,21 @@ namespace Game.EditorTools
                     AssetDatabase.CreateAsset(cut, path);
                     result.Add((whole, AssetDatabase.LoadAssetAtPath<Mesh>(path)));
                     Debug.Log($"{Tag} {whole.name}: {removed} of {whole.triangles.Length / 3} triangles cut ('{wallName}'{(windowed ? $" z {window.x}..{window.y}" : "")}) -> {path}");
+                    // The Christmas snow caps on the battlements' tops (a child of theirs, off on Halloween): the caps over
+                    // the doorway go with it, or they'd hang in the air (user 2026-12-09). Green Path Run swaps them like
+                    // the battlements (any model with a cut copy). Run this again after the Christmas Decor makes new caps.
+                    foreach (var caps in r.GetComponentsInChildren<MeshFilter>(true))
+                    {
+                        if (caps == filter || !windowed || caps.sharedMesh == null || !caps.name.StartsWith("Xmas_Snow_Caps")) continue;
+                        var capsToWall = wallToBat.inverse * (r.transform.worldToLocalMatrix * caps.transform.localToWorldMatrix);
+                        var capsCut = CutPieces(caps.sharedMesh, capsToWall, min, max, out int capsGone);
+                        capsCut.name = caps.sharedMesh.name + " (" + wallName + " open)";
+                        string capsPath = "Assets/Data/Effects/Rooftop Doorway - " + caps.sharedMesh.name + (string.IsNullOrEmpty(suffix) ? "" : " - " + suffix) + ".asset";
+                        if (AssetDatabase.LoadAssetAtPath<Mesh>(capsPath) != null) AssetDatabase.DeleteAsset(capsPath);
+                        AssetDatabase.CreateAsset(capsCut, capsPath);
+                        result.Add((caps.sharedMesh, AssetDatabase.LoadAssetAtPath<Mesh>(capsPath)));
+                        Debug.Log($"{Tag} {caps.sharedMesh.name}: {capsGone} snow caps over the doorway taken off -> {capsPath}");
+                    }
                 }
             }
             finally
@@ -1013,8 +1028,12 @@ namespace Game.EditorTools
         }
 
         // A copy of the mesh with what lies inside the box (in the wall's space: toWall takes the mesh's points there)
-        // taken out. Sliced: triangles crossing the box's two Z faces are cut there and only their part inside goes;
-        // otherwise a triangle goes when its middle is inside.
+        // taken out. Sliced: triangles crossing the box's two Z faces are cut there and only their part inside goes, and
+        // the wall's two cut ends are closed (user 2026-12-09: "it creates a bug to wall, make you see through the wall":
+        // open, they let you see into the hollow wall and out through it): its cross-section at each side of the door is
+        // filled, facing the door. A face lying on one of those sides stays only when it faces the door (it closes what
+        // stands beyond); one facing away was the end of a merlon that went. Otherwise a triangle goes when its middle is
+        // inside.
         private static Mesh CutBox(Mesh whole, Matrix4x4 toWall, Vector3 min, Vector3 max, bool sliced, out int removed)
         {
             removed = 0;
@@ -1095,6 +1114,16 @@ namespace Game.EditorTools
                         keep.Add(a); keep.Add(b); keep.Add(c);
                         continue;
                     }
+                    // A face lying on one of the door's two sides: it stays only when it looks into the door.
+                    bool onMin = Mathf.Abs(pa.z - min.z) < OnSide && Mathf.Abs(pb.z - min.z) < OnSide && Mathf.Abs(pc.z - min.z) < OnSide;
+                    bool onMax = Mathf.Abs(pa.z - max.z) < OnSide && Mathf.Abs(pb.z - max.z) < OnSide && Mathf.Abs(pc.z - max.z) < OnSide;
+                    if (onMin || onMax)
+                    {
+                        float looks = toWall.MultiplyVector(Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a])).z;
+                        if (onMin ? looks > 0f : looks < 0f) { keep.Add(a); keep.Add(b); keep.Add(c); }
+                        else removed++;
+                        continue;
+                    }
                     // Sliced at the door's two edges: what lies before it and after it stays, the part in it goes.
                     var tri = new List<int> { a, b, c };
                     var before = Clip(tri, min.z, true);
@@ -1105,6 +1134,129 @@ namespace Game.EditorTools
                 }
                 subs.Add(keep);
             }
+            if (sliced)
+            {
+                var toMesh = toWall.inverse;
+                // The stone's texture as many UV units a metre as on the wall's sides round the cut.
+                var rates = new List<float>();
+                foreach (var z in new[] { min.z, max.z })
+                    for (int sub = 0; sub < whole.subMeshCount && uv.Count > 0; sub++)
+                    {
+                        var tris = whole.GetTriangles(sub);
+                        for (int i = 0; i + 2 < tris.Length; i += 3)
+                        {
+                            if (!Across(tris[i], tris[i + 1], tris[i + 2], z)) continue;
+                            for (int e = 0; e < 3; e++)
+                            {
+                                int p = tris[i + e], q = tris[i + (e + 1) % 3];
+                                float metres = (pos[p] - pos[q]).magnitude;
+                                if (metres > 0.01f) rates.Add((uv[p] - uv[q]).magnitude / metres);
+                            }
+                        }
+                    }
+                rates.Sort();
+                float rate = rates.Count > 0 ? rates[rates.Count / 2] : 1f;
+                Close(min.z, 1f, toMesh, rate);
+                Close(max.z, -1f, toMesh, rate);
+            }
+
+            // Whether a triangle (the whole mesh's corners) crosses wall Z = z, inside the box's X and Y.
+            bool Across(int a, int b, int c, float z)
+            {
+                Vector3 pa = W(a), pb = W(b), pc = W(c);
+                float lo = Mathf.Min(pa.z, Mathf.Min(pb.z, pc.z)), hi = Mathf.Max(pa.z, Mathf.Max(pb.z, pc.z));
+                if (lo >= z - OnSide || hi <= z + OnSide) return false;
+                var mid = (pa + pb + pc) / 3f;
+                return mid.x >= min.x && mid.x <= max.x && mid.y >= min.y && mid.y <= max.y;
+            }
+
+            // The wall's cross-section at wall Z = z (where the triangles crossing it meet it) filled with a face looking
+            // along Facing (+1: +Z), in its triangles' submesh, its texture at Rate UV units a metre.
+            void Close(float z, float facing, Matrix4x4 toMesh, float rate)
+            {
+                var points = new List<(Vector3 mesh, Vector2 wall)>();
+                int PointAt(Vector3 m)
+                {
+                    var w = W3(m);
+                    var flat = new Vector2(w.x, w.y);
+                    for (int k = 0; k < points.Count; k++)
+                        if ((points[k].wall - flat).sqrMagnitude < 1e-6f) return k;
+                    points.Add((m, flat));
+                    return points.Count - 1;
+                }
+                var edges = new List<(int a, int b, int sub, int from)>();
+                for (int sub = 0; sub < whole.subMeshCount; sub++)
+                {
+                    var tris = whole.GetTriangles(sub);
+                    for (int i = 0; i + 2 < tris.Length; i += 3)
+                    {
+                        if (!Across(tris[i], tris[i + 1], tris[i + 2], z)) continue;
+                        var ends = new List<int>(2);
+                        for (int e = 0; e < 3; e++)
+                        {
+                            int p = tris[i + e], q = tris[i + (e + 1) % 3];
+                            float zp = W(p).z - z, zq = W(q).z - z;
+                            if (Mathf.Abs(zp) < OnSide) ends.Add(PointAt(pos[p]));
+                            else if (Mathf.Abs(zq) >= OnSide && zp * zq < 0f) ends.Add(PointAt(Vector3.Lerp(pos[p], pos[q], zp / (zp - zq))));
+                        }
+                        if (ends.Count != 2 || ends[0] == ends[1]) continue;
+                        if (edges.Exists(x => (x.a == ends[0] && x.b == ends[1]) || (x.a == ends[1] && x.b == ends[0]))) continue;
+                        edges.Add((ends[0], ends[1], sub, tris[i]));
+                    }
+                }
+                // The edges joined into rings (an open one, e.g. no face under the wall, is closed straight across).
+                var used = new bool[edges.Count];
+                int Next(int end)
+                {
+                    for (int q = 0; q < edges.Count; q++)
+                    {
+                        if (used[q]) continue;
+                        if (edges[q].a == end) { used[q] = true; return edges[q].b; }
+                        if (edges[q].b == end) { used[q] = true; return edges[q].a; }
+                    }
+                    return -1;
+                }
+                var normal = toMesh.MultiplyVector(new Vector3(0f, 0f, facing)).normalized;
+                var tangent = toMesh.MultiplyVector(Vector3.right).normalized;
+                for (int s = 0; s < edges.Count; s++)
+                {
+                    if (used[s]) continue;
+                    used[s] = true;
+                    var ring = new List<int> { edges[s].a, edges[s].b };
+                    for (int n = Next(ring[ring.Count - 1]); n >= 0 && n != ring[0]; n = Next(ring[ring.Count - 1])) ring.Add(n);
+                    for (int n = Next(ring[0]); n >= 0 && n != ring[ring.Count - 1]; n = Next(ring[0])) ring.Insert(0, n);
+                    // Corners only (points along a straight side add nothing).
+                    for (int k = 0; ring.Count > 3 && k < ring.Count;)
+                    {
+                        Vector2 a = points[ring[(k + ring.Count - 1) % ring.Count]].wall, b = points[ring[k]].wall, c = points[ring[(k + 1) % ring.Count]].wall;
+                        if (Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) < 1e-6f) ring.RemoveAt(k);
+                        else k++;
+                    }
+                    if (ring.Count < 3) continue;
+                    var flat = ring.ConvertAll(k => points[k].wall);
+                    var ears = Ears(flat);
+                    int first = pos.Count;
+                    foreach (int k in ring)
+                    {
+                        var w = points[k].wall;
+                        pos.Add(points[k].mesh);
+                        if (nrm.Count > 0) nrm.Add(normal);
+                        if (tan.Count > 0) tan.Add(new Vector4(tangent.x, tangent.y, tangent.z, 1f));
+                        if (uv.Count > 0) uv.Add(new Vector2(w.x * rate, w.y * rate));
+                        if (uv2.Count > 0) uv2.Add(Vector2.zero);
+                        if (col.Count > 0) col.Add(col[edges[s].from]);
+                    }
+                    for (int k = 0; k + 2 < ears.Count; k += 3)
+                    {
+                        int a = first + ears[k], b = first + ears[k + 1], c = first + ears[k + 2];
+                        if (Vector3.Dot(Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a]), normal) < 0f) (b, c) = (c, b);
+                        subs[edges[s].sub].Add(a);
+                        subs[edges[s].sub].Add(b);
+                        subs[edges[s].sub].Add(c);
+                    }
+                }
+            }
+            Vector3 W3(Vector3 m) => toWall.MultiplyPoint3x4(m);
 
             var cut = new Mesh();
             if (pos.Count > 65000) cut.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -1116,6 +1268,96 @@ namespace Game.EditorTools
             if (col.Count == pos.Count) cut.SetColors(col);
             cut.subMeshCount = subs.Count;
             for (int sub = 0; sub < subs.Count; sub++) cut.SetTriangles(subs[sub], sub);
+            cut.RecalculateBounds();
+            return cut;
+        }
+
+        // How near (metres) a point counts as on one of the door's sides.
+        private const float OnSide = 0.0005f;
+
+        // A flat polygon (its corners in order) in triangles: three corner indices each (ear clipping).
+        private static List<int> Ears(List<Vector2> p)
+        {
+            var left = new List<int>();
+            for (int i = 0; i < p.Count; i++) left.Add(i);
+            float area = 0f;
+            for (int i = 0; i < p.Count; i++) area += p[i].x * p[(i + 1) % p.Count].y - p[(i + 1) % p.Count].x * p[i].y;
+            if (area < 0f) left.Reverse();
+            bool Inside(Vector2 q, Vector2 a, Vector2 b, Vector2 c)
+            {
+                float d1 = (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x);
+                float d2 = (c.x - b.x) * (q.y - b.y) - (c.y - b.y) * (q.x - b.x);
+                float d3 = (a.x - c.x) * (q.y - c.y) - (a.y - c.y) * (q.x - c.x);
+                return d1 >= 0f && d2 >= 0f && d3 >= 0f;
+            }
+            var ears = new List<int>();
+            while (left.Count > 3)
+            {
+                bool cut = false;
+                for (int i = 0; i < left.Count && !cut; i++)
+                {
+                    int ia = left[(i + left.Count - 1) % left.Count], ib = left[i], ic = left[(i + 1) % left.Count];
+                    Vector2 a = p[ia], b = p[ib], c = p[ic];
+                    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) <= 1e-9f) continue;
+                    bool blocked = false;
+                    foreach (int j in left)
+                        if (j != ia && j != ib && j != ic && Inside(p[j], a, b, c)) { blocked = true; break; }
+                    if (blocked) continue;
+                    ears.Add(ia); ears.Add(ib); ears.Add(ic);
+                    left.RemoveAt(i);
+                    cut = true;
+                }
+                if (!cut) break;
+            }
+            if (left.Count == 3) { ears.Add(left[0]); ears.Add(left[1]); ears.Add(left[2]); }
+            return ears;
+        }
+
+        // A copy of the mesh without its pieces (parts joined by shared corners: the snow caps, one a top) whose middle
+        // lies inside the box (in the wall's space).
+        private static Mesh CutPieces(Mesh whole, Matrix4x4 toWall, Vector3 min, Vector3 max, out int removed)
+        {
+            var v = whole.vertices;
+            var parent = new int[v.Length];
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            int Root(int x)
+            {
+                while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+                return x;
+            }
+            for (int sub = 0; sub < whole.subMeshCount; sub++)
+            {
+                var tris = whole.GetTriangles(sub);
+                for (int i = 0; i + 2 < tris.Length; i += 3)
+                {
+                    int a = Root(tris[i]);
+                    parent[Root(tris[i + 1])] = a;
+                    parent[Root(tris[i + 2])] = a;
+                }
+            }
+            var spans = new Dictionary<int, Bounds>();
+            for (int i = 0; i < v.Length; i++)
+            {
+                var p = toWall.MultiplyPoint3x4(v[i]);
+                int r = Root(i);
+                if (spans.TryGetValue(r, out var b)) { b.Encapsulate(p); spans[r] = b; }
+                else spans[r] = new Bounds(p, Vector3.zero);
+            }
+            var box = new Bounds();
+            box.SetMinMax(min, max);
+            var gone = new HashSet<int>();
+            foreach (var pair in spans)
+                if (box.Contains(pair.Value.center)) gone.Add(pair.Key);
+            removed = gone.Count;
+            var cut = Object.Instantiate(whole);
+            for (int sub = 0; sub < whole.subMeshCount; sub++)
+            {
+                var tris = whole.GetTriangles(sub);
+                var keep = new List<int>(tris.Length);
+                for (int i = 0; i + 2 < tris.Length; i += 3)
+                    if (!gone.Contains(Root(tris[i]))) { keep.Add(tris[i]); keep.Add(tris[i + 1]); keep.Add(tris[i + 2]); }
+                cut.SetTriangles(keep, sub);
+            }
             cut.RecalculateBounds();
             return cut;
         }

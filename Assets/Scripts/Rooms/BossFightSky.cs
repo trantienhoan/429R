@@ -15,6 +15,8 @@ namespace Game.Rooms
     /// bonus area, the opening's copy of its flames) does anything happen.
     /// How far the eyes see is left alone (40 m): further, the rooftop's dark Skydome (75 m) would hide the sky. So the
     /// sky is made smaller (Sky Size) to sit inside that, and it moves with the player (it's far off, like a real sky).
+    /// Show Floor (Christmas, user 2026-12-09: "Boss's area should fill with snow also, leave a circle around them flames")
+    /// draws the arena's own floor while the fight is on: Tools > 429 Game > Theme > Christmas Setup > 25 Boss Arena Snow.
     /// </summary>
     [DisallowMultipleComponent]
     public class BossFightSky : MonoBehaviour
@@ -46,6 +48,13 @@ namespace Game.Rooms
         [Min(0.05f)]
         [SerializeField] private float fadeSeconds = 2.5f;
 
+        [Header("Floor")]
+        [Tooltip("The arena's floor (Boss_Area > Cube: the teleport floor, never drawn, so the fight's floor is black).")]
+        [SerializeField] private Renderer arenaFloor;
+        [Tooltip("Draw it while the fight is on (Christmas: the snow with bare circles round the flames). The bonus rounds " +
+                 "and Boxing_Gate, which make this prefab too, keep it hidden.")]
+        [SerializeField] private bool showFloor;
+
         /// <summary>Whether a boss fight sky is up now (for tests).</summary>
         public static bool Showing { get; private set; }
 
@@ -63,6 +72,7 @@ namespace Game.Rooms
         private float fogStartBefore, fogEndBefore;
         private Transform head;
         private Transform player;
+        private bool floorShown, floorBefore;
         private MaterialPropertyBlock block;
         private float nextCheck;
 
@@ -134,6 +144,12 @@ namespace Game.Rooms
                     groundMask.transform.rotation);
                 maskMade.name = "Boss Fight Sky Ground";
             }
+            if (showFloor && arenaFloor != null)
+            {
+                floorShown = true;
+                floorBefore = arenaFloor.enabled;
+                arenaFloor.enabled = true;
+            }
             if (moon != null)
             {
                 moonMade = Instantiate(moon, transform.position, moon.transform.rotation);
@@ -190,6 +206,8 @@ namespace Game.Rooms
             if (moonMade != null) Destroy(moonMade.gameObject);
             skyMade = maskMade = null;
             moonMade = null;
+            if (floorShown && arenaFloor != null) arenaFloor.enabled = floorBefore;
+            floorShown = false;
             if (owner == this) owner = null;
             Showing = false;
             Debug.Log("[Boss Fight Sky] Gone: the scene's own light and fog are back.");

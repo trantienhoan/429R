@@ -10,6 +10,8 @@ namespace Game.Combat
     /// run (Gloves, Glove Kinds), tied by their cuffs to a short string so they hang down and swing a little whatever the
     /// Knight does. The player picks them up just by touching them, with a hand or the body, as they walk past: a puff and
     /// a sound, the pair is gone from the boong, and both hands are gloved for the run (grip + trigger pops a glove on).
+    /// The Knight wears his pair's colour (Glove Kinds' Knight paint: green Throwing, red Boxing, blue Soldier), and a hard
+    /// hit on him (Tip Board) changes him and the pair to the next kind (Next Kind; user, 2026-12-09).
     /// The first time in a save slot a short tutorial says how to punch with them (Show Tutorial). If the player already
     /// wears gloves this run (a save resumed at the very start), the Knight carries none. Walked past without a touch:
     /// no gloves this run.
@@ -88,6 +90,10 @@ namespace Game.Combat
         private XROrigin rig;
         private Fist[] hands = System.Array.Empty<Fist>();
         private float nextHandSearch;
+        // The Knight's own renderers (not the gloves) and their materials as the prefab has them: the slots holding a
+        // kind's Knight paint take the paint of the kind he carries (Paint).
+        private Renderer[] knightParts = System.Array.Empty<Renderer>();
+        private Material[][] knightOwn = System.Array.Empty<Material[]>();
 
         /// <summary>The kind this pair is (null before it's set up, or with none this run).</summary>
         public GloveKinds.Kind Kind => kind;
@@ -115,6 +121,17 @@ namespace Game.Combat
             phase = Random.Range(0f, 10f);
             var animator = GetComponentInParent<Animator>();
             facing = animator != null ? animator.transform : transform.root;
+            if (animator != null)
+            {
+                var parts = new List<Renderer>();
+                foreach (var part in animator.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (part != null && !part.transform.IsChildOf(transform) && part is not ParticleSystemRenderer) parts.Add(part);
+                }
+                knightParts = parts.ToArray();
+                knightOwn = new Material[knightParts.Length][];
+                for (int i = 0; i < knightParts.Length; i++) knightOwn[i] = knightParts[i].sharedMaterials;
+            }
         }
 
         private void Start()
@@ -123,6 +140,8 @@ namespace Game.Combat
             kind = Gloves.Has ? null : Gloves.OfferForThisRun();
             if (kind == null)
             {
+                // Already gloved: he wears the colour of the pair the player has.
+                Paint(Gloves.Worn);
                 gameObject.SetActive(false);
                 return;
             }
@@ -136,8 +155,80 @@ namespace Game.Combat
             if (scale > 0.0001f) pivot.localScale = Vector3.one / scale;
             Hang(kind.For(true), leftSlot, true);
             Hang(kind.For(false), rightSlot, false);
+            Paint(kind);
             if (puff != null) EffectPool.Warm(puff);
             Gloves.Changed += OnGlovesChanged;
+        }
+
+        /// <summary>
+        /// The Knight was hit hard (Tip Board; user, 2026-12-09: "By hitting the tip knight, Player can change the color
+        /// of him and the glove he gives"): he and the pair hanging from his boong change to the next kind (Glove Kinds'
+        /// order, round and round), with a puff. Only while the pair still hangs there. Returns whether it changed.
+        /// </summary>
+        public bool NextKind()
+        {
+            if (!Waiting) return false;
+            var all = Gloves.Kinds != null ? Gloves.Kinds.All : null;
+            if (all == null || all.Count < 2) return false;
+            int at = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] == kind) at = i;
+            }
+            GloveKinds.Kind next = null;
+            for (int step = 1; step < all.Count && next == null; step++)
+            {
+                var other = all[(at + step) % all.Count];
+                if (other != null && other != kind && (other.left != null || other.right != null)) next = other;
+            }
+            if (next == null || !Gloves.Offer(next)) return false;
+            kind = next;
+            foreach (var look in looks)
+            {
+                if (look != null) Destroy(look.gameObject);
+            }
+            looks.Clear();
+            lookSizes.Clear();
+            Hang(kind.For(true), leftSlot, true);
+            Hang(kind.For(false), rightSlot, false);
+            Paint(kind);
+            if (puff != null) EffectPool.Play(puff, Middle, puffSize);
+            return true;
+        }
+
+        // The Knight in this kind's paint (its Knight material) on every slot that holds a kind's paint; his own where it
+        // has none (or with no kind).
+        private void Paint(GloveKinds.Kind showing)
+        {
+            var kinds = Gloves.Kinds != null ? Gloves.Kinds.All : null;
+            if (kinds == null) return;
+            for (int p = 0; p < knightParts.Length; p++)
+            {
+                var part = knightParts[p];
+                if (part == null) continue;
+                var own = knightOwn[p];
+                var now = part.sharedMaterials;
+                bool changed = false;
+                for (int s = 0; s < own.Length && s < now.Length; s++)
+                {
+                    if (!IsPaint(own[s], kinds)) continue;
+                    var want = showing != null && showing.knight != null ? showing.knight : own[s];
+                    if (now[s] == want) continue;
+                    now[s] = want;
+                    changed = true;
+                }
+                if (changed) part.sharedMaterials = now;
+            }
+        }
+
+        private static bool IsPaint(Material material, IReadOnlyList<GloveKinds.Kind> kinds)
+        {
+            if (material == null) return false;
+            foreach (var other in kinds)
+            {
+                if (other != null && other.knight == material) return true;
+            }
+            return false;
         }
 
         private void OnDestroy()

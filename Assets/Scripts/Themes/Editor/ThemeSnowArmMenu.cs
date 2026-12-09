@@ -50,6 +50,12 @@ namespace Game.EditorTools
         public const float SlamSize = 1.5f; // the jump slam fills both gaps with these (user, 2026-12-09: "make the jump slam snowballs bigger too")
         public const float SlamSpacing = 0.6f;
         public const float SlamRamp = 1.3f;
+        // Every gap fills past this (was 0.22: only punches; the shoulder-to-elbow gap, about 0.24 m, stood open in every
+        // clip but the clap, spin and slam), and only stretches past Puff From Gap puff.
+        public const float StartGap = 0.02f;
+        public const float PuffFromGap = 0.22f;
+        // The slam fill's states: the opening's jump_slam, and "attack" (the real jump on its pumpkin, the two-arm slam).
+        private static readonly string[] SlamStates = { "jump_slam", "attack" };
         private static readonly Color SnowWhite = new(1f, 1f, 1f, 1f);
         private static readonly Color SnowIce = new(0.86f, 0.93f, 1f, 1f);
 
@@ -109,6 +115,11 @@ namespace Game.EditorTools
                     chain.slamSize = SlamSize;
                     chain.slamSpacing = SlamSpacing;
                     chain.slamRamp = SlamRamp;
+                    // User, 2026-12-09: "some of it still not fill the chain of snowball arms": every move's arms filled
+                    // (both gaps from StartGap), and the real jump and two-arm slam ("attack") fill like the jump slam.
+                    chain.startGap = StartGap;
+                    chain.puffFromGap = PuffFromGap;
+                    chain.slamStates = SlamStates.ToArray();
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                     report.AppendLine($"  {path}: {(added ? "added" : "updated")} on '{partPath}' (scale {animator.transform.lossyScale.x:0.###}, " +
                                       $"sizes x{ElbowSize} elbow / x{FistSize} fist); " +

@@ -22,8 +22,14 @@ MonoBehaviour:
   - whole: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
     opened: {fileID: 4300000, guid: bc1b07511d2b26042baba461caec98a0, type: 2}
     exit: East
+  - whole: {fileID: 4300000, guid: fc7513f184d44394da5c4886b2ea52dc, type: 2}
+    opened: {fileID: 4300000, guid: 3074246be5a45a1428a059768cfeadcf, type: 2}
+    exit: East
   - whole: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
     opened: {fileID: 4300000, guid: d9cd04a85a3e4994f86aeca5cb087956, type: 2}
+    exit: West
+  - whole: {fileID: 4300000, guid: fc7513f184d44394da5c4886b2ea52dc, type: 2}
+    opened: {fileID: 4300000, guid: 80f28e4b824524e46aa5c9fec9d57f57, type: 2}
     exit: West
   colour: {r: 0.55, g: 1, b: 0.45, a: 1}
   bandBrightness: 0.55
@@ -63,6 +69,7 @@ MonoBehaviour:
   tubeSeconds: 1.5
   jumpColour: {r: 0.62, g: 1, b: 0.55, a: 1}
   jumpFade: 0.16
+  landingSpread: 2
   afterJump: 0.7
   lightBack: 1
   poofSize: 0.22

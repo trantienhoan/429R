@@ -4908,6 +4908,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &2104162688364958715
 GameObject:
@@ -9805,6 +9806,8 @@ MonoBehaviour:
   ambient: {r: 0.42, g: 0.4, b: 0.5, a: 1}
   noFog: 1
   fadeSeconds: 2.5
+  arenaFloor: {fileID: 1359934573766887635}
+  showFloor: 1
 --- !u!1 &4349443564539461103
 GameObject:
   m_ObjectHideFlags: 0
@@ -10021,6 +10024,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &4702588243903735514
 GameObject:
@@ -10248,7 +10252,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: be1e10ce8a6f8cc4fb08d11c7f722469, type: 2}
+  - {fileID: 2100000, guid: ae0ab4555c480c04691a40202f7fd480, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -15210,6 +15214,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &7567472225002315823
 GameObject:
@@ -20119,6 +20124,7 @@ MonoBehaviour:
   fallSeconds: 1.5
   blockEnemies: 1
   onlyWhileSmallerThan: 0
+  onlyWhileBiggerThan: 0
   sizeOf: {fileID: 0}
 --- !u!1 &8789469444202742313
 GameObject:
@@ -20461,6 +20467,10 @@ MonoBehaviour:
   - system: {fileID: 2796882803883634298}
     perSecond: 45
     height: 0.75
+  bossGrowth: 2
+  growStates:
+  - BOSS
+  fitToFloor: 1
 --- !u!1001 &3806513964790137922
 PrefabInstance:
   m_ObjectHideFlags: 0

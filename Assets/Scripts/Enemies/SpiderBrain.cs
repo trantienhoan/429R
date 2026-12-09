@@ -1422,9 +1422,11 @@ namespace Game.Enemies
 
         private float WalkSpeed => walkSpeed * Pace * (grounded ? groundSpeed : 1f);
         private float RunSpeed => runSpeed * Pace * (grounded ? groundSpeed : 1f);
-        private float Rest => kind != null ? kind.rest : 1f;
-        // A mini boss that hunts the player down (Aggressive Boss).
-        private bool Aggressive => aggressiveBoss && kindName == SizeClass.Boss && !GoesForObject && !anomaly;
+        // The big boss's bugs (Boss Minion) rest only a tenth as long after an attack: they come again at once.
+        private float Rest => bossMinion ? BossMinionRest : kind != null ? kind.rest : 1f;
+        private const float BossMinionRest = 0.1f;
+        // A mini boss that hunts the player down (Aggressive Boss); the big boss's bugs hunt too (Boss Minion).
+        private bool Aggressive => (aggressiveBoss && kindName == SizeClass.Boss || bossMinion) && !GoesForObject && !anomaly;
         // A mini boss winding up or attacking, with Unstoppable Attacks: its bites use Unstoppable Player Event.
         private bool BossAttacking => unstoppableAttacks && kindName == SizeClass.Boss && !GoesForObject && !anomaly &&
                                       (state == State.Prepare || state == State.Attack);
@@ -1533,6 +1535,22 @@ namespace Game.Enemies
         /// </summary>
         public void MarkCalledMinion() => calledMinion = true;
 
+        /// <summary>True for a bug the big boss let out (Mark Boss Minion).</summary>
+        public bool IsBossMinion => bossMinion;
+
+        /// <summary>
+        /// A bug the big boss (Pumpkin Boss Brain: the pumpkin boss, the Christmas snowman) let out: its roar, its vomit,
+        /// its punch bugs (user, 2026-12-09: "Minion summoned by Boss has maximum aggressive, don't have to wait turn to
+        /// attack and keep attacking non stop"). It never waits for a turn (nor takes one from the other bugs), hunts like
+        /// an Aggressive mini boss (no circling or backing off) and rests a tenth as long between attacks (each still with
+        /// its wind-up). It is a called minion too (never merges). Safe to call straight after Instantiate.
+        /// </summary>
+        public void MarkBossMinion()
+        {
+            bossMinion = true;
+            calledMinion = true;
+        }
+
         /// <summary>It goes for something other than the player (a tree spider going for its tree pumpkins).</summary>
         public bool GoesForThings => GoesForObject;
 
@@ -1562,7 +1580,7 @@ namespace Game.Enemies
             mergedSizeAt = Mathf.Clamp01(sizeAt);
         }
 
-        private bool merged, calledMinion;
+        private bool merged, calledMinion, bossMinion;
         private float startWithHealth, mergedSizeAt;
 
         private void Awake()
@@ -4311,7 +4329,8 @@ namespace Game.Enemies
             // wait again: a dodge or a hit while it's up keeps the dive it was waiting for, or throws every ~10 s would
             // keep it from ever coming down (review, 2026-11-10).
             if (!(StaysHigh && !dived && nextAttack > Time.time))
-                nextAttack = Time.time + Random.Range(highWait.x, Mathf.Max(highWait.x, highWait.y)) * (Aggressive && !StaysHigh ? 0.5f : 1f);
+                nextAttack = Time.time + Random.Range(highWait.x, Mathf.Max(highWait.x, highWait.y)) *
+                             (bossMinion && !StaysHigh ? BossMinionRest : Aggressive && !StaysHigh ? 0.5f : 1f);
             // Called into a boss's rush: it comes down with the others.
             if (rushHoldUntil > Time.time) nextAttack = rushHoldUntil + Random.Range(0f, 0.2f);
             nextCruiseChange = 0f;
@@ -5212,8 +5231,9 @@ namespace Game.Enemies
             // Hanging for a boss's rush: everyone comes down together when it's over.
             if (Time.time < rushHoldUntil) return false;
             // A flier (with or without its wings) doesn't wait for a turn, and doesn't take one from the walkers. Nor does a
-            // boss (only the mini bosses are Boss size), so the minions it calls can't crowd it out of attacking.
-            if (flies || kindName == SizeClass.Boss)
+            // boss (only the mini bosses are Boss size), so the minions it calls can't crowd it out of attacking, nor the
+            // big boss's bugs (Boss Minion: they attack non-stop).
+            if (flies || kindName == SizeClass.Boss || bossMinion)
             {
                 // A kamikaze bee never dives the usual way: its one dive comes from its sting roll (Try Start Web Shot).
                 if (KamikazeMode) return false;

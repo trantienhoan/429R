@@ -149,6 +149,7 @@ GameObject:
   - component: {fileID: 7934509914865675293}
   - component: {fileID: 7027238960925451405}
   - component: {fileID: 1933330880956343216}
+  - component: {fileID: 3882924074314801866}
   m_Layer: 0
   m_Name: Wood_Barrel_1
   m_TagString: Furniture
@@ -1745,6 +1746,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.KeepPlayerOut
   footprint: 1
+--- !u!114 &3882924074314801866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1208854846314404247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c82b0a2cb1a6e40439d4017adf5bd973, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.NavMeshKeepOut
+  radius: 0.45
+  height: 2.5
 --- !u!1 &1254535980950017056
 GameObject:
   m_ObjectHideFlags: 0

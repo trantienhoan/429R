@@ -13,7 +13,9 @@ namespace Game.Menus
     /// Every tip can have a hint (Hints, one for each tip; the First Tip's is First Tip Hint), in smaller letters under
     /// it. The hint stays hidden until the player touches the board or the knight; then it fades in. A hard hit from
     /// the player (a punch or a flying punch, a swung or thrown weapon, a shot, a slap of the hand) knocks the board
-    /// with a wooden knock and shows the next tip, in order, with its hint. Things that only fall or slide into it, and
+    /// with a wooden knock and shows the next tip, in order, with its hint; a hard hit on the knight himself (not the board)
+    /// also changes him and the gloves on his boong to the next colour (Glove Pickup's Next Kind; user, 2026-12-09: "By
+    /// hitting the tip knight, Player can change the color of him and the glove he gives"). Things that only fall or slide into it, and
     /// enemies, don't count. Open hands have no colliders, so the hands are also checked against the board's face.
     /// Goes on the knight (Knight prefab). The board stays where it was when the knight appeared, even if the knight is
     /// knocked about, fades away once the player has walked past it (from then on touching it does nothing), and goes
@@ -113,6 +115,7 @@ namespace Game.Menus
         private static int lastTip = -1;
 
         private Transform head;
+        private GlovePickup gloves;
         private CanvasGroup fade;
         private bool passed;
         private float shadowLightIntensity;
@@ -245,18 +248,21 @@ namespace Game.Menus
         // Hits on the knight itself (its colliders are on this object's body).
         private void OnCollisionEnter(Collision collision)
         {
-            Hit(collision);
+            Hit(collision, true);
         }
 
         /// <summary>
         /// Something hit the board or the knight. Only the player's hits count (a fist, a thing they hold or just threw,
         /// a shot): a light one shows the hint, a hard one the next tip.
         /// </summary>
-        public void Hit(Collision collision)
+        public void Hit(Collision collision) => Hit(collision, false);
+
+        /// <summary>The same; On Knight: it hit the knight himself, not the board (a hard one changes his colour too).</summary>
+        public void Hit(Collision collision, bool onKnight)
         {
             if (!Listening || collision == null || !HeldThings.ByPlayer(collision)) return;
             var at = collision.contactCount > 0 ? collision.GetContact(0).point : collision.transform.position;
-            Touched(HitSpeed(collision), at);
+            Touched(HitSpeed(collision), at, onKnight);
         }
 
         // How fast the player's hit was. A fist's own punching ball counts only as fast as the hand itself moves (as the
@@ -276,7 +282,7 @@ namespace Game.Menus
         // Still there and not walked past yet.
         private bool Listening => board != null && board.gameObject.activeInHierarchy && !passed;
 
-        private void Touched(float speed, Vector3 at)
+        private void Touched(float speed, Vector3 at, bool onKnight = false)
         {
             // Where it was hit across the board, from -1 (the reader's left edge) to 1 (the right): it turns that way.
             var local = board.InverseTransformPoint(at);
@@ -289,6 +295,12 @@ namespace Game.Menus
                 NextTip();
                 StartKnock(1f, across);
                 PlayKnock();
+                // The knight himself: he and his gloves take the next colour.
+                if (onKnight)
+                {
+                    if (gloves == null) gloves = GetComponentInChildren<GlovePickup>(true);
+                    if (gloves != null) gloves.NextKind();
+                }
                 return;
             }
             ShowHint();

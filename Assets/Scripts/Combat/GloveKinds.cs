@@ -65,6 +65,10 @@ namespace Game.Combat
                      "Throwing Explosive Objects (level 1), Soldier Impact (small). Their points count towards the next " +
                      "levels too (Player Level).")]
             public GloveUnlocks unlocks;
+            [Tooltip("The Knight's paint while he carries this pair (user, 2026-12-09: \"green knight gives green gloves, red " +
+                     "knight gives red gloves, blue knight gives blue gloves\"): put on his body and his boong in place of " +
+                     "Knight_Mat. Empty: his own. Tools > 429 Game > Combat > Knight Colours Match Gloves sets them.")]
+            public Material knight;
 
             /// <summary>The glove for this hand (the other hand's if it has none).</summary>
             public GameObject For(bool leftHand)

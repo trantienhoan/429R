@@ -225,6 +225,8 @@ namespace Game.EditorTools
                         AssetDatabase.LoadAssetAtPath<Material>(KitWallpaperMenu.BedroomPaper))) notes.Add("wallpaper runs on");
 
                 KitDoorFitMenu.Fit(root, notes);
+                // The floor's soft edge into the dark while the walls are down (user, 2026-12-09: "B: edge fade").
+                FloorEdgeFadeMenu.Fit(root, notes);
                 PrefabUtility.SaveAsPrefabAsset(root, NewRoom);
             }
             finally

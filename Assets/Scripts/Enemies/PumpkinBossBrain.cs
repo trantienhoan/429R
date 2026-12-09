@@ -2099,10 +2099,11 @@ namespace Game.Enemies
             var parent = holder != null && holder.Value != null ? holder.Value.transform : transform.parent;
             var bug = Instantiate(roarPrefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
             RoarMinionsMade++;
-            // Called to fight: it goes for the player at once, and stays small (never merges, even after the boss dies).
+            // Called to fight: it goes for the player at once, and stays small (never merges, even after the boss dies); it
+            // attacks non-stop, never waiting for a turn (Mark Boss Minion, user 2026-12-09).
             if (bug.TryGetComponent(out SpiderBrain brain))
             {
-                brain.MarkCalledMinion();
+                brain.MarkBossMinion();
                 brain.ComeAtOnce();
             }
             if (smoke != null) EffectPool.Play(smoke, spot + Vector3.up * 0.3f);
@@ -2515,10 +2516,10 @@ namespace Game.Enemies
             if (!NavMesh.SamplePosition(spot, out var hit, 2.5f, NavMesh.AllAreas)) return;
             var bug = Instantiate(prefab, hit.position, Quaternion.LookRotation(forward), transform.parent);
             // Vomited up to fight: it goes for the player at once instead of looking around first, and stays small (never
-            // merges: a boss's minion, user 2026-12-06).
+            // merges: a boss's minion, user 2026-12-06), and attacks non-stop (Mark Boss Minion, user 2026-12-09).
             if (bug.TryGetComponent(out SpiderBrain brain))
             {
-                brain.MarkCalledMinion();
+                brain.MarkBossMinion();
                 brain.ComeAtOnce();
             }
         }
