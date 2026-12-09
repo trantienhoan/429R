@@ -2360,7 +2360,7 @@ namespace Game.Enemies
         {
             if (t < 0.55f) Face(jumpTo, 240f);
             // It kicks off: dust where it stood.
-            if (t >= 0.6f && Once(MarkTakeOff)) GroundBlast(jumpFrom, PumpkinBossFx.Blast.Medium);
+            if (t >= 0.6f && Once(MarkTakeOff)) TakeOffBlast(jumpFrom);
             if (t >= 0.6f && t <= 1.32f)
             {
                 float k = Mathf.InverseLerp(0.6f, 1.32f, t);
@@ -2379,7 +2379,7 @@ namespace Game.Enemies
         // right where the player stands).
         private void JumpSlamLands()
         {
-            GroundBlast(transform.position, PumpkinBossFx.Blast.Huge);
+            LandingBlast(transform.position, PumpkinBossFx.Blast.Huge);
             // Butt first onto whatever is there (Crushing).
             if (slideOnPumpkin) CrushAround(transform.position + Vector3.up * (0.6f * BodyRadius), BodyRadius + crushReach);
             float radius = 1.7f * Size;
@@ -2411,7 +2411,7 @@ namespace Game.Enemies
             if (t < BounceLands)
             {
                 // Off it goes: dust where it sat.
-                if (Once(MarkTakeOff)) GroundBlast(jumpFrom, PumpkinBossFx.Blast.Medium);
+                if (Once(MarkTakeOff)) TakeOffBlast(jumpFrom);
                 float k = Mathf.InverseLerp(BounceTakeOff, BounceLands, t);
                 agent.Warp(Vector3.Lerp(jumpFrom, jumpTo, k));
                 hopLift = 4f * bounceHeight * Size * k * (1f - k);
@@ -2713,7 +2713,7 @@ namespace Game.Enemies
             transformStarted = Time.time;
             marks = 0;
             // The ground cracks open round it...
-            GroundBlast(transform.position, PumpkinBossFx.Blast.Big);
+            LandingBlast(transform.position, PumpkinBossFx.Blast.Big);
         }
 
         // ...and at 1.2 s its legs are out of the floor: it bursts up out of the ground.
@@ -2721,7 +2721,7 @@ namespace Game.Enemies
         {
             if (Time.time - transformStarted >= 1.2f && Once(MarkEmerge))
             {
-                GroundBlast(transform.position, PumpkinBossFx.Blast.Huge);
+                LandingBlast(transform.position, PumpkinBossFx.Blast.Huge);
                 SendShake("ShakeMed");
             }
             if (Time.time >= phaseUntil) EnterTrue();
@@ -2926,7 +2926,7 @@ namespace Game.Enemies
         // It's gone: a last blast, a laugh, and GAMESTAGES goes on (its BOSS flag, Win).
         private void Gone()
         {
-            GroundBlast(transform.position, PumpkinBossFx.Blast.Huge);
+            LandingBlast(transform.position, PumpkinBossFx.Blast.Huge);
             PlaySound(laughs);
             SendShake("ShakeBig");
             model.gameObject.SetActive(false);
@@ -4019,6 +4019,23 @@ namespace Game.Enemies
             if (fx == null) return;
             at.y = transform.position.y;
             fx.Ground(at, strength, size > 0f ? size : Size);
+        }
+
+        // Where its jump takes off: the theme's take-off look if it has one (the snowman's snow ring), else a Medium blast.
+        private void TakeOffBlast(Vector3 at)
+        {
+            if (fx == null) return;
+            at.y = transform.position.y;
+            fx.TakeOff(at, Size);
+        }
+
+        // Where its jump lands, it transforms or it dies: the theme's look for those if it has one (the snowman's snow
+        // blast), else the ground blast; as hard as the move either way.
+        private void LandingBlast(Vector3 at, PumpkinBossFx.Blast strength)
+        {
+            if (fx == null) return;
+            at.y = transform.position.y;
+            fx.Landing(at, strength, Size);
         }
 
         // The middle of a fist: its hit shape (it grows and flies out with the fist), else the hand.

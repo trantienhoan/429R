@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13142928dc6841d408010e3e8714907c, type: 3}
+  m_Name: Back Road Look
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Runner.BackRoadLook
+  on: 1
+  openSky: 1
+  domeName: Skydome
+  tintFog: 1
+  fogColour: {r: 0.16, g: 0.21, b: 0.33, a: 1}
+  fogSeconds: 1.5
+  floor: {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
+  lamps: 1
+  lampPairsPerPiece: 2
+  postMaterial: {fileID: 2100000, guid: fdeeddff776ea8d4c9a452b811447695, type: 2}
+  glowMaterial: {fileID: 2100000, guid: 59c40981f38a4984c8694ebba44b451a, type: 2}
+  postHeight: 2.9
+  postOut: 0.45
+  armReach: 0.7
+  bulbColour: {r: 1, g: 0.88, b: 0.6, a: 1}
+  bulbSize: 0.3
+  haloColour: {r: 1, g: 0.75, b: 0.4, a: 0.55}
+  haloSize: 1.3
+  poolColour: {r: 1, g: 0.8, b: 0.5, a: 0.28}
+  poolSize: {x: 3.2, y: 4.5}
+  roadsideOn: 1
+  roadside: {fileID: 11400000, guid: 7116c96f48d280a43b5727e1679b1071, type: 2}

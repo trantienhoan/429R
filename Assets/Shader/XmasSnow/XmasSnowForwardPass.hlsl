@@ -1,4 +1,4 @@
-// Made by make_shader.py (2026-12-08; snow on top added the same night) from URP 17.3's LitForwardPass.hlsl, plus the Christmas snow detail. Re-make it after a URP update.
+// Made by make_shader.py (2026-12-08; snow on top added the same night; its height limit 2026-12-09) from URP 17.3's LitForwardPass.hlsl, plus the Christmas snow detail. Re-make it after a URP update.
 #ifndef UNIVERSAL_FORWARD_LIT_PASS_INCLUDED
 #define UNIVERSAL_FORWARD_LIT_PASS_INCLUDED
 #define XMAS_SNOW_FORWARD_PASS
@@ -122,6 +122,8 @@ float SnowNoise(float3 x)
 // Snow on top (off while _SnowTop is 0; 2026-12-08, the tree's broken pieces): wherever the surface looked up at rest
 // (its normal in object space against _SnowTopUp, so it stays on a piece as it tumbles), with a ragged edge; it covers
 // the material's own colour, glow and bumps with _SnowTopColor x the same tile.
+// _SnowTopAbove (2026-12-09, the magic hat tables): no snow on top below that height in the object (metres x its scale),
+// so a shelf under a table top stays bare. -1000 = no limit.
 void ApplySnow(Varyings input, inout SurfaceData surfaceData, inout InputData inputData)
 {
     half mask = SAMPLE_TEXTURE2D(_SnowMask, sampler_SnowMask, input.uv).r * _SnowStrength;
@@ -133,6 +135,7 @@ void ApplySnow(Varyings input, inout SurfaceData surfaceData, inout InputData in
     {
         half rag = (half)(SnowNoise(p * 2.3) * 0.65 + SnowNoise(p * 6.1 + 17.0) * 0.35) - 0.5h;
         top = smoothstep(_SnowTopFrom, _SnowTopTo, dot(nr, normalize((half3)_SnowTopUp.xyz)) + rag * _SnowTopNoise) * _SnowTop;
+        top *= (half)step(_SnowTopAbove, p.y / max(_SnowTiling, 0.0001));
     }
     half cover = max(mask, top);
     UNITY_BRANCH

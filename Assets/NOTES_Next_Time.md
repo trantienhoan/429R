@@ -1,4 +1,4 @@
-# Next time: where we stopped (2026-12-08 NIGHT, K: PC: Christmas main game: no rooftop wall cracks, snow floors indoors, magic snow + glints everywhere (Setup 11), the tree's broken pieces snow on top (Setup 12), the 4 rooftop pumpkin gates snow on top (Setup 13, the standing tree stays bare: user), Xmas Snow shader fix (_SnowUseRest: meshes without uv4/uv5 no longer read their tangents). All Editor-tested in Play on Christmas on _claude_test (deleted), 0 errors from it, none in the headset; project left on Halloween, 2 Game Scene not changed, nothing committed. See the "Changed 2026-12-08 night" blocks in LEFT TO DO. Before that, 2026-12-08 EVENING, K: PC: the LEFT TO DO checklist right below is the current to-do list; start there. Before that, 2026-12-08 EARLY MORNING, SECOND PC: the CHRISTMAS EVENT is built and editor-tested, the project is left on Halloween, the user's morning check is Exports/Xmas/MORNING_NOTES.md; it's the first block under RESUME HERE. Before that, 2026-12-07 NIGHT, SECOND PC: all 3 TONIGHT jobs are DONE (Pumpkin Man Easy / Hard / Expert + orange boxing gloves + the Red Gloves in gate 2; the wooden sword + shield re-UV; smoke smaller + clearer), then the Pumpkin Man's glove turn was fixed and he got an ACTING pass ("funny, yet professionally"). They are the first blocks under RESUME HERE. All Editor-tested on _claude_test (deleted), none in the headset, nothing committed, 2 Game Scene not changed tonight. Earlier the same day (K: PC): the other 2026-12-07 blocks under them: Boss Z roar + minions, seed pieces Keep In Reach, gate 1 junk close + dark, Boxing Gate = gate 2 + its crowd, Magic Bow charge + the user's new bow, gate 3 dark + sonic boom, intro Knight's dieu cay, Pumpkin Tree leaves by pieces, totem +70%, wooden sword/shield + hammer fix. All Editor-tested only, none in the headset. Earlier: 2026-12-06, second PC: Pumpkin Man STAMINA for all 3 levels + a 3rd feel round (play-tested, not in the headset; the sparring hook re-made in the scene: SAVE 2 Game Scene); earlier the same day: Pumpkin Man levels EASY / HARD / DEVIL built (punch one of 3 heads to pick) + an ultra FEEL PASS (42 review fixes, play-tested; not in the headset); 2026-12-05: Pumpkin Sparring built, the Living room's bonus (PLAN item 4; SAVE 2 Game Scene; evening: 7 faces + 2 shoulders; USER idea: him as Gate 2's keeper if the fight feels good) + the Fairy's ring in gate 2 built (PLAN item 1) + junkyard bow defence built (PLAN item 2) + bug merge reworked into fat bugs + portal fix on top of the K: PC's night wrap-up; read the PLAN, then RESUME HERE)
+# Next time: where we stopped (2026-12-09 afternoon, K: PC side session: back road runner GLASS-BREAK DEATH built + BACK ROAD LOOK built (user picked 1-4: open sky, blue fog, snow floor at Christmas, lamp posts) + CHRISTMAS ROADSIDE built (user added ideas 6 + 7: "add the bulbs, candy canes and trees too") + SPEED CANDIES (only Candy_4 on the road, more candies = faster) + BARREL SPACING / SCORE BY THE HEART / BARREL BLASTS WITH BUGS (path math, punch, face jump): the five 2026-12-09 blocks at the top of LEFT TO DO. Before that, 2026-12-08 NIGHT, K: PC: Christmas main game: no rooftop wall cracks, snow floors indoors, magic snow + glints everywhere (Setup 11), the tree's broken pieces snow on top (Setup 12), the 4 rooftop pumpkin gates snow on top (Setup 13, the standing tree stays bare: user), Xmas Snow shader fix (_SnowUseRest: meshes without uv4/uv5 no longer read their tangents). All Editor-tested in Play on Christmas on _claude_test (deleted), 0 errors from it, none in the headset; project left on Halloween, 2 Game Scene not changed, nothing committed. See the "Changed 2026-12-08 night" blocks in LEFT TO DO. Before that, 2026-12-08 EVENING, K: PC: the LEFT TO DO checklist right below is the current to-do list; start there. Before that, 2026-12-08 EARLY MORNING, SECOND PC: the CHRISTMAS EVENT is built and editor-tested, the project is left on Halloween, the user's morning check is Exports/Xmas/MORNING_NOTES.md; it's the first block under RESUME HERE. Before that, 2026-12-07 NIGHT, SECOND PC: all 3 TONIGHT jobs are DONE (Pumpkin Man Easy / Hard / Expert + orange boxing gloves + the Red Gloves in gate 2; the wooden sword + shield re-UV; smoke smaller + clearer), then the Pumpkin Man's glove turn was fixed and he got an ACTING pass ("funny, yet professionally"). They are the first blocks under RESUME HERE. All Editor-tested on _claude_test (deleted), none in the headset, nothing committed, 2 Game Scene not changed tonight. Earlier the same day (K: PC): the other 2026-12-07 blocks under them: Boss Z roar + minions, seed pieces Keep In Reach, gate 1 junk close + dark, Boxing Gate = gate 2 + its crowd, Magic Bow charge + the user's new bow, gate 3 dark + sonic boom, intro Knight's dieu cay, Pumpkin Tree leaves by pieces, totem +70%, wooden sword/shield + hammer fix. All Editor-tested only, none in the headset. Earlier: 2026-12-06, second PC: Pumpkin Man STAMINA for all 3 levels + a 3rd feel round (play-tested, not in the headset; the sparring hook re-made in the scene: SAVE 2 Game Scene); earlier the same day: Pumpkin Man levels EASY / HARD / DEVIL built (punch one of 3 heads to pick) + an ultra FEEL PASS (42 review fixes, play-tested; not in the headset); 2026-12-05: Pumpkin Sparring built, the Living room's bonus (PLAN item 4; SAVE 2 Game Scene; evening: 7 faces + 2 shoulders; USER idea: him as Gate 2's keeper if the fight feels good) + the Fairy's ring in gate 2 built (PLAN item 1) + junkyard bow defence built (PLAN item 2) + bug merge reworked into fat bugs + portal fix on top of the K: PC's night wrap-up; read the PLAN, then RESUME HERE)
 
 Two PCs: the **K: PC** (has K:/WORK_2026/08_04/_claude/ with the boss round-3 files) and the **second PC** (no K:). Claude's memory, backups and test scripts stay on each PC, so everything needed to go on is written here.
 
@@ -11,6 +11,182 @@ project is on Halloween.
 **FOCUS (user 2026-12-08 evening): "no need to worry about them gates. We do xmas main game for now."** So: the
 Christmas look of the MAIN game (house rooms, rooftop, snowman boss, runners, bugs). The gate items are set aside
 below; don't raise them until the user does.
+
+**BUILT 2026-12-09 afternoon (K: PC, side session "runner glass", started by the main session): BACK ROAD RUNNER
+GLASS-BREAK DEATH.** User: after the runner death's HEE HEE, the view freezes, cracks like glass, and the pieces fall
+away as the new run starts. Editor-tested 3 times on `_claude_test` (deleted), 0 errors and 0 warnings in the last 2
+tests. NOT in the headset. Nothing committed. No scene or prefab change (2 Game Scene not dirty).
+- HOW IT WORKS: `BackRoadRunner.Catch` calls `DeathGlass.Next("Back Road")` right after `DeathWithoutLoss.Begin`. The
+  glass waits for `GameOverHold.Shown` (the HEE HEE). 2 s later a spare camera renders the player's view once into a
+  picture (2048x1481); the picture goes on a glass pane 1 m in front of the head (VR-safe: shader `429/Death Glass`,
+  drawn in both eyes, on top of everything). First crack at +0.13 s, a second wave at +1.2 s, small creaks while it
+  holds. When `GameOverHold` lifts the black (the new run is there), the pane falls apart: about 62 pieces drop with
+  gravity and spin and fade out in 1.6 s. Sounds: `glass_hit_1-3` (crack), `glass_break_1/2` (fall), 4 Kenney
+  `glass_00x` creaks. The head camera's post-processing is off while the pane covers the view (else the picture gets it
+  twice), back on at the fall.
+- THE RESTART DOES NOT CHANGE (measured, seconds after the HEE HEE): Game Over +4.3-4.5, Recreate +4.8-5.0, Walk
+  Tuttorial +6.8-6.9 with or without the glass. Glass: freeze +2.0, cracks +2.13 and +3.23, falls when the black lifts
+  (+8.8 to +9.1), gone +10.4 to +10.7 (glass off: the black fades away at +9.8). `GameOverHold` got 2 small hooks:
+  event `Lifting` and `LiftAtOnce` (the black drops at once when the glass covers it).
+- COST: the freeze frame renders the view a second time: 1.7-2.1 ms CPU normally (18-23 ms the very first time in a
+  Play session: that frame took 50-60 ms vs 16-21 ms around it in the Editor). The pane is one mesh + 2 line meshes
+  (3 draw calls). Not measured on the Quest.
+- TURN IT OFF: **Tools > 429 Game > Runner > Glass Break Death Off** (or untick **On** in
+  `Assets/Resources/Death Glass Settings.asset`). **Glass Break Death On** puts it back. **Set Up Glass Break Death**
+  re-makes the material (`Assets/Data/Effects/Death Glass.mat`) and the settings asset and fills the sounds.
+- KNOBS (all in the settings asset): Freeze After 2 s, crack timings, Fall Seconds 1.6, Rays 11 / Rings 5 (how many
+  pieces), Ring Lines Shown 0.45 (lower = less spider-web look), Line Width, Gravity, Spin, sound volumes.
+- FILES: `Assets/Scripts/Menus/DeathGlass.cs`, `DeathGlassSettings.cs`, `Assets/Scripts/Runner/Editor/DeathGlassMenu.cs`,
+  `Assets/Shader/DeathGlass.shader`; changed `GameOverHold.cs`, `BackRoadRunner.cs` (2 lines).
+- PICTURES: `Exports/Runner/glass_death_strip_2026-12-09.png`; all shots, logs and test bots in
+  `K:/WORK_2026/08_04/_claude/runner_glass_2026-12-09/` (rg.cs, rm.cs, rm2.cs).
+
+**BUILT 2026-12-09 (same side session): BACK ROAD LOOK, the user's pick "1, 2, 3, 4" from the road mock-ups (sheet
+`Exports/Runner/road_ideas_2026-12-09.png`).** Editor-tested in Play on Christmas (`_claude_test`, deleted), 2 runs,
+0 errors, 0 warnings. NOT in the headset. Nothing committed. No scene or prefab change.
+- WHY THE ROAD WAS BLACK: the first ~45 m of road look at the inside of `Skydome(Clone)` (a dark 75 m sphere, URP Lit,
+  centred on the rooftop; the road starts 39 m from its centre), fully fogged (fog Linear 6-22 m, colour 0.05/0.06/0.07).
+- WHAT IT DOES: (1) from the giant's drop until the run ends, the Skydome's RENDERERS are hidden (its FIREKILL trigger
+  stays) so the moon sky shows; (2) the fog colour blends to night blue 0.16/0.21/0.33 in 1.5 s, and is put back when
+  the runner goes (the restart); (3) at Christmas the road's floor is `Room_Snow_Floor_Mat_Xmas` (Halloween: the old
+  Green Hallway Floor); (4) lamp posts both sides, a pair every 6 m, with painted glows (bulb, halo, a light pool on the
+  road that stops at its edge; no real lights). Before the drop (board, Ready) the road already has snow + lamps, the
+  sky is still dark.
+- MEASURED (player's view brightness, chase 3 s): before 0.033, after 0.209. Fog 1.00 blended at 3 s (0.42 at 0.6 s).
+  Dome 0/2 renderers on during the chase, 2/2 after the restart; fog after the restart the same as with the look off
+  (0.033/0.040/0.047, the start stage's own). Look OFF run: Green Hallway Floor, 0 lamps, fog and dome untouched.
+- COST (Editor numbers, not Quest): each road piece (5 alive) gets 2 renderers: posts 304 triangles (4 lamps) and glow
+  24 triangles (additive). Chase at 3 s: 68 draw calls / 23 set-pass with the look, 65 / 19 without. Frames 17.5 ms vs
+  17.3 ms over 10 s of chase.
+- TURN IT OFF: **Tools > 429 Game > Runner > Back Road Look Off** (or untick **On** in
+  `Assets/Resources/Back Road Look.asset`); **Back Road Look On** puts it back. Each part has its own tick (Open Sky,
+  Tint Fog, Lamps) and numbers (fog colour, lamp pairs per piece, sizes, colours) in that asset; the next road that
+  opens uses them. **Set Up Back Road Look** re-makes the two materials (`Assets/Data/Effects/Back Road Lamp Post.mat`,
+  `Back Road Lamp Glow.mat` = a copy of Danger Glow, both faces). The snow floor is a theme row: **Theme > Christmas
+  Setup > 20 Back Road Snow** (Back Road Look's Floor: Halloween empty, Christmas snow; runs on either theme).
+- FILES: new `Assets/Scripts/Runner/BackRoadLook.cs`, `RunnerSky.cs`, `Runner/Editor/BackRoadLookMenu.cs`,
+  `Themes/Editor/ThemeBackRoadSnowMenu.cs`; changed `RunnerRoad.cs` (lamp meshes), `BackRoadRunner.cs` (reads the look,
+  sky on from the drop, put back on disable/destroy). Christmas Theme.asset: +1 row (1743 rows).
+- PICTURES: `Exports/Runner/road_look_built_2026-12-09.png` (before/after); shots + bot `rl.cs` in
+  `K:/WORK_2026/08_04/_claude/runner_glass_2026-12-09/pics4/`.
+- Not built (the other mock-up ideas): sparkles, fireworks. Ideas 6 + 7 (bulbs, canes, trees) = next block.
+
+**BUILT 2026-12-09 (same side session): BACK ROAD CHRISTMAS ROADSIDE, mock-up ideas 6 + 7 on top of 1-4 (user: "add the
+bulbs, candy canes and trees too"; sparkles + fireworks NOT asked).** Editor-tested in Play on Christmas
+(`_claude_test`, deleted), 2 runs (roadside on / off, everything else the same), 0 errors, 0 warnings, both caught and
+restarted normally (glass death too). NOT in the headset. Nothing committed. No scene or prefab change.
+- WHAT IT IS: every 12 m road piece gets ONE extra renderer, "Roadside" = one baked mesh, 5 materials: a snow field
+  16 m out each side at road height (`Room_Snow_Floor_Mat_Xmas`, UVs carry on from the road's), coloured bulbs along
+  both edges every 0.75 m (red/green/gold/blue, dot + halo on the lamp glow material), 2 candy canes (user's
+  `Xmas_Candy_Cane`, 1.3 m, left and right between the lamp posts), 4 pines near (3.5-6 m) + 2 far (5-8 m) (Ball
+  Valley's `Pine_Tall` / `Pine_Short`), 1 small Christmas tree (user's `Xmas_Small_Tree`, 1.4 m) on one side and 1 gift
+  pile (`Xmas_Gifts`, 0.6 m) on the other. 3 different layouts; the road picks one at random per piece. No colliders,
+  no new objects while running. The user's models and materials as they are (only placed and joined).
+- CHRISTMAS ONLY: a theme row. **Tools > 429 Game > Theme > Christmas Setup > 21 Back Road Roadside** bakes
+  `Assets/Themes/Christmas/Back_Road_Xmas_Side.asset` and sets Back Road Look's **Roadside** = it on Christmas, empty on
+  Halloween (runs on either theme). Christmas Theme.asset: +1 row (1744 rows). Halloween was not switched to in a test.
+- CHANGE IT: the numbers are on `Back_Road_Xmas_Side.asset` (layouts, seed, field width, bulb spacing/colours/sizes,
+  canes, near/far pines + heights, small trees, gift piles, the models): change them, run menu 21 again. Re-run 21
+  after editing one of those models too (it copies their meshes in). Turn the roadside off alone: untick
+  **Roadside On** in `Assets/Resources/Back Road Look.asset`.
+- COST (Editor numbers, not Quest): 5,492 triangles a piece (canes 3,140 = 57%, small tree 1,240, gifts 480, pines ~380,
+  bulbs 256, field 4); 5 pieces alive = 27,460 triangles, 25 draw calls. Measured, chase at 3 s: 83 batches / 30
+  set-pass / 39,134 triangles vs 70 / 22 / 18,412 without; at 13 s: 104 / 40 / 48,761 vs 78 / 22 / 19,742. Frames
+  18.3 ms vs 17.7 ms over 10 s of chase. Cheapest cut if the Quest needs it: Canes 2 -> 1 a piece (-1,570 triangles a
+  piece).
+- FILES: new `Assets/Scripts/Runner/BackRoadSide.cs`, `Themes/Editor/ThemeBackRoadSideMenu.cs`,
+  `Assets/Themes/Christmas/Back_Road_Xmas_Side.asset` (4.1 MB: 3 baked meshes); changed `BackRoadLook.cs` (Roadside),
+  `RunnerRoad.cs` (the Roadside part), `BackRoadRunner.cs` (passes it on).
+- PICTURES: `Exports/Runner/roadside_before_after_2026-12-09.png`; shots + bot `rs.cs` in
+  `K:/WORK_2026/08_04/_claude/runner_glass_2026-12-09/pics5/`.
+
+**BUILT 2026-12-09 (same side session): BACK ROAD SPEED CANDIES (user: "only use the one that make Player move faster.
+So that when Player eat more candies = moving faster").** Editor-tested in Play on Christmas (`_claude_test`, deleted),
+1 run, 0 errors, 0 warnings. NOT in the headset. Nothing committed. Prefab change: Rooftop_Base_Z only (by the menu).
+- WHAT: the road's candies are all Candy_4 (Move Speed; same number of candies as before, the user's look as it is).
+  Each candy picked makes the road carry the player **+0.1 m/s faster** for the rest of that run, at most **+2.0 m/s**
+  (20 candies). (First built at +0.05 / +1.5; user: "make the speed per candy stronger" -> 0.1 / 2.0, same day.) Caught = back to normal for the next run. It is the runner's own speed-up: it does NOT give the real
+  Move Speed level/candy points (they would carry into the game). The tutorial board's last line now says "Candies
+  make you faster and give points." (shown once per save).
+- MEASURED (bot standing in the middle lane, no steering): 43 candies on the road, all Candy_4. At 0.1 / 2.0: chase
+  13 s: 16 candies, carry 3.01 m/s (without candies 1.41); +2.0 reached at 30 s (20 candies), carry 3.9 m/s at 43 s;
+  caught after 43 s, 102 m, 26 candies. At 0.05 / 1.5: 35 s, 65 m. Before speed candies: 25 s, 35 m. The giant still catches: it never goes slower than 0.9x
+  the player and hurries when more than 24 m behind.
+- CHANGE IT: on Rooftop_Base_Z's **Back Road Runner** (Inspector, "Moving"): **Carry Per Candy** (0.1) and **Candy
+  Carry Most** (2.0). Menu **Tools > 429 Game > Runner > Back Road Speed Candies Only** sets the candy list again
+  (re-runnable). Set Up Back Road Runner now also puts only the Move Speed candy.
+- FILES: new `Assets/Scripts/Runner/Editor/BackRoadSpeedCandyMenu.cs`; changed `BackRoadRunner.cs` (Carry Per Candy,
+  Candy Carry Most, CandySpeed, CarryNow), `BackRoadRunnerMenu.cs` (candy list), `RunnerRoad.cs` (comments),
+  `Rooftop_Base_Z.prefab` (candies 6 looks -> 1, board line).
+- HUD SPEED (user: "show the speed on the HUD"): the score's third line is **SPEED x.x m/s**, the player's real speed
+  (road carry + candies + arm swing/stick), eased 0.3 s so it doesn't flicker. Test: 1.5 m/s at 3 candies, 3.0 at 16,
+  up to 3.9; 2.1 right after a barrel bump; 0.0 when blocked. Off: untick **Hud Speed** on Back Road Runner
+  (Inspector, "Score"). Picture `Exports/Runner/hud_speed_2026-12-09.png`. Code only (BackRoadRunner.cs), no prefab
+  change. Caught after 47 s, 125 m, 36 candies, 0 errors.
+- RUN TEST 2026-12-09 (user: "do a run test"; Christmas, `_claude_test` deleted, 0 errors, 0 warnings): a bot that
+  steers into barrel-free lanes and goes for candy lanes (look-ahead 5 m for barrels, 9 m for candies).
+  Run 1, steering + walking 1.1 m/s (like arm swinging): caught after 81 s, 332 m, 167 candies, score 1167, top speed
+  5.7 m/s, 6 barrel bumps; it ended pinned against a barrel at 332 m (two rows shut different lanes inside 5 m at
+  5.5 m/s; the bot never side-steps once pinned) and was caught 8 s later.
+  Run 2, steering, road carry only: caught after 142 s, 528 m, 332 candies, score 2188, top speed 4.7 m/s, 11 bumps
+  (7 of them in the last 20 s, when the road has two barrel rows), closest gap before the catch 2.3 m.
+  Both: candy speed full (+2.0 m/s) by 12-15 s (20 candies), road carry 4.2 m/s from 60 s; +30 EXP each (Most Exp
+  cap); glass death + new start 10.4-10.6 s after the catch. For comparison: a bot standing still lasted 25 s / 35 m
+  before speed candies, 43 s / 102 m now. Editor frames 19.5-20 ms (3-13 s). Picture
+  `Exports/Runner/run_test_2026-12-09.png` (player's eyes with the HUD); bot `rr.cs`, shots `pics9/`.
+- PICTURE: `Exports/Runner/speed_candies_2026-12-09.png`; bot `rc.cs` + shots in
+  `K:/WORK_2026/08_04/_claude/runner_glass_2026-12-09/pics6/`.
+
+**BUILT 2026-12-09 (same side session): BACK ROAD BARREL SPACING + SCORE BY THE HEART + BARREL BLASTS WITH BUGS
+(user: "make the obstacle barrels placement longer so Player can at least have time to move and dodge. After 1 minutes
+... barrels can be exploded from afar and bugs come out and run toward Player's direction, stay on its lane. Move the HUD
+to the Heart's placement ... The further the Player go, distant between barrels placement can get shorter, but don't let
+them too short"; then "create a math where the bugs would spawn on the path which Player will have to choose ... they can
+barely dodge ... Player can still make a fist and punch them bugs"; "make blasts happen more often"; "if Player hit them
+cockroaches, make them jump on Player's face").** Editor-tested in Play on Christmas (`_claude_test`, deleted), 4 bot
+test sessions, 0 errors, 0 warnings. NOT in the headset. Nothing committed. Prefab change: Rooftop_Base_Z only (by the
+menu).
+- BARREL ROWS: placed by road metres now (not per 12 m piece): **14 m apart at the start, down to 8 m after 500 m** of
+  road (+-1 m), never closer than **1.5 s at the top speed** (road 2.2 + candies 2.0 + walking 1.1 = 5.3 m/s -> 7.95 m;
+  faster if the player goes faster). Rows closer than 2.4 s at top speed: the free lane moves one lane at most (no
+  side-to-side jumps). Measured: first 10 rows avg 12.8 m, last 10 avg 8.2-8.4 m, shortest 7.95 m. A steering bot that
+  walks lasted **189 s / 928 m** (was 81 s / 332 m), 2 barrel bumps (was 6).
+- SCORE: no longer floating in front of the eyes. It sits just **above the health heart** (top-left of the view, same
+  spot as the heart, head-locked, the heart number's font and see-through-everything material, size 0.26). CAUGHT! and
+  RUN! show there too; it clears when the road closes. Off: untick **Hud By Heart** (old floating line comes back).
+- BARREL BLASTS (from **60 s** into the chase): the math: the path = the free lane of the next barrel row (of two, the
+  one nearest the player). The row after it blows up **in that lane** (flash, smoke, confetti burst, explosion_big_1 bang;
+  no damage), timed so the first bug meets the player **0.8 s after they come through the next row** (D = (zb - zm) x
+  (v + bug speed) / bug speed, zm = next row + v x 0.8). 2-3 bugs (the Cockroach look, 1.6x, run animation, no AI)
+  run down that lane at 2.5 m/s, hopping over barrels. Measured: planned meeting vs real within 0.03-0.1 s (3.49 vs
+  3.53, 2.38 vs 2.45, 1.57 vs 1.60 s). A dodging bot got out of the way every time (side gap 1.46-1.60 m).
+  Chance a row **0.8** (was 0.35; user "more often"), at most one blast every **3 s**: about one blast every **6.5 s**
+  (13 in 84 s; at 0.35 it was one every 18 s).
+- PUNCH A BUG: a closed fist moving **1 m/s or faster** (the hand's own speed) with its knuckles within **0.55 m** of a
+  bug, up to **1.3 m** over the road, pops it (confetti + fist_bump_punch sound), no stumble. Test: 11 bugs popped with
+  9 punches, 0 stumbles from bugs.
+- FACE JUMP: running into a bug (body) = the usual stumble, and the bug **leaps onto the face** (0.3 s; the house
+  roaches' cling spot: 0.4 m in front, 0.13 m below the eyes, belly to the player, size 1.1, crawling). It **bites every
+  2 s** (bug_Attack sound, a stumble each; no health lost) until **any hand slaps or punches it** (1.2 m/s or faster,
+  within 0.25 m): flung away, then pops (bug_get_hit_1 sound). One at a time; more bugs run into pop as before. The catch
+  pops it off at once. Test: bug 1 bit once, 1 slap knocked it off; bug 2 left on: 5 more bites until caught; nothing
+  left on the camera after the new start. Off: untick **Bug Face Jump**.
+- CHANGE IT (Rooftop_Base_Z, **Back Road Runner**, Inspector): "Barrel rows": Row Gap Start 14 / End 8 / Metres 500,
+  Dodge Seconds 1.5, Far Jump Seconds 2.4, Walk Allowance 1.1. "Barrel blasts": Blast After Seconds 60 (-1 = never),
+  Bug Dodge Seconds 0.8 (the "barely" window), Blast Most Ahead 32, Blast Chance 0.8, Blast Every 3, Bug Scale 1.6,
+  Bug Speed 2.5, Bugs Per Blast 2-3, Punch Reach/Height/Speed 0.55/1.3/1, Bug Face Jump + Face Offset/Scale/Bite
+  Seconds/Slap Reach/Slap Speed. "Score": Hud By Heart, Hud By Heart Size 0.26, Hud By Heart Offset.
+  Menus: **Tools > 429 Game > Runner > Back Road Barrel Blasts And Bugs** (re-runnable: bug look, effects, sounds,
+  chance 0.8 / every 3 s, face jump on) and **... Off** (Blast After Seconds -1). Never re-run Set Up Back Road Runner
+  (it rebuilds Runner_Giant).
+- FILES: changed `RunnerRoad.cs` (rows by metres, blasts, bugs, punches, face jump), `BackRoadRunner.cs` (settings,
+  HUD by the heart, bites = stumbles, DropFace on the catch); new `Assets/Scripts/Runner/Editor/BackRoadBlastsMenu.cs`;
+  `Rooftop_Base_Z.prefab` (bug look, 3 effects, 5 sounds, chance 0.8).
+- PICTURES: `Exports/Runner/barrels_bugs_hud_2026-12-09.png` (rows, blast, score by the heart),
+  `Exports/Runner/bugs_path_punch_face_2026-12-09.png` (bugs in the lane, a punch pop, a bug on the face). Bots
+  `rb.cs` (spacing), `rp.cs` (path + punch), `rf.cs` (face jump), shots `pics10-12/` in
+  `K:/WORK_2026/08_04/_claude/runner_glass_2026-12-09/`. Test-only: those bots set Blast After Seconds 20 on the live
+  runner (the prefab keeps 60).
 
 **Played 2026-12-08 evening (K: PC), Editor only, on Christmas, `_claude_test` (deleted):** theme switch to Christmas =
 1622 values in 104 files, 0 problems; 5 Play runs, **0 errors in every run**. Start rooftop: snow on (about 1,010
@@ -109,6 +285,14 @@ snow." Analysed first, then "Yes, build all". Editor-tested on Christmas (`_clau
 ### 1. Christmas main game: the user's look check
 - [ ] Look through the pictures in `MORNING_NOTES.md` sections 2-11 (the "please check" items): snowballs, snowman boss,
       tree, snow bugs, prints, rooms and rooftop, decor and snow, seamless snow, coal stones, laughing face.
+- [x] **Back road look (2026-12-09):** user picked 1, 2, 3, 4 (open sky, blue fog, snow floor, lamp posts): BUILT, see
+      the block at the top of LEFT TO DO. Look check: `Exports/Runner/road_look_built_2026-12-09.png`.
+- [x] **Back road Christmas roadside (2026-12-09):** user added ideas 6 + 7 (bulbs, candy canes, pines, small tree,
+      gifts): BUILT (Christmas Setup 21). Look check: `Exports/Runner/roadside_before_after_2026-12-09.png`.
+- [x] **Back road speed candies (2026-12-09):** only Candy_4 on the road, each picked = road carry +0.1 m/s (max +2.0).
+- [x] **Back road barrels, score, blasts + bugs (2026-12-09):** rows 14 -> 8 m (never under 1.5 s at top speed), score
+      above the heart, blasts from 60 s on the player's path (0.8 s dodge window), punch pops a bug, a bug run into
+      leaps on the face until slapped off.
 - [x] **Rooftop walls:** cracks removed 12-08 night (colour + own normal map).
 - [ ] **New 12-08 night:** snow floors indoors, magic snow + glints everywhere (MORNING_NOTES 14). Snow brightness in the
       warm rooms OK? Glints too small / too many?
@@ -121,7 +305,309 @@ snow." Analysed first, then "Yes, build all". Editor-tested on Christmas (`_clau
 - [ ] **15 XR sample materials** (`Assets/Samples/XR Interaction Toolkit/...`, `Assets/XRI_Examples/...`): Unity
       re-saved them during the theme switching. Not game materials. Keep, or the user undoes them with git.
 - [ ] **Boss butt cracks:** off on purpose (user 2026-11-11). Only if the user wants them back (MORNING_NOTES section 3).
-- [ ] **Before a Christmas build:** switch with Tools > 429 Game > Theme > Christmas (Halloween puts everything back).
+- [x] **Before a Christmas build:** switch with Tools > 429 Game > Theme > Christmas (Halloween puts everything back).
+      **DONE 2026-12-09 morning (K: PC) for the Steam update: the project is NOW ON CHRISTMAS** (1695 values in 111
+      files, 0 problems; Check 1697/1697 on Christmas; 112 files changed in git, not committed). Smoke test on
+      `_claude_test` (deleted): start rooftop 1,112 flakes + 15/15 decor; bedroom snow indoors, 18/18 snow floor tiles;
+      CP Boss: snowman boss awake + minions, 59-91 fps Editor; 0 game errors. Windows player scripts compile clean.
+      Still seen: 2 cobwebs in the small bedroom at Christmas. Switch back to Halloween before any Christmas Setup menu.
+- [x] **Hat tables snow on top (2026-12-09, user: "this table and another table like this in livingroom go up from the
+      snow, help me snow the table surface").** NEW **Christmas Setup > 14 Hat Table Snow** (`ThemeHatTableSnowMenu.cs`,
+      run on Halloween): Lair_Hat_Table (bedroom) + Lair_LR_Hat_Table (living room) wear `Hat_Table_Wood_Snow_Mat_Xmas`
+      / `Hat_Table_Cloth_Snow_Mat_Xmas` (the LR top's Sofa_Furniture_Mat inlay); their drops' top piece
+      (Livingroom_Table_2_Drop.000) wears `Hat_Table_Top_Snow_Mat_Xmas`. 5 rows, note "Hat Table Snow"; pack 1702 rows.
+      **Shader:** NEW `_SnowTopAbove` in 429/Xmas Snow Lit ("Only Above", object height in m, -1000 = off, the default,
+      so every other material is unchanged): the tables' lower shelf (0.16 m) and the rails under the top (0.52 m) face
+      up too, so the table copies use 0.555 (top at 0.58). Added in `make_shader.py` (it rebuilt the old shader byte for
+      byte first) and regenerated; backups `K:/WORK_2026/08_04/_claude/xmas_tablesnow_2026-12-09/backup/`. Done by
+      Halloween -> menu 14 -> Christmas (Check 1702/1702 on Christmas). Played on `_claude_test` (deleted): both tables
+      rise from the floor with snow on the top only, 0 game errors; Windows player scripts compile. Pictures
+      `Exports/Xmas/Pictures/unity/xmas_check/hat_table_snow_*_2026-12-09.png`. Not checked: a broken table's pieces.
+- [x] **Playroom "cockroach shit" removed (2026-12-09, user: "check the playroom stage, there is something that looks
+      like cockroach's shit, find it and remove it").** It was the roach egg pile (Lair_Roach_Eggs: 5 brown egg sacs on
+      the floor at (-4.4, 1.9); the user called the same pile "cockroach shit" on 11-29 when it got colliders). NEW menu
+      **Lair > Remove Roach Egg Piles** (LairTidyMenu.cs) took every Lair_Roach_Eggs_Pos out of the scene: the playroom's
+      --Livingroom_Jenga-- / --Livingroom_Jenga Chaos-- and then (user: "Yes, remove it") the living room's
+      --Livingroom-- (3 points + their Staggered Spawn entries). LairPlayroomMenu and LairLivingroomMenu no longer place
+      it; the prefab stays. **SCENE CHANGE: SAVED (checked 2026-12-09 11:40: the scene file on disk has 0 Lair_Roach_Eggs_Pos, git HEAD had 3; no unsaved changes).** Played on Christmas (`_claude_test`,
+      deleted): playroom (Jenga Tower) and living room (LR - Stuffs) have 0 egg sacs, 0 game errors. Pictures
+      `Exports/Xmas/Pictures/unity/xmas_check/playroom_roach_eggs_before/after_2026-12-09.png`,
+      `livingroom_roach_eggs_after_2026-12-09.png`.
+- [x] **Snowman boss arm snowballs (2026-12-09, user: "every time he punches or shoots his fist out, there are more
+      snowballs at the join between the fist and the shoulder ... to make his arm shoot out longer, instead of flying so
+      weird").** NEW `SnowArmChain.cs` (Scripts/Themes) on the snowman's Animator object (pumpkin_boss_Z "Model", the Doom
+      variant inherits it; Opening_Battle "Boss"): when the elbow-to-fist gap passes 0.22 m (walking/clap reach ~0.2) a
+      chain of snowballs grows out of the elbow ball and fills the gap to the fist (full chain at 0.44 m), elbow-sized at
+      the elbow up to 0.6x the fist at the fist, each spaced by its own size (no holes); they shrink back as the fist
+      returns. Looks only (no colliders); wears the body material and copies its hit blink. Ball mesh
+      `Themes/Christmas/Models/Snowman_Arm_Ball.asset` (the elbow ball, centred). Set up by NEW menu **Christmas Setup >
+      15 Snowman Arm Snowballs** (ThemeSnowArmMenu.cs; any theme, re-runnable); rows note "Snowman Arm Snowballs" = off on
+      Halloween, on at Christmas. Tuning on the component: Start Gap / Elbow Size / Fist Size / Spacing / Max Balls.
+      Tested on Christmas (`_claude_test`, deleted): bedroom stills 6 balls at the punch peak (0.9 s), 5 for punch_L, 3 in
+      the spin, 0 idle/run; a real CP Boss fight showed balls on 100 frames (max 5); 0 game errors. Not headset-checked;
+      the opening cutscene's boss not watched. Prefab changes are saved (no scene change). Pictures
+      `Exports/Xmas/Pictures/unity/xmas_check/snowman_arm_snowballs_*_2026-12-09.png`.
+      Then user: "make the snowballs a bit bigger" -> sizes x1.3 elbow / x0.75 fist (were 1 / 0.6; constants ElbowSize /
+      FistSize in ThemeSnowArmMenu, written on every run; also the script defaults). Bigger balls = a few less: punch peak
+      5 balls (max radius 0.36 m), punch_L 4, spin 3, idle 0; 0 game errors. Pictures above retaken.
+      Then user: "add a snow puff when the balls appear" -> new balls puff snow at the elbow ball's surface (towards the
+      fist): NEW `Themes/Christmas/Effects/Snow_Arm_Puff.prefab` (copy of the shared 3D Smoke_Puff: 9 white/icy chunky
+      puffs, a little burst out, 0.55-0.85 s, world space) on `Snow_Arm_Puff_Mat` (Smoke Puff 3D copy, opacity 0.75,
+      bottom 0.8), played through EffectPool (warmed x4, copies freed after 1.2 s). SnowArmChain fields Puff / Puff Size
+      (2 x the elbow-end ball) / Puff Gap (0.04 s per arm); balls that come within the gap are owed and puffed together
+      as one bigger puff (up to 2x). Menu 15 makes the puff and writes Puff + Puff Size. Real-speed punch in the bedroom:
+      2 puffs per punch, 3 in the spin; 0 game errors. Pictures `snowman_arm_snow_puff_*_2026-12-09.png`.
+      Then user: "make the puff a bit smaller. add more snowball when the snowball man clapping" -> Puff Size 2 -> 1.5
+      (burst cap 2 -> 1.7). CLAP FILL: SnowArmChain now has 4 gaps (elbow-fist + shoulder-elbow per arm; Arm.shoulder =
+      UpperArm ball, measured by menu 15). While the Animator plays (or blends into) a Fill State (default "clap", the
+      same name on pumpkin_boss_Z and Opening_Battle) the fill grows in over Fill Blend 0.15 s: every gap gets its whole
+      length of balls at Fill Spacing 0.6 (at least 1 ball), and shrinks away after. Clap puffs: one per gap at Fill Puff
+      Size 0.5 (all 4 at once made a cloud over his body). Bedroom real-speed clap: 7 extra balls (4 shoulder-elbow), 4
+      small puffs; punch unchanged (5 balls, upper 0); 0 game errors. Pictures `snowman_clap_snowballs_*_2026-12-09.png`.
+      Then user: "make the clap snowballs a bit bigger" -> SnowArmChain Fill Size 1.3 (x the punch chain's ball sizes,
+      clap fill only; the gap then holds fewer: 4 balls, 2 shoulder-elbow, at full fill) and the clap puff keeps its
+      size. Punch unchanged (5 balls). 0 game errors; pictures retaken.
+      Then user: "make the punch puff a bit smaller too" -> Puff Size 1.5 -> 1.2 (menu 15 const + script default); the clap
+      puff kept its size via Fill Puff Size 0.5 -> 0.625 (0.625 x 1.2 = 0.75), also written by menu 15 (FillPuffSize).
+      Menu 15 re-run: all 3 bosses puff 1.2 / clap 0.625. Bedroom: punch 5 balls, 2-3 puffs; clap 4 balls, 4 puffs;
+      0 game errors. Pictures `snowman_arm_snow_puff_punch_front/side_2026-12-09.png` retaken.
+      Then user: "make the punch snowballs a bit bigger too" -> new SnowArmChain Punch Size 1.25 (x elbow/fist sizes,
+      punch chain only; menu 15 const PunchSize writes it; the clap keeps Fill Size 1.3, puffs keep their size). Bigger
+      balls = fewer: punch 5 -> 4 balls, spin still 3 (frame log at real speed: 3 from 0.49 s, held), clap unchanged
+      (4); 0 game errors. Pictures `snowman_arm_snowballs_punch_front/side_2026-12-09.png` retaken. (The picture
+      script's spin shots at 0.6-0.9 s showed 0 balls: its timing, not the chain; trust the frame log.)
+      Then user: "make the spin snowballs a bit bigger too" -> new SnowArmChain Spin Size 1.5 (x elbow/fist sizes) while
+      the Animator plays a Spin State (default "cyclone", in both controllers), blended over Fill Blend; else Punch
+      Size 1.25. Menu 15 const SpinSize writes it. Bedroom frame log (real time): spin 3 balls from 0.5 s, biggest
+      r 0.36 m; punch still 4 balls; 0 game errors. Pictures `snowman_arm_snowballs_spin_front/side_2026-12-09.png`.
+      Test with Temp scratchpad spinlog.cs (real-time logger + pictures), not the Time.time picture script.
+      Then user, on the spin side picture: "add few more snowball chain there" -> measured: in the spin the FIST swells
+      (r 0.44-0.53 m vs elbow 0.14), so the chain's sizes ramped to it and each gap held 1 huge/partial ball; the
+      shoulder-elbow gap (0.25 m) had none. Now the spin fills BOTH gaps like the clap (Spin Spacing 0.4, Spin Size
+      1.5) and Spin Ramp 1.3 caps how much the balls grow towards the fist. Menu 15 writes SpinSpacing/SpinRamp.
+      Bedroom frame log: spin 3 -> 9 balls (4 shoulder-elbow), biggest r 0.32; punch still 4; clap 4-6 as before;
+      0 game errors. Pictures `snowman_arm_snowballs_spin_side/side2/sheet_2026-12-09.png` (sheet = 6 moments).
+  - [x] 2026-12-09 ENEMY VISUAL CHECK (Christmas, user: "check all the enemies and miniboss's visual"): 47 used enemy
+      prefabs spawned one by one in the bedroom (Play, pictures; no changes made). No broken meshes / missing
+      materials / bad shaders / errors. Christmas look OK: all small/normal/fat bugs + Spider/Cockroach/Bee_Boss (snow
+      bugs), Bug_Pumpkin, Fat/Bowling pumpkins, Pumpkin_Man, snowman boss. NOT themed (still Halloween):
+      (a) Spider_Giant, Cockroach_Giant, Spider/Cockroach/Bee_Boss_PumpkinButt bodies, Flea = plain *_Smol_Mat (menu 3
+      Snow Bugs only covers *_Smol_Pumpkin{,_Green,_Ghost}_Mat); (b) ALL slimes (Flying/Bomber/Pot Diver/Daruma/
+      Rainbow/PG White/Slime_Big x4/Hunter/Playful/Small/Paint Giant) = pumpkin heads with jack-o'-lantern faces, no
+      theme rows; (c) skulls = green bone (neutral). Runner_Giant = red snowball: RunnerGiant script tints _BaseColor
+      (1,0.3,0.2) on purpose. Pumpkin_Mob_6/7 keep orange pumpkin skirts. Rooftop Pumpkin_Boss (barrel; Pumpkin_Boss_Pos
+      spawners OFF, nothing names them) shows a flat snow patch. Spawning Pumpkin_Boss switches on the boss sky (test
+      gotcha: spawn it last). Sheets: Exports/Xmas/Pictures/unity/xmas_check/enemies_*_2026-12-09.png. (a) DONE below
+      (menu 16); (b) slimes left as they are (user picked bugs + mini bosses).
+      Then user: "make the jump slam snowballs bigger too" -> measured: the slam barely stretches the arm (elbow-fist
+      gap -0.13..0.39 m, fist swells r 0.32-0.51), so it showed 0 balls until 0.9 s then 1 half-grown ball (r <= 0.16);
+      a bigger size alone would not show (radius = size x k, k < 1). Now "jump_slam" (Slam States) is a fill state like
+      the spin: both gaps, at least 1 full ball each, Slam Size 1.5, Slam Spacing 0.6, Slam Ramp 1.3; the fill with the
+      biggest weight (clap / spin / slam) picks the size and spacing. Menu 15 writes SlamSize/SlamSpacing/SlamRamp.
+      Bedroom frame log: slam 3-4 full balls from the start (2 shoulder-elbow), biggest r 0.25-0.34; punch 4, clap 4-6,
+      spin 9 unchanged; 0 game errors. The jump-start puffs stay in the air where he took off (pooled world puffs).
+      Pictures `snowman_arm_snowballs_slam_side/front/sheet_2026-12-09.png`.
+      Then user: "when he jumps, leaves a smoke spread out effect" (picked: white snow-smoke ring spreading along the
+      floor from his feet, Christmas only, no arm puffs hanging in the air). NEW Christmas Setup > 19 Snowman Jump Snow
+      (then '... Snow Ring'; ThemeSnowJumpRingMenu.cs): Snow_Jump_Ring = Boss_Ground_Blast copy with only Shockwave (icy) + Dust Ring
+      (white/icy, Snow_Arm_Puff_Mat, 32 puffs, size 1.5-2.4, speed 8.5-13; Boom/Smoke Column/Dirt taken out). New
+      PumpkinBossFx Take Off Blast (theme row, Object: Christmas = Snow_Jump_Ring, Halloween = none = old Medium ground
+      blast) + PumpkinBossFx.TakeOff(); PumpkinBossBrain's two take-offs (leg jump 0.6 s, butt bounce) call TakeOffBlast.
+      SnowArmChain: no puffs while the slam weight > 0. Bedroom: ring 32 puffs out to 2.2 m in 1 s, 0 arm puffs, 0 old
+      parts, 0 game errors. Opening cutscene jump has no take-off smoke (either theme), not changed. Pictures
+      `snowman_jump_snow_ring_front/sheet_2026-12-09.png`.
+      Then user: "make the landing smoke snow too" -> menu 19 renamed "19 Snowman Jump Snow" (same file
+      ThemeSnowJumpRingMenu.cs, note 'Snowman Jump Snow') also builds Snow_Jump_Landing: Boss_Ground_Blast copy, every part
+      kept and sized as before, in snow (icy-white Boom flash, icy Shockwave, white Dust Ring + Smoke Column on
+      Snow_Jump_Smoke_Mat = the blast's smoke material copied, opacity 0.4 kept so the view isn't whited out, bottom 0.8,
+      brightness 1.1; Dirt = snow chunks). New PumpkinBossFx Landing Blast (theme row: Christmas = Snow_Jump_Landing,
+      Halloween none = old Huge blast) + PumpkinBossFx.Landing(); JumpSlamLands (leg jump + butt bounce) calls
+      LandingBlast. Ground/TakeOff/Landing share GroundLike (same sizes, Shockwave screen size, booms). Only the jump
+      landing changed: the other Huge blasts (transform, death, etc.) stay the dirt blast. Bedroom: landing at 1.32 s, 0
+      old-blast parts, see-through from the player's spot; 0 game errors. Pictures
+      `snowman_jump_snow_landing_front/eye/sheet_2026-12-09.png`.
+      Then user: "make the transform and death smoke snow too" -> menu 19 renamed "19 Snowman Snow Blasts" (note
+      'Snowman Snow Blasts'). Landing Blast now also used for the transform (Big at start, Huge at 1.2 s emerge) and death
+      (Gone, Huge): PumpkinBossFx.Landing(point, strength, size), brain LandingBlast(at, strength). Death bursts: new
+      PumpkinBossBrain rows Smoke -> Snow_Boss_Puff (Smoke_Flash_Small_Puff copy, white, Snow_Jump_Smoke_Mat; also the
+      hit-as-head/dizzy/roar-minion puff) and Pumpkin Break -> Snow_Boss_Break (pumpkin_2_Drop copied WHILE CHRISTMAS IS
+      ON so it keeps the Snowballs theme's snowball pieces; its orange Smoke_Blast white; the menu won't make it on
+      Halloween). BreakButt's Huge blast and the fist/sink blasts are still the dirt ground blast. Bedroom: transform 2
+      blasts + death 10 bursts + last blast all snow, 0 old blast/puff/break parts, 0 game errors (brain off, its
+      private StartBursting/BurstPumpkin called by reflection). Candy drops flying out keep their own look. Pictures
+      `snowman_transform_snow_side / snowman_death_snow_side / snowman_transform_death_snow_sheet_2026-12-09.png`.
+      Then user: "Yes, all snow" (butt break, fist slams, the rest) -> menu 19 also themes PumpkinBossFx Ground Blast ->
+      Snow_Jump_Landing (every other ground blast: butt break, fist slams, sinking dust, claps...), Hit Blast ->
+      Snow_Boss_Hit (Boss_Hit_Blast copy: icy flash + ring, white puffs) and Scrape Dust -> Snow_Boss_Scrape
+      (Boss_Scrape_Dust copy: white dust, snow bits). No code change. Black vomit smoke kept (hides its bugs). Bedroom:
+      fist slams, Huge, 8 scrapes, hit, Small all Snow_* parts, 0 Boss_* parts, 0 game errors. Picture
+      `snowman_all_blasts_snow_sheet_2026-12-09.png`, `snowman_hit_snow_eye_2026-12-09.png`.
+      Then user: "make the vomit smoke snow too" -> menu 19 also makes Snow_Vomit_Stream / Snow_Vomit_Cloud
+      (Boss_Vomit_Stream/Cloud copies: separate prefabs PumpkinBossFx copies at load, NOT children of the boss; white/icy
+      0.8,0.87,0.96..1 on Snow_Vomit_Smoke_Mat = Smoke Puff 3D Dark copy, opacity 0.65 kept so the cloud still hides
+      the bugs, bottom 0.8, brightness 1.1) + PumpkinBossFx Vomit Stream / Vomit Cloud theme rows. Originals untouched.
+      Bedroom: stream from the mouth + cloud rolling out white, no black smoke in 6 pictures, 0 game errors. Now
+      every boss effect is snow at Christmas. Pictures `snowman_vomit_snow_front/sheet_2026-12-09.png`.
+      Then user: "make the punch hit smoke snow too" = the Hit Splash (Enemy_Hit_Splash, C Cartoon Splat) the boss
+      showed in Pumpkin Splash orange. Menu 19 now adds a HitSplashColour to pumpkin_boss_Z's root (once, at Hit
+      Settings' Pumpkin Splash 1,0.52,0.02 = as before) + theme row colour -> icy 0.8,0.9,1 (Christmas). Doom variant
+      inherits. Bedroom: 3 hits (2.5/5/9 power) splat + 6 drops avg ~0.85,0.93,1, 0 game errors. Less contrast on the
+      white body than orange (best on the scarf): check in the headset. Other enemies' splats (Boxing Snowman etc.)
+      unchanged. Pictures `snowman_punch_splat_snow(_sheet)_2026-12-09.png`.
+      Then user: "Yes, do it" (Boxing Snowman's punch splat too). Pumpkin_Man doesn't use the Hit Splash: a head
+      punch plays PumpkinBoxer Hit Effect = Whack_Hit_Pumpkin. Menu 19 now makes Snow_Boxer_Hit (Whack_Hit_Pumpkin copy:
+      Flash/Seeds/Puff icy white, Ring icy, orange Pulp -> snow bits) + Pumpkin_Man theme row hitEffect (Halloween keeps
+      Whack_Hit_Pumpkin; Whack_Round untouched). Its grey Puff Effect (where pieces land) is unchanged. Bedroom: 3 hits,
+      all 5 parts blue-white (~0.9,0.95,1), 0 game errors. Picture `boxing_snowman_punch_snow_sheet_2026-12-09.png`.
+      Scarf of the snowman boss (user asked where to edit it): XB_Snowman_Scarf in Exports/Xmas/Xmas_Models.blend
+      (collection Xmas_Snowman_Boss) -> save -> xmas_models.py --parts none --export Snowman_Boss_Parts -> Unity on
+      Halloween: Christmas Setup > 1 Snowballs -> back to Christmas. Never --parts boss after hand edits.
+      Then user: "make the boxing snowman's landing puff snow too" -> menu 19 adds Pumpkin_Man row PumpkinBoxer Puff
+      Effect -> Snow_Boss_Puff (one puff for 7 spots: pieces landing, knock-down, gloves...). Bedroom: 3 puffs (0.4/0.8/
+      1.2), 12 smoke bits avg ~0.93,0.96,1, 0 game errors. Picture `boxing_snowman_puff_snow_sheet_2026-12-09.png`.
+      Then user: "make the boxing snowman's knockdown smoke snow too": its own knockdown puffs were already that puff
+      (+ Snow_Arm_Puff from the arm chains); the last grey one was the ROUND's puff (BoxingGate / SparringRound
+      puffEffect = Smoke_Flash_Small_Puff: next man after a KO x2/x3, chests, seed pieces, level pick) -> menu 19 rows on
+      Boxing_Gate.prefab + Sparring_Round.prefab -> Snow_Boss_Puff (Halloween keeps the grey). Bedroom test (Begin +
+      KnockDown by reflection + the gate puff): every puff ~0.92,0.96,1, 0 Smoke_Flash, 0 game errors. Picture
+      `boxing_snowman_knockdown_snow_sheet_2026-12-09.png`.
+    - **Xmas_Models.blend is STALE (checked 12-09 14:40, user: "Check Xmas_models.blend and re-export"): NOT exported.**
+      The user's 14:24 save (and the 8 Dec 17:38 commit) has OLDER models than Unity: snowman boss = square coal, plain
+      red scarf, no holly (Elbows/Shoulders/Waist/Nose = the same vertices as `xmas_boss_2026-12-08/Xmas_Models_before_
+      boss_v2.blend`); laughing runner head = open mouth + tongue back (user picked the coal smile); the 4 little
+      snowmen = square coal (the user's round stones gone). Unity's FBX = the 8 Dec 14:32 backup
+      `xmas_stones_2026-12-08/Xmas_Models_before_radio.blend` (lights/collars in it are unused: no vines). Likely the
+      old second Blender window saved over the 8 Dec afternoon work. Today's own edits vs the commit: boss scarf/buttons
+      (on the old boss), XC_Evil_4, XS_Snowball_Fat_Below (its 5 bottom stones gone). Asked the user: restore Unity's
+      look into the .blend or export as is. Tools + a no-save test export: `K:/WORK_2026/08_04/_claude/xmas_reexport_
+      2026-12-09/` (dump_blend.py, compare_fbx.py, render_check.py, fbx_new/). Pictures `Exports/Xmas/Pictures/
+      blender_check_2026-12-09/`.
+      12-09 ~14:50 user picked Unity's boss ("I want to use this one, but cant find the scarf"): in the user's OPEN
+      Blender (MCP, NOT saved: the user saves) the meshes of 17 XB_Snowman_* parts (not Collars/Light_*: no vines),
+      XC_Evil_1/4/6 and XS_pumpkin_Z_001/004/005/008 were swapped for the 8 Dec 14:32 backup's; the laughing head's
+      children replaced by the backup's (Mouth, Tongue, Stone_Mouth_01-07 gone = coal smile). Hash check: 24 objects =
+      backup, 96 = the user's save, 0 others. XS_Snowball_Fat_Below kept as the user saved it. Xmas_Snowman_Boss
+      collection eye turned ON (it was off: why the scarf couldn't be found), scarf selected + framed. Undo: Ctrl+Z or
+      File > Revert; the user's 14:24 file is also copied at `.../xmas_reexport_2026-12-09/Xmas_Models_NOW.blend`.
+      NEXT: user saves, edits XB_Snowman_Scarf -> export `--parts none --export Snowman_Boss_Parts` (compare first).
+      15:00 user edited the scarf, then: "Check how I reduce the number of triangle. Do the same" / "the snowball
+      triangles, not the scarf": their 14:24 save had the balls as lower quad spheres (squares per side: elbows/
+      shoulders 3, waist/chest/fists 4, head 5). In the OPEN Blender the 10 XB balls were rebuilt at cuts Base 5,
+      Waist/Chest/Fists 3, Head 4, Shoulders/Elbows 2 (add_body's cube sphere), every point ray-cast onto the old
+      ball (shape/lumps kept), UV (snow fade 0.06-0.94) from the old surface, sw 0, smooth: balls 6684 -> 1932 tris,
+      whole boss 9260 -> 6764 in Unity (lights 1728 + collars 528 kept). Stones/buttons still sunk 35-38%, 0 floating.
+      MY MISTAKE FIXED: Collars, Light_Wire, Light_Bulbs ARE real boss parts (BossRules; "no vines" = the old
+      pumpkin's vines) -> appended back from the backup at x=7 m as before (export zeroes the location).
+      Exported from a copy (`.../xmas_reexport_2026-12-09/Xmas_Models_LIVE_lowballs.blend`, xmas_models_boss.py):
+      only the 10 balls + the user's scarf differ from Unity's. Unity: Snowman_Boss_Parts.fbx in, Theme Halloween ->
+      Setup 1 -> Christmas -> Setup 15: Snowman_Boss_Z 6190v/11516t -> 4707v/6764t, Snowman_Arm_Ball 108 tris, 0
+      errors, scene not dirty. Pictures `snowman_boss_light_balls_2026-12-09.png`. Old FBX/meshes backed up in
+      `.../xmas_reexport_2026-12-09/unity_fbx_before/`. THE USER MUST SAVE THE BLEND (unsaved at 15:25).
+      FOUND (old, not from this change): in idle the coal eyes ride the eye bones up onto the hat (0.4-1.9 s), the
+      same with the old mesh (`snowman_boss_eyes_idle_old_vs_new_2026-12-09.png`). Eyes follow eye.L/R (BossRules).
+      FIXED 15:40 (user "Yes, fix the eyes"): BossRules Snowman_Eyes now ride HeadTop like the brows/nose/mouth
+      (ChristmasThemeSetup.cs), Setup 1 + Setup 15 re-run (Halloween -> Christmas), 6764 tris unchanged, 0 errors,
+      scene not dirty. Eyes stay under the brows through idle and jump_slam (no more eye squint from the old
+      pumpkin's eye bones). Pictures `snowman_boss_eyes_fixed_before_after_2026-12-09.png`, `..._jump_slam_...png`.
+      USER PICK "Bugs and mini bosses" (not the slimes) + "remove the snowball and skull on Mini Bosses Pumpkinbutt"
+      -> DONE: new menu **Christmas Setup > 16 Mini Boss Look** (ThemeMiniBossMenu.cs, either theme, re-runnable).
+      RED Christmas look = the green snow-bug texture recoloured red (`<Bug>_Enemy_Pumpkin_Red_Color_Xmas.png` in
+      Themes/Christmas/Textures/Bugs; numpy hue swap, green shell -> red, the green shell's red stripes -> snow, the
+      spider's holly kept green; same UVs) on `<Bug>_Smol_Red_Mat_Xmas` (Themes/Christmas/Materials = copy of the
+      _Green snow mat: snow normal map + eye glow). Rows (note "Mini Boss Look", 20): Spider_Giant + Cockroach_Giant
+      (the secret giants; Halloween keeps the old brown look) and Spider/Cockroach/Bee_Boss_PumpkinButt wear it on
+      their 3 model slots; on the PumpkinButt bosses pumpkin_4 (= Snow_Butt snowball on Christmas), Skull (spider's
+      butt) and Skull_Mask.000 (cockroach, bee heads) are OFF on Christmas (Halloween unchanged). Spider PumpkinButt
+      keeps its Santa hat. Flea NOT done: not in the game (only TheFlea / old scenes use it). Play-checked in the
+      bedroom: all 5 wear the red mats, butt + skulls gone, 0 game errors. Picture
+      `minibosses_red_christmas_2026-12-09.png`. ChristmasThemeSetup.CopyTextureSettings is now internal.
+      Then user [spider back picture]: "smoothen the white snow part" -> the red look is now made by
+      Exports/Xmas/tools/snow_bugs_blender/red_minibosses.py (`--apply`; numpy + scipy, no Blender): recolour as before +
+      the big snow caps on the red shell smoothed (masked blur 60 texels in the colour: the 12 blue spokes that read as
+      panel seams are gone; normals blurred 10 + 35% flatter) into new `<Bug>_Enemy_Pumpkin_Red_Normal_Xmas.png`
+      (menu 16 uses it when there, copies the green normal's import settings). Holly, icicle tips, candy canes, eyes
+      and the cockroach's ice wings keep their detail; the green snow bugs are unchanged. Backups of the first red
+      textures: K:/WORK_2026/08_04/_claude/minibosses_xmas_2026-12-09/backup_red_v1. Play-checked (bedroom), 0 game
+      errors; `minibosses_smooth_snow_before_after/_spider_zoom_2026-12-09.png`. Still there: the snow's lower edge
+      on the spider has a straight step where two UV pieces meet (it was there before).
+      Then user: "Yes, round it" -> FIXED. Cause: the 3 spider model versions share one texture; Spider_Smol and _2 share
+      the UV layout (heights differ up to 21%) but Spider_Smol_3 has its OWN layout (880 verts, ~900k body texels mapped
+      elsewhere), and the snow paint was baked on Spider_Smol, so on _3 the snow stopped at a straight mesh edge + step
+      (Blender renders: `minibosses_spider_models_before_blender_2026-12-09.png`). Fix (no UV change): snow_spider.py
+      got optional env SNOW_ONLY / SNOW_OUT / SNOW_LOOKS (default run unchanged); green look painted for Spider_Smol_3
+      alone -> Exports/Xmas/tools/snow_bugs_blender/v3/; red_minibosses.py job Spider_V3 (holly found by itself) ->
+      `Spider_Enemy_Pumpkin_Red_V3_Color/_Normal_Xmas.png`; menu 16 makes `Spider_Smol_3_Red_Mat_Xmas` and gives it to
+      every *_3 renderer (Spider_Giant + Spider_Boss_PumpkinButt Spider_Smol_3). Play-checked with each model version
+      forced on: all 3 round + icicled, 0 game errors; `minibosses_spider_round_snow_edge_2026-12-09.png`. The other
+      spider looks (white snowball, green) still have the step on model 3 (not asked); cockroach/bee _3 not checked.
+      Then user: "Yes, fix those too" -> FIXED for the white + green spiders: new menu **Christmas Setup > 17 Spider
+      Model 3 Snow** (ThemeSpiderModel3Menu.cs, either theme, re-runnable). Model 3's own textures
+      `Spider_Enemy_Pumpkin_V3[_Green]_Color/_Normal_Xmas.png` (snow_spider.py with SNOW_ONLY=Spider_Smol_3
+      SNOW_PREFIX=Spider_Enemy_Pumpkin_V3 SNOW_OUT=Bugs folder; README has the commands; the temp v3/ folder is gone and
+      red_minibosses.py now reads the V3 green from the Bugs folder, Red_V3 byte-identical) on
+      `Spider_Smol_3_Pumpkin[_Green]_Mat_Xmas` (copies of Spider_Smol_Pumpkin[_Green]_Mat). 4 rows (note "Spider Model
+      3") where the slot is set: Spider_Smarter (white), Spider_Boss/Fat/Small (green); Spider_Normal, Spider_Tree and the
+      furniture-drop spiders follow (rescan: all 12 model-3 renderers in the game's prefabs wear a model-3 material).
+      Play-checked with model 3 forced on: round icicled edge like model 1, 0 game errors;
+      `spiders_model3_round_snow_edge_2026-12-09.png`. ChristmasThemeSetup.AuthoredHere is now internal.
+      Then user: "Yes, check them" -> cockroach + bee CHECKED, nothing to fix. Bee: the 3 models share one layout
+      (position diff median 0.01-0.02). Cockroach: _3 differs most, but snow_roach.py paints _3 LAST, so its snow
+      fits _3, and models 1/2 still read right (their snow follows the shell stripes). Blender renders of all 3 models
+      (white, green) and Play pictures of the red Cockroach/Bee PumpkinButt on each model: no steps or straight
+      cut-offs, 0 game errors. Pictures: `roach_bee_3_models_green_white_blender_2026-12-09.png`,
+      `roach_bee_minibosses_3_models_play_2026-12-09.png`.
+    - STOCKINGS REMOVED (user 2026-12-09 "remove those socks", picture of the 3 stockings on the bedroom wall): the 3
+      Xmas_Stockings decor pieces (Mini bedroom wall 13, Big bedroom wall 12, living room wall 1) deleted from
+      Bedroom_Kit_Base / Livingroom_Kit_Base with their 3 "Decor:" rows (pack 1728 -> 1725), and taken out of menu 7's
+      KitSpots so a re-run won't bring them back (Xmas_Stockings.prefab itself kept, unplaced). Play: 0 Xmas_Stockings
+      in the scene, 0 game errors; `stockings_removed_2026-12-09.png`. Undo = git restore the 2 kit prefabs, the pack
+      and ChristmasThemeSetup.cs.
+    - 11:40 the user saw Unity's "Hold on... (busy for 2:33) Importing assets" window that would not go away. It had
+      been open since 09:04 (Play entry after menu 15); Unity kept working behind it (all later Play runs, imports and
+      saves finished). EditorUtility.ClearProgressBar() closed it. Then: not compiling/importing, no compile errors,
+      0 background tasks, 0 console errors, 2 Game Scene saved. If it comes back: run that one line (or restart Unity).
+    - BOXING SNOWMAN (user 2026-12-09: "check the Boxing Snowman. Give it a chain snowball arms like the Snowman_Boss has";
+      the Boxing Snowman = Prefabs/Bonus/Sparring/Pumpkin_Man on Christmas: sparring bonus + Boxing Gate men). NEW menu
+      **Christmas Setup > 18 Boxing Snowman Arms** (ThemeBoxingSnowmanMenu.cs, either theme, re-runnable): SnowArmChain
+      on Pumpkin_Man's root, Always Fill (no Animator), its shoulder snowball as the 'elbow' ball, the glove's WRIST HOLE as
+      the fist (user: "make the chain of snowballs go into the wrist hole ... look too fake"): Ball.hole = -Z of the glove
+      mesh, the chain bends into it like a forearm (Wrist Bend 0.5; guard = arm drops then rises into the cuff from below).
+      Balls x0.4 shoulder / x0.8 cuff x1.15, spacing 1 (just touching; user "use less snowball on that chain": was
+      x1 / 0.6 = 6 an arm in guard, 9 on a hook; now 3 in guard, up to 6), Snowman_Arm_Ball mesh, Snow_Arm_Puff. Hidden while knocked down (parts
+      on their own Rigidbodies) or hidden. SnowArmChain.cs got alwaysFill, Ball.hole + wristBend, Joined(): the boss is
+      unchanged. Gloves: user "don't glow the glove of the Snowman" -> rows Pumpkin Boxer glowStrength 0 + glowHidesSkin 0
+      (Christmas only; Halloween 1.1 / 0.8): no rest glow, no punch-tell glow, no Super Man colour. Pack 1728 rows.
+      Play-checked (Hard, stand-in eyes, bedroom (-1.2, 0, 2)): guard 3 balls an arm, up to 6 on a punch, 0 while down,
+      back after the rebuild, 0 game errors (again after the fewer-balls change); not headset. The green tint in the pictures = Story_Fairy_Light (green
+      point light) on in that run. Pictures `Exports/Xmas/Pictures/unity/xmas_check/boxing_snowman_1..4_*_2026-12-09.png` (4 = fewer balls).
+      ANALYSIS (for the next step, "improve the realism of his pose"): no animation clips at all, every move is code in
+      PumpkinBoxer.cs: 5 punches (Jab straight 0.25 s, Hook round 0.30 s, Uppercut up from below 0.28 s, Haymaker straight
+      0.32 s + swelling glove, Swing wide round 0.36 s; flight x the level's Travel Times), each told by a wind-up to a set
+      point (WindUpPoint) and aimed at 60% of it; guards High/Closed/Low; taunts Wiggle/Flex/Shimmy/Chin; body = 3 stacked
+      balls with springs (squash 'knees', twist 14-24 deg winding up, 12-26 deg throwing, roll), shoulders follow their glove
+      only 22% (max 7 cm). Pose gaps seen: square stance and an upright stack (no lean or weight shift into punches), the
+      shoulder doesn't reach forward with the punch, the glove path alone makes the punch. The glove paths decide hits,
+      blocks and parries: pose changes must be looks only.
+      POSE STEP 1 DONE (user picked "Shoulder + lean", 2026-12-09; PumpkinBoxer.cs, both themes, no prefab change: new
+      fields keep their defaults): Shoulder Drive (0.4, 0.15, 0.6) = the punching glove's shoulder follows it 0.4 of its
+      way off guard, up to 15 cm (was 0.22 / 7 cm for every glove, still that when not punching), easing off over 1/4 s;
+      the other shoulder goes the other way 0.6 of it (FollowGlove pass, then ApplyShoulder). Punch Weight (5, 8): hook /
+      swing tip 5 deg away from the punching side as they throw, uppercut dips 8 deg to its side winding up then rises
+      4 deg the other way (weightRoll, smoothed). Lean per punch (Bob): throw = lean +10 straight, +6 hook/swing, +2
+      uppercut (was +10 for all); uppercut wind-up lean +4 (was -4). Glove paths, timings, hit rules untouched; the head
+      and shoulders sit up to ~10-15 cm differently during his own punches. Play numbers (scale-1 root space): wind-up
+      punching shoulder 15-18 cm back, the other ~10 cm forward; uppercut wind-up roll 10 deg. Arm length on landing
+      barely changed (jab 0.58 -> 0.59 m); the long arm is the REAR guard arm (0.74-0.82 m, before and after): its
+      glove stays at his face in root space while the body twists + leans away. Pictures boxing_snowman_5_shoulder_lean_
+      front/side_2026-12-09.png (BEFORE white, NOW green-tinted = Story_Fairy_Light on in that run). Backup of the
+      file before: K:/WORK_2026/08_04/_claude/boxing_snowman_2026-12-09/PumpkinBoxer.cs.before_pose.
+      POSE STEP 2 DONE (user "Yes, glove at chin", 2026-12-09): Chin Ride (Pumpkin Boxer, 0-1, default 1; 0 = as
+      before): while one glove punches, the other's guard spot turns with the stack (ChinTurn = its twist, lean past
+      the guard lean, roll; the face spot it hangs off already rode with the stack), easing in/out over 0.2 s (Glove.ride).
+      Rear arm on landing 0.58-0.71 m (guard 0.58; was 0.74-0.82), 2-5 balls. The rear glove stays 0.26-0.34 m from his
+      head (guard 0.29-0.32) but sits more to the side of his face (up to ~57 deg off his facing at a swing's end, ~25 in
+      guard): his face is a little MORE open during his own punches (the glove's collider guards where it is). Blocks
+      (blockUntil) still go where they did. Picture boxing_snowman_6_glove_at_chin_2026-12-09.png. Not headset-checked.
 
 ### 2. Headset pass of the main game (everything since 12-05 is Editor-tested only)
 - [ ] **Christmas speed on the Quest:** 326 snow caps (about 43k triangles), up to about 1,400 snowflakes + 200
@@ -130,6 +616,17 @@ snow." Analysed first, then "Yes, build all". Editor-tested on Christmas (`_clau
 - [ ] **Smaller items:** seed pieces that come back into reach; the wooden sword and shield; the smaller smoke; the web
       on the view; the tutorial pages that follow the head.
 - [ ] Earning the sparring in a real Living room round (the test forced it).
+- [ ] **Back road look (2026-12-09):** the sky opening at the giant's drop (a pop from dark dome to moon sky), the snow
+      floor's glare under the lamp pools, frame time on the Quest.
+- [ ] **Back road Christmas roadside (2026-12-09):** frame time on the Quest with it (+27,460 triangles, +25 draw calls
+      in view), the bulbs' look (dot + crossed halos), the pines' darkness at night.
+- [ ] **Back road speed candies (2026-12-09):** does +0.1 m/s a candy feel right in the headset, and is up to +2.0 m/s
+      (about 4.2 m/s with the road's own ramp, plus arm swing) still comfortable? Is the HUD's SPEED line easy to read?
+- [ ] **Back road blasts + bugs (2026-12-09):** is the 0.8 s dodge window "barely" in the headset (Bug Dodge Seconds),
+      is a blast every ~6.5 s right (Blast Chance 0.8), can you punch the low bugs (Punch Height 1.3 m), the bug on the
+      face (size 1.1 at 0.4 m: too big / too small?) and the slap, the score above the heart readable (size 0.26)?
+- [ ] **Back road glass-break death (2026-12-09):** the glass pane in both eyes (1 m away, 112 x 128 degrees), the
+      freeze-frame hitch on the Quest, comfort while the pieces fall.
 
 ### 3. Set aside: the gates (user 2026-12-08 evening: "no need to worry about them gates")
 - Christmas: the present boxes also show where Wood_Box is used in gate 1's junk piles and the PlayGround (keep, or a

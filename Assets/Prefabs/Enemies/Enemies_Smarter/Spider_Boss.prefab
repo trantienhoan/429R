@@ -334,7 +334,7 @@ PrefabInstance:
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 1b193b027902c494db091dcaf5711f3b, type: 2}
+      objectReference: {fileID: 2100000, guid: 51fe0917982b7f1469f373a24d2e305b, type: 2}
     - target: {fileID: 7538845137920231353, guid: 70dfd18c30804b242b2d8c44e997a811,
         type: 3}
       propertyPath: fsm.preprocessed
@@ -450,3 +450,4 @@ MonoBehaviour:
   lift: 0.3
   forwardPush: 0.6
   minMoveSpeed: 0.2
+  heavyMass: 0

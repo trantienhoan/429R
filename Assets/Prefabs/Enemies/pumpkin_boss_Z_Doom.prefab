@@ -8,6 +8,16 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 5934376560776898227, guid: 6b1a340a7bdc8ec449c7a030904a13ad,
+        type: 3}
+      propertyPath: fsm.states.Array.data[1].actionData.fsmOwnerDefaultParams.Array.data[1].gameObject.value
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5934376560776898227, guid: 6b1a340a7bdc8ec449c7a030904a13ad,
+        type: 3}
+      propertyPath: fsm.states.Array.data[2].actionData.fsmEventTargetParams.Array.data[0].gameObject.gameObject.value
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad,
         type: 3}
       propertyPath: m_Name

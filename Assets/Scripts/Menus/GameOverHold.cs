@@ -52,6 +52,17 @@ namespace Game.Menus
         /// </summary>
         public static event System.Action Blacked;
 
+        /// <summary>
+        /// The new run is there and the black starts to go (once per game over). Death Glass drops its pieces here.
+        /// </summary>
+        public static event System.Action Lifting;
+
+        /// <summary>
+        /// While true the black goes at once instead of fading (Death Glass's frozen picture covers the view and its pieces
+        /// do the fading). Set and cleared by Death Glass.
+        /// </summary>
+        public static bool LiftAtOnce;
+
         private static bool Restarting(string state) =>
             state == "Game Over" || state == "Recreate" || state == "Checkpoint?" || state == "Walk Tuttorial" ||
             state.StartsWith("CP ");
@@ -118,11 +129,15 @@ namespace Game.Menus
             if (restarted && !restartingNow && leftRestartAt < 0f) leftRestartAt = now;
             // Not a game over after all (nothing restarted in a few seconds) or it's taking too long: let go.
             bool stray = !restarted && now - shownAt > 12f;
-            if (fadeFrom < 0f && leftRestartAt >= 0f && now >= leftRestartAt + afterRestart) fadeFrom = now;
-            if (fadeFrom < 0f && (stray || now - shownAt > mostSeconds)) fadeFrom = now;
+            bool lift = (leftRestartAt >= 0f && now >= leftRestartAt + afterRestart) || stray || now - shownAt > mostSeconds;
+            if (fadeFrom < 0f && lift)
+            {
+                fadeFrom = now;
+                Lifting?.Invoke();
+            }
             // The black (and any words still up) fades out at the end.
             float endAlpha = fadeFrom < 0f ? 1f
-                : fadeSeconds > 0f ? Mathf.Clamp01(1f - (now - fadeFrom) / fadeSeconds) : 0f;
+                : fadeSeconds > 0f && !LiftAtOnce ? Mathf.Clamp01(1f - (now - fadeFrom) / fadeSeconds) : 0f;
             SetBlack(endAlpha);
             fade.alpha = Mathf.Min(endAlpha, WordsAlpha(now));
             if (endAlpha > 0f) return;
@@ -147,6 +162,8 @@ namespace Game.Menus
             Laughs = 0;
             Shown = null;
             Blacked = null;
+            Lifting = null;
+            LiftAtOnce = false;
         }
 
         private void Laugh()

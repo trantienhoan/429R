@@ -56,7 +56,8 @@ namespace Game.EditorTools
     /// that falls everywhere, indoors too (user, 2026-12-08 evening; it was rooftop only at noon), with twinkling
     /// glints (ThemeMagicSnowMenu, menu 11).
     ///
-    /// 7 Decor: strings of lights along the tops of the kit rooms' walls, wreaths, garlands and stockings on them, a
+    /// 7 Decor: strings of lights along the tops of the kit rooms' walls, wreaths and garlands on them (no stockings: user
+    /// 2026-12-09 "remove those socks"), a
     /// candy cane on each corner block of the rooftop and a little tree with gifts in the NW corner of its square (Themes/Christmas/
     /// Decor prefabs, placed in the kit and rooftop prefabs, off on Halloween; the rows switch them on).
     /// </summary>
@@ -362,7 +363,7 @@ namespace Game.EditorTools
         /// model (the first prefab over a model is where a swap goes). A value inherited from another prefab is that
         /// prefab's row (From names it).
         /// </summary>
-        private static bool AuthoredHere(Object component, string property, out string from)
+        internal static bool AuthoredHere(Object component, string property, out string from)
         {
             from = "";
             var p = new SerializedObject(component).FindProperty(property);
@@ -971,7 +972,7 @@ namespace Game.EditorTools
         /// space, mipmaps, filtering, size and compression, and the platform overrides such as Android's 1024).
         /// Reimports only when something differs. True when it changed anything.
         /// </summary>
-        private static bool CopyTextureSettings(string fromPath, string toPath)
+        internal static bool CopyTextureSettings(string fromPath, string toPath)
         {
             if (AssetImporter.GetAtPath(fromPath) is not TextureImporter from || AssetImporter.GetAtPath(toPath) is not TextureImporter to) return false;
             string Key(TextureImporter ti)
@@ -1053,14 +1054,11 @@ namespace Game.EditorTools
         {
             (BedroomKit, "Mini", 15, "Xmas_Garland", float.NaN, GarlandY),
             (BedroomKit, "Mini", 2, "Xmas_Wreath", 0f, 2.0f),
-            (BedroomKit, "Mini", 13, "Xmas_Stockings", -2.0f, 1.70f),
             (BedroomKit, "Big", 6, "Xmas_Garland", float.NaN, GarlandY),
             (BedroomKit, "Big", 3, "Xmas_Wreath", 0.8f, 2.0f),
-            (BedroomKit, "Big", 12, "Xmas_Stockings", -2.0f, 1.50f),
             (LivingKit, "Living", 5, "Xmas_Garland", float.NaN, GarlandY),
             (LivingKit, "Living", 8, "Xmas_Garland", float.NaN, GarlandY),
             (LivingKit, "Living", 1, "Xmas_Wreath", -0.3f, 2.15f),
-            (LivingKit, "Living", 1, "Xmas_Stockings", -0.3f, 1.45f),
         };
 
         // The rooftop, on its root bone (which carries the battlements and the pebbles), placed where the rooftop stands
@@ -1094,8 +1092,8 @@ namespace Game.EditorTools
 
         /// <summary>
         /// 7 Decor (user, 2026-12-07: "add a few more x-mas deco"): strings of lights along the tops of the kit rooms'
-        /// walls (mini and big bedroom, living room, playroom), a wreath, a garland and stockings in the bedrooms, two
-        /// garlands with the wreath and stockings in the living room (KitLights, KitSpots); on the rooftop a candy cane on
+        /// walls (mini and big bedroom, living room, playroom), a wreath and a garland in the bedrooms, two
+        /// garlands with the wreath in the living room (KitLights, KitSpots; the stockings were taken out, user 2026-12-09); on the rooftop a candy cane on
         /// each corner block and a little tree with gifts in the square's NW corner (RooftopSpots). Each one is a prefab instance
         /// placed in the kit or rooftop prefab, off on Halloween; the rows switch them on (they come and go with their
         /// walls). Room code doesn't count them as wall (ThemeDecor). Re-runnable: pieces the tables no longer list are
@@ -2083,7 +2081,9 @@ namespace Game.EditorTools
             ("Snowman_Fist.L", new[] { "Hand.L" }, Follow.Vertex),
             ("Snowman_Fist.R", new[] { "Hand.R" }, Follow.Vertex),
             ("Snowman_Head", new[] { "Head" }, Follow.Bone),
-            ("Snowman_Eyes", new[] { "eye.L", "eye.R" }, Follow.Bone),
+            // The coal eyes stay on the face with the brows (user 2026-12-09): on the old eye bones the idle lifted them
+            // onto the hat.
+            ("Snowman_Eyes", new[] { "HeadTop" }, Follow.Bone),
             ("Snowman_Brows", new[] { "HeadTop" }, Follow.Bone),
             ("Snowman_Nose", new[] { "HeadTop" }, Follow.Bone),
             ("Snowman_Mouth", new[] { "HeadTop" }, Follow.Bone),

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Game.Combat;
+using Game.Enemies;
 using Game.Locomotion;
 using UnityEngine;
 
@@ -12,7 +14,7 @@ namespace Game.Runner
     /// moved to the front with new barrels and candies. Everything is pooled: nothing is made during the chase.
     /// - Barrels (the whack barrels' look, filled with candies) block one or two lanes, never all three.
     ///   They are solid. Bumping one is a stumble.
-    /// - Candies float in lines; running through one picks it up (score only).
+    /// - Candies float in lines; running through one picks it up (points, and Back Road Runner carries the player faster).
     /// - One floor box and two side walls follow the player (no falling off). The floor is a Fall Edge safe walk.
     /// - The ground shakes: Shake bounces the pieces near the giant's landing, in a wave towards the player. The road's
     ///   lights go from green to red as the giant gets close (Danger).
@@ -53,6 +55,77 @@ namespace Game.Runner
             public float bodyRadius = 0.25f;
             public float shakeHeight = 0.07f;
             public float shakeWaveSpeed = 30f;
+            // Lamp posts (Back Road Look 4): 0 pairs = none.
+            public int lampPairs;
+            public Material lampPost;
+            public Material lampGlow;
+            public float postHeight = 2.9f;
+            public float postOut = 0.45f;
+            public float armReach = 0.7f;
+            public Color bulbColour = Color.white;
+            public float bulbSize = 0.3f;
+            public Color haloColour = Color.white;
+            public float haloSize = 1.3f;
+            public Color poolColour = Color.white;
+            public Vector2 poolSize = new(3.2f, 4.5f);
+            // The Christmas roadside (Back Road Look 5): baked pieces, one picked for every road piece. Null = none.
+            public BackRoadSide.Piece[] roadside;
+            // Barrel rows (user 2026-12-09: "make the obstacle barrels placement longer so Player can at least have time
+            // to move and dodge ... The further the Player go, distant between barrels placement can get shorter, but
+            // don't let them too short"): metres from one row to the next, Row Gap Start at the first row down to Row
+            // Gap End after Row Gap Metres of road, never under Dodge Seconds at Top Speed. The free lane only jumps
+            // across two lanes when the rows are Far Jump Seconds apart.
+            public float rowGapStart = 14f;
+            public float rowGapEnd = 8f;
+            public float rowGapMetres = 500f;
+            public float dodgeSeconds = 1.5f;
+            public float farJumpSeconds = 2.4f;
+            public float topSpeed = 5.3f;
+            // Barrel blasts (user 2026-12-09: "sometime them barrels can be exploded from afar and bugs come out and run
+            // toward Player's direction, stay on its lane" ... "the bugs would spawn on the path which Player will have
+            // to choose to safe travel, and make it so they can barely dodge them bugs, Player can still make a fist and
+            // punch them bugs"), once Back Road Runner turns Blasts on. The math: the player has to go through the free
+            // lane of the next barrel row (the path). The row after it blows up in that lane, timed so the first bug
+            // meets the player Bug Dodge Seconds after they come through the next row: just time to step aside. Blast
+            // Chance a row (at most one blast every Blast Every seconds, never further than Blast Most Ahead metres).
+            // Bugs Min to Bugs Max bugs, Bug Gap apart, run down that lane. A fist punch (hand closed, moving at least
+            // Punch Speed) within Punch Reach of a bug, up to Punch Height over the road, pops it.
+            public float bugDodgeSeconds = 0.8f;
+            public float blastMostAhead = 32f;
+            public float punchReach = 0.55f;
+            public float punchHeight = 1.3f;
+            public float punchSpeed = 1f;
+            public AudioClip punchSound;
+            public float punchVolume = 0.9f;
+            public GameObject bugLook;
+            public float bugScale = 1.6f;
+            public float bugSpeed = 2.5f;
+            public float bugRadius = 0.35f;
+            public int bugsMin = 2;
+            public int bugsMax = 3;
+            public float bugGap = 1.1f;
+            public float blastChance = 0.8f;
+            public float blastEvery = 3f;
+            public GameObject[] blastEffects;
+            public float blastEffectScale = 1f;
+            public AudioClip blastSound;
+            public float blastVolume = 0.8f;
+            // Face jump (user 2026-12-09: "if Player hit them cockroaches, make them jump on Player's face"): a bug the
+            // player runs into leaps onto the face (Face Leap Seconds) like the house roaches' cling: Face Offset from the
+            // eyes, belly to the player, Face Scale. It bites every Face Bite Seconds (the runner: a stumble each bite;
+            // no health lost) until a hand slap or punch (any hand, Slap Speed or faster, within Slap Reach) knocks it off.
+            // One at a time: the others pop as before.
+            public bool faceJump = true;
+            public Vector3 faceOffset = new(0f, -0.13f, 0.4f);
+            public float faceScale = 1.1f;
+            public float faceLeapSeconds = 0.3f;
+            public float faceBiteSeconds = 2f;
+            public float slapReach = 0.25f;
+            public float slapSpeed = 1.2f;
+            public AudioClip faceLandSound;
+            public AudioClip biteSound;
+            public AudioClip knockSound;
+            public float faceVolume = 0.8f;
         }
 
         private class Barrel
@@ -61,6 +134,32 @@ namespace Game.Runner
             public Transform t;
             public readonly List<Piece> tops = new();
             public bool bumped;
+            // The row it shuts and its lane in it (-1: none).
+            public Row row;
+            public int lane = -1;
+        }
+
+        // A row of barrels across the road: where (along its piece) and which lanes it shuts (bits 0-2).
+        private class Row
+        {
+            public float z;
+            public int shut;
+            public bool asked;
+        }
+
+        // A bug out of a blown-up barrel, running down its lane at the player (the bug's look only: no AI, no colliders).
+        private class Bug
+        {
+            public GameObject go;
+            public Transform t;
+            public Animator anim;
+            public float x, z, born;
+            public bool live;
+            // 0 = in its lane, 1 = leaping to the face, 2 = on the face, 3 = knocked off (flying).
+            public int mode;
+            public float modeAt, nextBite;
+            public Vector3 from, fling, lastAt;
+            public Quaternion fromTurn;
         }
 
         private class Piece
@@ -82,6 +181,7 @@ namespace Game.Runner
             public float shake;
             public readonly List<Barrel> barrels = new();
             public readonly List<Piece> candies = new();
+            public readonly List<Row> rows = new();
         }
 
         private class Flyer
@@ -100,7 +200,7 @@ namespace Game.Runner
         private readonly Stack<Barrel> spareBarrels = new();
         private readonly Stack<Piece> spareCandies = new();
         private readonly List<Flyer> flyers = new();
-        private Mesh floorMesh, lightsMesh;
+        private Mesh floorMesh, lightsMesh, postsMesh, glowMesh;
         private Material lightsMaterial;
         private BoxCollider floorBox, leftWall, rightWall;
         private Transform colliders;
@@ -108,12 +208,64 @@ namespace Game.Runner
         private int laneFreeLast = 1;
         private float collidersFrom = float.NaN, collidersTo = float.NaN;
         private System.Random random;
+        // Barrel rows: where the next one goes (road metres), the gap before it, and the lanes free in the last one.
+        private float nextRowZ = float.NaN;
+        private float gapBefore = float.MaxValue;
+        private int lastFreeMask = 7;
+        // Barrel blasts and their bugs.
+        private readonly List<Bug> bugs = new();
+        private AudioSource blastSource;
+        private float nextBlastAt;
+        private const int BugsMost = 12;
+        // The bug on the face (leaping or clinging), the head it sits on, and the hands' last spots (slap check).
+        private Bug onFace;
+        private Transform faceHead;
+        private readonly Vector3[] handLast = new Vector3[4];
+        private readonly bool[] handTouching = new bool[4];
+        private readonly bool[] handKnown = new bool[4];
 
         /// <summary>How far the road reaches now (metres from the doorway).</summary>
         public float FormedTo { get; private set; }
 
-        /// <summary>Difficulty for new pieces: 0 (a calm start) to 1 (two rows, two lanes shut).</summary>
+        /// <summary>Difficulty for new pieces: 0 (a calm start) to 1 (two lanes shut more often, the free lane jumps).</summary>
         public float Difficulty { get; set; }
+
+        /// <summary>The fastest the player may go (metres a second): rows are never closer than Dodge Seconds at it.</summary>
+        public float TopSpeed { get; set; }
+
+        /// <summary>Barrel blasts on (Back Road Runner: after a minute of the chase).</summary>
+        public bool Blasts { get; set; }
+
+        /// <summary>For tests: rows made, the shortest gap between two rows so far (metres), barrels blown up, bugs out.</summary>
+        public int Rows { get; private set; }
+        public float ShortestGap { get; private set; } = float.MaxValue;
+        public float LastGap { get; private set; }
+        public int BlastCount { get; private set; }
+        public int BugsPunched { get; private set; }
+        /// <summary>Face jumps: bugs that leapt on the face, bites while there, bugs slapped off.</summary>
+        public int FaceJumps { get; private set; }
+        public int Bites { get; private set; }
+        public int SlappedOff { get; private set; }
+        /// <summary>A bug is on the player's face now (or leaping there).</summary>
+        public bool BugOnFace => onFace != null;
+        /// <summary>For tests: the last blast's path lane (0-2), where its first bug was to meet the player (road metres).</summary>
+        public int LastBlastLane { get; private set; } = -1;
+        public float LastMeetZ { get; private set; }
+
+        /// <summary>The player's speed along the road now (metres a second), for timing the blasts (Back Road Runner).</summary>
+        public float PlayerSpeed { get; set; }
+
+        /// <summary>The player's place across the road now (metres from the middle), for guessing their lane.</summary>
+        public float PlayerX { get; set; }
+        public int BugsOut
+        {
+            get
+            {
+                int n = 0;
+                foreach (var bug in bugs) if (bug.live) n++;
+                return n;
+            }
+        }
 
         /// <summary>For tests: barrels and candies on the road now.</summary>
         public int BarrelCount
@@ -173,9 +325,35 @@ namespace Game.Runner
         {
             floorMesh = FloorMesh(setup.width, setup.tileLength);
             lightsMesh = LightsMesh(setup.width, setup.tileLength);
+            if (setup.lampPairs > 0 && setup.lampPost != null && setup.lampGlow != null)
+            {
+                postsMesh = LampPostsMesh(setup);
+                glowMesh = LampGlowMesh(setup);
+            }
             lightsMaterial = setup.lights != null ? new Material(setup.lights) : null;
             if (lightsMaterial != null) lightsMaterial.name = setup.lights.name + " (Back Road)";
             SetColour(0f);
+            TopSpeed = setup.topSpeed;
+            if (setup.bugLook != null)
+            {
+                // The bugs are made now (the road opening is a calm moment), so a blast makes nothing new.
+                for (int i = 0; i < setup.bugsMax * 2; i++) MakeBug();
+                if (setup.blastEffects != null)
+                    foreach (var fx in setup.blastEffects)
+                        if (fx != null) EffectPool.Warm(fx);
+                if (setup.blastSound != null || setup.punchSound != null || setup.faceLandSound != null || setup.biteSound != null)
+                {
+                    var sound = new GameObject("Blast Sound");
+                    sound.transform.SetParent(transform, false);
+                    blastSource = sound.AddComponent<AudioSource>();
+                    blastSource.playOnAwake = false;
+                    blastSource.spatialBlend = 1f;
+                    blastSource.rolloffMode = AudioRolloffMode.Linear;
+                    blastSource.minDistance = 8f;
+                    blastSource.maxDistance = 60f;
+                    blastSource.dopplerLevel = 0f;
+                }
+            }
 
             colliders = new GameObject("Colliders").transform;
             colliders.SetParent(transform, false);
@@ -212,6 +390,8 @@ namespace Game.Runner
             if (floorBox != null) FallEdge.RemoveSafeWalk(floorBox);
             if (floorMesh != null) Destroy(floorMesh);
             if (lightsMesh != null) Destroy(lightsMesh);
+            if (postsMesh != null) Destroy(postsMesh);
+            if (glowMesh != null) Destroy(glowMesh);
             if (lightsMaterial != null) Destroy(lightsMaterial);
         }
 
@@ -276,6 +456,8 @@ namespace Game.Runner
                 }
             }
             Fly(now);
+            if (Blasts && setup.bugLook != null) TryBlast(playerS, now);
+            MoveBugs(playerS, now);
         }
 
         // The floor and side walls: along the road around the player (from the doorway at the nearest), moved only
@@ -320,8 +502,35 @@ namespace Game.Runner
             lr.sharedMaterial = lightsMaterial;
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lr.receiveShadows = false;
+            if (postsMesh != null)
+            {
+                Part(tile.root, "Lamp Posts", postsMesh, setup.lampPost);
+                Part(tile.root, "Lamp Glow", glowMesh, setup.lampGlow);
+            }
+            if (setup.roadside != null && setup.roadside.Length > 0)
+            {
+                // One of the baked roadsides; the piece keeps it when it moves to the front.
+                var side = setup.roadside[random.Next(0, setup.roadside.Length)];
+                if (side != null && side.mesh != null) Part(tile.root, "Roadside", side.mesh, side.materials);
+            }
             Fill(tile);
             return tile;
+        }
+
+        private static void Part(Transform parent, string name, Mesh mesh, Material material) =>
+            Part(parent, name, mesh, new[] { material });
+
+        private static void Part(Transform parent, string name, Mesh mesh, Material[] materials)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterials = materials;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
         }
 
         private void Clear(Tile tile)
@@ -330,45 +539,32 @@ namespace Game.Runner
             tile.barrels.Clear();
             foreach (var candy in tile.candies) PutAway(candy);
             tile.candies.Clear();
+            tile.rows.Clear();
         }
 
         private float Rand => (float)random.NextDouble();
 
         private static readonly float[] Lanes = { -1.6f, 0f, 1.6f };
 
-        // New barrels and candies on a piece (user: obstacles that can't be walked through, candies on the road).
+        // New barrels and candies on a piece (user: obstacles that can't be walked through, candies on the road). The rows
+        // go by road metres, not by piece (pieces are filled in order, front last): Row Gap apart, see Setup.
         private void Fill(Tile tile)
         {
-            int index = Mathf.RoundToInt(tile.start / setup.tileLength);
             float d = Mathf.Clamp01(Difficulty);
             float length = setup.tileLength;
-            if (index < setup.quietTiles)
+            float quietTo = setup.quietTiles * length;
+            if (tile.start + length <= quietTo + 0.01f)
             {
                 // The first pieces: no barrels, a candy line down the middle to show the way.
                 CandyLine(tile, 1, 2f, length - 1f, 1.2f);
                 return;
             }
-            int rows = d < 0.3f ? 1 : (Rand < 0.4f + 0.6f * d ? 2 : 1);
-            for (int r = 0; r < rows; r++)
+            if (float.IsNaN(nextRowZ)) nextRowZ = Mathf.Max(quietTo, tile.start) + 2f;
+            while (nextRowZ < tile.start + length)
             {
-                float z = rows == 1 ? length * 0.5f : (r == 0 ? length * 0.25f : length * 0.75f);
-                z += (Rand - 0.5f) * 1.6f;
-                // The free lane: anywhere, and harder further on (it jumps from side to side).
-                int free = random.Next(0, 3);
-                if (d > 0.5f && Rand < d && free == laneFreeLast) free = (free + 1 + random.Next(0, 2)) % 3;
-                laneFreeLast = free;
-                int shut = d < 0.25f ? 1 : (Rand < 0.35f + 0.5f * d ? 2 : 1);
-                var shutLanes = new List<int>();
-                for (int lane = 0; lane < 3; lane++) if (lane != free) shutLanes.Add(lane);
-                while (shutLanes.Count > shut) shutLanes.RemoveAt(random.Next(0, shutLanes.Count));
-                foreach (int lane in shutLanes)
-                {
-                    // Two barrels side by side shut a lane.
-                    PlaceBarrel(tile, Lanes[lane] - setup.barrelRadius, z);
-                    PlaceBarrel(tile, Lanes[lane] + setup.barrelRadius, z);
-                }
-                // Candies down the free lane, through the gap.
-                CandyLine(tile, free, z - 2.4f, z + 2.4f, 1.2f);
+                if (nextRowZ >= tile.start) PlaceRow(tile, nextRowZ - tile.start, d);
+                gapBefore = RowGap(nextRowZ);
+                nextRowZ += gapBefore;
             }
             // Now and then an extra line somewhere.
             if (Rand < 0.35f)
@@ -377,6 +573,66 @@ namespace Game.Runner
                 float a = Rand * (length * 0.5f);
                 CandyLine(tile, lane, a, a + 3f, 1f, true);
             }
+        }
+
+        // Metres to the next row after one at road metre z: shorter further on, never under Dodge Seconds at Top Speed.
+        private float RowGap(float z)
+        {
+            float quietTo = setup.quietTiles * setup.tileLength;
+            float k = Mathf.Clamp01((z - quietTo) / Mathf.Max(1f, setup.rowGapMetres));
+            float gap = Mathf.Lerp(setup.rowGapStart, setup.rowGapEnd, k) + (Rand - 0.5f) * 2f;
+            return Mathf.Max(gap, MinGap);
+        }
+
+        /// <summary>The shortest gap between two rows now (metres): Dodge Seconds at Top Speed.</summary>
+        public float MinGap => Mathf.Max(0.5f, setup.dodgeSeconds) * Mathf.Max(1f, TopSpeed);
+
+        private void PlaceRow(Tile tile, float z, float d)
+        {
+            Rows++;
+            if (gapBefore < float.MaxValue)
+            {
+                LastGap = gapBefore;
+                ShortestGap = Mathf.Min(ShortestGap, gapBefore);
+            }
+            // The free lane: anywhere, and harder further on (it jumps from side to side) ... but when this row comes
+            // soon after the last (under Far Jump Seconds at Top Speed), only a lane one step from every lane that was
+            // free there: nobody has to cross the whole road in no time.
+            int free = random.Next(0, 3);
+            bool far = gapBefore >= setup.farJumpSeconds * Mathf.Max(1f, TopSpeed);
+            if (far)
+            {
+                if (d > 0.5f && Rand < d && free == laneFreeLast) free = (free + 1 + random.Next(0, 2)) % 3;
+            }
+            else
+            {
+                var near = new List<int>();
+                for (int lane = 0; lane < 3; lane++)
+                {
+                    bool ok = true;
+                    for (int was = 0; was < 3; was++)
+                        if ((lastFreeMask & (1 << was)) != 0 && Mathf.Abs(lane - was) > 1) ok = false;
+                    if (ok) near.Add(lane);
+                }
+                if (near.Count > 0 && !near.Contains(free)) free = near[random.Next(0, near.Count)];
+            }
+            laneFreeLast = free;
+            int shut = d < 0.25f ? 1 : (Rand < 0.35f + 0.5f * d ? 2 : 1);
+            var shutLanes = new List<int>();
+            for (int lane = 0; lane < 3; lane++) if (lane != free) shutLanes.Add(lane);
+            while (shutLanes.Count > shut) shutLanes.RemoveAt(random.Next(0, shutLanes.Count));
+            var row = new Row { z = z };
+            foreach (int lane in shutLanes)
+            {
+                row.shut |= 1 << lane;
+                // Two barrels side by side shut a lane.
+                PlaceBarrel(tile, Lanes[lane] - setup.barrelRadius, z, row, lane);
+                PlaceBarrel(tile, Lanes[lane] + setup.barrelRadius, z, row, lane);
+            }
+            tile.rows.Add(row);
+            lastFreeMask = 7 & ~row.shut;
+            // Candies down the free lane, through the gap.
+            CandyLine(tile, free, z - 2.4f, z + 2.4f, 1.2f);
         }
 
         private void CandyLine(Tile tile, int lane, float fromZ, float toZ, float step, bool avoidBarrels = false)
@@ -404,7 +660,7 @@ namespace Game.Runner
             return false;
         }
 
-        private void PlaceBarrel(Tile tile, float x, float z)
+        private void PlaceBarrel(Tile tile, float x, float z, Row row = null, int lane = -1)
         {
             Barrel barrel;
             if (spareBarrels.Count > 0) barrel = spareBarrels.Pop();
@@ -436,6 +692,8 @@ namespace Game.Runner
             barrel.t.localRotation = Quaternion.Euler(0f, Rand * 360f, 0f);
             barrel.t.localScale = Vector3.one;
             barrel.bumped = false;
+            barrel.row = row;
+            barrel.lane = lane;
             for (int i = 0; i < barrel.tops.Count; i++)
             {
                 var top = barrel.tops[i];
@@ -470,7 +728,7 @@ namespace Game.Runner
             return piece;
         }
 
-        // One of the 6 candies' looks, at random.
+        // One of the candy looks (Back Road Runner's Candies), at random.
         private void Dress(Piece piece)
         {
             if (setup.candies == null || setup.candies.Length == 0) return;
@@ -488,9 +746,408 @@ namespace Game.Runner
 
         private void PutAway(Barrel barrel)
         {
+            barrel.row = null;
+            barrel.lane = -1;
             barrel.go.SetActive(false);
             barrel.t.SetParent(transform, false);
             spareBarrels.Push(barrel);
+        }
+
+        // ---------- barrel blasts and bugs ----------
+
+        // The bug math (one look a frame, no allocations). R1 = the next row ahead, Rb = the row after it. Path = R1's
+        // free lane (of two, the one nearest the player). The first bug comes out of Rb at zb and runs at the player at
+        // Bug Speed (sb); the player comes on at v. They meet Bug Dodge Seconds (td) after the player is through R1:
+        //   meet zm = z1 + v * td;   the bug runs zb - zm, the player zm - p, in the same time t:
+        //   t = (zb - zm) / sb   =>   blow Rb up when it is D = (zb - zm) * (v + sb) / sb ahead of the player.
+        // Rb is asked once, when it comes into D (Blast Chance); it must shut the path lane (a barrel there to blow).
+        // Too short a gap (zm past Rb) = no blast at that row.
+        private void TryBlast(float playerS, float now)
+        {
+            if (now < nextBlastAt) return;
+            Tile t1 = null, tb = null;
+            Row r1 = null, rb = null;
+            foreach (var tile in tiles)
+            {
+                foreach (var row in tile.rows)
+                {
+                    float z = tile.start + row.z;
+                    if (z <= playerS + 0.3f) continue;
+                    if (r1 == null) { r1 = row; t1 = tile; }
+                    else { rb = row; tb = tile; break; }
+                }
+                if (rb != null) break;
+            }
+            if (rb == null || rb.asked) return;
+            float v = Mathf.Max(1f, PlayerSpeed), sb = Mathf.Max(0.5f, setup.bugSpeed);
+            float z1 = t1.start + r1.z, zb = tb.start + rb.z;
+            float zm = z1 + v * Mathf.Max(0f, setup.bugDodgeSeconds);
+            if (zm > zb - 0.5f)
+            {
+                rb.asked = true;   // the rows are too close for this speed: no bugs here
+                return;
+            }
+            float d = Mathf.Min(setup.blastMostAhead, (zb - zm) * (v + sb) / sb);
+            float ahead = zb - playerS;
+            if (ahead > d) return;
+            rb.asked = true;
+            if (ahead < d - 2.5f) return;   // came in late (a stumble, a jump in speed): skip this row
+            if (Rand >= setup.blastChance) return;
+            int path = PathLane(r1);
+            if (path < 0 || (rb.shut & (1 << path)) == 0) return;   // the path is open at Rb too: nothing there to blow
+            if (Blast(tb, rb, path))
+            {
+                LastBlastLane = path;
+                LastMeetZ = zm;
+                nextBlastAt = now + setup.blastEvery;
+            }
+        }
+
+        // The lane the player goes through a row by: its free lane; of two, the one nearest the player.
+        private int PathLane(Row row)
+        {
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int lane = 0; lane < 3; lane++)
+            {
+                if ((row.shut & (1 << lane)) != 0) continue;
+                float d = Mathf.Abs(Lanes[lane] - PlayerX);
+                if (d < bestD) { bestD = d; best = lane; }
+            }
+            return best;
+        }
+
+        // One lane of the row blows up: its barrels go (with a flash, smoke and a bang), the lane is open, and bugs run
+        // out of it down that lane at the player.
+        private bool Blast(Tile tile, Row row, int at)
+        {
+            bool any = false;
+            for (int i = tile.barrels.Count - 1; i >= 0; i--)
+            {
+                var b = tile.barrels[i];
+                if (b.row != row || b.lane != at) continue;
+                tile.barrels.RemoveAt(i);
+                PutAway(b);
+                any = true;
+            }
+            if (!any) return false;
+            float now = Time.time;
+            row.shut &= ~(1 << at);
+            float z = tile.start + row.z;
+            var world = transform.TransformPoint(new Vector3(Lanes[at], 0f, z));
+            if (setup.blastEffects != null)
+                foreach (var fx in setup.blastEffects)
+                    if (fx != null) EffectPool.Play(fx, world + Vector3.up * 0.5f, setup.blastEffectScale);
+            if (blastSource != null && setup.blastSound != null)
+            {
+                blastSource.transform.position = world;
+                blastSource.pitch = 0.9f + Rand * 0.2f;
+                blastSource.PlayOneShot(setup.blastSound, setup.blastVolume);
+            }
+            int count = random.Next(Mathf.Max(1, setup.bugsMin), Mathf.Max(setup.bugsMin, setup.bugsMax) + 1);
+            // The first right where the barrels were (it runs at once), the rest behind it.
+            for (int k = 0; k < count; k++) SpawnBug(Lanes[at], z + k * setup.bugGap, now + k * 0.12f);
+            BlastCount++;
+            return true;
+        }
+
+        private void SpawnBug(float x, float z, float born)
+        {
+            Bug bug = null;
+            foreach (var b in bugs)
+                if (!b.live)
+                {
+                    bug = b;
+                    break;
+                }
+            bug ??= MakeBug();
+            if (bug == null) return;
+            bug.live = true;
+            bug.x = x;
+            bug.z = z;
+            bug.born = born;
+            bug.mode = 0;
+            bug.t.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            bug.t.localPosition = new Vector3(x, 0f, z);
+            bug.t.localScale = Vector3.one * (setup.bugScale * 0.2f);
+            bug.go.SetActive(true);
+            if (bug.anim != null) bug.anim.Play("run", 0, Rand);
+        }
+
+        // The bug's look: its model and Animator only (copied while switched off, so none of its own scripts ever
+        // wake up), facing back down the road.
+        private Bug MakeBug()
+        {
+            if (setup.bugLook == null || bugs.Count >= BugsMost) return null;
+            var animator = setup.bugLook.GetComponentInChildren<Animator>(true);
+            var source = animator != null ? animator.gameObject : setup.bugLook;
+            var holder = new GameObject("Bug");
+            holder.SetActive(false);
+            holder.transform.SetParent(transform, false);
+            holder.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            var copy = Instantiate(source, holder.transform, false);
+            // Its smoke puffs go (a puff on a bone with bones under it keeps the bone, loses the puff).
+            foreach (var ps in copy.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (ps == null) continue;
+                if (ps.transform.childCount == 0) DestroyImmediate(ps.gameObject);
+                else
+                {
+                    if (ps.TryGetComponent(out ParticleSystemRenderer psr)) DestroyImmediate(psr);
+                    DestroyImmediate(ps);
+                }
+            }
+            foreach (var mb in copy.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(mb);
+            foreach (var c in copy.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+            foreach (var rb in copy.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
+            foreach (var a in copy.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(a);
+            // Its body: the bug prefab switches on one of its looks at random; so does this.
+            var bodies = copy.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            bool anyOn = false;
+            foreach (var r in bodies) if (r.gameObject.activeSelf) anyOn = true;
+            if (!anyOn && bodies.Length > 0) bodies[random.Next(0, bodies.Length)].gameObject.SetActive(true);
+            foreach (var r in copy.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            }
+            var anim = copy.GetComponent<Animator>();
+            if (anim != null)
+            {
+                anim.applyRootMotion = false;
+                anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            }
+            var bug = new Bug { go = holder, t = holder.transform, anim = anim };
+            bugs.Add(bug);
+            return bug;
+        }
+
+        // The bugs run down their lanes at Bug Speed, hop over barrels in the way, and go once well behind the player.
+        private void MoveBugs(float playerS, float now)
+        {
+            float dt = Time.deltaTime;
+            foreach (var bug in bugs)
+            {
+                if (!bug.live) continue;
+                if (bug.mode == 3)
+                {
+                    Fling(bug, now, dt);
+                    continue;
+                }
+                if (bug.mode != 0) continue;
+                float age = now - bug.born;
+                if (age > 0f) bug.z -= setup.bugSpeed * dt;
+                // Out of the blast: small to full size, with a jump.
+                float grow = Mathf.Clamp01(age / 0.25f);
+                bug.t.localScale = Vector3.one * (setup.bugScale * Mathf.Lerp(0.2f, 1f, grow));
+                float y = age > 0f && age < 0.45f ? 0.6f * Mathf.Sin(age / 0.45f * Mathf.PI) : 0f;
+                foreach (var tile in tiles)
+                {
+                    if (bug.z < tile.start - 1.5f || bug.z > tile.start + setup.tileLength + 1.5f) continue;
+                    foreach (var barrel in tile.barrels)
+                    {
+                        var p = tile.root.localPosition + barrel.t.localPosition;
+                        float dz = (p.z - bug.z) / 1.1f;
+                        if (Mathf.Abs(p.x - bug.x) > 0.9f || Mathf.Abs(dz) >= 1f) continue;
+                        y = Mathf.Max(y, (setup.barrelHeight + 0.1f) * (1f - dz * dz));
+                    }
+                }
+                bug.t.localPosition = new Vector3(bug.x, y, bug.z);
+                if (bug.z < playerS - 10f || bug.z < -2f) Retire(bug);
+                else if (age > 0.1f && Punched(bug)) Retire(bug);
+            }
+            if (onFace != null) OnFace(onFace, now, dt);
+        }
+
+        // ---------- the face jump ----------
+
+        // The bug leaps from the road to the face, then clings: belly to the player, head up, wiggling a little (as
+        // the house roaches' cling); bites every Face Bite Seconds; a slap or punch knocks it off.
+        private void OnFace(Bug bug, float now, float dt)
+        {
+            if (faceHead == null)
+            {
+                Knock(bug, false, now);
+                return;
+            }
+            float wiggle = Mathf.Sin((now + bug.x * 3.1f) * 1.7f) * 12f;
+            float sway = Mathf.Sin((now + bug.x) * 2.3f) * 0.02f;
+            var o = setup.faceOffset;
+            var spot = faceHead.position + faceHead.right * (o.x + sway) + faceHead.up * o.y + faceHead.forward * o.z;
+            var turn = Quaternion.LookRotation(faceHead.up, faceHead.forward) * Quaternion.AngleAxis(wiggle, Vector3.up);
+            if (bug.mode == 1)
+            {
+                float u = Mathf.Clamp01((now - bug.modeAt) / Mathf.Max(0.05f, setup.faceLeapSeconds));
+                var at = Vector3.Lerp(bug.from, spot, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.35f);
+                bug.t.SetPositionAndRotation(at, Quaternion.Slerp(bug.fromTurn, turn, u));
+                bug.t.localScale = Vector3.one * Mathf.Lerp(setup.bugScale, setup.faceScale, u);
+                if (u >= 1f)
+                {
+                    bug.mode = 2;
+                    bug.nextBite = now + setup.faceBiteSeconds;
+                    if (bug.anim != null) bug.anim.speed = 0.35f;   // crawling on the face
+                }
+            }
+            else
+            {
+                bug.t.SetPositionAndRotation(spot, turn);
+                bug.t.localScale = Vector3.one * setup.faceScale;
+                if (now >= bug.nextBite)
+                {
+                    bug.nextBite = now + setup.faceBiteSeconds;
+                    Bites++;
+                    FaceSound(setup.biteSound, spot);
+                    if (bug.anim != null) bug.anim.Play("bite", 0, 0f);
+                }
+                else if (bug.anim != null && now - (bug.nextBite - setup.faceBiteSeconds) > 0.6f &&
+                         !bug.anim.GetCurrentAnimatorStateInfo(0).IsName("run"))
+                    bug.anim.Play("run", 0, 0f);
+            }
+            // A slap: a hand coming into reach of its body fast enough (its own speed, the bug's moving taken off).
+            var body = bug.t.position + faceHead.forward * (0.1f * setup.faceScale);
+            var moved = body - bug.lastAt;
+            bool first = bug.lastAt == Vector3.zero;
+            bug.lastAt = body;
+            var fists = Fist.All;
+            float reach2 = setup.slapReach * setup.slapReach;
+            for (int i = 0; i < fists.Count && i < handLast.Length; i++)
+            {
+                var fist = fists[i];
+                if (fist == null || !fist.isActiveAndEnabled) continue;
+                var hand = fist.Knuckles;
+                bool touching = (hand - body).sqrMagnitude <= reach2;
+                if (handKnown[i] && !first && bug.mode == 2 &&
+                    SpiderBrain.SlapsFace(handLast[i], hand, moved, dt, body, setup.slapReach, handTouching[i], setup.slapSpeed))
+                {
+                    SlappedOff++;
+                    Knock(bug, true, now);
+                    handLast[i] = hand;
+                    handTouching[i] = true;
+                    return;
+                }
+                handLast[i] = hand;
+                handKnown[i] = true;
+                handTouching[i] = touching;
+            }
+        }
+
+        // Off the face: flung away from the player (slapped) or just dropped, spinning; it pops when it lands.
+        private void Knock(Bug bug, bool slapped, float now)
+        {
+            if (onFace == bug) onFace = null;
+            bug.mode = 3;
+            bug.modeAt = now;
+            var away = faceHead != null ? bug.t.position - faceHead.position : transform.forward;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.0001f) away = transform.forward;
+            bug.fling = away.normalized * (slapped ? 3f : 1f) + Vector3.up * (slapped ? 2f : 0.5f);
+            if (bug.anim != null) bug.anim.speed = 1f;
+            if (slapped) FaceSound(setup.knockSound, bug.t.position);
+        }
+
+        private void Fling(Bug bug, float now, float dt)
+        {
+            bug.fling += Physics.gravity * dt;
+            bug.t.position += bug.fling * dt;
+            bug.t.Rotate(Vector3.right, 540f * dt, Space.Self);
+            float floor = transform.position.y;
+            if (now - bug.modeAt > 0.25f && (bug.t.position.y <= floor + 0.05f || now - bug.modeAt > 1.2f))
+            {
+                if (setup.blastEffects != null && setup.blastEffects.Length > 0 && setup.blastEffects[setup.blastEffects.Length - 1] != null)
+                    EffectPool.Play(setup.blastEffects[setup.blastEffects.Length - 1], bug.t.position + Vector3.up * 0.2f, setup.blastEffectScale * 0.5f);
+                Retire(bug);
+            }
+        }
+
+        private void FaceSound(AudioClip clip, Vector3 at)
+        {
+            if (clip == null || blastSource == null) return;
+            blastSource.transform.position = at;
+            blastSource.pitch = 0.95f + Rand * 0.15f;
+            blastSource.PlayOneShot(clip, setup.faceVolume);
+        }
+
+        /// <summary>The run is over (caught): a bug on the face pops off at once.</summary>
+        public void DropFace()
+        {
+            var bug = onFace;
+            if (bug == null) return;
+            onFace = null;
+            if (setup.blastEffects != null && setup.blastEffects.Length > 0 && setup.blastEffects[setup.blastEffects.Length - 1] != null)
+                EffectPool.Play(setup.blastEffects[setup.blastEffects.Length - 1], bug.t.position, setup.blastEffectScale * 0.5f);
+            Retire(bug);
+        }
+
+        // A fist punch on the bug: a closed hand moving at Punch Speed or more (the hand's own speed, not the road's
+        // carry), its knuckles within Punch Reach of the bug across the road and no higher than Punch Height over it.
+        private bool Punched(Bug bug)
+        {
+            var fists = Fist.All;
+            for (int i = 0; i < fists.Count; i++)
+            {
+                var fist = fists[i];
+                if (fist == null || !fist.isActiveAndEnabled || !fist.IsFist) continue;
+                if (fist.HandVelocity.magnitude < setup.punchSpeed) continue;
+                var k = transform.InverseTransformPoint(fist.Knuckles);
+                float dx = k.x - bug.x, dz = k.z - bug.z;
+                if (dx * dx + dz * dz > setup.punchReach * setup.punchReach || k.y > setup.punchHeight || k.y < -0.3f) continue;
+                var at = bug.t.position + Vector3.up * 0.3f;
+                if (setup.blastEffects != null && setup.blastEffects.Length > 0 && setup.blastEffects[setup.blastEffects.Length - 1] != null)
+                    EffectPool.Play(setup.blastEffects[setup.blastEffects.Length - 1], at, setup.blastEffectScale * 0.6f);
+                if (setup.punchSound != null && blastSource != null)
+                {
+                    blastSource.transform.position = at;
+                    blastSource.pitch = 0.95f + Rand * 0.15f;
+                    blastSource.PlayOneShot(setup.punchSound, setup.punchVolume);
+                }
+                BugsPunched++;
+                return true;
+            }
+            return false;
+        }
+
+        private static void Retire(Bug bug)
+        {
+            bug.live = false;
+            bug.mode = 0;
+            bug.lastAt = Vector3.zero;
+            if (bug.anim != null) bug.anim.speed = 1f;
+            bug.go.SetActive(false);
+        }
+
+        /// <summary>
+        /// A bug the player just ran into (road space, across the floor): it pops; its spot (world), or null. The
+        /// runner treats it like a barrel bump.
+        /// </summary>
+        public Vector3? BugHit(Vector3 local)
+        {
+            float reach = setup.bugRadius + setup.bodyRadius;
+            foreach (var bug in bugs)
+            {
+                if (!bug.live || bug.mode != 0 || Time.time < bug.born) continue;
+                if (Mathf.Abs(bug.x - local.x) > reach || Mathf.Abs(bug.z - local.z) > reach) continue;
+                var at = bug.t.position;
+                var cam = Camera.main;
+                if (setup.faceJump && onFace == null && cam != null)
+                {
+                    // Onto the face.
+                    onFace = bug;
+                    faceHead = cam.transform;
+                    bug.mode = 1;
+                    bug.modeAt = Time.time;
+                    bug.from = at;
+                    bug.fromTurn = bug.t.rotation;
+                    bug.lastAt = Vector3.zero;
+                    FaceJumps++;
+                    FaceSound(setup.faceLandSound, at);
+                    return at;
+                }
+                if (setup.blastEffects != null && setup.blastEffects.Length > 0 && setup.blastEffects[setup.blastEffects.Length - 1] != null)
+                    EffectPool.Play(setup.blastEffects[setup.blastEffects.Length - 1], at + Vector3.up * 0.3f, setup.blastEffectScale * 0.5f);
+                Retire(bug);
+                return at;
+            }
+            return null;
         }
 
         // ---------- the player and the giant ----------
@@ -708,6 +1365,137 @@ namespace Game.Runner
             var n = new Vector3[v.Count];
             for (int i = 0; i < n.Length; i++) n[i] = Vector3.up;
             mesh.normals = n;
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // Where the lamps stand on a piece: Lamp Pairs along it, one each side.
+        private static IEnumerable<(float side, float z)> Lamps(Setup s)
+        {
+            int n = Mathf.Max(1, s.lampPairs);
+            for (int i = 0; i < n; i++)
+            {
+                float z = (i + 0.5f) * s.tileLength / n;
+                yield return (-1f, z);
+                yield return (1f, z);
+            }
+        }
+
+        // The bulb's spot over the road's edge.
+        private static float BulbX(Setup s, float side) => side * (s.width * 0.5f + s.postOut - s.armReach);
+        private static float BulbY(Setup s) => s.postHeight - 0.24f;
+
+        // The lamp posts of one piece: a bracket off the road's side, a post standing on it, an arm in over the road and
+        // a hood over the bulb. Flat-shaded boxes and an 8-sided post (about 76 triangles a lamp).
+        private static Mesh LampPostsMesh(Setup s)
+        {
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var tris = new List<int>();
+            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+            {
+                int i = v.Count;
+                v.Add(a); v.Add(b); v.Add(c); v.Add(d);
+                for (int k = 0; k < 4; k++) n.Add(normal);
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            }
+            void Box(Vector3 c, Vector3 size)
+            {
+                var h = size * 0.5f;
+                Vector3 P(float x, float y, float z) => c + new Vector3(x * h.x, y * h.y, z * h.z);
+                Face(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), Vector3.up);
+                Face(P(-1, -1, 1), P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), Vector3.down);
+                Face(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), Vector3.back);
+                Face(P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), P(-1, -1, 1), Vector3.forward);
+                Face(P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), P(-1, -1, -1), Vector3.left);
+                Face(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), Vector3.right);
+            }
+            void Post(float x, float z, float r, float y0, float y1)
+            {
+                const int sides = 8;
+                for (int k = 0; k < sides; k++)
+                {
+                    float a0 = (k + 0.5f) * Mathf.PI * 2f / sides, a1 = (k + 1.5f) * Mathf.PI * 2f / sides;
+                    var p0 = new Vector3(x + Mathf.Cos(a0) * r, 0f, z + Mathf.Sin(a0) * r);
+                    var p1 = new Vector3(x + Mathf.Cos(a1) * r, 0f, z + Mathf.Sin(a1) * r);
+                    float am = (k + 1f) * Mathf.PI * 2f / sides;
+                    var normal = new Vector3(Mathf.Cos(am), 0f, Mathf.Sin(am));
+                    Face(p0 + Vector3.up * y0, p0 + Vector3.up * y1, p1 + Vector3.up * y1, p1 + Vector3.up * y0, normal);
+                }
+            }
+            float half = s.width * 0.5f;
+            foreach (var (side, z) in Lamps(s))
+            {
+                float px = side * (half + s.postOut);
+                float bx = BulbX(s, side);
+                // The bracket: out of the road's side, under the post (the road's slab is 0.3 m thick).
+                float b0 = half - 0.05f, b1 = half + s.postOut + 0.15f;
+                Box(new Vector3(side * (b0 + b1) * 0.5f, -0.15f, z), new Vector3(b1 - b0, 0.3f, 0.4f));
+                Box(new Vector3(px, 0.1f, z), new Vector3(0.18f, 0.2f, 0.18f));
+                Post(px, z, 0.055f, 0f, s.postHeight);
+                Box(new Vector3(px, s.postHeight, z), new Vector3(0.14f, 0.08f, 0.14f));
+                Box(new Vector3((px + bx) * 0.5f, s.postHeight - 0.1f, z), new Vector3(Mathf.Abs(px - bx) + 0.06f, 0.06f, 0.06f));
+                Box(new Vector3(bx, s.postHeight - 0.16f, z), new Vector3(0.34f, 0.07f, 0.24f));
+            }
+            var mesh = new Mesh { name = "Back Road Lamp Posts" };
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // The lamps' painted light (no real lights): a bulb, a halo round it (both face down the road, the way the
+        // player looks) and a pool of light on the road under it that stops at the road's edge. The colours are in the
+        // mesh; the material is an additive soft dot.
+        private static Mesh LampGlowMesh(Setup s)
+        {
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var col = new List<Color>();
+            var tris = new List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, Color colour)
+            {
+                int i = v.Count;
+                v.Add(a); v.Add(b); v.Add(c); v.Add(d);
+                uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
+                for (int k = 0; k < 4; k++) col.Add(colour);
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            }
+            void Facing(Vector3 c, float size, Color colour)
+            {
+                float h = size * 0.5f;
+                Quad(c + new Vector3(-h, -h, 0f), c + new Vector3(-h, h, 0f), c + new Vector3(h, h, 0f), c + new Vector3(h, -h, 0f),
+                     new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), colour);
+            }
+            float half = s.width * 0.5f;
+            foreach (var (side, z) in Lamps(s))
+            {
+                float bx = BulbX(s, side);
+                var bulb = new Vector3(bx, BulbY(s), z);
+                Facing(bulb, s.haloSize, s.haloColour);
+                Facing(bulb, s.bulbSize, s.bulbColour);
+                // The pool: centred a little in from under the bulb, cut at the road's edge (its UVs cut with it).
+                float cx = bx - side * 0.35f;
+                float x0 = cx - s.poolSize.x * 0.5f, x1 = cx + s.poolSize.x * 0.5f;
+                float cut0 = Mathf.Max(x0, -half), cut1 = Mathf.Min(x1, half);
+                if (cut1 <= cut0) continue;
+                float u0 = (cut0 - x0) / s.poolSize.x, u1 = (cut1 - x0) / s.poolSize.x;
+                float z0 = z - s.poolSize.y * 0.5f, z1 = z + s.poolSize.y * 0.5f;
+                const float y = 0.02f;
+                Quad(new Vector3(cut0, y, z0), new Vector3(cut0, y, z1), new Vector3(cut1, y, z1), new Vector3(cut1, y, z0),
+                     new Vector2(u0, 0f), new Vector2(u0, 1f), new Vector2(u1, 1f), new Vector2(u1, 0f), s.poolColour);
+            }
+            var mesh = new Mesh { name = "Back Road Lamp Glow" };
+            mesh.SetVertices(v);
+            mesh.SetUVs(0, uv);
+            mesh.SetColors(col);
+            var normals = new Vector3[v.Count];
+            for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.back;
+            mesh.normals = normals;
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             return mesh;

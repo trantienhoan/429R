@@ -74,7 +74,8 @@ namespace Game.EditorTools
         {
             // (The roach nest is out: user 2026-11-26, "remove claw mark and nest and pumpkin ruler".)
             ("Lair_Jar_Huddle", true, new Vector3(-3.1f, 0f, 1.15f), 90f, Sit.Floor, false),
-            ("Lair_Roach_Eggs", false, new Vector3(-1.6f, 0f, -4.0f), 30f, Sit.Floor, false),
+            // (The roach egg pile is out too: user 2026-12-09, it "looks like cockroach's shit"; it was
+            // ("Lair_Roach_Eggs", false, new Vector3(-1.6f, 0f, -4.0f), 30f, Sit.Floor, false). Lair > Remove Roach Egg Piles.)
             ("Lair_Glow_Jar", false, new Vector3(3.25f, 2.2f, -3.8f), 20f, Sit.OnTop, true),
         };
 

@@ -182,6 +182,63 @@ namespace Game.EditorTools
                       (points.Count > 0 ? " Save the scene." : "") + " The prefabs are kept for later; the egg piles stay.");
         }
 
+        // User 2026-12-09: "check the playroom stage, there is something that looks like cockroach's shit, find it and
+        // remove it": the egg pile (Lair_Roach_Eggs: 5 brown egg sacs on the floor; on the Christmas snow floor they look
+        // like droppings). Then "Yes, remove it" for the living room's pile too. Every Lair_Roach_Eggs_Pos goes from the
+        // scene's room sets (playroom: --Livingroom_Jenga--, --Livingroom_Jenga Chaos--; living room: --Livingroom--), out
+        // of their Staggered Spawn lists first. The prefab stays; Set Up Playroom Lair and Set Up Living Room Lair no longer
+        // place it. Scene change: save 2 Game Scene after.
+        private const string RoachEggsPoint = "Lair_Roach_Eggs_Pos";
+
+        [MenuItem("Tools/429 Game/Lair/Remove Roach Egg Piles")]
+        public static void RemoveRoachEggPiles()
+        {
+            var points = new List<GameObject>();
+            var staggers = new List<StaggeredSpawn>();
+            for (int s = 0; s < UnityEngine.SceneManagement.SceneManager.sceneCount; s++)
+            {
+                var scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(s);
+                if (!scene.isLoaded) continue;
+                foreach (var top in scene.GetRootGameObjects())
+                {
+                    foreach (var t in top.GetComponentsInChildren<Transform>(true))
+                        if (t.name == RoachEggsPoint) points.Add(t.gameObject);
+                    staggers.AddRange(top.GetComponentsInChildren<StaggeredSpawn>(true));
+                }
+            }
+            int unlisted = 0;
+            foreach (var stagger in staggers)
+            {
+                var so = new SerializedObject(stagger);
+                var list = so.FindProperty("points");
+                var keep = new List<Object>();
+                for (int i = 0; i < list.arraySize; i++)
+                {
+                    var p = list.GetArrayElementAtIndex(i).objectReferenceValue;
+                    if (p is GameObject go && points.Contains(go)) { unlisted++; continue; }
+                    keep.Add(p);
+                }
+                if (keep.Count == list.arraySize) continue;
+                list.arraySize = keep.Count;
+                for (int i = 0; i < keep.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = keep[i];
+                so.ApplyModifiedProperties();
+            }
+            var sets = new List<string>();
+            var scenes = new HashSet<UnityEngine.SceneManagement.Scene>();
+            foreach (var point in points)
+            {
+                sets.Add(point.transform.parent != null ? point.transform.parent.name : "(scene root)");
+                scenes.Add(point.scene);
+                Undo.DestroyObjectImmediate(point);
+            }
+            foreach (var scene in scenes) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log($"{Tag} Roach egg piles: {points.Count} points removed ({string.Join(", ", sets)}; {unlisted} Staggered " +
+                      "Spawn entries)." + (points.Count > 0 ? " Save the scene." : "") + " The prefab stays.");
+        }
+
+        [MenuItem("Tools/429 Game/Lair/Remove Roach Egg Piles", true)]
+        private static bool CanRemoveRoachEggPiles() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
         // User 2026-11-26: "remove the decor pumpkin that surround the green bottle from the game, they are not doing
         // anything but distraction". The four Lair_Sipping_Pumpkin round Lair_Jar_Huddle's glowing jar go; the jar stays
         // (Set Up Lair Story Props no longer adds them).

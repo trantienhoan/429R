@@ -47,10 +47,15 @@ MonoBehaviour:
   chest: {fileID: 1466195575395978692, guid: 56a228db4bdba664180bf375b1c350cb, type: 3}
   boxer: {fileID: 5565838523565230522, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
   comeAt: 1.6
-  puffEffect: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+  puffEffect: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971,
     type: 3}
   puffSize: 1
   riseSound: {fileID: 8300000, guid: 3b726b2cac4693747bbae56f01b234e5, type: 3}
+  pickWaitSeconds: 60
+  pickDistance: 0.75
+  pickSpread: 0.5
+  pickBelowEyes: 0.32
+  pickSize: 0.8
   rounds: 3
   roundSeconds: 28
   restSeconds: 3

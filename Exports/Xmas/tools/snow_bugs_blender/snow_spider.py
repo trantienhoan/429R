@@ -9,12 +9,18 @@ JOB = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(JOB, "snow_common.py"), encoding="utf-8").read())
 APPLY = os.environ.get("SNOW_APPLY") == "1"
 OUT = r"K:/Repository/429R/Assets/Themes/Christmas/Textures/Bugs" if APPLY else JOB
+# Optional (2026-12-09, the red mini bosses): SNOW_ONLY = one model version to paint for (Spider_Smol_3 has its own UV
+# layout: the shared texture puts its snow edge on a straight mesh edge), SNOW_OUT = folder, SNOW_LOOKS = "green" etc.,
+# SNOW_PREFIX = file name start (Spider_Enemy_Pumpkin_V3 for model 3's own textures).
+OUT = os.environ.get("SNOW_OUT") or OUT
 LOG = []
 def log(*a): LOG.append(" ".join(str(x) for x in a)); print(*a)
 
 img = bpy.data.images["Spider_Enemy_Base_Color"]
 W, H = img.size
 objs = [bpy.data.objects[n] for n in ("Spider_Smol_3", "Spider_Smol_2", "Spider_Smol")]
+if os.environ.get("SNOW_ONLY"):
+    objs = [bpy.data.objects[os.environ["SNOW_ONLY"]]]
 lay = bake_layout(objs, W, H)
 arm = bpy.data.objects["Spider_Armature"]
 LEGB = [b.name for b in arm.data.bones if "_Up_0" in b.name]
@@ -117,9 +123,9 @@ def paint(look):
     height[m] = hgt
     return col, height
 
-looks = {lk: paint(lk) for lk in ("snow", "green")}
+looks = {lk: paint(lk) for lk in os.environ.get("SNOW_LOOKS", "snow,green").split(",")}
 for name, code in (("body", BODY), ("head", HEAD), ("eyes", EYE), ("fangs", FANG)):
     log(f"{name}: {int((part == code).sum())} texels")
 log(f"legs: {int((part >= LEG0).sum())} texels")
-finish_and_write(lay, W, H, looks, OUT, "Spider_Enemy_Pumpkin", log)
+finish_and_write(lay, W, H, looks, OUT, os.environ.get("SNOW_PREFIX") or "Spider_Enemy_Pumpkin", log)
 open(os.path.join(JOB, "spider_log.txt"), "w", encoding="utf-8").write("\n".join(LOG))

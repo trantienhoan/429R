@@ -64,7 +64,8 @@ namespace Game.EditorTools
         private static readonly (string prefab, bool messyToo, Vector3 at, float turn, Sit sit, bool waits)[] Adds =
         {
             // (The two roach nests are out: user 2026-11-26, "remove claw mark and nest and pumpkin ruler".)
-            ("Lair_Roach_Eggs", true, new Vector3(-4.4f, 0f, 1.9f), 60f, Sit.Floor, false),
+            // (The roach egg pile is out too: user 2026-12-09, "looks like cockroach's shit ... remove it"; it was
+            // ("Lair_Roach_Eggs", true, new Vector3(-4.4f, 0f, 1.9f), 60f, Sit.Floor, false). Lair > Remove Roach Egg Piles.)
             ("Lair_Jar_Huddle", false, new Vector3(3.4f, 0f, -4.0f), 200f, Sit.Floor, false),
             ("Lair_Candle_Green", false, new Vector3(-5.25f, 0.6f, 5.0f), 0f, Sit.OnTop, true),   // the table's middle (at 4.75 it tipped off once)
             ("Lair_Glow_Jar", false, new Vector3(-5.25f, 0.6f, 5.4f), 30f, Sit.OnTop, true),

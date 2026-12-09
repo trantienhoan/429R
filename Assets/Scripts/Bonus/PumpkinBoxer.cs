@@ -515,6 +515,19 @@ namespace Game.Bonus
         [Tooltip("How much a shoulder follows its glove: x = its share of the glove's way off its guard, y = the most " +
                  "(metres at scale 1). It rolls in with a punch and back with a wind-up.")]
         [SerializeField] private Vector2 shoulderFollow = new(0.22f, 0.07f);
+        [Tooltip("Its punching shoulder drives with the punch (2026-12-09, \"improve the realism of his pose\"): x = its " +
+                 "share of the glove's way off its guard, y = the most (metres at scale 1), instead of Shoulder Follow's " +
+                 "while that glove punches (back with a wind-up, through with the throw); z = the other shoulder goes the " +
+                 "other way, this share of it (its shoulders turn round its spine). Looks only: its gloves fly as before.")]
+        [SerializeField] private Vector3 shoulderDrive = new(0.4f, 0.15f, 0.6f);
+        [Tooltip("Its weight into its punches (degrees; 2026-12-09): x = a hook or swing tips its top away from the " +
+                 "punching side as it throws (its weight onto the other foot); y = an uppercut dips to its punching side " +
+                 "as it winds up, and rises the other way, half as far, as it throws. Looks only.")]
+        [SerializeField] private Vector2 punchWeight = new(5f, 8f);
+        [Tooltip("Its guard glove at its chin while the other one punches (2026-12-09): how much its guard spot turns with " +
+                 "the stack's twist, lean and roll (0 = stays square to the player, its arm stretching as it turns away; " +
+                 "1 = turns right round with it). Moves where that glove guards during its own punches.")]
+        [Range(0f, 1f)] [SerializeField] private float chinRide = 1f;
 
         [Header("Faces (how long each shows)")]
         [Tooltip("The hurt face after a head hit: x = the softest punch, y = the hardest (and a counter). A hard body shot " +
@@ -696,6 +709,8 @@ namespace Game.Bonus
             public bool broken;
             // Its knuckles turned onto the player (0 in guard, 1 punching), and turned until then (a feint).
             public float aim, aimUntil;
+            // At its chin: how much its guard turns with the stack while the other glove punches (0-1; see Chin Ride).
+            public float ride;
         }
 
         private class PartInfo
@@ -714,6 +729,9 @@ namespace Game.Bonus
             public Rest rest;
             // Knocked back by a punch (root space metres, on a spring), and its face's shrug (body space, at scale 1).
             public Vector3 off, vel, pose;
+            // Following its glove (root space, at scale 1), and how much that glove is punching now (0-1: Shoulder Drive).
+            public Vector3 follow;
+            public float drive;
         }
 
         private struct Rest
@@ -852,6 +870,8 @@ namespace Game.Bonus
         private float bottomLever, middleLever;
         private float squashB = 1f, squashBVel, squashBWant = 1f, squashM = 1f, squashMVel, squashMWant = 1f;
         private float twist, twistVel, twistWant;
+        // Its weight into a punch now (degrees of roll; Punch Weight).
+        private float weightRoll;
         private float stepPhase, stepShare, waddle;
         private Vector3 lastFeet;
         private float headLook, shakeFrom = -99f, shakeUntil = -99f, headSpinFrom = -99f, headSpinWay = 1f;
@@ -1427,6 +1447,8 @@ namespace Game.Bonus
                 }
                 else
                 {
+                    // (Its guard glove rides with its head while the other one punches: see Chin Ride.)
+                    g.ride = Mathf.MoveTowards(g.ride, attacking != null && g != attacking ? chinRide : 0f, dt * 5f);
                     var target = GloveTarget(g);
                     bool blocking = Time.time < g.blockUntil;
                     // Snapping into the way of a punch: much quicker, no wobble.
@@ -1443,14 +1465,17 @@ namespace Game.Bonus
                 g.aim = Mathf.MoveTowards(g.aim, g.free || Time.time < g.aimUntil ? 1f : 0f, dt * 6f);
                 Show(g);
             }
-            // The shoulders after the gloves: they follow where the gloves are now.
+            // The shoulders after the gloves: they follow where the gloves are now (both first: a punching one turns the
+            // other back).
             foreach (var sh in shoulders)
             {
                 if (sh?.t == null) continue;
                 for (int i = 0; i < steps; i++) Spring(ref sh.off, ref sh.vel, Vector3.zero, ShoulderSpring, h);
                 sh.off = Vector3.ClampMagnitude(sh.off, 0.12f);
-                ApplyShoulder(sh, dt);
+                FollowGlove(sh, dt);
             }
+            foreach (var sh in shoulders)
+                if (sh?.t != null) ApplyShoulder(sh, dt);
         }
 
         // ---------- Where it stands ----------
@@ -1678,10 +1703,12 @@ namespace Game.Bonus
             switch (mode)
             {
                 case Mode.WindUp:
-                    want = CurrentMove == Move.Haymaker || overPunch ? -10f : lean - 4f;
+                    // (An uppercut crouches over its dip; 2026-12-09.)
+                    want = CurrentMove == Move.Haymaker || overPunch ? -10f : CurrentMove == Move.Uppercut ? lean + 4f : lean - 4f;
                     break;
                 case Mode.Throw:
-                    want = lean + 10f;
+                    // In behind a straight one; a round one turns more than it leans; an uppercut rises (2026-12-09).
+                    want = lean + (CurrentMove == Move.Hook || CurrentMove == Move.Swing ? 6f : CurrentMove == Move.Uppercut ? 2f : 10f);
                     break;
                 case Mode.Open:
                     if (t < stumbleUntil)
@@ -1784,18 +1811,29 @@ namespace Game.Bonus
                                  Quaternion.Euler(headPose.x, HeadYaw(), headPose.y);
         }
 
+        // How far a shoulder follows its glove off its guard: a little (Shoulder Follow), and further with a punch that
+        // glove throws (Shoulder Drive: back with the wind-up, through with the throw, easing off after it).
+        private void FollowGlove(Shoulder sh, float dt)
+        {
+            sh.drive = Mathf.MoveTowards(sh.drive, sh.glove != null && sh.glove == attacking ? acting : 0f, dt * 4f);
+            sh.follow = Vector3.zero;
+            if (sh.glove == null) return;
+            var away = Quaternion.Inverse(transform.rotation) * (sh.glove.pos - GuardPoint(sh.glove)) / Mathf.Max(0.01f, scale);
+            sh.follow = Vector3.ClampMagnitude(away * Mathf.Lerp(shoulderFollow.x, shoulderDrive.x, sh.drive),
+                                               Mathf.Lerp(shoulderFollow.y, shoulderDrive.y, sh.drive));
+        }
+
         // A shoulder on the stack: knocked back by a punch, rolling with its glove (in with a punch, back with a wind-up),
         // shrugging, hunching or drooping with the face.
         private void ApplyShoulder(Shoulder sh, float dt)
         {
             if (body == null) return;
             float t = Time.time;
-            var follow = Vector3.zero;
-            if (sh.glove != null)
-            {
-                var away = Quaternion.Inverse(transform.rotation) * (sh.glove.pos - GuardPoint(sh.glove)) / Mathf.Max(0.01f, scale);
-                follow = Vector3.ClampMagnitude(away * shoulderFollow.x, shoulderFollow.y);
-            }
+            var follow = sh.follow;
+            // Its shoulders turn round its spine: the other one's punch takes this one the other way (back as it throws,
+            // in as it winds up).
+            var other = shoulders[0] == sh ? shoulders[1] : shoulders[0];
+            if (other != null && other.drive > 0f) follow.z -= other.follow.z * shoulderDrive.z * other.drive;
             // (x out to its side, y up, z towards the player)
             var pose = FaceNow switch
             {
@@ -1838,7 +1876,7 @@ namespace Game.Bonus
             up -= bend;
             float wantB = 1f + bend * 1f / Mathf.Max(0.05f, bottomLever * s);
             float wantM = 1f + bend * 0.4f / Mathf.Max(0.05f, middleLever * s);
-            float twistTo = 0f, look = 0f;
+            float twistTo = 0f, look = 0f, weight = 0f;
             var g = attacking;
             bool big = CurrentMove == Move.Haymaker || overPunch;
             switch (mode)
@@ -1849,6 +1887,8 @@ namespace Game.Bonus
                     wantM -= 0.03f * a;
                     if (g != null) twistTo = g.side * (big ? 24f : 14f);
                     pose.x += 6f * a;
+                    // An uppercut dips to its punching side, loading that leg.
+                    if (g != null && CurrentMove == Move.Uppercut) weight = -g.side * punchWeight.y;
                     break;
                 case Mode.Throw:
                     // Uncoiling: up, and its shoulder into it (round ones turn the most).
@@ -1857,6 +1897,10 @@ namespace Game.Bonus
                     if (g != null)
                         twistTo = -g.side * (CurrentMove == Move.Hook || CurrentMove == Move.Swing ? 24f
                                              : CurrentMove == Move.Uppercut ? 12f : big ? 26f : 17f);
+                    // Its weight: a round one tips it away from the punching side (onto the other foot); an uppercut
+                    // rises out of its dip, the other way.
+                    if (g != null && (CurrentMove == Move.Hook || CurrentMove == Move.Swing)) weight = g.side * punchWeight.x;
+                    else if (g != null && CurrentMove == Move.Uppercut) weight = g.side * punchWeight.y * 0.5f;
                     break;
                 case Mode.Open:
                     // Stumbling on: its legs wobble (its gloves windmill, see Guard Point).
@@ -1932,6 +1976,9 @@ namespace Game.Bonus
             lastFeet = feet;
             if (change.sqrMagnitude < 4f) headVel -= change * (0.3f * a);
             twistWant = twistTo * a;
+            // (Its weight shifts over a tenth of a second or so, not at once.)
+            weightRoll = Mathf.Lerp(weightRoll, weight * a, 1f - Mathf.Exp(-12f * dt));
+            roll += weightRoll;
             headLook = Mathf.Lerp(headLook, look, 1f - Mathf.Exp(-8f * dt));
             squashBWant = Mathf.Clamp(wantB, 0.85f, 1.15f);
             squashMWant = Mathf.Clamp(wantM, 0.85f, 1.15f);
@@ -2046,7 +2093,7 @@ namespace Game.Bonus
         {
             squashB = squashM = squashBWant = squashMWant = 1f;
             squashBVel = squashMVel = 0f;
-            twist = twistVel = twistWant = 0f;
+            twist = twistVel = twistWant = weightRoll = 0f;
             waddle = stepShare = headLook = 0f;
             shakeUntil = headSpinFrom = -99f;
             if (bottom != null)
@@ -3387,7 +3434,12 @@ namespace Game.Bonus
             headOff = headVel = headTilt = headTiltVel = rock = rockVel = Vector3.zero;
             slip = slipVel = Vector2.zero;
             bobUp = duckNow = weaveShare = 0f;
-            foreach (var sh in shoulders) if (sh != null) sh.off = sh.vel = sh.pose = Vector3.zero;
+            foreach (var sh in shoulders)
+                if (sh != null)
+                {
+                    sh.off = sh.vel = sh.pose = sh.follow = Vector3.zero;
+                    sh.drive = 0f;
+                }
             ApplyBody();
             // The player walked up to the pieces: it builds itself at its fighting distance, not round them.
             if (e != null)
@@ -3444,6 +3496,7 @@ namespace Game.Bonus
                 g.pos = g.lastPos = g.t.position;
                 g.vel = g.spin = g.spinVel = Vector3.zero;
                 g.free = false;
+                g.ride = 0f;
             }
             Puff(transform.position + Vector3.up * (0.6f * scale), 1.2f * scale);
             HideStars();
@@ -3864,8 +3917,16 @@ namespace Game.Bonus
                 float w = t * 13f + (g.side > 0f ? Mathf.PI : 0f);
                 local += new Vector3(0f, Mathf.Sin(w), Mathf.Cos(w)) * (0.13f * acting);
             }
-            return RestHeadPoint() + transform.rotation * (local * scale);
+            return RestHeadPoint() + transform.rotation * (ChinTurn(g) * (local * scale));
         }
+
+        // A guard glove at its chin while the other one punches (2026-12-09, user: "glove at chin"): its spot off its face
+        // turns with the stack (its twist, its lean past its guard's, its roll) by its Ride share, so it stays by its
+        // face as its shoulder turns away (it used to stay square to the player, stretching that arm). Its face spot
+        // already rides with the stack.
+        private Quaternion ChinTurn(Glove g) =>
+            g.ride <= 0f ? Quaternion.identity
+                : Quaternion.SlerpUnclamped(Quaternion.identity, Quaternion.Euler(leanNow - lean, twist, bobRoll), g.ride);
 
         // Where the glove pulls back to before it throws: the tell.
         private Vector3 WindUpPoint(Move move, Glove g, float wide = 1f)

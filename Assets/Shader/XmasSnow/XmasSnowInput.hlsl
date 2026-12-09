@@ -1,4 +1,4 @@
-// Made by make_shader.py (2026-12-08; snow on top added the same night) from URP 17.3's LitInput.hlsl, plus the Christmas snow detail. Re-make it after a URP update.
+// Made by make_shader.py (2026-12-08; snow on top added the same night; its height limit 2026-12-09) from URP 17.3's LitInput.hlsl, plus the Christmas snow detail. Re-make it after a URP update.
 #ifndef UNIVERSAL_LIT_INPUT_INCLUDED
 #define UNIVERSAL_LIT_INPUT_INCLUDED
 
@@ -42,6 +42,7 @@ half _SnowTopTo;
 half _SnowTopNoise;
 half4 _SnowTopColor;
 float4 _SnowTopUp;
+float _SnowTopAbove;
 half _SnowUseRest;
 UNITY_TEXTURE_STREAMING_DEBUG_VARS;
 CBUFFER_END

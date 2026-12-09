@@ -28,7 +28,8 @@ namespace Game.Runner
     /// 4. Caught = dead, the usual death with its HEE HEE, then the run starts over. Nothing is lost and there is no
     ///    revive (Death Without Loss). The run goes on the shared scoreboard (Runner Scores; a board in the arm shows
     ///    it), and a little EXP for playing comes on the next start.
-    /// Score = metres down the road + Candy Points a candy. On Rooftop_Base_Z, put there with its look by
+    /// Candies (only the Move Speed one, Candy_4) make the road carry the player faster for the rest of the run (Carry Per
+    /// Candy). Score = metres down the road + Candy Points a candy. On Rooftop_Base_Z, put there with its look by
     /// Tools > 429 Game > Runner > Set Up Back Road Runner.
     /// </summary>
     [DisallowMultipleComponent]
@@ -89,7 +90,7 @@ namespace Game.Runner
         [TextArea]
         [SerializeField] private string boardBody = "Something big is coming for you. RUN down the green road!\n" +
                                                     "The road carries you. Swing your arms or push the stick to go faster. No teleport here.\n" +
-                                                    "Barrels block the way. Candies give points.";
+                                                    "Barrels block the way. Candies make you faster and give points.";
         [SerializeField] private string boardCloseLine = "Pull a trigger to go";
 
         [Header("The road")]
@@ -109,13 +110,15 @@ namespace Game.Runner
         [Tooltip("... and start turning at this far.")]
         [SerializeField] private float dangerFar = 18f;
 
-        [Header("Barrels (the whack barrels' look) and candies (the 6 candies' looks, kept as they are)")]
+        [Header("Barrels (the whack barrels' look) and candies (the Move Speed candy's look, kept as it is)")]
         [SerializeField] private Mesh barrelMesh;
         [SerializeField] private Material[] barrelMaterials;
         [SerializeField] private Vector3 barrelScale = Vector3.one;
         [SerializeField] private float barrelRadius = 0.43f;
         [SerializeField] private float barrelHeight = 0.85f;
         [SerializeField] private int candiesOnBarrel = 2;
+        [Tooltip("The candies on the road (user 2026-12-09: only the one that makes the player move faster, Candy_4): " +
+                 "Runner > Back Road Speed Candies Only fills it.")]
         [SerializeField] private RunnerRoad.CandyLook[] candies;
         [SerializeField] private float candyScale = 1.4f;
         [SerializeField] private float candyHeight = 0.8f;
@@ -138,6 +141,76 @@ namespace Game.Runner
         [SerializeField] private float stumbleSeconds = 0.7f;
         [SerializeField] private AudioClip bumpSound;
         [Range(0f, 1f)] [SerializeField] private float bumpVolume = 0.8f;
+        [Tooltip("Each candy picked (user 2026-12-09: \"when Player eat more candies = moving faster\"): the road carries " +
+                 "the player this many metres a second faster, until caught ...")]
+        [SerializeField] private float carryPerCandy = 0.1f;
+        [Tooltip("... but never more than this much faster (metres a second). 0 = candies give no speed.")]
+        [SerializeField] private float candyCarryMost = 2f;
+
+        [Header("Barrel rows (user 2026-12-09: time to move and dodge; closer further on, never too close)")]
+        [Tooltip("Metres between barrel rows at the start of the road ...")]
+        [SerializeField] private float rowGapStart = 14f;
+        [Tooltip("... coming down to this ...")]
+        [SerializeField] private float rowGapEnd = 8f;
+        [Tooltip("... over this many metres of road.")]
+        [SerializeField] private float rowGapMetres = 500f;
+        [Tooltip("Never closer than this many seconds of running at the player's top speed (road carry most + candy speed " +
+                 "most + Walk Allowance, or faster if they go faster).")]
+        [SerializeField] private float dodgeSeconds = 1.5f;
+        [Tooltip("The free lane only jumps from one side of the road to the other when the rows are this many seconds " +
+                 "apart at top speed; closer, it moves one lane at most.")]
+        [SerializeField] private float farJumpSeconds = 2.4f;
+        [Tooltip("Metres a second the player adds by walking (arm swing or stick), for the top speed above.")]
+        [SerializeField] private float walkAllowance = 1.1f;
+
+        [Header("Barrel blasts (user 2026-12-09: after a minute, a barrel row blows up on the player's path, bugs run at them)")]
+        [Tooltip("Seconds into the chase before barrels start blowing up (-1 = never).")]
+        [SerializeField] private float blastAfterSeconds = 60f;
+        [Tooltip("User 2026-12-09: \"they can barely dodge them bugs\". The path = the free lane of the next barrel row; the " +
+                 "row after it blows up in that lane, timed so the first bug meets the player this many seconds after they " +
+                 "come through the next row (time to step aside, or punch).")]
+        [SerializeField] private float bugDodgeSeconds = 0.8f;
+        [Tooltip("Never a blast further ahead than this (metres).")]
+        [SerializeField] private float blastMostAhead = 32f;
+        [Tooltip("Each row that could blow up does so with this chance ...")]
+        [Range(0f, 1f)] [SerializeField] private float blastChance = 0.8f;
+        [Tooltip("... but at most one blast every this many seconds.")]
+        [SerializeField] private float blastEvery = 3f;
+        [Tooltip("The bug that runs out (its look and run only: Cockroach). Empty = no blasts.")]
+        [SerializeField] private GameObject bugLook;
+        [SerializeField] private float bugScale = 1.6f;
+        [Tooltip("Metres a second a bug runs down its lane at the player (on top of the player coming at it).")]
+        [SerializeField] private float bugSpeed = 2.5f;
+        [Tooltip("Bugs out of one blast (from, to).")]
+        [SerializeField] private Vector2Int bugsPerBlast = new(2, 3);
+        [Tooltip("Running into a bug: within this many metres of its middle (it pops, the player stumbles as on a barrel).")]
+        [SerializeField] private float bugRadius = 0.35f;
+        [Tooltip("User 2026-12-09: \"Player can still make a fist and punch them bugs\". A closed hand moving at least Punch " +
+                 "Speed (metres a second, the hand's own speed) with its knuckles within Punch Reach of a bug (metres across " +
+                 "the road) and no higher than Punch Height over the road pops it: no stumble.")]
+        [SerializeField] private float punchReach = 0.55f;
+        [SerializeField] private float punchHeight = 1.3f;
+        [SerializeField] private float punchSpeed = 1f;
+        [SerializeField] private AudioClip punchSound;
+        [Range(0f, 1f)] [SerializeField] private float punchVolume = 0.9f;
+        [Tooltip("User 2026-12-09: \"if Player hit them cockroaches, make them jump on Player's face\". A bug run into leaps " +
+                 "onto the face (as the house roaches' cling: Face Offset from the eyes, belly to the player) and bites every " +
+                 "Face Bite Seconds (a stumble each; no health lost) until any hand slaps or punches it off (Slap Speed or " +
+                 "faster within Slap Reach). One at a time. Off = it pops on the spot (just the stumble).")]
+        [SerializeField] private bool bugFaceJump = true;
+        [SerializeField] private Vector3 faceOffset = new(0f, -0.13f, 0.4f);
+        [SerializeField] private float faceScale = 1.1f;
+        [SerializeField] private float faceBiteSeconds = 2f;
+        [SerializeField] private float slapReach = 0.25f;
+        [SerializeField] private float slapSpeed = 1.2f;
+        [SerializeField] private AudioClip faceLandSound;
+        [SerializeField] private AudioClip biteSound;
+        [SerializeField] private AudioClip knockSound;
+        [Tooltip("The blast's look (pooled effects: flash, burst, smoke; the last one is also the bug's pop).")]
+        [SerializeField] private GameObject[] blastEffects;
+        [SerializeField] private float blastEffectScale = 1f;
+        [SerializeField] private AudioClip blastSound;
+        [Range(0f, 1f)] [SerializeField] private float blastVolume = 0.8f;
 
         [Header("The giant")]
         [SerializeField] private RunnerGiant giantPrefab;
@@ -165,6 +238,16 @@ namespace Game.Runner
         [Tooltip("The score line: metres in front of the eyes, and below them.")]
         [SerializeField] private Vector2 hudPlace = new(2.4f, 0.6f);
         [SerializeField] private Color hudColour = new(0.75f, 1f, 0.6f, 1f);
+        [Tooltip("A third line on the score: the player's speed now, metres a second (user 2026-12-09: \"show the speed " +
+                 "on the HUD\"). The road's carry, the candies' speed-up and arm swinging all count.")]
+        [SerializeField] private bool hudSpeed = true;
+        [Tooltip("The score sits just above the health heart, fixed in the view (user 2026-12-09: \"Move the HUD to the " +
+                 "Heart's placement, so it not blocks Player's view\"). Off = the old line floating in front, below the eyes.")]
+        [SerializeField] private bool hudByHeart = true;
+        [Tooltip("By the heart: the text's size (the heart's number is about 0.38).")]
+        [SerializeField] private float hudByHeartSize = 0.26f;
+        [Tooltip("By the heart: metres from the heart's left edge (x) and above its top (y), at the heart's 0.5 m.")]
+        [SerializeField] private Vector2 hudByHeartOffset = new(0.004f, 0.002f);
 
         [Header("The scoreboard (all saves share it)")]
         [SerializeField] private Vector3 boardSpot = new(-4.55f, 1.55f, -18f);
@@ -198,6 +281,7 @@ namespace Game.Runner
         private bool hasLast;
         private Vector3 velocity;
         private float stumbleUntil;
+        private int seenBites;
         private bool carrying, locoTaken;
 
         // Score.
@@ -222,6 +306,9 @@ namespace Game.Runner
         private ArmSwingMoveProvider swing;
         private bool swingWasEnabled;
 
+        // The open sky and the night fog during the chase (Back Road Look; user 2026-12-09).
+        private readonly RunnerSky sky = new();
+
         /// <summary>Where the run is.</summary>
         public Phase Now => phase;
 
@@ -231,8 +318,21 @@ namespace Game.Runner
         /// <summary>For tests and the board.</summary>
         public RunnerRoad Road => road;
         public RunnerGiant Giant => giant;
+        public RunnerSky Sky => sky;
         public int Metres => Mathf.Max(0, Mathf.FloorToInt(bestS));
         public int Candies => picked;
+
+        /// <summary>
+        /// The player's top speed for spacing the barrel rows (metres a second): the road's carry at its most, the candy
+        /// speed at its most and Walk Allowance.
+        /// </summary>
+        public float TopSpeed => carryMaxSpeed + Mathf.Max(0f, candyCarryMost) + Mathf.Max(0f, walkAllowance);
+
+        /// <summary>How much faster the road carries the player now for the candies picked this run (metres a second).</summary>
+        public float CandySpeed => Mathf.Min(Mathf.Max(0f, candyCarryMost), picked * Mathf.Max(0f, carryPerCandy));
+
+        /// <summary>The road's carry now (metres a second), for tests.</summary>
+        public float CarryNow { get; private set; }
         public int Score => finalScore >= 0 ? finalScore : Metres + picked * candyPoints;
         public static int PendingExp => pendingExp;
 
@@ -284,6 +384,8 @@ namespace Game.Runner
             // Only once there's a run on it (user 2026-12-03: "Only show when Player does it at least 1 time").
             if (boardRoot != null)
                 boardRoot.gameObject.SetActive(RunnerScores.Best.Count > 0 && (phase != Phase.Waiting || Available()));
+            // From the giant's drop until the run is over: the open sky and the night fog (user 2026-12-09).
+            sky.Tick(phase is Phase.Chasing or Phase.Caught, Time.unscaledDeltaTime);
             if (!FindPlayer()) return;
             var head = cam.transform.position;
             var local = transform.InverseTransformPoint(head);
@@ -349,14 +451,16 @@ namespace Game.Runner
             roadForward = new GameObject("Back Road Forward").transform;
             roadForward.SetParent(transform, false);
             roadForward.rotation = Quaternion.LookRotation(outward.normalized, Vector3.up);
-            road = RunnerRoad.Make(transform, start, outward, new RunnerRoad.Setup
+            // The road's look (user 2026-12-09): the theme's floor (snow at Christmas) and the lamp posts.
+            var look = BackRoadLook.Instance;
+            var setup = new RunnerRoad.Setup
             {
                 width = roadWidth,
                 tileLength = tileLength,
                 tilesAhead = tilesAhead,
                 tilesBehind = tilesBehind,
                 quietTiles = quietTiles,
-                floor = roadFloor,
+                floor = look != null && look.Floor != null ? look.Floor : roadFloor,
                 lights = roadLights,
                 safeColour = safeColour,
                 dangerColour = dangerColour,
@@ -372,7 +476,59 @@ namespace Game.Runner
                 pickRadius = pickRadius,
                 bodyRadius = body != null ? body.radius + 0.1f : 0.25f,
                 shakeHeight = shakeHeight,
-            }, Random.Range(1, int.MaxValue));
+                rowGapStart = rowGapStart,
+                rowGapEnd = rowGapEnd,
+                rowGapMetres = rowGapMetres,
+                dodgeSeconds = dodgeSeconds,
+                farJumpSeconds = farJumpSeconds,
+                topSpeed = TopSpeed,
+                bugLook = blastAfterSeconds >= 0f ? bugLook : null,
+                bugScale = bugScale,
+                bugSpeed = bugSpeed,
+                bugRadius = bugRadius,
+                bugsMin = bugsPerBlast.x,
+                bugsMax = bugsPerBlast.y,
+                bugDodgeSeconds = bugDodgeSeconds,
+                blastMostAhead = blastMostAhead,
+                punchReach = punchReach,
+                punchHeight = punchHeight,
+                punchSpeed = punchSpeed,
+                punchSound = punchSound,
+                punchVolume = punchVolume,
+                faceJump = bugFaceJump,
+                faceOffset = faceOffset,
+                faceScale = faceScale,
+                faceBiteSeconds = faceBiteSeconds,
+                slapReach = slapReach,
+                slapSpeed = slapSpeed,
+                faceLandSound = faceLandSound,
+                biteSound = biteSound,
+                knockSound = knockSound,
+                blastChance = blastChance,
+                blastEvery = blastEvery,
+                blastEffects = blastEffects,
+                blastEffectScale = blastEffectScale,
+                blastSound = blastSound,
+                blastVolume = blastVolume,
+            };
+            if (look != null && look.Lamps)
+            {
+                setup.lampPairs = look.LampPairsPerPiece;
+                setup.lampPost = look.PostMaterial;
+                setup.lampGlow = look.GlowMaterial;
+                setup.postHeight = look.PostHeight;
+                setup.postOut = look.PostOut;
+                setup.armReach = look.ArmReach;
+                setup.bulbColour = look.BulbColour;
+                setup.bulbSize = look.BulbSize;
+                setup.haloColour = look.HaloColour;
+                setup.haloSize = look.HaloSize;
+                setup.poolColour = look.PoolColour;
+                setup.poolSize = look.PoolSize;
+            }
+            // The Christmas roadside (snow field, bulbs, candy canes, trees, gifts): only when the theme gives one.
+            if (look != null && look.Roadside != null) setup.roadside = look.Roadside.pieces;
+            road = RunnerRoad.Make(transform, start, outward, setup, Random.Range(1, int.MaxValue));
             if (sinkSound != null) AudioSource.PlayClipAtPoint(sinkSound, transform.TransformPoint(roadStart) + Vector3.up, sinkVolume);
             Debug.Log("[Back Road] Open: the end wall sinks, the road rolls out.");
         }
@@ -524,6 +680,7 @@ namespace Game.Runner
         private void Close()
         {
             Debug.Log("[Back Road] Closed (the fight is over): the road goes, the wall stands again.");
+            if (hud != null) hud.text = "";   // the score by the heart goes with the road
             TakeLocomotion(false);
             SetCarrying(false);
             if (road != null) Destroy(road.gameObject);
@@ -579,6 +736,7 @@ namespace Game.Runner
             chaseStart = Time.time;
             bestS = 0f;
             picked = 0;
+            seenBites = 0;
             Go(Phase.Chasing);
             MakeHud();
             if (rumble != null)
@@ -599,6 +757,10 @@ namespace Game.Runner
             float s = RoadS(head);
             bestS = Mathf.Max(bestS, s);
             road.Difficulty = giant.ChaseSeconds / 90f;
+            road.TopSpeed = Mathf.Max(TopSpeed, PlayerSpeed);
+            road.Blasts = blastAfterSeconds >= 0f && giant.ChaseSeconds >= blastAfterSeconds;
+            road.PlayerSpeed = Mathf.Max(0f, Vector3.Dot(velocity, road.transform.forward));
+            road.PlayerX = road.transform.InverseTransformPoint(head).x;
             road.Tick(s, RoadS(giant.Feet));
             if (dt <= 0f) return;
             var local = road.transform.InverseTransformPoint(head);
@@ -617,7 +779,15 @@ namespace Game.Runner
                     popSource.PlayOneShot(candySound, candyVolume);
                 }
             }
-            var bumped = road.Bumped(local);
+            // A bug on the face bites: a stumble each bite (no health lost).
+            if (road.Bites != seenBites)
+            {
+                seenBites = road.Bites;
+                stumbleUntil = Time.time + stumbleSeconds;
+                PlayerSlow.Apply(stumbleShare, stumbleSeconds);
+            }
+            // A barrel, or a bug out of a blown-up barrel (it leaps on the face): the same stumble.
+            var bumped = road.Bumped(local) ?? road.BugHit(local);
             if (bumped.HasValue)
             {
                 stumbleUntil = Time.time + stumbleSeconds;
@@ -710,6 +880,7 @@ namespace Game.Runner
         {
             if (phase == Phase.Caught) return;
             Go(Phase.Caught);
+            if (road != null) road.DropFace();
             TakeLocomotion(false);
             SetCarrying(false);
             finalScore = Metres + picked * candyPoints;
@@ -721,6 +892,8 @@ namespace Game.Runner
             if (rumbleSource != null) rumbleSource.volume = rumbleVolume;
             Debug.Log($"[Back Road] CAUGHT after {seconds} s: {Metres} m, {picked} candies, score {finalScore}, board place {finalPlace + 1}, +{exp} EXP next start.");
             DeathWithoutLoss.Begin("Back Road");
+            // User 2026-12-09: the frozen view cracks like glass after the HEE HEE and falls away as the new run starts.
+            DeathGlass.Next("Back Road");
             StartCoroutine(Kill());
         }
 
@@ -804,15 +977,22 @@ namespace Game.Runner
         }
 
         // On the road the floor carries the player out (user: "standing in the green road already moving you"),
-        // a little faster as the chase goes on; a stumble holds it back.
+        // a little faster as the chase goes on and faster for every candy picked (Carry Per Candy); a stumble holds it
+        // back.
         private void Carry(Vector3 head, float dt)
         {
             bool want = (phase is Phase.Ready or Phase.Chasing) && dt > 0f && body != null && OnRoad(head, 0f);
             SetCarrying(want);
-            if (!want) return;
+            if (!want)
+            {
+                CarryNow = 0f;
+                return;
+            }
             float k = phase == Phase.Chasing ? Mathf.Clamp01((Time.time - chaseStart) / Mathf.Max(1f, carryRampSeconds)) : 0f;
             float speed = Mathf.Lerp(carrySpeed, carryMaxSpeed, k);
+            if (phase == Phase.Chasing) speed += CandySpeed;
             if (Time.time < stumbleUntil) speed *= stumbleShare;
+            CarryNow = speed;
             var step = road.transform.forward * (speed * dt);
             if (body.enabled) body.Move(step);
             else origin.transform.position += step;
@@ -892,12 +1072,14 @@ namespace Game.Runner
         {
             TakeLocomotion(false);
             SetCarrying(false);
+            sky.Release();
         }
 
         private void OnDestroy()
         {
             TakeLocomotion(false);
             SetCarrying(false);
+            sky.Release();
             if (hudRoot != null) Destroy(hudRoot.gameObject);
             RunnerScores.Changed -= RefreshBoard;
             WorldEdgeHold.Release(this);
@@ -912,16 +1094,57 @@ namespace Game.Runner
             var go = new GameObject("Text");
             go.transform.SetParent(hudRoot, false);
             hud = go.AddComponent<TextMeshPro>();
-            hud.alignment = TextAlignmentOptions.Center;
             hud.textWrappingMode = TextWrappingModes.NoWrap;
-            hud.fontSize = hudSize;
             hud.fontStyle = FontStyles.Bold;
             hud.color = hudColour;
+            hud.text = "";
+            heartHud = hudByHeart ? FindAnyObjectByType<PlayerHealthHUD>(FindObjectsInactive.Include) : null;
+            if (heartHud != null)
+            {
+                // By the heart: the heart number's font and its see-through-everything material, so it reads the same
+                // and is never hidden behind the road, the trees or the giant.
+                var number = heartHud.NumberText;
+                if (number != null && number.font != null)
+                {
+                    hud.font = number.font;
+                    hud.fontSharedMaterial = number.fontSharedMaterial;
+                }
+                hud.alignment = TextAlignmentOptions.BottomLeft;
+                hud.fontSize = Mathf.Max(0.05f, hudByHeartSize);
+                hud.rectTransform.pivot = new Vector2(0f, 0f);
+                hud.rectTransform.sizeDelta = new Vector2(0.3f, 0.12f);
+                go.layer = heartHud.gameObject.layer;
+                PlaceByHeart();
+                return;
+            }
+            hud.alignment = TextAlignmentOptions.Center;
+            hud.fontSize = hudSize;
             hud.outlineWidth = 0.2f;
             hud.outlineColor = new Color32(10, 30, 0, 255);
             hud.rectTransform.sizeDelta = new Vector2(3f, 0.8f);
-            hud.text = "";
         }
+
+        private PlayerHealthHUD heartHud;
+
+        // Just above the heart's canvas (its top-left corner), in the same spot of the view: a child of the camera it
+        // hangs under, at its place and turn.
+        private void PlaceByHeart()
+        {
+            var canvas = heartHud.transform as RectTransform;
+            var parent = heartHud.transform.parent;
+            if (canvas == null || parent == null) return;
+            if (hudRoot.parent != parent) hudRoot.SetParent(parent, false);
+            var size = canvas.rect.size * canvas.localScale.x;
+            // The offset and the text size are for the heart at 0.5 m: they grow with the heart's distance, as it does.
+            float far = Mathf.Max(0.2f, canvas.localPosition.magnitude / 0.5f);
+            var corner = new Vector3(-size.x * canvas.pivot.x + hudByHeartOffset.x * far, size.y * (1f - canvas.pivot.y) + hudByHeartOffset.y * far, 0f);
+            hudRoot.localRotation = canvas.localRotation;
+            hudRoot.localPosition = canvas.localPosition + canvas.localRotation * corner;
+            hudRoot.localScale = Vector3.one * far;
+        }
+
+        // The speed the HUD shows: the player's speed, eased a little so the number doesn't flicker.
+        private float shownSpeed;
 
         private void UpdateHud()
         {
@@ -934,7 +1157,15 @@ namespace Game.Runner
             else if (phase == Phase.Chasing)
             {
                 bool start = Time.time - chaseStart < 2.5f;
-                hud.text = start ? "RUN!" : $"{Score}\n<size=60%>{Metres} m   {picked} candies</size>";
+                shownSpeed = Mathf.Lerp(shownSpeed, PlayerSpeed, 1f - Mathf.Exp(-Time.unscaledDeltaTime / 0.3f));
+                string speed = hudSpeed ? $"\nSPEED {shownSpeed:0.0} m/s" : "";
+                hud.text = start ? "RUN!" : $"{Score}\n<size=60%>{Metres} m   {picked} candies{speed}</size>";
+            }
+            if (heartHud != null)
+            {
+                // The heart's spot can change (its menu): follow it.
+                PlaceByHeart();
+                return;
             }
             var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
             if (fwd.sqrMagnitude < 0.0001f) fwd = hudRoot.forward;

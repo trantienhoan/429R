@@ -13413,7 +13413,7 @@ MonoBehaviour:
     manualUpdate: 0
     outVariableIndices: 
     keepDelayedEventsOnStateExit: 0
-    preprocessed: 1
+    preprocessed: 0
     ExposedEvents: []
     OutputEvents: []
     RestartOnEnable: 1
@@ -15657,7 +15657,13 @@ PrefabInstance:
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 9e791020b8b16f34bae475c9f2ff87f0, type: 2}
+      objectReference: {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 1f16fcd39d7ccc4459fc0674d1117c32,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -7107673482286350090, guid: dae0444fdd612874c8e8f047d4b95df8,
+        type: 3}
     - target: {fileID: 919132149155446097, guid: 1f16fcd39d7ccc4459fc0674d1117c32,
         type: 3}
       propertyPath: m_Name

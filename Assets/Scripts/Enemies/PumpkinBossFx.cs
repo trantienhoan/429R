@@ -26,6 +26,13 @@ namespace Game.Enemies
         [SerializeField] private GameObject hitBlast;
         [Tooltip("A little dust round it while it spins.")]
         [SerializeField] private GameObject scrapeDust;
+        [Tooltip("Optional: the blast where its jump takes off, at the Medium ground blast's size (the Christmas theme's " +
+                 "Snow_Jump_Ring: snow smoke spreading out along the floor). None = a Medium ground blast.")]
+        [SerializeField] private GameObject takeOffBlast;
+        [Tooltip("Optional: the blast where its jump (or butt bounce) lands, and where it transforms and dies, as big as " +
+                 "the move's ground blast (the Christmas theme's Snow_Jump_Landing: the ground blast in snow). None = the " +
+                 "ground blast.")]
+        [SerializeField] private GameObject landingBlast;
         [Tooltip("Ground blast size for Small, Medium, Big and Huge, at the boss size below.")]
         [SerializeField] private float[] groundSizes = { 0.45f, 0.7f, 1f, 1.35f };
         [Tooltip("Hit blast size at the boss size below.")]
@@ -87,6 +94,8 @@ namespace Game.Enemies
             EffectPool.Warm(groundBlast, 3);
             EffectPool.Warm(hitBlast, 2);
             EffectPool.Warm(scrapeDust, 3);
+            if (takeOffBlast != null) EffectPool.Warm(takeOffBlast, 1);
+            if (landingBlast != null) EffectPool.Warm(landingBlast, 1);
             // The vomit smoke stays where it was let out (world space): it sits in the scene, not under the boss.
             stream = Own(vomitStream);
             cloud = Own(vomitCloud);
@@ -135,17 +144,35 @@ namespace Game.Enemies
         }
 
         /// <summary>A blast on the ground at this point (put it on the floor first), for a boss this big.</summary>
-        public void Ground(Vector3 point, Blast strength, float bossSize)
+        public void Ground(Vector3 point, Blast strength, float bossSize) => GroundLike(groundBlast, point, strength, bossSize);
+
+        // A ground blast in this look (none = the ground blast): its size and boom as hard as the move.
+        private void GroundLike(GameObject look, Vector3 point, Blast strength, float bossSize)
         {
+            if (look == null) look = groundBlast;
             int i = Mathf.Clamp((int)strength, 0, groundSizes.Length - 1);
             float size = groundSizes.Length > 0 ? groundSizes[i] : 1f;
-            var blast = EffectPool.Play(groundBlast, point, size * bossSize / sizeFor);
+            var blast = EffectPool.Play(look, point, size * bossSize / sizeFor);
             // The pool keeps its copies' particles to half the view; the flat ring along the floor may be bigger.
             var ring = blast != null ? blast.transform.Find("Shockwave") : null;
             if (ring != null && ring.TryGetComponent(out ParticleSystemRenderer flat)) flat.maxParticleSize = ringScreenSize;
             if (strength >= Blast.Big) Boom(bigBoom, point, strength == Blast.Huge ? 1f : 0.85f);
             else if (strength == Blast.Medium) Boom(mediumBoom, point, 0.7f);
         }
+
+        /// <summary>
+        /// The blast where its jump takes off (put it on the floor first), for a boss this big: the Take Off Blast if there
+        /// is one (user, 2026-12-09, the snowman: "when he jumps, leaves a smoke spread out effect"), else a Medium ground
+        /// blast. The same boom either way.
+        /// </summary>
+        public void TakeOff(Vector3 point, float bossSize) => GroundLike(takeOffBlast, point, Blast.Medium, bossSize);
+
+        /// <summary>
+        /// The blast where its jump lands, or it transforms or dies (on the floor), as hard as the move: the Landing Blast
+        /// if there is one (user, 2026-12-09, the snowman: "make the landing smoke snow too", "make the transform and death
+        /// smoke snow too"), else the ground blast. The same size and boom either way.
+        /// </summary>
+        public void Landing(Vector3 point, Blast strength, float bossSize) => GroundLike(landingBlast, point, strength, bossSize);
 
         /// <summary>A blast in the air where a blow lands on the player: at the blow, pulled back towards where it came from.</summary>
         public void Hit(Vector3 point, Vector3 from, float bossSize)

@@ -429,6 +429,12 @@ Material:
     - _SnowSparkle: 1
     - _SnowStrength: 1
     - _SnowTiling: 0.8
+    - _SnowTop: 0
+    - _SnowTopAbove: -1000
+    - _SnowTopFrom: 0.2
+    - _SnowTopNoise: 0.5
+    - _SnowTopTo: 0.55
+    - _SnowUseRest: 1
     - _SpecularAAScreenSpaceVariance: 0.1
     - _SpecularAAThreshold: 0.2
     - _SpecularHighlights: 1
@@ -515,6 +521,8 @@ Material:
     - _RimLightColor: {r: 1, g: 1, b: 1, a: 1}
     - _RimLightMaskColor: {r: 1, g: 0, b: 1, a: 1}
     - _SecondShadeMaskColor: {r: 0, g: 0, b: 1, a: 1}
+    - _SnowTopColor: {r: 0.8, g: 0.8399999, b: 0.9, a: 1}
+    - _SnowTopUp: {r: 0, g: 1, b: 0, a: 0}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _SpecularColor: {r: 1, g: 1, b: 1, a: 1}
     - _ThicknessRemap: {r: 0, g: 1, b: 0, a: 0}

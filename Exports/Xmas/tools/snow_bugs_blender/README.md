@@ -22,3 +22,16 @@ Tools > 429 Game > Theme > Christmas Setup > 3 Snow Bugs (it sets the colour AND
 
 preview_bug.py renders a picture sheet: set BUG = spider / roach / bee.
 The ghost look (not used in the game now) keeps the older ice-blue texture from ../snow_bugs.py.
+
+red_minibosses.py (plain Python with numpy + scipy, no Blender) makes the mini bosses' RED look from the green one:
+<Bug>_Enemy_Pumpkin_Red_Color_Xmas / _Red_Normal_Xmas, with smooth snow caps. Without --apply it writes a test into the
+job folder; with it into Assets/Themes/Christmas/Textures/Bugs. Then Christmas Setup > 16 Mini Boss Look.
+Spider_Smol_3 (the third spider model) has its own UV layout, so every spider look also has a _V3 texture painted for
+it alone (user 2026-12-09: the snow edge stepped on model 3). Paint both looks for it into the Bugs folder (PowerShell):
+
+    $env:SNOW_ONLY = "Spider_Smol_3"; $env:SNOW_PREFIX = "Spider_Enemy_Pumpkin_V3"; $env:SNOW_OUT = "K:\Repository\429R\Assets\Themes\Christmas\Textures\Bugs"
+    & "G:\steam\steamapps\common\Blender\blender.exe" -b Assets\Blender\Spider_Enemy_NEW.blend --python Exports\Xmas\tools\snow_bugs_blender\snow_spider.py
+
+(clear the three variables afterwards). That writes Spider_Enemy_Pumpkin_V3[_Green]_Color/_Normal_Xmas; then
+red_minibosses.py --apply makes Spider_Enemy_Pumpkin_Red_V3_* from the green one. Menus: Christmas Setup > 17 Spider
+Model 3 Snow (white + green) and 16 Mini Boss Look (red) give model 3 its own materials.

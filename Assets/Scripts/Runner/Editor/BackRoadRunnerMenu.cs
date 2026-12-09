@@ -16,7 +16,8 @@ namespace Game.EditorTools
     ///   Runner Giant, its roar, thud and nom nom);
     /// - makes the scoreboard's backing material;
     /// - puts Back Road Runner on Rooftop_Base_Z and fills it: the opened wall, the giant, the road's materials (the
-    ///   green hallway's floor and lights), the whack barrels' look, the 6 candies' looks and the sounds. Numbers
+    ///   green hallway's floor and lights), the whack barrels' look, the Move Speed candy's look (user 2026-12-09: only
+    ///   the candy that makes the player faster; Back Road Speed Candies Only sets just that) and the sounds. Numbers
     ///   already set on it stay.
     /// "Remove Back Road Runner" takes the component off again (the note "NOTHING HERE YET" comes back).
     /// </summary>
@@ -34,7 +35,8 @@ namespace Game.EditorTools
         private const string WallName = "Wall South End";
         private const float DoorWidth = 5.2f;
         private const float GiantHeight = 3.2f;
-        private static readonly string[] CandyNames = { "Candy_1", "Candy_2", "Candy_4", "Candy_5", "Candy_7", "Candy_8" };
+        // Only the Move Speed candy (user 2026-12-09: "only use the one that make Player move faster").
+        private static string[] CandyNames => new[] { "Candy_" + BackRoadSpeedCandyMenu.SpeedCandy };
 
         [MenuItem("Tools/429 Game/Runner/Set Up Back Road Runner")]
         public static void SetUp()
@@ -92,7 +94,7 @@ namespace Game.EditorTools
                 }
                 else notes.Add("no Wood_Barrel_1 look: no barrels");
 
-                // The candies: the 6 candies' meshes and materials, as they are (the look is the user's).
+                // The candies: the Move Speed candy's mesh and materials, as they are (the look is the user's).
                 var looks = so.FindProperty("candies");
                 var found = new List<(Mesh, Material[])>();
                 foreach (var name in CandyNames)

@@ -19701,19 +19701,6 @@ MonoBehaviour:
     themeFloat: 1
     note: 'Decor: Xmas_Wreath on Mini wall 2'
   - asset: {fileID: 2958820566156987622, guid: 6e3b236770db4d84db3d37e690cdea14, type: 3}
-    path: Mini/BR_Kit_Wall_3m#4/Xmas_Stockings
-    component: GameObject
-    property: m_IsActive
-    kind: 3
-    halloweenObject: {fileID: 0}
-    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
-    halloweenFloat: 0
-    halloweenWasOverride: 1
-    themeObject: {fileID: 0}
-    themeColor: {r: 0, g: 0, b: 0, a: 0}
-    themeFloat: 1
-    note: 'Decor: Xmas_Stockings on Mini wall 13'
-  - asset: {fileID: 2958820566156987622, guid: 6e3b236770db4d84db3d37e690cdea14, type: 3}
     path: Big/BR_Kit_Wall_3m#1/Xmas_Garland
     component: GameObject
     property: m_IsActive
@@ -19739,19 +19726,6 @@ MonoBehaviour:
     themeColor: {r: 0, g: 0, b: 0, a: 0}
     themeFloat: 1
     note: 'Decor: Xmas_Wreath on Big wall 3'
-  - asset: {fileID: 2958820566156987622, guid: 6e3b236770db4d84db3d37e690cdea14, type: 3}
-    path: Big/BR_Kit_Wall_3m#2/Xmas_Stockings
-    component: GameObject
-    property: m_IsActive
-    kind: 3
-    halloweenObject: {fileID: 0}
-    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
-    halloweenFloat: 0
-    halloweenWasOverride: 1
-    themeObject: {fileID: 0}
-    themeColor: {r: 0, g: 0, b: 0, a: 0}
-    themeFloat: 1
-    note: 'Decor: Xmas_Stockings on Big wall 12'
   - asset: {fileID: 9072886662592882763, guid: e1676721dab111047ab277216d9dc2a7, type: 3}
     path: Living/LR_Kit_Wall_3m#0/Xmas_Lights
     component: GameObject
@@ -20038,19 +20012,6 @@ MonoBehaviour:
     themeColor: {r: 0, g: 0, b: 0, a: 0}
     themeFloat: 1
     note: 'Decor: Xmas_Wreath on Living wall 1'
-  - asset: {fileID: 9072886662592882763, guid: e1676721dab111047ab277216d9dc2a7, type: 3}
-    path: Living/LR_Kit_Wall_3m#1/Xmas_Stockings
-    component: GameObject
-    property: m_IsActive
-    kind: 3
-    halloweenObject: {fileID: 0}
-    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
-    halloweenFloat: 0
-    halloweenWasOverride: 1
-    themeObject: {fileID: 0}
-    themeColor: {r: 0, g: 0, b: 0, a: 0}
-    themeFloat: 1
-    note: 'Decor: Xmas_Stockings on Living wall 1'
   - asset: {fileID: 663660688018967467, guid: 7ce3b69d94ceffe4da9213c69e140803, type: 3}
     path: Rooftop_Base_Z_Armature/Bone.000/Xmas_Candy_Cane_NW
     component: GameObject
@@ -22693,3 +22654,677 @@ MonoBehaviour:
     themeColor: {r: 0, g: 0, b: 0, a: 0}
     themeFloat: 0
     note: Rooftop Gate Snow
+  - asset: {fileID: 5880183212257947651, guid: 263bdb5ab871e4646849ea9dd5a92470, type: 3}
+    path: 
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 46f861416cb520a48a2dc66865620f29, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 2100000, guid: da85359d9c0257d4884b5bd5182bd7cb, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: Hat Table Snow
+  - asset: {fileID: 385065008666066886, guid: 8ef7898f478066a498b8b653cab9d040, type: 3}
+    path: 
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 46f861416cb520a48a2dc66865620f29, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 2100000, guid: da85359d9c0257d4884b5bd5182bd7cb, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: Hat Table Snow
+  - asset: {fileID: 385065008666066886, guid: 8ef7898f478066a498b8b653cab9d040, type: 3}
+    path: 
+    component: Renderer
+    property: 'm_Materials.Array.data[1]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 5caa8fe753a8549408419718bdf0f0bd, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 2100000, guid: 2dc3685ecbd88294095dea2f036a60a2, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: Hat Table Snow
+  - asset: {fileID: 5773465864433955478, guid: a7da028fd80bd0245a5b5c9a1b917c3f, type: 3}
+    path: Livingroom_Table_2_Drop.000
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 46f861416cb520a48a2dc66865620f29, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 2100000, guid: 10cbf1cbd6a304045aa46853341b7d83, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: Hat Table Snow
+  - asset: {fileID: 3105988534021504230, guid: 855f241dec4ebe145841c33060be4693, type: 3}
+    path: Livingroom_Table_2_Drop.000
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 46f861416cb520a48a2dc66865620f29, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 2100000, guid: 10cbf1cbd6a304045aa46853341b7d83, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: Hat Table Snow
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: Model
+    component: SnowArmChain
+    property: m_Enabled
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 1
+    note: 'Snowman Arm Snowballs: on'
+  - asset: {fileID: 6623876211044450955, guid: 4c4c80be6cf36f044a0ae99fc02152cd, type: 3}
+    path: Boss
+    component: SnowArmChain
+    property: m_Enabled
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 1
+    note: 'Snowman Arm Snowballs: on'
+  - asset: {fileID: 1007739745094448877, guid: a07912b2975b9f340a00997784d652aa, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 24b7308c079c0c644a4e7cf3921be2a9, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 16812969604cb1f4a9b8c8ac77a99c0b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1007739745094448877, guid: a07912b2975b9f340a00997784d652aa, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_2
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 24b7308c079c0c644a4e7cf3921be2a9, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 16812969604cb1f4a9b8c8ac77a99c0b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1007739745094448877, guid: a07912b2975b9f340a00997784d652aa, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 16812969604cb1f4a9b8c8ac77a99c0b, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: a9a0b0689d53f394fa144c785f63c5d2, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1344431340539031513, guid: 429c4164913462648b81503419ca58c1, type: 3}
+    path: Jiggle/Cockroach_Models/Cockroach_Smol
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: df04ddff934915d4ebb166fb0d605722, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 0a08c3ad15fa32d4cbbdeda0f13dfd5b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1344431340539031513, guid: 429c4164913462648b81503419ca58c1, type: 3}
+    path: Jiggle/Cockroach_Models/Cockroach_Smol_2
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: df04ddff934915d4ebb166fb0d605722, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 0a08c3ad15fa32d4cbbdeda0f13dfd5b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1344431340539031513, guid: 429c4164913462648b81503419ca58c1, type: 3}
+    path: Jiggle/Cockroach_Models/Cockroach_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: df04ddff934915d4ebb166fb0d605722, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 0a08c3ad15fa32d4cbbdeda0f13dfd5b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 2127008026668659143, guid: 6349495089300b0418865a3798db7edc, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 24b7308c079c0c644a4e7cf3921be2a9, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 16812969604cb1f4a9b8c8ac77a99c0b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 2127008026668659143, guid: 6349495089300b0418865a3798db7edc, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_2
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 24b7308c079c0c644a4e7cf3921be2a9, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 16812969604cb1f4a9b8c8ac77a99c0b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 2127008026668659143, guid: 6349495089300b0418865a3798db7edc, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 16812969604cb1f4a9b8c8ac77a99c0b, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: a9a0b0689d53f394fa144c785f63c5d2, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 2127008026668659143, guid: 6349495089300b0418865a3798db7edc, type: 3}
+    path: Jiggle/Spider_Models/Spider_Armature/Root/Butt/pumpkin_4
+    component: GameObject
+    property: m_IsActive
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 1
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: hide'
+  - asset: {fileID: 2127008026668659143, guid: 6349495089300b0418865a3798db7edc, type: 3}
+    path: Jiggle/Spider_Models/Spider_Armature/Root/Butt/Skull
+    component: GameObject
+    property: m_IsActive
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 1
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: hide'
+  - asset: {fileID: 586764779664862803, guid: f58ed6f82075fcc42b834290bed4b7b4, type: 3}
+    path: Jiggle/Cockroach_Models/Cockroach_Smol
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: df04ddff934915d4ebb166fb0d605722, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 0a08c3ad15fa32d4cbbdeda0f13dfd5b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 586764779664862803, guid: f58ed6f82075fcc42b834290bed4b7b4, type: 3}
+    path: Jiggle/Cockroach_Models/Cockroach_Smol_2
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: df04ddff934915d4ebb166fb0d605722, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 0a08c3ad15fa32d4cbbdeda0f13dfd5b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 586764779664862803, guid: f58ed6f82075fcc42b834290bed4b7b4, type: 3}
+    path: Jiggle/Cockroach_Models/Cockroach_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: df04ddff934915d4ebb166fb0d605722, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 0a08c3ad15fa32d4cbbdeda0f13dfd5b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 586764779664862803, guid: f58ed6f82075fcc42b834290bed4b7b4, type: 3}
+    path: Jiggle/Cockroach_Models/Cockroach_Smol_Armature/Root/Spine/Head/Skull_Mask.000
+    component: GameObject
+    property: m_IsActive
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 1
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: hide'
+  - asset: {fileID: 1965815494604071022, guid: bb264933ca231014ebe60a464265265e, type: 3}
+    path: Jiggle/Bee_Models/bee_smol
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: db47e1c340d93ad4cad3232d3b330832, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 3bfc17451e3beb84ea7f7f7ac1058fcb, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1965815494604071022, guid: bb264933ca231014ebe60a464265265e, type: 3}
+    path: Jiggle/Bee_Models/bee_smol_2
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: db47e1c340d93ad4cad3232d3b330832, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 3bfc17451e3beb84ea7f7f7ac1058fcb, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1965815494604071022, guid: bb264933ca231014ebe60a464265265e, type: 3}
+    path: Jiggle/Bee_Models/bee_smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: db47e1c340d93ad4cad3232d3b330832, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 3bfc17451e3beb84ea7f7f7ac1058fcb, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: red'
+  - asset: {fileID: 1965815494604071022, guid: bb264933ca231014ebe60a464265265e, type: 3}
+    path: Jiggle/Bee_Models/bee_smol_armature/Root/Spine/Butt/pumpkin_4
+    component: GameObject
+    property: m_IsActive
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 1
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: hide'
+  - asset: {fileID: 1965815494604071022, guid: bb264933ca231014ebe60a464265265e, type: 3}
+    path: Jiggle/Bee_Models/bee_smol_armature/Root/Spine/Head/Skull_Mask.000
+    component: GameObject
+    property: m_IsActive
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 1
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Mini Boss Look: hide'
+  - asset: {fileID: 8737675529452535309, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 1b193b027902c494db091dcaf5711f3b, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 51fe0917982b7f1469f373a24d2e305b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Spider Model 3: Spider_Smol_3_Pumpkin_Green_Mat_Xmas'
+  - asset: {fileID: 4674015440478736664, guid: e4b60aebb0eaadd4fbde8b38551bc066, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 1b193b027902c494db091dcaf5711f3b, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 51fe0917982b7f1469f373a24d2e305b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Spider Model 3: Spider_Smol_3_Pumpkin_Green_Mat_Xmas'
+  - asset: {fileID: 9003613759866821804, guid: e99e0ff83f2a2134db4a1ec3a6357312, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: 1b193b027902c494db091dcaf5711f3b, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 1
+    themeObject: {fileID: 2100000, guid: 51fe0917982b7f1469f373a24d2e305b, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Spider Model 3: Spider_Smol_3_Pumpkin_Green_Mat_Xmas'
+  - asset: {fileID: 3569810238917063108, guid: 70dfd18c30804b242b2d8c44e997a811, type: 3}
+    path: Jiggle/Spider_Models/Spider_Smol_3
+    component: Renderer
+    property: 'm_Materials.Array.data[0]'
+    kind: 0
+    halloweenObject: {fileID: 2100000, guid: c9eb82b07920a544c905f6b79751a580, type: 2}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 2100000, guid: eb20011b256522748a11e7bebe1dd56f, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Spider Model 3: Spider_Smol_3_Pumpkin_Mat_Xmas'
+  - asset: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
+    path: 
+    component: SnowArmChain
+    property: m_Enabled
+    kind: 3
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 1
+    note: 'Boxing Snowman Arms: on'
+  - asset: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
+    path: 
+    component: PumpkinBoxer
+    property: glowStrength
+    kind: 2
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 1.1
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Boxing Snowman Gloves: no glow'
+  - asset: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
+    path: 
+    component: PumpkinBoxer
+    property: glowHidesSkin
+    kind: 2
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0.8
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Boxing Snowman Gloves: skin stays'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossFx
+    property: takeOffBlast
+    kind: 0
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 770548201114248357, guid: aa71def06ffcddc46be166e23956ed67,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: take-off Snow_Jump_Ring'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossFx
+    property: landingBlast
+    kind: 0
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 770548201114248357, guid: 1f1c2c0ee9123874295c9c9810e610db,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: landing, transform, death Snow_Jump_Landing'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossBrain
+    property: smoke
+    kind: 0
+    halloweenObject: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: little puff Snow_Boss_Puff'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossBrain
+    property: pumpkinBreak
+    kind: 0
+    halloweenObject: {fileID: 6470502820101553460, guid: dd7824eba498c3d43b713291ed16e64d,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 6470502820101553460, guid: b7f1e01eafa833146b38da405c66de47,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: death bursts Snow_Boss_Break'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossFx
+    property: groundBlast
+    kind: 0
+    halloweenObject: {fileID: 770548201114248357, guid: b2b1434d9aaa2b740b78bd68299c5981,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 770548201114248357, guid: 1f1c2c0ee9123874295c9c9810e610db,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: every other ground blast Snow_Jump_Landing'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossFx
+    property: hitBlast
+    kind: 0
+    halloweenObject: {fileID: 595090802493383917, guid: 7336d36edf94f514bac5646bc9148ccf,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 595090802493383917, guid: 154a91e72a604e247ab565c26a879ebd,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: blow lands Snow_Boss_Hit'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossFx
+    property: scrapeDust
+    kind: 0
+    halloweenObject: {fileID: 8842881744654391097, guid: c5ec6bbc70bbe6644ac7b233e8ca7f7e,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 8842881744654391097, guid: 0dc4f4fc400e7ef45b2a4bf384efc25f,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: spin dust Snow_Boss_Scrape'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossFx
+    property: vomitStream
+    kind: 0
+    halloweenObject: {fileID: 4469174711692757518, guid: e90ddf3f48d919d4bbf7115470b4e067,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 4469174711692757518, guid: 55ddda42da4888b4c872371001d07173,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: vomit Snow_Vomit_Stream'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: PumpkinBossFx
+    property: vomitCloud
+    kind: 0
+    halloweenObject: {fileID: 437996879613533683, guid: 0187cd77f7abdf04aaa5a315145468f2,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 437996879613533683, guid: 0637fd8691e29b7498520c449a82d646,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: vomit Snow_Vomit_Cloud'
+  - asset: {fileID: 6005781002966082120, guid: 6b1a340a7bdc8ec449c7a030904a13ad, type: 3}
+    path: 
+    component: HitSplashColour
+    property: colour
+    kind: 1
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 1, g: 0.52, b: 0.02, a: 1}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 0}
+    themeColor: {r: 0.8, g: 0.9, b: 1, a: 1}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: punch splat icy white'
+  - asset: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
+    path: 
+    component: PumpkinBoxer
+    property: hitEffect
+    kind: 0
+    halloweenObject: {fileID: 3302900144021982270, guid: 6047e4be91360a34ca17553e8b8cfbed,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 3302900144021982270, guid: c27a6f24a1d4cce4b99d4f061e9fd2e7,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: Boxing Snowman punch splat Snow_Boxer_Hit'
+  - asset: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
+    path: 
+    component: PumpkinBoxer
+    property: puffEffect
+    kind: 0
+    halloweenObject: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: Boxing Snowman puff Snow_Boss_Puff'
+  - asset: {fileID: 2923074159076393939, guid: 65dc20a2fd57fde43979dacf8012c648, type: 3}
+    path: 
+    component: BoxingGate
+    property: puffEffect
+    kind: 0
+    halloweenObject: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: BoxingGate puff Snow_Boss_Puff'
+  - asset: {fileID: 4421876331624908978, guid: 722d2d7355ca54445920ff0a2ecf17f8, type: 3}
+    path: 
+    component: SparringRound
+    property: puffEffect
+    kind: 0
+    halloweenObject: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+      type: 3}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971,
+      type: 3}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Snowman Snow Blasts: SparringRound puff Snow_Boss_Puff'
+  - asset: {fileID: 11400000, guid: 83ad939b128886b45a03a99dca9b5166, type: 2}
+    path: 
+    component: 
+    property: floor
+    kind: 0
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Back Road Snow: the road''s floor'
+  - asset: {fileID: 11400000, guid: 83ad939b128886b45a03a99dca9b5166, type: 2}
+    path: 
+    component: 
+    property: roadside
+    kind: 0
+    halloweenObject: {fileID: 0}
+    halloweenColor: {r: 0, g: 0, b: 0, a: 0}
+    halloweenFloat: 0
+    halloweenWasOverride: 0
+    themeObject: {fileID: 11400000, guid: 7116c96f48d280a43b5727e1679b1071, type: 2}
+    themeColor: {r: 0, g: 0, b: 0, a: 0}
+    themeFloat: 0
+    note: 'Back Road Roadside: the road''s roadside'

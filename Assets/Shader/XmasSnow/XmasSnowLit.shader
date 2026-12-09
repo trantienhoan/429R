@@ -1,4 +1,4 @@
-// Made by make_shader.py (2026-12-08; snow on top added the same night) from URP 17.3's Lit.shader, plus the Christmas snow detail. Re-make it after a URP update.
+// Made by make_shader.py (2026-12-08; snow on top added the same night; its height limit 2026-12-09) from URP 17.3's Lit.shader, plus the Christmas snow detail. Re-make it after a URP update.
 Shader "429/Xmas Snow Lit"
 {
     Properties
@@ -91,6 +91,7 @@ Shader "429/Xmas Snow Lit"
         _SnowTopTo("Snow On Top: Full At", Range(-1, 1)) = 0.55
         _SnowTopNoise("Snow On Top: Ragged Edge", Range(0, 1)) = 0.5
         _SnowTopColor("Snow On Top: Colour", Color) = (0.8, 0.84, 0.9, 1)
+        _SnowTopAbove("Snow On Top: Only Above (object height, m; -1000 = anywhere)", Float) = -1000
         // 1 = the mesh carries rest data (uv4 position, uv5 normal: the Christmas models); 0 = a plain mesh (ignore them)
         _SnowUseRest("Snow: Use Rest Data (uv4/uv5)", Float) = 1
     }

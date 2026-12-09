@@ -216,12 +216,12 @@ PrefabInstance:
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: db47e1c340d93ad4cad3232d3b330832, type: 2}
+      objectReference: {fileID: 2100000, guid: 3bfc17451e3beb84ea7f7f7ac1058fcb, type: 2}
     - target: {fileID: 2276778290783683556, guid: e2163260a8879b84e9f42ec1adc63dac,
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: db47e1c340d93ad4cad3232d3b330832, type: 2}
+      objectReference: {fileID: 2100000, guid: 3bfc17451e3beb84ea7f7f7ac1058fcb, type: 2}
     - target: {fileID: 3753401522578362361, guid: e2163260a8879b84e9f42ec1adc63dac,
         type: 3}
       propertyPath: m_IsActive
@@ -241,7 +241,7 @@ PrefabInstance:
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: db47e1c340d93ad4cad3232d3b330832, type: 2}
+      objectReference: {fileID: 2100000, guid: 3bfc17451e3beb84ea7f7f7ac1058fcb, type: 2}
     - target: {fileID: 5994147112745612831, guid: e2163260a8879b84e9f42ec1adc63dac,
         type: 3}
       propertyPath: fsm.variables.floatVariables.Array.data[0].value
@@ -976,6 +976,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Skull_Mask.000
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 6a78b8805fcc6ee49ad0e68cf8b82105,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1060,10 +1065,26 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: af9d821224220b44c89d9ac97e1d17ed,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+    - target: {fileID: -5754084199372789682, guid: af9d821224220b44c89d9ac97e1d17ed,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -7494976456468398571, guid: 42ba48b769c168d479164c618846893c,
+        type: 3}
     - target: {fileID: 919132149155446097, guid: af9d821224220b44c89d9ac97e1d17ed,
         type: 3}
       propertyPath: m_Name
       value: pumpkin_4
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: af9d821224220b44c89d9ac97e1d17ed,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

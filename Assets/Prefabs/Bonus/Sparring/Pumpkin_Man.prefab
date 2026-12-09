@@ -447,7 +447,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1545224803960759245}
-  m_Mesh: {fileID: -3142249438952282574, guid: 26d7a1a2022b56f45a214027efdbac96, type: 3}
+  m_Mesh: {fileID: -3142249438952282574, guid: fcc8b3e2bc3e7d04d8c6318fc86a1378, type: 3}
 --- !u!23 &8950829688923160617
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -473,7 +473,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -560,7 +560,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1548363018435107725}
-  m_Mesh: {fileID: -3142249438952282574, guid: 26d7a1a2022b56f45a214027efdbac96, type: 3}
+  m_Mesh: {fileID: -3142249438952282574, guid: fcc8b3e2bc3e7d04d8c6318fc86a1378, type: 3}
 --- !u!23 &8656605156146150701
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -586,7 +586,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -988,7 +988,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3913867777562633137}
-  m_Mesh: {fileID: -3142249438952282574, guid: 26d7a1a2022b56f45a214027efdbac96, type: 3}
+  m_Mesh: {fileID: -3142249438952282574, guid: fcc8b3e2bc3e7d04d8c6318fc86a1378, type: 3}
 --- !u!23 &5133168328572959062
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1014,7 +1014,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1133,7 +1133,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4948196103316708926}
-  m_Mesh: {fileID: -3142249438952282574, guid: 26d7a1a2022b56f45a214027efdbac96, type: 3}
+  m_Mesh: {fileID: -3142249438952282574, guid: fcc8b3e2bc3e7d04d8c6318fc86a1378, type: 3}
 --- !u!23 &5849294795394154383
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1159,7 +1159,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1840,6 +1840,7 @@ GameObject:
   - component: {fileID: 7386228208635799186}
   - component: {fileID: 6433818804278991691}
   - component: {fileID: 5565838523565230522}
+  - component: {fileID: 2674891447692127385}
   m_Layer: 0
   m_Name: Pumpkin_Man
   m_TagString: Untagged
@@ -2321,6 +2322,9 @@ MonoBehaviour:
   counterHarder: 1.3
   shoulderKnock: {x: 0.5, y: 2.2}
   shoulderFollow: {x: 0.22, y: 0.07}
+  shoulderDrive: {x: 0.4, y: 0.15, z: 0.6}
+  punchWeight: {x: 5, y: 8}
+  chinRide: 1
   hurtFaceSeconds: {x: 0.35, y: 0.8}
   laughFaceSeconds: 1.2
   crazyAfterKnockdown: 2.5
@@ -2365,14 +2369,14 @@ MonoBehaviour:
   knockdownCandies: 3
   hitCost: 2
   haymakerCost: 3
-  glowStrength: 1.1
+  glowStrength: 0
   glowAtRest: 0.12
-  glowHidesSkin: 0.8
+  glowHidesSkin: 0
   haymakerGloveSize: 1.45
-  hitEffect: {fileID: 3302900144021982270, guid: 6047e4be91360a34ca17553e8b8cfbed,
+  hitEffect: {fileID: 3302900144021982270, guid: c27a6f24a1d4cce4b99d4f061e9fd2e7,
     type: 3}
   hitEffectSize: 1.2
-  puffEffect: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+  puffEffect: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971,
     type: 3}
   starsEffect: {fileID: 7677325272559620522, guid: 6d1846d9543c33b488672d5292c98e1b,
     type: 3}
@@ -2417,6 +2421,78 @@ MonoBehaviour:
   thumpSounds:
   - {fileID: 8300000, guid: 1d7455106ecf9a146ab9b558857d9f2f, type: 3}
   volume: 0.9
+--- !u!114 &2674891447692127385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6531153243230455873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef8954f9c46d7e7499ce9448fb475f2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.SnowArmChain
+  left:
+    shoulder:
+      bone: {fileID: 0}
+      centre: {x: 0, y: 0, z: 0}
+      radius: 0
+      hole: {x: 0, y: 0, z: 0}
+    elbow:
+      bone: {fileID: 5309550238383343212}
+      centre: {x: 0.00063353777, y: 0.031993933, z: 0.005635679}
+      radius: 0.26163334
+      hole: {x: 0, y: 0, z: 0}
+    fist:
+      bone: {fileID: 8115374432605797539}
+      centre: {x: -0.0025581252, y: -0.02753892, z: -0.12395}
+      radius: 0.045
+      hole: {x: 0, y: 0, z: -1}
+  right:
+    shoulder:
+      bone: {fileID: 0}
+      centre: {x: 0, y: 0, z: 0}
+      radius: 0
+      hole: {x: 0, y: 0, z: 0}
+    elbow:
+      bone: {fileID: 4932645233399339525}
+      centre: {x: 0.00063353777, y: 0.031993933, z: 0.005635679}
+      radius: 0.26163334
+      hole: {x: 0, y: 0, z: 0}
+    fist:
+      bone: {fileID: 3081168684299232769}
+      centre: {x: 0.0025581252, y: -0.02753892, z: -0.12395}
+      radius: 0.045
+      hole: {x: 0, y: 0, z: -1}
+  ballMesh: {fileID: 4300000, guid: 550b668b41001194b8f9e8e11f0464c2, type: 2}
+  ballMeshRadius: 0.11396384
+  body: {fileID: 5849294795394154383}
+  startGap: 0.22
+  shoulderSize: 1
+  elbowSize: 0.4
+  fistSize: 0.8
+  punchSize: 1.25
+  spacing: 0.75
+  maxBalls: 12
+  fillStates: []
+  alwaysFill: 1
+  fillSpacing: 1
+  fillSize: 1.15
+  fillBlend: 0.15
+  fillPuffSize: 0.625
+  spinStates: []
+  spinSize: 1.5
+  spinSpacing: 0.4
+  spinRamp: 1.3
+  slamStates: []
+  slamSize: 1.5
+  slamSpacing: 0.6
+  slamRamp: 1.3
+  wristBend: 0.5
+  puff: {fileID: 2099841002273733115, guid: 0f10b22dc18aad945aa996f904eff369, type: 3}
+  puffSize: 1.2
+  puffGap: 0.04
 --- !u!1 &6693719070010670951
 GameObject:
   m_ObjectHideFlags: 0
@@ -2458,7 +2534,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6693719070010670951}
-  m_Mesh: {fileID: -3142249438952282574, guid: 26d7a1a2022b56f45a214027efdbac96, type: 3}
+  m_Mesh: {fileID: -3142249438952282574, guid: fcc8b3e2bc3e7d04d8c6318fc86a1378, type: 3}
 --- !u!23 &8518366114103879336
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2484,7 +2560,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

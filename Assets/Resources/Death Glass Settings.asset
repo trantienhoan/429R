@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dec19b8943527fe429a05c2154f6f962, type: 3}
+  m_Name: Death Glass Settings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Menus.DeathGlassSettings
+  on: 1
+  freezeAfter: 2
+  crackAfter: 0.12
+  secondCrackAfter: 1.1
+  crackSpeed: 6
+  fallSeconds: 1.6
+  mostHold: 30
+  pictureWidth: 2048
+  viewHeight: 112
+  viewWidth: 128
+  distance: 1
+  rays: 11
+  rings: 5
+  splitShare: 0.45
+  lineWidth: 0.003
+  lineColour: {r: 0.92, g: 0.97, b: 1, a: 0.9}
+  lineGlow: 0.14
+  ringLinesShown: 0.45
+  jagged: 0.03
+  creakEvery: 1.3
+  creakLines: 4
+  rimWidth: 0.005
+  rimAlpha: 0.5
+  gravity: 7
+  pushAway: {x: 0.4, y: 1.4}
+  pushOut: {x: 0.2, y: 0.9}
+  spin: {x: 90, y: 420}
+  fallSpread: 0.25
+  crackSounds:
+  - {fileID: 8300000, guid: c16fdee2715a903419edcb86534b585b, type: 3}
+  - {fileID: 8300000, guid: b333a21ba28984b4ba3e252dd2c009a1, type: 3}
+  - {fileID: 8300000, guid: 15d0a0f688c5f4f41ae7df84f092f6eb, type: 3}
+  crackVolume: 0.8
+  secondCrackVolume: 0.5
+  shatterSounds:
+  - {fileID: 8300000, guid: eed8c542202798d40894eb3b0b6fd4ac, type: 3}
+  - {fileID: 8300000, guid: 3fb426873a7b92145a586f16e06f1eba, type: 3}
+  shatterVolume: 0.9
+  creakSounds:
+  - {fileID: 8300000, guid: d5ffa6212e0d68246b4999b5b8b225c0, type: 3}
+  - {fileID: 8300000, guid: 1b7f4de590561ed41bdecf46a947b01e, type: 3}
+  - {fileID: 8300000, guid: cf25653e7cf00f74b8cc619dab8d1ae7, type: 3}
+  - {fileID: 8300000, guid: e2d55a9a9f6cee04ab6a2ec132ee2939, type: 3}
+  creakVolume: 0.35
+  material: {fileID: 2100000, guid: 3a7102365641a114fbf824596ea9af25, type: 2}

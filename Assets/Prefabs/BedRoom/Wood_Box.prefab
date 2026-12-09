@@ -1810,7 +1810,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6407918727996856298}
-  m_Mesh: {fileID: 666217414450121993, guid: 6a3dd81fb6107854e945a3c83a968d04, type: 3}
+  m_Mesh: {fileID: 1415451725360678935, guid: 3b7f79ef616071d43bc36eb4d797927f, type: 3}
 --- !u!23 &5570303350162230110
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1836,8 +1836,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 8f9b36702d0e57c4caa58d20fe03439a, type: 2}
-  - {fileID: 2100000, guid: 9effe8bd6b6560b4996dc2742051da1f, type: 2}
+  - {fileID: 2100000, guid: b79d7845c8d004f4885b11c52b463846, type: 2}
+  - {fileID: 2100000, guid: b79d7845c8d004f4885b11c52b463846, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1873,7 +1873,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16b7e368a2c1e164db99548eee03a006, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.BoxBomb
-  chance: 0
+  chance: 0.15
   wakeDelay: 3
   stillSeconds: 1
   stillSpeed: 0.2

@@ -729,8 +729,8 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
   - {fileID: 2100000, guid: 1a68429af91703d49a3c165bd85d2872, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -758,7 +758,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 7034878071401152167, guid: 555c7724ea15a05478ed1973968a2145, type: 3}
+  m_Mesh: {fileID: 4300000, guid: 5ce0c251647f6ef4a83aad123f537d24, type: 2}
   m_Bones:
   - {fileID: 2038205712931802302}
   - {fileID: 431392634989774144}
@@ -897,6 +897,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3335594098720310437}
   - component: {fileID: 5264290698992491913}
+  - component: {fileID: 8685979080369333881}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -943,6 +944,81 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &8685979080369333881
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4359928942201660308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef8954f9c46d7e7499ce9448fb475f2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.SnowArmChain
+  left:
+    shoulder:
+      bone: {fileID: 2245314991019562438}
+      centre: {x: -0.00017736344, y: 0.0006073183, z: 0.00016599882}
+      radius: 0.0015759872
+      hole: {x: 0, y: 0, z: 0}
+    elbow:
+      bone: {fileID: 7631042640696751047}
+      centre: {x: -0.00002398512, y: 0.0001383876, z: -0.00012825539}
+      radius: 0.0011410733
+      hole: {x: 0, y: 0, z: 0}
+    fist:
+      bone: {fileID: 3603649429642728882}
+      centre: {x: -0.00002511325, y: -0.00023207688, z: -0.00017105306}
+      radius: 0.0020405187
+      hole: {x: 0, y: 0, z: 0}
+  right:
+    shoulder:
+      bone: {fileID: 4713008066568457658}
+      centre: {x: 0.000012666814, y: 0.0004945774, z: 0.0002730692}
+      radius: 0.0015939149
+      hole: {x: 0, y: 0, z: 0}
+    elbow:
+      bone: {fileID: 5492528458553699388}
+      centre: {x: 0.000014086152, y: 0.0000069232124, z: -0.00009657431}
+      radius: 0.0011384762
+      hole: {x: 0, y: 0, z: 0}
+    fist:
+      bone: {fileID: 6704269948382120756}
+      centre: {x: 0.0000006286383, y: 0.00007656124, z: -0.000005805381}
+      radius: 0.0017025564
+      hole: {x: 0, y: 0, z: 0}
+  ballMesh: {fileID: 4300000, guid: 550b668b41001194b8f9e8e11f0464c2, type: 2}
+  ballMeshRadius: 0.113847636
+  body: {fileID: 1078105892065585290}
+  startGap: 0.22
+  shoulderSize: 1
+  elbowSize: 1.3
+  fistSize: 0.75
+  punchSize: 1.25
+  spacing: 0.75
+  maxBalls: 12
+  fillStates:
+  - clap
+  alwaysFill: 0
+  fillSpacing: 0.6
+  fillSize: 1.3
+  fillBlend: 0.15
+  fillPuffSize: 0.625
+  spinStates:
+  - cyclone
+  spinSize: 1.5
+  spinSpacing: 0.4
+  spinRamp: 1.3
+  slamStates:
+  - jump_slam
+  slamSize: 1.5
+  slamSpacing: 0.6
+  slamRamp: 1.3
+  wristBend: 0.5
+  puff: {fileID: 2099841002273733115, guid: 0f10b22dc18aad945aa996f904eff369, type: 3}
+  puffSize: 1.2
+  puffGap: 0.04
 --- !u!1 &4367760746287229024
 GameObject:
   m_ObjectHideFlags: 0
@@ -1200,6 +1276,7 @@ GameObject:
   - component: {fileID: 6594181360504947045}
   - component: {fileID: 7085716964971832184}
   - component: {fileID: 1021359699217728114}
+  - component: {fileID: 2193008464784856818}
   m_Layer: 0
   m_Name: pumpkin_boss_Z
   m_TagString: Monster
@@ -7916,8 +7993,8 @@ MonoBehaviour:
     type: 3}
   maxDropsAround: 5
   fx: {fileID: 7085716964971832184}
-  smoke: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
-  pumpkinBreak: {fileID: 6470502820101553460, guid: dd7824eba498c3d43b713291ed16e64d,
+  smoke: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971, type: 3}
+  pumpkinBreak: {fileID: 6470502820101553460, guid: b7f1e01eafa833146b38da405c66de47,
     type: 3}
   bodyPumpkins:
   - bone: Hand.L
@@ -7998,10 +8075,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 675a476f92c7cd14585698c3455c3c94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.PumpkinBossFx
-  groundBlast: {fileID: 770548201114248357, guid: b2b1434d9aaa2b740b78bd68299c5981,
+  groundBlast: {fileID: 770548201114248357, guid: 1f1c2c0ee9123874295c9c9810e610db,
     type: 3}
-  hitBlast: {fileID: 595090802493383917, guid: 7336d36edf94f514bac5646bc9148ccf, type: 3}
-  scrapeDust: {fileID: 8842881744654391097, guid: c5ec6bbc70bbe6644ac7b233e8ca7f7e,
+  hitBlast: {fileID: 595090802493383917, guid: 154a91e72a604e247ab565c26a879ebd, type: 3}
+  scrapeDust: {fileID: 8842881744654391097, guid: 0dc4f4fc400e7ef45b2a4bf384efc25f,
+    type: 3}
+  takeOffBlast: {fileID: 770548201114248357, guid: aa71def06ffcddc46be166e23956ed67,
+    type: 3}
+  landingBlast: {fileID: 770548201114248357, guid: 1f1c2c0ee9123874295c9c9810e610db,
     type: 3}
   groundSizes:
   - 0.45
@@ -8012,9 +8093,9 @@ MonoBehaviour:
   sizeFor: 1.7
   hitInFront: 0.45
   ringScreenSize: 4
-  vomitStream: {fileID: 4469174711692757518, guid: e90ddf3f48d919d4bbf7115470b4e067,
+  vomitStream: {fileID: 4469174711692757518, guid: 55ddda42da4888b4c872371001d07173,
     type: 3}
-  vomitCloud: {fileID: 437996879613533683, guid: 0187cd77f7abdf04aaa5a315145468f2,
+  vomitCloud: {fileID: 437996879613533683, guid: 0637fd8691e29b7498520c449a82d646,
     type: 3}
   streamRate: 16
   streamPerRetch: 5
@@ -8066,6 +8147,19 @@ MonoBehaviour:
   tilt: 15
   wobblesPerSecond: 5
   settleTime: 0.7
+--- !u!114 &2193008464784856818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6005781002966082120}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f805fe5c675397942b974d5c1c1c6335, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.HitSplashColour
+  colour: {r: 0.8, g: 0.9, b: 1, a: 1}
 --- !u!1 &6124722223959717806
 GameObject:
   m_ObjectHideFlags: 0
