@@ -101,6 +101,57 @@ namespace Game.Bonus
         [Tooltip("Caught this long without falling: it pushes them itself (then every 1.5 s).")]
         [SerializeField] private float forceAfter = 3.5f;
 
+        [Header("Caught: the snowman's rocket punch (gate 2, 2026-12-10)")]
+        [Tooltip("Set: caught, the host's fist flies off its arm like a rocket (flame trail, smoke, a flash) and punches " +
+                 "the player off the bridge, then flies back (user 2026-12-10: the Daruma at the end of gate 2 is a " +
+                 "snowman, \"a rocket punch would fly and hit Player, make it flashy\"). Empty: the bomber slimes, as before. " +
+                 "The fist's look (Prefabs/Bonus/Snowman_Rocket_Fist: the mesh centred, a trail), sized like Rocket Arm.")]
+        [SerializeField] private GameObject rocketFist;
+        [Tooltip("The host's own fist: hidden while its copy flies; the copy starts where it is.")]
+        [SerializeField] private Renderer rocketArm;
+        [Tooltip("The left fist: rocket punches come from both, left and right in turn.")]
+        [SerializeField] private Renderer rocketArmLeft;
+        [Tooltip("Set: every rocket punch is a real punch (Snowman Arms: the boss's punch clip), and the fist fires at full " +
+                 "stretch. Empty: it rattles on the arm for Rocket Wind Up and fires.")]
+        [SerializeField] private SnowmanArms arms;
+        [Tooltip("Seconds between one rocket punch and the next in a row (left, right, left...).")]
+        [Min(0f)] [SerializeField] private float punchGap = 0.3f;
+        [Tooltip("The flying fist's size, times the fist's own (it starts at the punch's swollen size).")]
+        [Min(0.2f)] [SerializeField] private float rocketFlySize = 1.4f;
+        [Tooltip("With Snowman Arms: the fist stays on its arm, which stretches like rubber out to the target and snaps " +
+                 "back (user 2026-12-10: \"like Luffy\"). Off: the fist flies off as a rocket.")]
+        [SerializeField] private bool stretchPunch;
+        [Tooltip("The stretching fist's speed (metres a second, from x to y over 0.3 s).")]
+        [SerializeField] private Vector2 stretchSpeed = new(12f, 32f);
+        [Tooltip("Seconds the stretched arm takes to snap back.")]
+        [Min(0.05f)] [SerializeField] private float snapBack = 0.22f;
+        [Tooltip("The whoosh as the arm shoots out and snaps back (empty: the rocket's fire sound).")]
+        [SerializeField] private AudioClip stretchSound;
+        [Tooltip("How hard the stretched arm wobbles like rubber (x; 0 = stiff): it shakes as it shoots out, most at the hit, " +
+                 "and again as it snaps back (user 2026-12-10: \"make the stretched arm wobble more like rubber\").")]
+        [Min(0f)] [SerializeField] private float rubberWobble = 1f;
+        [Tooltip("The stretch punch's hit on the player, and on a racer (user 2026-12-10: \"make the fist hit sound more " +
+                 "cartoony\"; Snowman_Punch_Cartoon / _Small: a thud, a bonk and a spring boing). Empty: Rocket Hit Sound.")]
+        [SerializeField] private AudioClip punchHitSound;
+        [SerializeField] private AudioClip punchHitSoundSmall;
+        [Tooltip("Seconds the fist shakes (at the end of the punch, or on the arm without Snowman Arms) before it fires, its speed (metres a second, from x to y), and how " +
+                 "much harder than a splat it throws the player.")]
+        [Min(0f)] [SerializeField] private float rocketWindUp = 0.55f;
+        [SerializeField] private Vector2 rocketSpeed = new(6f, 22f);
+        [Min(0.1f)] [SerializeField] private float rocketPushTimes = 1.3f;
+        [Tooltip("Played (Effect Pool) along the way, every Rocket Smoke Every seconds, at its size.")]
+        [SerializeField] private GameObject rocketSmoke;
+        [Min(0.01f)] [SerializeField] private float rocketSmokeEvery = 0.04f;
+        [Min(0.01f)] [SerializeField] private float rocketSmokeSize = 0.6f;
+        [Tooltip("Played as it fires (at the arm) and as it hits (at the face), at their sizes.")]
+        [SerializeField] private GameObject rocketFlash;
+        [SerializeField] private GameObject[] rocketHitEffects = System.Array.Empty<GameObject>();
+        [Min(0.01f)] [SerializeField] private float rocketHitSize = 1.2f;
+        [SerializeField] private AudioClip rocketFireSound;
+        [SerializeField] private AudioClip rocketHitSound;
+        [Tooltip("Off: the host keeps its own colours (the snowman); the lights show sing and look.")]
+        [SerializeField] private bool tintHost = true;
+
         [Header("Win and lose")]
         [Tooltip("Touching it: a hand or the head this close to its skin (metres).")]
         [SerializeField] private float touchReach = 0.2f;
@@ -126,6 +177,14 @@ namespace Game.Bonus
         [SerializeField] private GameObject winEffect;
         [SerializeField] private AudioClip winSound;
         [SerializeField] private AudioClip laughSound;
+        [Tooltip("When the player falls off (user 2026-12-10: \"make the snowman laugh when the player falls off\"): he turns " +
+                 "to them, throws his head back, hands on his belly, and laughs one of these (in turn; through the singing " +
+                 "voice, so it carries to the start) for Fall Laugh Seconds before he turns away to sing again. Time's up laughs " +
+                 "the same way (user: \"Yes, same laugh\").")]
+        [SerializeField] private AudioClip[] fallLaughs = System.Array.Empty<AudioClip>();
+        [Min(0f)] [SerializeField] private float fallLaughSeconds = 2.2f;
+        [Range(0f, 1f)] [SerializeField] private float fallLaughVolume = 1f;
+        private int nextLaugh;
         [SerializeField] private AudioClip tickSound;
         [Tooltip("Seconds to grab the candies before the seed shows.")]
         [SerializeField] private float collectSeconds = 15f;
@@ -173,8 +232,13 @@ namespace Game.Bonus
         [Header("Signs and look")]
         [SerializeField] private TMP_Text timerText;
         [SerializeField] private TMP_Text statusText;
+        [Tooltip("Shown on the status sign as the stage starts.")]
+        [SerializeField] private string stageTitle = "SPECIAL STAGE 3";
         [Tooltip("While the stage runs, the fog starts and ends this far (so the slime shows at the far end).")]
         [SerializeField] private Vector2 fog = new(14f, 48f);
+        [Tooltip("While the stage runs, a flat ambient light this colour (gate 2's snowman bridge, 2026-12-10: its snowman " +
+                 "was near black under the night's own). Alpha 0: the scene's own.")]
+        [SerializeField] private Color ambient = new(0f, 0f, 0f, 0f);
 
         /// <summary>The stage being played (only one at a time).</summary>
         public static DarumaStage Running { get; private set; }
@@ -186,13 +250,57 @@ namespace Game.Bonus
         /// over). Empty: a win sets GAMESTAGES The_Seed itself (no item, no heal).</summary>
         public GameObject SeedPrefab { get; set; }
 
+        /// <summary>
+        /// A gate's bonus stage (gate 2's snowman bridge, 2026-12-10): a win gives Win Pieces seed pieces and a time-up
+        /// gives none, and either way the player goes back where they came from (no rooftop, no end of the run). Set it
+        /// right after Special Stage 3 Trigger's Start Stage.
+        /// </summary>
+        public bool BackWhenDone { get; set; }
+        public int WinPieces { get; set; }
+        /// <summary>A seed piece's look for Win Pieces (a Seed_* prefab), its puff and chime.</summary>
+        public GameObject PieceLook { get; set; }
+        public GameObject PieceEffect { get; set; }
+        public AudioClip PieceSound { get; set; }
+        /// <summary>The seed pieces this stage gave.</summary>
+        public int PiecesWon { get; private set; }
+        /// <summary>Rocket punches fired (tests).</summary>
+        public int RocketPunches { get; private set; }
+
         /// <summary>Over: the player back where they were, on the rooftop, or dying (Play tests read it).</summary>
         public bool Finished { get; private set; }
         public bool Won { get; private set; }
         public bool Caught { get; private set; }
         public bool Looking { get; private set; }
+        /// <summary>Times he laughed at the player's fall, and at time's up (tests).</summary>
+        public int FallLaughs { get; private set; }
+        public int TimeUpLaughs { get; private set; }
         public bool Singing { get; private set; }
         public int Falls { get; private set; }
+
+        // (2026-12-10) For the slime racers (Daruma Racers): when this song ends (Time.time), how long the turn and the
+        // moment to stop take after it (then it looks), whether the game is on or over, the places and the player's head.
+        public float SongEndsAt { get; private set; } = -1f;
+        public float LookDelay => Mathf.Max(0.05f, 180f / Mathf.Max(1f, turnSpeed)) + grace;
+        public bool Started => timing;
+        public bool Over => over;
+        public Transform PathStart => pathStart;
+        public Transform PathEnd => pathEnd;
+        public Transform StartSpot => startSpot;
+        public GiantSlime Host => host;
+        public Transform PlayerHead => head;
+        public bool PlayerExcused => Excused();
+
+        /// <summary>
+        /// A slime racer jumped on the player while it looks (Daruma Racers' clinger, user 2026-12-10): caught, as if they
+        /// moved. False (nothing happens) when it isn't looking, they're caught already, the game is over, or they're down
+        /// or paused.
+        /// </summary>
+        public bool CatchPlayer()
+        {
+            if (!Looking || Caught || over || Excused()) return false;
+            Caught = true;
+            return true;
+        }
         public float TimeLeft => Mathf.Max(0f, endsAt - Time.time);
 
         private XROrigin origin;
@@ -210,6 +318,9 @@ namespace Game.Bonus
         private bool teleportWas, rayWas;
         private float fogStartWas, fogEndWas;
         private bool fogSet;
+        private UnityEngine.Rendering.AmbientMode ambientModeWas;
+        private Color ambientWas;
+        private bool ambientSet;
         private float caughtAt, pushedAt;
         private int lastTick = -1;
         // Where the player came from is known (they were taken in), and the host's colour override.
@@ -303,6 +414,9 @@ namespace Game.Bonus
             Fog(true);
             if (startSpot != null)
             {
+                // Far out from the world's middle: the sky's FIREKILL sphere (75 m) is held open meanwhile (2026-12-10:
+                // gate 2's bridge killed the player the moment they got there).
+                Game.Runner.WorldEdgeHold.Hold(this);
                 MovePlayer(startSpot.position, startSpot.eulerAngles.y);
                 FallOutOfWorld.ReturnSpot = startSpot.position;
                 FallOutOfWorld.ReturnYaw = startSpot.eulerAngles.y;
@@ -315,7 +429,7 @@ namespace Game.Bonus
             }
             HostColour(restColour);
             if (fade != null) fade.FadeIn(0.8f);
-            Status("SPECIAL STAGE 3");
+            Status(stageTitle);
             yield return new WaitForSeconds(introSeconds);
             Status("");
 
@@ -336,6 +450,7 @@ namespace Game.Bonus
                 }
                 // Back to singing.
                 if (host != null) host.FaceTarget = away;
+                ArmsPose(SnowmanArms.Pose.CoverFace);
                 if (lookLight != null) lookLight.enabled = false;
                 yield return new WaitForSeconds(0.35f);
             }
@@ -346,9 +461,14 @@ namespace Game.Bonus
             Singing = true;
             Looking = false;
             if (host != null) host.FaceTarget = away;
+            // Hands over his eyes while he sings (user 2026-12-10).
+            ArmsPose(SnowmanArms.Pose.CoverFace);
             HostColour(singColour);
             if (singEffect != null) singEffect.SetActive(true);
             var plan = PlanSong(Progress());
+            float songLength = 0f;
+            foreach (var n in plan) songLength += n.seconds;
+            SongEndsAt = Time.time + songLength;
             for (int i = 0; i < plan.Count && !over; i++)
             {
                 var note = plan[i];
@@ -373,6 +493,8 @@ namespace Game.Bonus
         private IEnumerator Look()
         {
             if (host != null) host.FaceTarget = head;
+            // Fists up before his chest as he turns, ready to punch (user 2026-12-10).
+            ArmsPose(SnowmanArms.Pose.Guard);
             HostColour(lookColour);
             PlayAt(turnSound, host != null ? host.transform.position : transform.position, 1f);
             if (lookLight != null) lookLight.enabled = true;
@@ -430,18 +552,35 @@ namespace Game.Bonus
             Status("CAUGHT!");
             PlayAt(caughtSound, host != null ? host.Mouth : transform.position, 1f);
             int falls = Falls;
-            // A stream of bomber slimes out of its mouth, straight at the player (it holds its fire while they're down or
-            // the game is paused).
-            for (int i = 0; i < bombers && Falls == falls && !over; i++)
+            if (rocketFist != null)
             {
+                // The snowman's rocket punch: its fist flies off and punches them off the bridge.
                 while (Excused() && !over) yield return null;
-                Spit(i);
-                yield return new WaitForSeconds(bomberEvery);
+                if (!over && head != null)
+                {
+                    if (host != null) host.FaceTarget = head;
+                    // First in the row: the player's punch before any racers'.
+                    var shot = Queue(new Shot { target = head, player = true, wanted = () => !over && Falls == falls, hit = PlayerRocketHit }, true);
+                    while (!shot.done) yield return null;
+                }
+            }
+            else
+            {
+                // A stream of bomber slimes out of its mouth, straight at the player (it holds its fire while they're down
+                // or the game is paused).
+                for (int i = 0; i < bombers && Falls == falls && !over; i++)
+                {
+                    while (Excused() && !over) yield return null;
+                    Spit(i);
+                    yield return new WaitForSeconds(bomberEvery);
+                }
             }
             // Until they fall: none splatted in time, it pushes them itself (never while they're down; the wait starts
-            // again once they're up).
+            // again once they're up). Caught on the start platform (its walls keep them on it; play test 2026-12-10: it
+            // waited for a fall until time ran out): they're at the start already, so the catch ends there.
             while (Falls == falls && !over)
             {
+                if (OnStart()) break;
                 if (Excused()) caughtAt = Time.time;
                 else if (Time.time - caughtAt > forceAfter && Time.time - pushedAt > 1.5f) Push();
                 yield return null;
@@ -449,9 +588,48 @@ namespace Game.Bonus
             Caught = false;
             Status("");
             ClearBombers();
+            // They fell off: he laughs at them first.
+            if (Falls != falls && !over) yield return Laugh(true);
             if (host != null) host.FaceTarget = away;
+            ArmsPose(SnowmanArms.Pose.CoverFace);
             if (lookLight != null) lookLight.enabled = false;
             yield return new WaitForSeconds(1f);
+        }
+
+        // Ho ho ho: facing the player (after a fall: back at the start), head thrown back, hands on his belly, hopping on each
+        // "ho". After a fall it stops if the game ends meanwhile (time's up laughs its own); at time's up it plays through.
+        private IEnumerator Laugh(bool atFall)
+        {
+            if (fallLaughSeconds <= 0f) yield break;
+            if (atFall) FallLaughs++;
+            else TimeUpLaughs++;
+            if (host != null)
+            {
+                host.FaceTarget = head;
+                host.OpenFor(fallLaughSeconds * 0.85f);
+            }
+            ArmsPose(SnowmanArms.Pose.Laugh);
+            var clip = fallLaughs.Length > 0 ? fallLaughs[nextLaugh++ % fallLaughs.Length] : laughSound;
+            if (clip != null && voice != null)
+            {
+                voice.Stop();
+                voice.pitch = 1f;
+                voice.clip = clip;
+                voice.volume = fallLaughVolume;
+                voice.Play();
+            }
+            float until = Time.time + fallLaughSeconds;
+            float nextKick = Time.time;
+            while (Time.time < until && !(atFall && over))
+            {
+                // A little squash on every other "ho".
+                if (host != null && Time.time >= nextKick && Time.time < until - 0.5f)
+                {
+                    host.Kick(0.15f);
+                    nextKick = Time.time + 0.45f;
+                }
+                yield return null;
+            }
         }
 
         private void Spit(int i)
@@ -475,8 +653,300 @@ namespace Game.Bonus
             Push();
         }
 
+        // ------------------------------------------------------------------ rocket punches (gate 2)
+
+        // A rocket punch to throw: at Target (+ Up metres), while Wanted; Hit where it lands (the fist's way); Finished
+        // at the end, hit or not.
+        private class Shot
+        {
+            public Transform target;
+            public float up, hitScale = 1f;
+            public bool player, done;
+            public System.Func<bool> wanted;
+            public System.Action<Vector3, Vector3> hit;
+            public System.Action finished;
+        }
+
+        private readonly List<Shot> shots = new();
+        private readonly bool[] armOut = new bool[2];
+        private readonly Vector3[] fistRest = new Vector3[2];
+        private readonly bool[] fistRestKnown = new bool[2];
+        private bool nextLeft;
+        private Coroutine puncher;
+
+        /// <summary>
+        /// A rocket punch at Target (Up metres above its pivot), from the next free arm, left and right in turn (user
+        /// 2026-12-10: "left right left right if many things need to be hit with rocket punch"). Wanted false: no longer
+        /// needed (it isn't thrown, or flies back). Hit: where it landed and the fist's way. Finished: at the end, hit or
+        /// not. Hit Scale sizes the hit's flash and blast.
+        /// </summary>
+        public void RocketAt(Transform target, float up, System.Func<bool> wanted, System.Action<Vector3, Vector3> hit,
+            System.Action finished = null, float hitScale = 1f)
+        {
+            var shot = new Shot { target = target, up = up, wanted = wanted, hit = hit, finished = finished, hitScale = hitScale };
+            // (No rocket and no stretching arms on this stage: nothing is thrown.)
+            if (rocketFist == null && !(stretchPunch && arms != null)) Finish(shot);
+            else Queue(shot, false);
+        }
+
+        // A fist's middle, from its mesh (a hidden renderer's bounds don't follow it).
+        private static Vector3 Centre(Renderer fist)
+        {
+            var filter = fist.GetComponent<MeshFilter>();
+            return filter != null && filter.sharedMesh != null
+                ? fist.transform.TransformPoint(filter.sharedMesh.bounds.center)
+                : fist.bounds.center;
+        }
+
+        private Shot Queue(Shot shot, bool first)
+        {
+            if (first) shots.Insert(0, shot);
+            else shots.Add(shot);
+            if (puncher == null) puncher = StartCoroutine(Puncher());
+            return shot;
+        }
+
+        // One after another, Punch Gap apart, each from the arm whose turn it is (or the other one, if that's out).
+        private IEnumerator Puncher()
+        {
+            while (shots.Count > 0)
+            {
+                var shot = shots[0];
+                if (shot.target == null || over || (shot.wanted != null && !shot.wanted()))
+                {
+                    shots.RemoveAt(0);
+                    Finish(shot);
+                    continue;
+                }
+                bool left;
+                if (!armOut[nextLeft ? 0 : 1]) left = nextLeft;
+                else if (!armOut[nextLeft ? 1 : 0]) left = !nextLeft;
+                else
+                {
+                    yield return null;
+                    continue;
+                }
+                shots.RemoveAt(0);
+                nextLeft = !left;
+                StartCoroutine(Throw(left, shot));
+                yield return new WaitForSeconds(punchGap);
+            }
+            puncher = null;
+        }
+
+        private static void Finish(Shot shot)
+        {
+            if (shot.done) return;
+            shot.done = true;
+            shot.finished?.Invoke();
+        }
+
+        // The rocket punch (user 2026-12-10: "do real rocket punch"): with Arms, the snowman throws a real punch (the
+        // boss's punch clip), and at full stretch the fist fires off the end of the arm; without, the fist rattles on the
+        // arm (Rocket Wind Up) and fires. A flash and a whoosh, then it flies at the target with its trail and smoke,
+        // shrinking from the punch's swollen size, hits with a flash and a blast, and flies back onto the arm, which then
+        // finishes its punch.
+        private IEnumerator Throw(bool left, Shot shot)
+        {
+            int side = left ? 0 : 1;
+            armOut[side] = true;
+            RocketPunches++;
+            var fist = left ? rocketArmLeft : rocketArm;
+            if (fist != null && !fistRestKnown[side])
+            {
+                fistRest[side] = fist.transform.lossyScale;
+                fistRestKnown[side] = true;
+            }
+            bool real = arms != null && arms.Ready(left);
+            if (host != null) host.Kick(0.5f);
+            if (real)
+            {
+                arms.Punch(left);
+                for (float t = 0f; t < 2f && !arms.AtPeak(left) && !over; t += Time.deltaTime) yield return null;
+                arms.Hold(left, true);
+                if (stretchPunch)
+                {
+                    yield return Stretch(left, shot);
+                    if (host != null) host.Kick(0.3f);
+                    while (arms.Busy(left)) yield return null;
+                    armOut[side] = false;
+                    yield break;
+                }
+            }
+            Vector3 Home() => fist != null ? Centre(fist) : host != null ? host.Mouth : transform.position;
+            var start = Home();
+            var made = Instantiate(rocketFist, start, fist != null ? fist.transform.rotation : transform.rotation, transform);
+            var big = fist != null ? fist.transform.lossyScale : Vector3.one;
+            var small = fistRestKnown[side] ? fistRest[side] * rocketFlySize : big;
+            if (left)
+            {
+                // (The rocket is the right fist's mesh: mirrored, it's the left.)
+                big.x = -big.x;
+                small.x = -small.x;
+            }
+            made.transform.localScale = big;
+            var trails = made.GetComponentsInChildren<TrailRenderer>(true);
+            foreach (var trail in trails) trail.emitting = false;
+            if (fist != null) fist.enabled = false;
+            // A rattle at the end of the arm, then it fires.
+            for (float t = 0f; t < rocketWindUp; t += Time.deltaTime)
+            {
+                made.transform.position = Home() + Random.insideUnitSphere * 0.06f * (t / Mathf.Max(0.01f, rocketWindUp));
+                yield return null;
+            }
+            start = Home();
+            if (rocketFlash != null) EffectPool.Play(rocketFlash, start, rocketHitSize * 0.8f);
+            PlayAt(rocketFireSound, start, shot.player ? 1f : 0.7f);
+            // (Only at the player's own punch: a shake while he looks counts as the player moving.)
+            if (shot.player) ViewShake.Near(start, 4f, 30f);
+            foreach (var trail in trails) trail.emitting = true;
+            // The flight: faster and faster, after the target, spinning, back to a fist's size.
+            var pos = start;
+            var way = Vector3.forward;
+            float smokeAt = 0f;
+            bool hit = false;
+            for (float t = 0f; t < 4f && !over && shot.target != null && (shot.wanted == null || shot.wanted()); t += Time.deltaTime)
+            {
+                var to = shot.target.position + Vector3.up * shot.up;
+                way = to - pos;
+                float speed = Mathf.Lerp(rocketSpeed.x, rocketSpeed.y, Mathf.Clamp01(t / 0.6f));
+                float step = speed * Time.deltaTime;
+                if (way.magnitude <= Mathf.Max(0.35f, step))
+                {
+                    hit = true;
+                    break;
+                }
+                pos += way.normalized * step;
+                made.transform.position = pos;
+                made.transform.rotation = Quaternion.LookRotation(way.normalized) * Quaternion.Euler(0f, 0f, t * 720f);
+                made.transform.localScale = Vector3.Lerp(big, small, Mathf.Clamp01(t / 0.25f));
+                smokeAt -= Time.deltaTime;
+                if (rocketSmoke != null && smokeAt <= 0f)
+                {
+                    smokeAt = rocketSmokeEvery;
+                    EffectPool.Play(rocketSmoke, pos - way.normalized * 0.3f, rocketSmokeSize);
+                }
+                yield return null;
+            }
+            if (hit)
+            {
+                var at = shot.player && head != null ? head.position + head.forward * 0.25f : pos;
+                foreach (var effect in rocketHitEffects) if (effect != null) EffectPool.Play(effect, at, rocketHitSize * shot.hitScale);
+                PlayAt(rocketHitSound, at, shot.player ? 1f : 0.7f);
+                shot.hit?.Invoke(at, way.normalized);
+            }
+            Finish(shot);
+            // Back onto the arm (held out where it fired).
+            foreach (var trail in trails) trail.emitting = false;
+            var from = made.transform.position;
+            var flown = made.transform.localScale;
+            for (float t = 0f; t < 0.8f; t += Time.deltaTime)
+            {
+                float k = t / 0.8f;
+                made.transform.position = Vector3.Lerp(from, Home(), k * k * (3f - 2f * k)) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.5f;
+                made.transform.localScale = Vector3.Lerp(flown, big, k);
+                yield return null;
+            }
+            Destroy(made);
+            if (fist != null) fist.enabled = true;
+            if (real) arms.Hold(left, false);
+            if (host != null) host.Kick(0.3f);
+            // Its arm is free again once the punch has eased back (or at once, without Arms).
+            while (real && arms.Busy(left)) yield return null;
+            armOut[side] = false;
+        }
+
+        // The stretch punch (user 2026-12-10: "do you know Luffy in OnePiece, when I say rocket punch, I kind of mean like
+        // him"): at full stretch the fist goes on out to the target on its arm, which stretches like rubber behind it (the
+        // Snow Arm Chain's Stretch Balls), punches, holds a beat, snaps back past the arm a little and wobbles; then the
+        // arm finishes its punch.
+        private IEnumerator Stretch(bool left, Shot shot)
+        {
+            var start = arms.FistCentre(left);
+            var whoosh = stretchSound != null ? stretchSound : rocketFireSound;
+            if (rocketFlash != null) EffectPool.Play(rocketFlash, start, rocketHitSize * 0.5f);
+            PlayAt(whoosh, start, shot.player ? 1f : 0.7f);
+            // (Only at the player's own punch: a shake while he looks counts as the player moving.)
+            if (shot.player) ViewShake.Near(start, 4f, 30f);
+            arms.Jiggle(left, 0.5f * rubberWobble);
+            var tip = start;
+            var way = -transform.forward;
+            float smokeAt = 0f, stop = shot.player ? 0.55f : 0.3f;
+            bool hit = false;
+            for (float t = 0f; t < 3f && !over && shot.target != null && (shot.wanted == null || shot.wanted()); t += Time.deltaTime)
+            {
+                var to = shot.target.position + Vector3.up * shot.up;
+                way = to - tip;
+                float step = Mathf.Lerp(stretchSpeed.x, stretchSpeed.y, Mathf.Clamp01(t / 0.3f)) * Time.deltaTime;
+                if (way.magnitude <= stop + step)
+                {
+                    hit = true;
+                    if (way.magnitude > stop) tip = to - way.normalized * stop;
+                    break;
+                }
+                tip += way.normalized * step;
+                arms.Reach(left, tip, 1f);
+                // (It keeps shaking while it shoots out.)
+                arms.Jiggle(left, 0.35f * rubberWobble);
+                smokeAt -= Time.deltaTime;
+                if (rocketSmoke != null && smokeAt <= 0f)
+                {
+                    smokeAt = rocketSmokeEvery * 1.5f;
+                    EffectPool.Play(rocketSmoke, tip - way.normalized * 0.4f, rocketSmokeSize * 0.7f);
+                }
+                yield return null;
+            }
+            arms.Reach(left, tip, 1f);
+            if (hit)
+            {
+                // The hit shakes the whole arm.
+                arms.Jiggle(left, 1f * rubberWobble);
+                var at = shot.player && head != null ? head.position + head.forward * 0.25f : tip + way.normalized * stop;
+                foreach (var effect in rocketHitEffects) if (effect != null) EffectPool.Play(effect, at, rocketHitSize * shot.hitScale);
+                var bonk = shot.player ? punchHitSound : punchHitSoundSmall != null ? punchHitSoundSmall : punchHitSound;
+                PlayAt(bonk != null ? bonk : rocketHitSound, at, shot.player ? 1f : 0.8f);
+                shot.hit?.Invoke(at, way.normalized);
+            }
+            Finish(shot);
+            // A beat at full stretch, then the snap back: faster and faster, a little past the arm, a wobble.
+            for (float h = 0f; hit && h < 0.08f; h += Time.deltaTime)
+            {
+                arms.Reach(left, tip, 1f);
+                yield return null;
+            }
+            PlayAt(whoosh, tip, 0.5f);
+            arms.Jiggle(left, 0.8f * rubberWobble);
+            for (float s = 0f; s < snapBack; s += Time.deltaTime)
+            {
+                float k = s / snapBack;
+                arms.Reach(left, tip, 1f - k * k);
+                yield return null;
+            }
+            // Home with a twang: it shoots a little past and wobbles.
+            arms.Jiggle(left, 0.7f * rubberWobble);
+            float far = Mathf.Max(0.5f, Vector3.Distance(tip, start));
+            for (float s = 0f; s < 0.18f; s += Time.deltaTime)
+            {
+                float k = s / 0.18f;
+                arms.Reach(left, tip, -0.35f / far * Mathf.Sin(k * Mathf.PI));
+                yield return null;
+            }
+            arms.Reach(left, tip, 0f);
+            arms.Hold(left, false);
+        }
+
+        // The rocket at the player: the view flinches back and they're thrown off the bridge.
+        private void PlayerRocketHit(Vector3 at, Vector3 way)
+        {
+            if (Excused() || head == null) return;
+            ViewShake.Send(ViewShake.Bigger);
+            // The view flinches back from the fist (2026-12-10: "make getting punch by snowman flinch Player's view a bit").
+            ViewFlinch.Hit(way, 7f, 2f, 0.06f);
+            Push(rocketPushTimes);
+        }
+
         // Thrown sideways off the bridge (to the nearer edge), whatever their Toughness.
-        private void Push()
+        private void Push(float times = 1f)
         {
             if (head == null) return;
             pushedAt = Time.time;
@@ -485,7 +955,7 @@ namespace Game.Bonus
             float sign = Mathf.Abs(offset) < 0.1f ? (Random.value < 0.5f ? -1f : 1f) : Mathf.Sign(offset);
             var from = head.position - side * sign;
             from.y = head.position.y;
-            Game.Combat.PlayerLaunch.Launch(from, pushHeight, pushDistance, true, false, 1f);
+            Game.Combat.PlayerLaunch.Launch(from, pushHeight * times, pushDistance * times, true, false, 1f);
         }
 
         private void OnFell()
@@ -570,6 +1040,22 @@ namespace Game.Bonus
             }
             yield return FeedLeftovers();
             yield return TopUpPrize();
+            if (BackWhenDone)
+            {
+                // A gate's bonus stage: its seed pieces fly out of the host into the player, then back to the gate.
+                for (int i = 0; i < WinPieces; i++)
+                {
+                    StartCoroutine(BonusPieces.Fly(PieceLook, host != null ? host.Mouth : transform.position, transform, PieceEffect, PieceSound,
+                        () => { PiecesWon++; Status("YOU WIN!\n<size=60%>+" + PiecesWon + " pieces of the Seed</size>"); }));
+                    yield return new WaitForSeconds(0.35f);
+                }
+                for (float t = 0f; PiecesWon < WinPieces && t < 4f; t += Time.deltaTime) yield return null;
+                PiecesWon = WinPieces;
+                if (WinPieces > 0) HutongGames.PlayMaker.Actions.SeedsIntoSoil.AddBonusPieces(WinPieces, "the snowman bridge");
+                yield return new WaitForSeconds(1.5f);
+                yield return Leave();
+                yield break;
+            }
             yield return ToTheRooftop();
         }
 
@@ -929,9 +1415,12 @@ namespace Game.Bonus
             HostColour(lookColour);
             Status("TIME'S UP!");
             if (timerText != null) timerText.text = "0";
-            if (host != null) { host.FaceTarget = head; host.OpenFor(0.8f); host.Kick(0.4f); }
-            PlayAt(laughSound, host != null ? host.Mouth : transform.position, 1f);
-            yield return new WaitForSeconds(2.5f);
+            // The same laugh as at a fall (user 2026-12-10: "Yes, same laugh"); Laugh Sound only when Fall Laughs is empty.
+            if (host != null) host.Kick(0.4f);
+            float laughEnds = Time.time + 2.5f;
+            yield return Laugh(false);
+            while (Time.time < laughEnds) yield return null;
+            ArmsPose(SnowmanArms.Pose.Rest);
             // Not while down (the coins after a fall, getting up), paused, flying from a push or mid fall (its fade): then.
             var launch = origin != null ? origin.GetComponent<Game.Combat.PlayerLaunch>() : null;
             var fade = HeadsetFade.Find();
@@ -939,6 +1428,12 @@ namespace Game.Bonus
             while (PlayerDown() || Paused() || (launch != null && launch.Flying) ||
                    (fade != null && (fade.IsFading || fade.Alpha > 0.01f) && Time.unscaledTime < fadeWaitUntil))
                 yield return null;
+            // A gate's bonus stage: no pieces, back to the gate (the run goes on).
+            if (BackWhenDone)
+            {
+                yield return Leave();
+                yield break;
+            }
             // Finished first: the Game Over clears this stage, and it must not pull the player back.
             Finished = true;
             if (!KillPlayer())
@@ -982,6 +1477,13 @@ namespace Game.Bonus
             if (singEffect != null) singEffect.SetActive(false);
             if (lookLight != null) lookLight.enabled = false;
             ClearBombers();
+            // The game is over: arms down.
+            ArmsPose(SnowmanArms.Pose.Rest);
+        }
+
+        private void ArmsPose(SnowmanArms.Pose next)
+        {
+            if (arms != null) arms.SetPose(next);
         }
 
         private IEnumerator Leave()
@@ -1000,6 +1502,13 @@ namespace Game.Bonus
         }
 
         // ------------------------------------------------------------------ the song
+
+        // Still on the start platform (before the bridge's start).
+        private bool OnStart()
+        {
+            if (head == null || pathStart == null || pathEnd == null) return false;
+            return Vector3.Dot(head.position - pathStart.position, pathEnd.position - pathStart.position) <= 0f;
+        }
 
         // How close the player is: 0 at the start of the bridge, 1 at its end.
         private float Progress()
@@ -1182,7 +1691,7 @@ namespace Game.Bonus
         // The host's skin: the paint texture in this colour (green sings, red looks), on its renderers only.
         private void HostColour(Color colour)
         {
-            if (host == null) return;
+            if (host == null || !tintHost) return;
             hostLooks ??= host.GetComponentsInChildren<Renderer>(true);
             hostBlock ??= new MaterialPropertyBlock();
             foreach (var r in hostLooks)
@@ -1259,7 +1768,21 @@ namespace Game.Bonus
                 RenderSettings.fogStartDistance = fog.x;
                 RenderSettings.fogEndDistance = fog.y;
                 fogSet = true;
+                if (ambient.a > 0f && !ambientSet)
+                {
+                    ambientModeWas = RenderSettings.ambientMode;
+                    ambientWas = RenderSettings.ambientLight;
+                    RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                    RenderSettings.ambientLight = ambient;
+                    ambientSet = true;
+                }
                 return;
+            }
+            if (ambientSet)
+            {
+                RenderSettings.ambientMode = ambientModeWas;
+                RenderSettings.ambientLight = ambientWas;
+                ambientSet = false;
             }
             if (!fogSet) return;
             RenderSettings.fogStartDistance = fogStartWas;
@@ -1270,6 +1793,7 @@ namespace Game.Bonus
         private void Restore()
         {
             timing = false;
+            Game.Runner.WorldEdgeHold.Release(this);   // (it closes once the player is back inside)
             FallOutOfWorld.Fell -= OnFell;
             if (startSpot != null && FallOutOfWorld.ReturnSpot.HasValue && (FallOutOfWorld.ReturnSpot.Value - startSpot.position).sqrMagnitude < 0.01f)
                 FallOutOfWorld.ReturnSpot = null;

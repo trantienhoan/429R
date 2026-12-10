@@ -133,6 +133,36 @@ namespace Balls
         [Tooltip("The gear seeds, one seed ball each, in this order (Items/Chest/Seed_Bracer, Seed_Chest, Seed_Head, " +
                  "Seed_Shield). Empty: no seed balls.")]
         public GameObject[] gearSeeds = new GameObject[0];
+
+        [Header("The bowling bonus (user 2026-12-10)")]
+        [Tooltip("After the black ball: Slime Bowling (Prefabs/Bowling/Bowling_Arena, its 3 rounds, no card, chests or giant " +
+                 "pumpkin) far off at Bowling At; each round won gives Pieces Per Round more seed pieces, a lost one none " +
+                 "(never a death of its own). Then back to the valley for the candies and the seed chest. Empty: no bowling. " +
+                 "Tools > 429 Game > Gates > Set Up Gate 3 Bowling.")]
+        public GameObject bowling;
+        public Vector3 bowlingAt = new Vector3(0f, 0f, 400f);
+        [Min(0)] public int piecesPerRound = 1;
+        [Tooltip("User 2026-12-10: the player picks EASY / NORMAL / HARD (1, 2 or 3 lanes) by punching a snowball before round 1; " +
+                 "a round won pays Pieces Per Round times the lanes (more lanes, more slimes, more pieces). Off: all the arena's " +
+                 "lanes, Pieces Per Round a round won (as before).")]
+        public bool bowlingLanePick = true;
+        [Tooltip("Each round's time limit (seconds).")]
+        public float[] bowlingRoundSeconds = { 120f, 120f, 120f };
+        [Tooltip("A won piece's look (a Seed_* prefab), its puff and chime.")]
+        public GameObject bowlingPiece;
+        public GameObject bowlingPieceEffect;
+        public AudioClip bowlingPieceSound;
+        public TMP_FontAsset bowlingFont;
+
+        /// <summary>Bowling rounds won and played (tests).</summary>
+        public int BowlingWon { get; private set; }
+        /// <summary>The seed pieces the bowling paid (rounds won x pieces x lanes picked; tests).</summary>
+        public int BowlingPieces { get; private set; }
+        public int BowlingPlayed { get; private set; }
+        /// <summary>The bowling bonus is on now (tests).</summary>
+        public bool Bowling { get; private set; }
+        /// <summary>The arena while it runs (tests).</summary>
+        public GameObject BowlingArena { get; private set; }
         [Tooltip("Times a seed ball's size (a little bigger than the others).")]
         [Range(1f, 1.6f)] public float seedBallSize = 1.25f;
         [Tooltip("A seed ball's glow and sparks, and the streak of the seed the hole spits out.")]
@@ -229,6 +259,7 @@ namespace Balls
 
         private void OnDestroy()
         {
+            Game.Runner.WorldEdgeHold.Release(this);   // (cleared mid-bowling)
             Game.Locomotion.ScriptedMoveVignette.Launches = false;
             JelloVolcano.Hurry = 1f;
             if (hudRoot != null) Destroy(hudRoot.gameObject);
@@ -273,6 +304,7 @@ namespace Balls
                 if (Pocketed >= balls && Black == null) DropBlack();
                 yield return null;
             }
+            yield return BonusBowling();
             yield return Ending();
         }
 
@@ -677,6 +709,156 @@ namespace Balls
         }
 
         // ---------------------------------------------------------------- the end
+
+        // The bowling bonus (user 2026-12-10: "Move the Bowling game to Gate 3, after Player successfully push the black ball
+        // into the hole and win the game"): the valley sleeps (its player rules and look), the player bowls 3 rounds far
+        // off, each round won = Pieces Per Round seed pieces; then back where they stood.
+        private IEnumerator BonusBowling()
+        {
+            if (bowling == null) yield break;
+            FadeSong(2f);
+            yield return new WaitForSeconds(2.5f);
+            while (PlayerBusy()) yield return null;
+            var origin = FindAnyObjectByType<XROrigin>();
+            var head = HeadCam();
+            if (origin == null || head == null) yield break;
+            var fade = Game.Locomotion.HeadsetFade.Find();
+            if (fade != null) fade.FadeOut(0.5f);
+            yield return new WaitForSeconds(0.6f);
+            Bowling = true;
+            var back = new Vector3(head.position.x, origin.transform.position.y, head.position.z);
+            float backYaw = Yaw(head);
+            var returnWas = Game.Locomotion.FallOutOfWorld.ReturnSpot;
+            float returnYawWas = Game.Locomotion.FallOutOfWorld.ReturnYaw;
+            // The valley sleeps: its player rules (kept on the lawn) and its look (the bowling sets its own fog).
+            var valleyPlayer = GetComponent<BallValleyPlayer>();
+            bool playerWas = valleyPlayer != null && valleyPlayer.enabled;
+            if (valleyPlayer != null) valleyPlayer.enabled = false;
+            bool stageWas = stage != null && stage.enabled;
+            if (stage != null) stage.enabled = false;
+
+            var arena = Instantiate(bowling, bowlingAt, Quaternion.identity, Holder());
+            BowlingArena = arena;
+            var run = arena.GetComponent<GateRun>();
+            var bowl = arena.GetComponent<Game.Bowling.BowlingStage>();
+            if (bowl != null && bowlingLanePick) bowl.PickFirst(piecesPerRound);
+            int rounds = 3;
+            if (run != null)
+            {
+                // Only its rounds: no card, chests, gear or giant pumpkin (it's stopped after its last round).
+                run.cardTitle = "";
+                run.startChest = null;
+                run.roundChests = new GameObject[0];
+                run.gearBools = new string[0];
+                run.startChestDelay = 0f;
+                if (bowlingRoundSeconds != null && bowlingRoundSeconds.Length > 0) run.roundSeconds = (float[])bowlingRoundSeconds.Clone();
+                run.RoundEnded += (r, round) =>
+                {
+                    bool won = r.RoundTimeLeft > 0f;
+                    BowlingPlayed++;
+                    if (won) BowlingWon++;
+                    Debug.Log($"[BallValley] Bowling round {round}: " + (won ? "won" : "lost") + $" ({BowlingWon}/{BowlingPlayed}).", this);
+                    // Its last round: its run stops here, before its finale and giant pumpkin (the arena itself stays: its
+                    // floor is under the player).
+                    if (round >= rounds) r.StopAllCoroutines();
+                };
+            }
+            else Debug.LogWarning("[BallValley] The bowling has no Gate Run: it plays on its own (its own finale).", this);
+            var centre = bowlingAt + Vector3.up * Game.Bowling.BowlingLayout.DirtTop;
+            // Far out from the world's middle: the sky's FIREKILL sphere (75 m) is held open meanwhile.
+            Game.Runner.WorldEdgeHold.Hold(this);
+            MoveTo(origin, head, centre, 45f);
+            if (fade != null) fade.FadeIn(0.8f);
+            Debug.Log("[BallValley] Bowling bonus: 3 rounds, " + piecesPerRound + " seed piece(s) a round won.", this);
+
+            // Until its last round ends (or it's gone: a Game Over clears it).
+            while (arena != null && BowlingPlayed < rounds) yield return null;
+            if (arena == null)
+            {
+                Game.Runner.WorldEdgeHold.Release(this);
+                Game.Locomotion.FallOutOfWorld.ReturnSpot = returnWas;
+                Game.Locomotion.FallOutOfWorld.ReturnYaw = returnYawWas;
+                if (stage != null) stage.enabled = stageWas;
+                if (valleyPlayer != null) valleyPlayer.enabled = playerWas;
+                Bowling = false;
+                yield break;
+            }
+            // Its pieces fly out of the dirt into the player.
+            int times = bowl != null ? bowl.PickTimes : 1;
+            int pieces = BowlingWon * piecesPerRound * times;
+            BowlingPieces = pieces;
+            string level = bowl != null && bowl.PickedName.Length > 0 ? "  " + bowl.PickedName : "";
+            var board = Board(head, "BOWLING " + BowlingWon + "/" + rounds + level + "\n<size=70%>+" + pieces + " pieces of the Seed</size>");
+            yield return new WaitForSeconds(1f);
+            int arrived = 0;
+            for (int i = 0; i < pieces; i++)
+            {
+                StartCoroutine(Game.Bonus.BonusPieces.Fly(bowlingPiece, centre + Vector3.up * 0.5f, transform, bowlingPieceEffect, bowlingPieceSound, () => arrived++));
+                yield return new WaitForSeconds(0.35f);
+            }
+            for (float t = 0f; arrived < pieces && t < 4f; t += Time.deltaTime) yield return null;
+            if (pieces > 0) HutongGames.PlayMaker.Actions.SeedsIntoSoil.AddBonusPieces(pieces, "gate 3's bowling");
+            yield return new WaitForSeconds(2f);
+            while (PlayerBusy()) yield return null;
+
+            if (fade != null) fade.FadeOut(0.5f);
+            yield return new WaitForSeconds(0.6f);
+            if (board != null) Destroy(board.gameObject);
+            if (arena != null) Destroy(arena);
+            BowlingArena = null;
+            yield return null;   // its On Destroy puts back what it changed (moving, the fall spot, the fog)
+            Game.Locomotion.ScriptedMoveVignette.Launches = true;
+            Game.Locomotion.FallOutOfWorld.ReturnSpot = returnWas;
+            Game.Locomotion.FallOutOfWorld.ReturnYaw = returnYawWas;
+            if (stage != null) stage.enabled = stageWas;
+            if (valleyPlayer != null) valleyPlayer.enabled = playerWas;
+            MoveTo(origin, HeadCam(), back, backYaw);
+            Game.Runner.WorldEdgeHold.Release(this);   // (it closes once the player is back inside)
+            if (fade != null) fade.FadeIn(0.8f);
+            Bowling = false;
+        }
+
+        private static float Yaw(Transform head)
+        {
+            var f = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            return f.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(f).eulerAngles.y : 0f;
+        }
+
+        // The feet on Spot, facing Yaw.
+        private static void MoveTo(XROrigin origin, Transform head, Vector3 spot, float yaw)
+        {
+            if (origin == null || head == null) return;
+            var body = origin.GetComponent<CharacterController>();
+            if (body != null) body.enabled = false;
+            var launch = origin.GetComponent<Game.Combat.PlayerLaunch>();
+            if (launch != null) launch.Stop();
+            origin.RotateAroundCameraUsingOriginUp(Mathf.DeltaAngle(Yaw(head), yaw));
+            var feet = new Vector3(head.position.x, origin.transform.position.y, head.position.z);
+            var to = origin.transform.position + new Vector3(spot.x - feet.x, 0f, spot.z - feet.z);
+            to.y = spot.y;
+            origin.transform.position = to;
+            Physics.SyncTransforms();
+            if (body != null) body.enabled = true;
+        }
+
+        // A sign in front of the player.
+        private RectTransform Board(Transform head, string text)
+        {
+            var panel = Game.WorldUI.CreatePanel("Bowling Bonus Sign", 560f, 180f, 0.004f, new Color(0.06f, 0.05f, 0.12f, 0.75f));
+            var ahead = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (ahead.sqrMagnitude < 0.01f) ahead = Vector3.forward;
+            ahead.Normalize();
+            panel.position = new Vector3(head.position.x, head.position.y - 0.6f, head.position.z) + ahead * 2.2f;
+            panel.rotation = Quaternion.LookRotation(ahead);
+            if (panel.TryGetComponent(out Canvas canvas)) canvas.sortingOrder = 5;
+            var words = Game.WorldUI.CreateText("Text", panel, text, 64f, FontStyles.Normal, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.5f),
+                bowlingFont != null ? bowlingFont : TMP_Settings.defaultFontAsset);
+            Game.WorldUI.Stretch(words.rectTransform);
+            words.enableAutoSizing = true;
+            words.fontSizeMin = 20f;
+            words.fontSizeMax = 64f;
+            return panel;
+        }
 
         private IEnumerator Ending()
         {

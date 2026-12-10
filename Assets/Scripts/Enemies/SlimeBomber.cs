@@ -16,7 +16,7 @@ namespace Game.Enemies
     [RequireComponent(typeof(FlyingSlime))]
     public class SlimeBomber : MonoBehaviour
     {
-        private enum State { Drop, Approach, Hover, WindUp, Dive, Overshoot, Gone }
+        private enum State { Drop, Roam, Approach, Hover, WindUp, Dive, Overshoot, Gone }
 
         [Header("Dive bomb")]
         [Tooltip("It hovers this far in front of the face (metres) before it dives.")]
@@ -74,6 +74,13 @@ namespace Game.Enemies
         private float spotHoverFor;
         private float spotRadius;
         private System.Action<SlimeBomber> spotLanded;
+        // Roam: it flies round the player a while before it comes to the face (Shooting Slimes).
+        private float roamSeconds;
+        private float roamRadius;
+        private float roamHeight;
+        private float roamFloor;
+        private float roamAngle;
+        private float roamTurn = 1f;
 
         /// <summary>Raised when one splats on the player's face (e.g. Special Stage 3 pushes them off the bridge).</summary>
         public static event System.Action<SlimeBomber> FaceHit;
@@ -97,6 +104,22 @@ namespace Game.Enemies
             spotHoverFor = Mathf.Max(0f, hoverFor);
             spotRadius = Mathf.Max(0.05f, radius);
             spotLanded = landed;
+        }
+
+        /// <summary>
+        /// Flies round the player first (user 2026-12-10, Shooting Slimes: "before slamming at Player's face, they would fly
+        /// around a bit"): after its drop it circles the player Radius metres out, Height metres over Floor (a world
+        /// height), for Seconds, bobbing, then comes to the face as usual, hovering Hover metres in front (0 = its own).
+        /// Call right after Launch.
+        /// </summary>
+        public void Roam(float seconds, float radius, float height, float floor, float hover = 0f)
+        {
+            roamSeconds = Mathf.Max(0f, seconds);
+            roamRadius = Mathf.Max(0.5f, radius);
+            roamHeight = height;
+            roamFloor = floor;
+            roamTurn = Random.value < 0.5f ? -1f : 1f;
+            if (hover > 0f) hoverDistance = hover;
         }
 
         /// <summary>Pops it now, with no EXP (e.g. its round is over).</summary>
@@ -181,8 +204,31 @@ namespace Game.Enemies
                     velocity += Vector3.down * 4f * dt;
                     velocity = Vector3.Lerp(velocity, Vector3.zero, 1f - Mathf.Exp(-3f * dt));
                     pos += velocity * dt;
-                    if (InState > 0.45f) Enter(State.Approach);
+                    if (InState > 0.45f)
+                    {
+                        if (roamSeconds > 0f)
+                        {
+                            var from = pos - eyes;
+                            roamAngle = Mathf.Atan2(from.z, from.x);
+                            Enter(State.Roam);
+                        }
+                        else Enter(State.Approach);
+                    }
                     break;
+                case State.Roam:
+                {
+                    // Round the player, a little up and down, then in to the face.
+                    roamAngle += roamTurn * (flySpeed * 1.6f / roamRadius) * dt;
+                    var round = new Vector3(Mathf.Cos(roamAngle), 0f, Mathf.Sin(roamAngle)) * roamRadius;
+                    var spot = new Vector3(eyes.x, roamFloor + roamHeight + Mathf.Sin(InState * 3.1f + sideOffset * 9f) * 0.35f, eyes.z) + round;
+                    var want = spot - pos;
+                    var desired = Vector3.ClampMagnitude(want * 3f, flySpeed * 1.8f);
+                    velocity = Vector3.MoveTowards(velocity, desired, 10f * dt);
+                    pos += velocity * dt;
+                    Face(eyes, 6f);
+                    if (InState >= roamSeconds) Enter(State.Approach);
+                    break;
+                }
                 case State.Approach:
                 {
                     var spot = HoverSpot(head);

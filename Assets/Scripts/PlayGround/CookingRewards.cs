@@ -122,7 +122,8 @@ namespace Game.PlayGround
 
             // A gate's giant pumpkin finale or its exit to the rooftop is under way.
             private static bool GateFinaleOn() =>
-                Game.Gates.GateExit.Running || FindAnyObjectByType<Game.Gates.GateBossFinale>() != null ||
+                Game.Gates.GateExit.Running || Game.Bonus.ShootingSlimesStage.Running != null ||
+                FindAnyObjectByType<Game.Gates.GateBossFinale>() != null ||
                 FindAnyObjectByType<Game.Gates.PumpkinBallBoss>() != null;
         }
     }

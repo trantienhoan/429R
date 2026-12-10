@@ -8055,6 +8055,11 @@ MonoBehaviour:
   riseSound: {fileID: 8300000, guid: 3b726b2cac4693747bbae56f01b234e5, type: 3}
   fightGloves: Boxing
   glovesLine: Red gloves on for the fight!
+  snowmanBridge: {fileID: 823152357294025558, guid: d3318d28a91a94a4eb5f32a9d5c9e2f3,
+    type: 3}
+  bridgeAt: {x: 0, y: 0, z: 400}
+  bridgePieces: 3
+  bridgeDelay: 1.5
   levelNames:
   - EASY
   - HARD
@@ -8091,6 +8096,7 @@ MonoBehaviour:
   jabShare: 1
   punchEvent: Damage
   punchShare: 1.5
+  powerHits: 1.5
   haymakerEvent: DamageHeavy
   haymakerShare: 0.5
   piecePrefabs:

@@ -308,6 +308,37 @@ namespace Game.Bonus
             }
         }
 
+        /// <summary>
+        /// Never bursts (Shooting Slimes, 2026-12-10: the big slimes are the round's, the player only survives them): hits
+        /// still wobble it, its health is topped up.
+        /// </summary>
+        public bool Unbreakable { get; set; }
+
+        /// <summary>
+        /// Falls out of the sky onto Spot (on the floor) from Height metres, over Seconds, stretched as it falls, and lands
+        /// squashed; On Land is called the moment it lands (Shooting Slimes).
+        /// </summary>
+        public IEnumerator DropAt(Vector3 spot, float height, float seconds, System.Action onLand)
+        {
+            Hittable(false);
+            seconds = Mathf.Max(0.1f, seconds);
+            transform.position = spot + Vector3.up * height;
+            PlayAt(fallSound, transform.position, 1f, true);
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                transform.position = spot + Vector3.up * (height * (1f - k * k));
+                stretch = -0.3f * k;
+                yield return null;
+            }
+            stretch = 0f;
+            transform.position = spot;
+            speaker.Stop();
+            PlayAt(landSound, spot, 0.9f);
+            Kick(1.1f);
+            onLand?.Invoke();
+        }
+
         /// <summary>Hops from where it is to Spot (on the floor), a hop at a time, facing the way; then turns to its Face Target.</summary>
         public IEnumerator RunTo(Vector3 spot)
         {
@@ -387,6 +418,7 @@ namespace Game.Bonus
                 lean = Mathf.Clamp(lean + leanSpeed * dt, -35f, 35f);
                 body.localRotation = Quaternion.AngleAxis(lean, leanAxis) * bodyRest;
             }
+            if (Unbreakable && health != null && health.Value < 50f) health.Value = 400f;
             if (!burst && health != null && health.Value <= 0f)
             {
                 Burst();

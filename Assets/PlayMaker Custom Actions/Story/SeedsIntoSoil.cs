@@ -38,8 +38,31 @@ namespace HutongGames.PlayMaker.Actions
         /// </summary>
         public static int GatePieces;
 
+        /// <summary>
+        /// Extra seed pieces a gate's special stage won this run, added on top of the count (user 2026-12-10: gate 1's
+        /// Shooting Slimes 3 or 6, gate 2's Daruma bridge 3, gate 3's bowling 1 a round won). Used up by the next flight
+        /// and cleared when a new run starts.
+        /// </summary>
+        public static int BonusPieces { get; private set; }
+
+        /// <summary>A special stage won this many more pieces (they join the others in the tree's flight).</summary>
+        public static void AddBonusPieces(int count, string why)
+        {
+            if (count <= 0) return;
+            BonusPieces += count;
+            UnityEngine.Debug.Log($"[Seed Pieces] +{count} from {why}: {BonusPieces} extra this run.");
+        }
+
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => GatePieces = 0;
+        private static void ResetStatics()
+        {
+            GatePieces = 0;
+            BonusPieces = 0;
+            Game.Saving.Checkpoints.RunStarted -= ForgetBonus;
+            Game.Saving.Checkpoints.RunStarted += ForgetBonus;
+        }
+
+        private static void ForgetBonus() => BonusPieces = 0;
 
         public override void Reset()
         {
@@ -66,6 +89,9 @@ namespace HutongGames.PlayMaker.Actions
                     count = GatePieces;
                     GatePieces = 0;
                 }
+                // (Pieces a gate's special stage won: on top, once.)
+                count += BonusPieces;
+                BonusPieces = 0;
                 if (count < atLeast.Value) count = atLeast.Value;
                 StorySeedsFlight.Play(spot.transform.position, piece.Value, puff.Value, count, seconds.Value);
             }

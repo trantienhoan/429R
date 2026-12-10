@@ -10,6 +10,18 @@ namespace Game.Bowling
     /// </summary>
     public static class BowlingLayout
     {
+        /// <summary>The dirt's and the lanes' floor layer(s): Teleport (31, for the NavMesh and the teleport ray). The Default
+        /// layer passes through it in Play (the project's collision matrix), so the balls and the pins take it in
+        /// (Rigidbody Include Layers; found 2026-12-10: pins fell through the lanes as they landed).</summary>
+        public static int FloorMask
+        {
+            get
+            {
+                int teleport = UnityEngine.LayerMask.NameToLayer("Teleport");
+                return unchecked((int)0x80000000) | (teleport >= 0 ? 1 << teleport : 0);
+            }
+        }
+
         // The dirt island in the middle (a rounded square).
         public const float DirtHalf = 2.5f, DirtCorner = 0.6f, DirtTop = 0.02f, DirtSkirt = 0.35f;
 

@@ -52,6 +52,47 @@ namespace Game.Bowling
         [Range(0.01f, 1f)]
         [SerializeField] private float growingFrom = 0.1f;
 
+        [Header("From the sky (gate 3's snowball bowling)")]
+        [Tooltip("User 2026-12-10: \"remove the vines that grown pumpkin, it's snowball bowling now, make snowball bowling keep " +
+                 "coming from the sky\". On: no growing; each new ball drops from Sky Height straight down onto its spot (a " +
+                 "tumble, faster and faster), lands with a puff of snow and a splat, squashes a little and can be picked up. " +
+                 "Off: they grow (as before).")]
+        [SerializeField] private bool fromSky;
+        [Tooltip("How high over its spot a ball starts falling, in metres.")]
+        [Min(1f)] [SerializeField] private float skyHeight = 10f;
+        [Tooltip("Seconds a ball takes to fall.")]
+        [Min(0.2f)] [SerializeField] private float fallSeconds = 1.1f;
+        [Tooltip("Its puff of snow on landing (Snow_Jump_Landing).")]
+        [SerializeField] private GameObject landPuff;
+        [Min(0f)] [SerializeField] private float landPuffScale = 0.35f;
+        [Tooltip("Played where it will land as it starts falling (whoosh), and as it lands (a snowy splat).")]
+        [SerializeField] private AudioClip fallSound;
+        [SerializeField] private AudioClip landSound;
+        [Range(0f, 1f)] [SerializeField] private float landVolume = 0.8f;
+        [Tooltip("User 2026-12-10: \"make the Bowling Snowball grow from small to big\". It falls this small (of its full " +
+                 "size) and, on the snow, grows to full size in Sky Grow Seconds, rolling a little as if it gathered snow. " +
+                 "1: it falls full size (no growing).")]
+        [Range(0.05f, 1f)] [SerializeField] private float skyStartSize = 0.3f;
+        [Min(0.1f)] [SerializeField] private float skyGrowSeconds = 1.2f;
+        [Tooltip("How far it rolls while it grows (degrees).")]
+        [SerializeField] private float skyGrowRoll = 300f;
+
+        /// <summary>The ball it makes (prefab).</summary>
+        public GameObject BallPrefab => ballPrefab;
+
+        /// <summary>Balls drop from the sky instead of growing.</summary>
+        public bool FromSky
+        {
+            get => fromSky;
+            set => fromSky = value;
+        }
+
+        public int MaxAlive
+        {
+            get => maxAlive;
+            set => maxAlive = Mathf.Max(1, value);
+        }
+
         [Header("Pad")]
         [Tooltip("Half the pad's width, in metres, along this object's local X and Z (dirt 5 m: 2.5 + 0.1 = 2.6). " +
                  "A ball inside it is on the pad.")]
@@ -89,6 +130,9 @@ namespace Game.Bowling
                  "once: a puff and this sound (user, 2026-11-23: \"ball goes to fall edge = break\"); a new one grows in a cup. " +
                  "Off: it falls out of sight as anything else does.")]
         [SerializeField] private bool breakAtFallEdge = true;
+        [Tooltip("A ball (not held) this far below the ball supply breaks too (one that slipped between the Fall Edges).")]
+        [Min(0.5f)]
+        [SerializeField] private float breakBelow = 4f;
         [Tooltip("The break (pumpkin_explode_1). Empty: the pop sound.")]
         [SerializeField] private AudioClip breakSound;
         [Range(0f, 1f)]
@@ -229,7 +273,8 @@ namespace Game.Bowling
                 var ball = balls[i];
                 if (ball.growing || ball.body == null) continue;
                 bool held = ball.grab != null && ball.grab.isSelected;
-                if (!held && breakAtFallEdge && Game.Locomotion.FallEdge.Covers(ball.body.worldCenterOfMass))
+                var middle = ball.body.worldCenterOfMass;
+                if (!held && breakAtFallEdge && (Game.Locomotion.FallEdge.Covers(middle) || middle.y < transform.position.y - breakBelow))
                 {
                     Break(ball.go.transform.position);
                     Destroy(ball.go);
@@ -277,8 +322,10 @@ namespace Game.Bowling
                 grab = go.GetComponent<XRGrabInteractable>(),
                 growing = true,
             };
+            // Rests on the dirt and rolls on the lanes (their Teleport layer; the cups held the grown pumpkins up).
+            if (ball.body != null) ball.body.includeLayers = ball.body.includeLayers.value | BowlingLayout.FloorMask;
             balls.Add(ball);
-            StartCoroutine(Grow(ball, spot.position));
+            StartCoroutine(fromSky ? Fall(ball, spot.position) : Grow(ball, spot.position));
             return true;
         }
 
@@ -340,6 +387,96 @@ namespace Game.Bowling
 
             go.transform.localScale = full;
             go.transform.position = floor + Vector3.up * lift;
+            if (ball.body != null)
+            {
+                ball.body.isKinematic = false;
+                ball.body.collisionDetectionMode = mode;
+                ball.body.interpolation = smoothing;
+                ball.body.linearVelocity = Vector3.zero;
+                ball.body.angularVelocity = Vector3.zero;
+            }
+            if (ball.grab != null) ball.grab.enabled = true;
+            ball.growing = false;
+            ball.stillFor = 0f;
+            Grown?.Invoke(go);
+        }
+
+        // From the sky: small (Sky Start Size), Sky Height over its spot, falling faster and faster (t squared) with a tumble;
+        // on the floor a puff of snow, a splat and a quick squash; then it grows to full size, rolling a little (gathering
+        // snow), and it's a ball like any other (no second puff: five land round the player at a round's start).
+        private IEnumerator Fall(Ball ball, Vector3 floor)
+        {
+            var go = ball.go;
+            var full = go.transform.localScale;
+            float lift = Lift(go);
+            var mode = CollisionDetectionMode.Discrete;
+            var smoothing = RigidbodyInterpolation.None;
+            if (ball.body != null)
+            {
+                mode = ball.body.collisionDetectionMode;
+                smoothing = ball.body.interpolation;
+                ball.body.interpolation = RigidbodyInterpolation.None;
+                ball.body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                ball.body.isKinematic = true;
+            }
+            if (ball.grab != null) ball.grab.enabled = false;
+            float small = Mathf.Clamp(skyStartSize, 0.05f, 1f);
+            var smallScale = full * small;
+            go.transform.localScale = smallScale;
+            var land = floor + Vector3.up * (lift * small);
+            var top = land + Vector3.up * skyHeight;
+            var axis = Vector3.Cross(Vector3.up, Random.onUnitSphere);
+            if (axis.sqrMagnitude < 0.01f) axis = Vector3.right;
+            axis.Normalize();
+            var turn = go.transform.rotation;
+            go.transform.position = top;
+            if (fallSound != null) AudioSource.PlayClipAtPoint(fallSound, land, volume);
+            for (float t = 0f; t < fallSeconds; t += Time.deltaTime)
+            {
+                if (go == null) yield break;
+                float k = t / fallSeconds;
+                go.transform.SetPositionAndRotation(Vector3.LerpUnclamped(top, land, k * k), Quaternion.AngleAxis(540f * k, axis) * turn);
+                yield return null;
+            }
+            if (go == null) yield break;
+            go.transform.position = land;
+            if (landPuff != null && landPuffScale > 0f) EffectPool.Play(landPuff, floor + Vector3.up * 0.05f, landPuffScale * Mathf.Lerp(0.6f, 1f, small));
+            if (landSound != null && landVolume > 0f) AudioSource.PlayClipAtPoint(landSound, land, landVolume);
+            // The squash: flat and wide, then a little tall, then round (its bottom on the floor).
+            const float squash = 0.3f;
+            for (float t = 0f; t < squash; t += Time.deltaTime)
+            {
+                if (go == null) yield break;
+                float k = t / squash;
+                float s = Mathf.Sin(k * Mathf.PI * 2f) * (1f - k) * 0.22f;
+                var scale = new Vector3(smallScale.x * (1f + s * 0.7f), smallScale.y * (1f - s), smallScale.z * (1f + s * 0.7f));
+                go.transform.localScale = scale;
+                go.transform.position = floor + Vector3.up * (lift * small * (1f - s));
+                yield return null;
+            }
+            if (go == null) yield break;
+            go.transform.localScale = smallScale;
+            go.transform.position = land;
+            // The growing: small to full size (a little past it, then back), its bottom on the floor, rolling one way.
+            if (small < 0.999f)
+            {
+                var roll = Vector3.Cross(Vector3.up, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward).normalized;
+                var start = go.transform.rotation;
+                for (float t = 0f; t < skyGrowSeconds; t += Time.deltaTime)
+                {
+                    if (go == null) yield break;
+                    float k = t / skyGrowSeconds;
+                    float eased = 1f - (1f - k) * (1f - k);
+                    float s = Mathf.Lerp(small, 1f, Mathf.SmoothStep(0f, 1f, k)) + Mathf.Sin(k * Mathf.PI) * 0.06f;
+                    go.transform.localScale = full * s;
+                    go.transform.SetPositionAndRotation(floor + Vector3.up * (lift * s), Quaternion.AngleAxis(skyGrowRoll * eased, roll) * start);
+                    yield return null;
+                }
+                if (go == null) yield break;
+            }
+            go.transform.localScale = full;
+            land = floor + Vector3.up * lift;
+            go.transform.position = land;
             if (ball.body != null)
             {
                 ball.body.isKinematic = false;

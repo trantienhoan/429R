@@ -166,6 +166,9 @@ namespace Game.Bowling
                  "given back with the fog.")]
         [SerializeField] private bool tintFog = true;
         [SerializeField] private Color fogColour = new(0.16f, 0.1f, 0.25f);
+        [Tooltip("While the stage runs, a flat ambient light this colour (gate 3's snowball bowling, 2026-12-10: the snow and " +
+                 "the snowballs read tan and grey under the night's own). Alpha 0: the scene's own. Given back with the fog.")]
+        [SerializeField] private Color ambient = new(0f, 0f, 0f, 0f);
 
         [Header("The giant pumpkin (Gate Run's Finale Boss)")]
         [Tooltip("Seconds after the finale starts before it drops onto a lane's far end.")]
@@ -204,6 +207,28 @@ namespace Game.Bowling
                  "SlimeBowl Kit) then refuse to touch the arena, so hand work is never overwritten.")]
         [SerializeField] private bool handSetUp;
 
+        [Header("The lane pick (gate 3's snowball bowling)")]
+        [Tooltip("User 2026-12-10: \"only 1 bowl road now ... Player can pick easy normal or hard for 1 or 2 or 3 bowl road. " +
+                 "More road = more slimes bosses = more pieces of the seed\". When Ball Valley's bowling bonus asks for it (Pick " +
+                 "First), only the first of these lanes is there when the player comes; three snowballs float up (EASY, NORMAL, " +
+                 "HARD) and the one punched is the pick: 1, 2 or 3 lanes, in this order (0 = straight ahead, 3 = right, 1 = " +
+                 "left); the new lanes rise up. Every round has that many times the slimes (1 2 4 / 2 4 8 / 3 6 12) and pays " +
+                 "that many times the pieces. None punched in Pick Wait Seconds: EASY.")]
+        [SerializeField] private int[] laneOrder = { 0, 3, 1 };
+        [SerializeField] private string[] pickNames = { "EASY", "NORMAL", "HARD" };
+        [SerializeField] private Color[] pickColours = { new(0.45f, 0.95f, 0.4f), new(1f, 0.85f, 0.25f), new(1f, 0.35f, 0.3f) };
+        [Min(5f)] [SerializeField] private float pickWaitSeconds = 60f;
+        [Tooltip("The pick snowballs' size, times the ball's own mesh (Boxer Pick's head size on top).")]
+        [Min(0.1f)] [SerializeField] private float pickBallScale = 1f;
+        [Tooltip("The pick's words (Socake).")]
+        [SerializeField] private TMPro.TMP_FontAsset pickFont;
+        [Tooltip("A punch on a pick snowball, and a lane rising up.")]
+        [SerializeField] private AudioClip pickHitSound;
+        [SerializeField] private AudioClip laneRiseSound;
+        [Tooltip("Snow puffing along a lane as it rises (Snow_Jump_Landing).")]
+        [SerializeField] private GameObject lanePuff;
+        [Min(0f)] [SerializeField] private float lanePuffScale = 0.6f;
+
         [Header("Hooks")]
         [Tooltip("A lane lit (its index).")]
         [SerializeField] private UnityEvent<int> onLaneLit = new();
@@ -229,6 +254,22 @@ namespace Game.Bowling
 
         /// <summary>The giant slimes flying now (in their order: circle places, Debug Hit).</summary>
         public IReadOnlyList<GiantFlyingSlime> Slimes => slimeList;
+
+        /// <summary>The lanes in play (1-3 after the lane pick; all of them without one).</summary>
+        public int LanesUsed => lanes.Length;
+
+        /// <summary>The lane pick: -1 before it (or without one), then 0 EASY, 1 NORMAL, 2 HARD.</summary>
+        public int PickedLevel { get; private set; } = -1;
+
+        /// <summary>The pick's name ("EASY", ...), or "" before it.</summary>
+        public string PickedName => PickedLevel >= 0 && pickNames != null && pickNames.Length > PickedLevel ? pickNames[PickedLevel] : "";
+
+        /// <summary>Times the pieces (and the slimes): the lanes picked, 1 without a pick.</summary>
+        public int PickTimes => PickedLevel >= 0 ? Mathf.Max(1, lanes.Length) : 1;
+
+        /// <summary>The snowballs are up waiting for a punch (tests: Lane Pick's Test Punch).</summary>
+        public bool PickingLanes { get; private set; }
+        public BoxerPick LanePick => lanePick;
 
         // One giant slime and what the stage knows of it.
         private sealed class Flyer
@@ -263,6 +304,9 @@ namespace Game.Bowling
         private float fogStartWas, fogEndWas;
         private Color fogColourWas;
         private bool fogSet;
+        private UnityEngine.Rendering.AmbientMode ambientModeWas;
+        private Color ambientWas;
+        private bool ambientSet;
         private int strikes;
 
         private readonly List<Flyer> flyers = new();
@@ -272,6 +316,10 @@ namespace Game.Bowling
         private bool ballsBegun, entranceStarted, roundOver;
         private int roundDone;
         private Coroutine playJob;
+        private bool pickFirst, picked;
+        private int piecesEach = 1;
+        private BowlingLane[] allLanes;
+        private BoxerPick lanePick;
         private readonly GiantFlyingSlime[] counterOwner = new GiantFlyingSlime[4];
         private readonly int[] counterStreak = { -1, -1, -1, -1 };
 
@@ -307,6 +355,13 @@ namespace Game.Bowling
             }
             Phase = 0;
             run = GetComponent<GateRun>();
+            if (pickFirst)
+            {
+                UseLanes(1, false);
+                if (run != null) run.beforeRounds = PickLanes;
+            }
+            // No pick: only the lanes that are on (the snowy arena's lane behind the player is off).
+            else lanes = System.Array.FindAll(lanes, l => l != null && l.gameObject.activeSelf);
             if (run != null) run.chestSpot = ChestSpot;
             else
             {
@@ -421,6 +476,7 @@ namespace Game.Bowling
         private IEnumerator OnItsOwn()
         {
             yield return Wait(1f);
+            if (pickFirst) yield return PickLanes();
             GateStart(null);
             for (int r = 1; r <= 3; r++)
             {
@@ -433,7 +489,7 @@ namespace Game.Bowling
         }
 
         private static readonly int[] SlimesPerRound = { 1, 2, 4 };
-        private static int SlimesIn(int round) => SlimesPerRound[Mathf.Clamp(round, 1, 3) - 1];
+        private int SlimesIn(int round) => SlimesPerRound[Mathf.Clamp(round, 1, 3) - 1] * PickTimes;
         private int Need(int round) => Mathf.Max(1, Pick(roundStrikes, round, 1));
 
         // ------------------------------------------------------------------ the game
@@ -450,21 +506,33 @@ namespace Game.Bowling
             playJob = StartCoroutine(Entrance());
         }
 
-        // The round-1 slime is made at once (high over lane 0, far above the fog), comes down after Slime Delay (louder
-        // and louder), laps the head Entrance Laps times, then goes to its first lane.
+        // The round-1 slimes (1, or one for each lane picked) are made at once, each high over its own lane (far above the
+        // fog); each comes down after Slime Delay (the next ones 0.8 s apart, louder and louder), laps the head Entrance
+        // Laps times, then goes to its first lane.
         private IEnumerator Entrance()
         {
-            var c = CentrePoint();
-            var dir = lanes.Length > 0 && lanes[0] != null ? lanes[0].Direction : transform.forward;
-            var from = c + dir * entranceAhead + Vector3.up * entranceHeight;
-            var look = -dir;
-            look.y = 0f;
-            var slime = Instantiate(slimePrefab, from, Quaternion.LookRotation(look.sqrMagnitude > 0.0001f ? look : Vector3.forward), transform);
-            slime.Setup(ColourOf(1, 0), Pick(sizes, 1, 7f), Pick(pitches, 1, 0.55f), Pick(volumes, 1, 0.8f));
-            var f = AddFlyer(slime, 1, 0);
-            f.acting = true;
-            Debug.Log("[Bowling] The Giant Flying Slime comes.", this);
-            if (slimeDelay > 0f) yield return Wait(slimeDelay);
+            int n = SlimesIn(1);
+            for (int slot = 0; slot < n; slot++)
+            {
+                var lane = lanes.Length > 0 ? lanes[slot % lanes.Length] : null;
+                var dir = lane != null ? lane.Direction : transform.forward;
+                var from = CentrePoint() + dir * entranceAhead + Vector3.up * entranceHeight;
+                var look = -dir;
+                look.y = 0f;
+                var slime = Instantiate(slimePrefab, from, Quaternion.LookRotation(look.sqrMagnitude > 0.0001f ? look : Vector3.forward), transform);
+                slime.Setup(ColourOf(1, slot), Pick(sizes, 1, 7f), Pick(pitches, 1, 0.55f), Pick(volumes, 1, 0.8f));
+                var f = AddFlyer(slime, 1, slot);
+                f.acting = true;
+                StartCoroutine(ComeDown(f, from, slimeDelay + 0.8f * slot));
+            }
+            Debug.Log("[Bowling] " + (n == 1 ? "The Giant Flying Slime comes." : n + " Giant Flying Slimes come."), this);
+            yield break;
+        }
+
+        private IEnumerator ComeDown(Flyer f, Vector3 from, float delay)
+        {
+            var slime = f.slime;
+            if (delay > 0f) yield return Wait(delay);
             if (slime == null || f.ticket != 0) yield break;
 
             // Its circle over the head, phased so it comes in on its own side (the circle's phase runs with time).
@@ -1205,11 +1273,18 @@ namespace Game.Bowling
             }
         }
 
+        // Slot's colour in its round (Colours: 1, 2, 4 a round). With more lanes picked there are more families (slot /
+        // that round's count: one for each first slime): the same colours, each family's hue turned a little more.
         private Color ColourOf(int gen, int slot)
         {
+            int per = gen <= 1 ? 1 : gen == 2 ? 2 : 4;
             int start = gen <= 1 ? 0 : gen == 2 ? 1 : 3;
-            int i = start + slot;
-            return colours != null && i >= 0 && i < colours.Length ? colours[i] : Color.white;
+            int i = start + Mathf.Max(0, slot) % per;
+            var c = colours != null && i >= 0 && i < colours.Length ? colours[i] : Color.white;
+            int family = Mathf.Max(0, slot) / per;
+            if (family == 0) return c;
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            return Color.HSVToRGB(Mathf.Repeat(h + 0.1f * family, 1f), s, v);
         }
 
         // A chest seed is in (or its wait ran out): more vines and more balls (the first one starts them).
@@ -1217,12 +1292,22 @@ namespace Game.Bowling
         {
             if (won || restored) return;
             seedsEaten++;
-            if (vines != null) vines.GrowNext();
-            if (balls == null) return;
-            int open = 0;
-            for (int i = 0; i < seedsEaten && i < BowlingLayout.SproutGroups.Length; i++) open += BowlingLayout.SproutGroups[i];
-            balls.OpenSpots = open;
-            balls.MaxOnPad = 1 + seedsEaten;
+            if (balls != null && balls.FromSky)
+            {
+                // Snowballs from the sky (gate 3): no vines; every spot from the start, more on the pad for more lanes.
+                balls.OpenSpots = int.MaxValue;
+                balls.MaxOnPad = 2 + PickTimes;
+                balls.MaxAlive = 6 + 2 * PickTimes;
+            }
+            else
+            {
+                if (vines != null) vines.GrowNext();
+                if (balls == null) return;
+                int open = 0;
+                for (int i = 0; i < seedsEaten && i < BowlingLayout.SproutGroups.Length; i++) open += BowlingLayout.SproutGroups[i];
+                balls.OpenSpots = open;
+                balls.MaxOnPad = 1 + seedsEaten;
+            }
             if (!ballsBegun)
             {
                 ballsBegun = true;
@@ -1337,6 +1422,143 @@ namespace Game.Bowling
         {
             float x = a.x - b.x, z = a.z - b.z;
             return x * x + z * z;
+        }
+
+        // ------------------------------------------------------------------ the lane pick (gate 3's bonus)
+
+        /// <summary>Gate 3's bowling bonus, before Start: only the first lane is there, then the lane pick (EASY 1, NORMAL 2,
+        /// HARD 3 lanes) before round 1; Pieces Each = seed pieces for a round won on one lane (shown on the pick).</summary>
+        public void PickFirst(int piecesPerRoundEach)
+        {
+            pickFirst = true;
+            piecesEach = Mathf.Max(0, piecesPerRoundEach);
+        }
+
+        /// <summary>The first N lanes of Lane Order are in play, the others gone; Show: the new ones rise up with snow.</summary>
+        public void UseLanes(int n, bool show)
+        {
+            if (allLanes == null) allLanes = (BowlingLane[])lanes.Clone();
+            var used = new List<BowlingLane>();
+            foreach (int k in laneOrder ?? System.Array.Empty<int>())
+            {
+                if (used.Count >= n) break;
+                if (k >= 0 && k < allLanes.Length && allLanes[k] != null && !used.Contains(allLanes[k])) used.Add(allLanes[k]);
+            }
+            if (used.Count == 0)
+                foreach (var lane in allLanes)
+                    if (lane != null) { used.Add(lane); break; }
+            float delay = 0f;
+            foreach (var lane in allLanes)
+            {
+                if (lane == null) continue;
+                bool on = used.Contains(lane);
+                if (lane.gameObject.activeSelf == on) continue;
+                lane.gameObject.SetActive(on);
+                if (on && show)
+                {
+                    StartCoroutine(LaneRises(lane, delay));
+                    delay += 0.5f;
+                }
+            }
+            lanes = used.ToArray();
+        }
+
+        // A new lane comes up from under the island (a little overshoot), snow puffing along it as it arrives.
+        private IEnumerator LaneRises(BowlingLane lane, float delay)
+        {
+            var t = lane.transform;
+            var rest = t.localPosition;
+            t.localPosition = rest + Vector3.down * 4f;
+            if (delay > 0f) yield return new WaitForSeconds(delay);
+            if (laneRiseSound != null) AudioSource.PlayClipAtPoint(laneRiseSound, Camera.main != null ? Camera.main.transform.position : CentrePoint(), 0.8f);
+            const float seconds = 0.8f;
+            for (float time = 0f; time < seconds && t != null; time += Time.deltaTime)
+            {
+                float k = time / seconds;
+                float back = 1.6f;
+                float ease = 1f + (back + 1f) * Mathf.Pow(k - 1f, 3f) + back * Mathf.Pow(k - 1f, 2f);
+                t.localPosition = Vector3.LerpUnclamped(rest + Vector3.down * 4f, rest, ease);
+                yield return null;
+            }
+            if (t == null) yield break;
+            t.localPosition = rest;
+            if (lanePuff == null || lanePuffScale <= 0f) yield break;
+            for (int i = 0; i < 5; i++)
+                EffectPool.Play(lanePuff, CentrePoint() + lane.Direction * (4f + 4.4f * i) + Vector3.up * 0.1f, lanePuffScale);
+        }
+
+        // Three snowballs float up in front of the player: EASY / NORMAL / HARD (1, 2, 3 lanes, their pieces a round); the
+        // one punched is the pick (none in time: EASY). The new lanes rise, the picked snowball flies off down lane 0.
+        public IEnumerator PickLanes()
+        {
+            if (picked) yield break;
+            picked = true;
+            var template = PickModel();
+            if (template == null || restored || won)
+            {
+                PickedLevel = 0;
+                UseLanes(1, false);
+                yield break;
+            }
+            PickingLanes = true;
+            lanePick = gameObject.AddComponent<BoxerPick>();
+            lanePick.SetUp(template, pickHitSound, pickFont, 0.1f, puff, 0.6f, null, 0.9f, 0.6f, 0.32f, 0.8f, CentrePoint().y);
+            int count = Mathf.Min(3, Mathf.Max(1, laneOrder != null ? laneOrder.Length : 1));
+            var choices = new BoxerPick.Choice[count];
+            for (int i = 0; i < count; i++)
+            {
+                int n = i + 1;
+                choices[i] = new BoxerPick.Choice
+                {
+                    name = pickNames != null && pickNames.Length > i ? pickNames[i] : "LEVEL " + n,
+                    line = n + (n == 1 ? " LANE" : " LANES") + "\n+" + n * piecesEach + " A ROUND",
+                    colour = pickColours != null && pickColours.Length > i ? pickColours[i] : Color.white,
+                };
+            }
+            var ahead = lanes.Length > 0 && lanes[0] != null ? lanes[0].Direction : transform.forward;
+            yield return lanePick.Run(choices, CentrePoint() + ahead * 5f, pickWaitSeconds, (text, colour) =>
+            {
+                if (run != null) run.Flash(text, 2f);
+            });
+            PickingLanes = false;
+            PickedLevel = Mathf.Clamp(lanePick.Picked, 0, count - 1);
+            UseLanes(PickedLevel + 1, true);
+            Debug.Log("[Bowling] Lane pick: " + PickedName + " (" + lanes.Length + " lane(s), " + SlimesIn(1) + "/" + SlimesIn(2) + "/" +
+                      SlimesIn(3) + " slimes a round).", this);
+            if (lanePick != null) yield return lanePick.FlyPickedTo(CentrePoint() + ahead * 5f);
+            if (lanePick != null) Destroy(lanePick);
+            lanePick = null;
+            if (template != null) Destroy(template.transform.parent != null ? template.transform.parent.gameObject : template);
+            yield return new WaitForSeconds(0.6f + 0.5f * Mathf.Max(0, lanes.Length - 1));
+        }
+
+        // The pick's snowball: the ball's look (its mesh, materials and sphere, Pick Ball Scale times), no body or grab, kept
+        // switched off under an inactive holder (Boxer Pick copies it and switches the copies on). Its "Model" child is
+        // what Boxer Pick centres.
+        private GameObject PickModel()
+        {
+            var prefab = balls != null ? balls.BallPrefab : null;
+            var filter = prefab != null ? prefab.GetComponentInChildren<MeshFilter>(true) : null;
+            var shown = filter != null ? filter.GetComponent<MeshRenderer>() : null;
+            if (filter == null || shown == null) return null;
+            var hold = new GameObject("Lane Pick Model (off)");
+            hold.SetActive(false);
+            hold.transform.SetParent(transform, false);
+            var root = new GameObject("Snowball");
+            root.transform.SetParent(hold.transform, false);
+            var look = new GameObject("Model");
+            look.transform.SetParent(root.transform, false);
+            look.transform.localScale = Vector3.one * pickBallScale;
+            look.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            look.AddComponent<MeshRenderer>().sharedMaterials = shown.sharedMaterials;
+            var sphere = prefab.GetComponentInChildren<SphereCollider>(true);
+            var hit = look.AddComponent<SphereCollider>();
+            if (sphere != null)
+            {
+                hit.center = sphere.center;
+                hit.radius = sphere.radius;
+            }
+            return root;
         }
 
         // ------------------------------------------------------------------ tests
@@ -1558,7 +1780,21 @@ namespace Game.Bowling
                 RenderSettings.fogEndDistance = fog.y;
                 if (tintFog) RenderSettings.fogColor = fogColour;
                 fogSet = true;
+                if (ambient.a > 0f && !ambientSet)
+                {
+                    ambientModeWas = RenderSettings.ambientMode;
+                    ambientWas = RenderSettings.ambientLight;
+                    RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                    RenderSettings.ambientLight = ambient;
+                    ambientSet = true;
+                }
                 return;
+            }
+            if (ambientSet)
+            {
+                RenderSettings.ambientMode = ambientModeWas;
+                RenderSettings.ambientLight = ambientWas;
+                ambientSet = false;
             }
             if (!fogSet) return;
             RenderSettings.fogStartDistance = fogStartWas;

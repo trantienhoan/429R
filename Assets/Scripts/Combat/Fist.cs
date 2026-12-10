@@ -678,6 +678,12 @@ namespace Game.Combat
         /// sparring man).</summary>
         public void DamageBuzz(float damage) => HitBuzz.Buzz(rumbler, damage);
 
+        /// <summary>A punch stopped by this hand's glove (the boxing man's, Hit Buzz Blocked): a buzz in this hand.</summary>
+        public void BlockBuzz(float strength, float seconds) => HitBuzz.Blocked(rumbler, strength, seconds);
+
+        /// <summary>Whether this hand has a controller to buzz (none: the Editor's PC controls without a headset).</summary>
+        public bool CanBuzz => rumbler != null;
+
         /// <summary>The hand (its interactor, which buzzes) behind this fist ball or flying fist, or null.</summary>
         public static XRBaseInputInteractor HandOf(Component thing)
         {

@@ -137,6 +137,7 @@ namespace Game.Bowling
         private void Awake()
         {
             rigid = GetComponent<Rigidbody>();
+            if (rigid != null) rigid.includeLayers = rigid.includeLayers.value | BowlingLayout.FloorMask; // stands on the lane
             if (shape == null) shape = transform.Find("Shape");
             if (speaker == null) speaker = GetComponent<AudioSource>();
             if (capsule == null) capsule = GetComponent<CapsuleCollider>();

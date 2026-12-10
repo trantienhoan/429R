@@ -111,6 +111,10 @@ namespace Game.Gates
         /// <summary>Where chests drop (a floor point), e.g. kept on an island; null = in front of the player.</summary>
         [NonSerialized] public Func<Vector3> chestSpot;
 
+        /// <summary>Optional: played after the start chest and before Gate Start (and so before round 1), waited for to its
+        /// end (gate 3's bowling bonus: the lane pick, user 2026-12-10).</summary>
+        [NonSerialized] public Func<IEnumerator> beforeRounds;
+
         /// <summary>The gate running now (null between gates).</summary>
         public static GateRun Current { get; private set; }
         public Step Now { get; private set; } = Step.Arriving;
@@ -238,6 +242,7 @@ namespace Game.Gates
             Now = Step.StartChest;
             yield return new WaitForSeconds(startChestDelay);
             yield return Chest(0);
+            if (beforeRounds != null) yield return beforeRounds();
             Call(g => g.GateStart(this), "GateStart");
 
             for (int r = 1; r <= Rounds && !toFinale; r++)

@@ -240,6 +240,9 @@ namespace Game.PlayGround
                 origin = FindAnyObjectByType<XROrigin>();
                 if (origin == null) return;
             }
+            // Gate 1's Shooting Slimes runs far off (2026-12-10): the yard sleeps meanwhile (no wrapping the player or
+            // things back round its edges, no look of its own); the stage puts the look back as it ends.
+            if (Game.Bonus.ShootingSlimesStage.Running != null) return;
             if (!lookSet)
             {
                 if (Game.Story.GreenPathDarkness.Darkness <= 0f) SetLook();

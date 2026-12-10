@@ -37,7 +37,7 @@ namespace Game.Gates
     public class BoxingGate : MonoBehaviour
     {
         /// <summary>Where the gate is (for tests).</summary>
-        public enum Step { Card, Chest, Pick, Men, SuperMan, Pieces, Exit }
+        public enum Step { Card, Chest, Pick, Men, SuperMan, Pieces, Bridge, Exit }
 
         [Header("The ring")]
         [Tooltip("The ring's middle on the mat (none: this object).")]
@@ -70,6 +70,15 @@ namespace Game.Gates
         [SerializeField] private string fightGloves = "Boxing";
         [Tooltip("Under the card when the player gets them (not when they wear them already). Empty: nothing.")]
         [SerializeField] private string glovesLine = "Red gloves on for the fight!";
+
+        [Header("The snowman bridge (user 2026-12-10)")]
+        [Tooltip("After the Super Man's pieces: the Daruma game with a snowman (Prefabs/Bonus/Snowman_Bridge; Tools > 429 " +
+                 "Game > Gates > Set Up Snowman Bridge). A win gives Bridge Pieces more seed pieces, a time-up none; either " +
+                 "way the player comes back to the ring and Gate Exit takes them on. Empty: straight out, as before.")]
+        [SerializeField] private Game.Bonus.DarumaStage snowmanBridge;
+        [SerializeField] private Vector3 bridgeAt = new(0f, 0f, 400f);
+        [Min(0)] [SerializeField] private int bridgePieces = 3;
+        [Min(0f)] [SerializeField] private float bridgeDelay = 1.5f;
 
         [Header("The pick (punch one of his heads)")]
         [SerializeField] private string[] levelNames = { "EASY", "HARD", "EXPERT" };
@@ -124,6 +133,9 @@ namespace Game.Gates
         [Tooltip("Hooks, uppercuts, swings.")]
         [SerializeField] private string punchEvent = "Damage";
         [Min(0f)] [SerializeField] private float punchShare = 1.5f;
+        [Tooltip("A power punch (a hook or a swing its level loads up: Pumpkin Boxer's Power Chance) hurts this many times " +
+                 "a normal one (user 2026-12-10: \"strong punch like a swing or hook\").")]
+        [Min(1f)] [SerializeField] private float powerHits = 1.5f;
         [SerializeField] private string haymakerEvent = "DamageHeavy";
         [Min(0f)] [SerializeField] private float haymakerShare = 0.5f;
 
@@ -308,13 +320,31 @@ namespace Game.Gates
             Now = Step.Pieces;
             yield return DropPieces();
 
-            // 7. Out: the player's own gloves back (shown on the hands for a moment; one who had none keeps the Red pair),
-            // the seal will show these pieces, and Gate Exit takes the player to the rooftop.
-            Now = Step.Exit;
+            // 7. The snowman bridge (user 2026-12-10): the Daruma game with a snowman host; a win, Bridge Pieces more.
+            // The player's own gloves back first (shown on the hands for a moment; one who had none keeps the Red pair).
             Gloves.GiveBack(this);
-            HutongGames.PlayMaker.Actions.SeedsIntoSoil.GatePieces = PiecesToWin;
             if (board != null) Destroy(board.gameObject);
             board = null;
+            if (snowmanBridge != null)
+            {
+                Now = Step.Bridge;
+                var bridge = Game.PlayGround.SpecialStage3Trigger.StartStage(snowmanBridge, bridgeAt, null, bridgeDelay);
+                if (bridge != null)
+                {
+                    bridge.BackWhenDone = true;
+                    bridge.WinPieces = bridgePieces;
+                    bridge.PieceLook = piecePrefabs.Length > 0 ? piecePrefabs[0] : null;
+                    bridge.PieceEffect = puffEffect;
+                    bridge.PieceSound = riseSound;
+                    Debug.Log($"[Boxing] The snowman bridge: +{bridgePieces} pieces for a win.", this);
+                    while (bridge != null && !bridge.Finished) yield return null;
+                    yield return new WaitForSeconds(1.2f);
+                }
+            }
+
+            // 8. Out: the seal will show these pieces (and the bridge's), and Gate Exit takes the player to the rooftop.
+            Now = Step.Exit;
+            HutongGames.PlayMaker.Actions.SeedsIntoSoil.GatePieces = PiecesToWin;
             StartCoroutine(HideRingWhenTheRoofComes());
             GateExit.Begin(gameObject, null, Floor(Eyes() != null ? Eyes().position : transform.position), "[Boxing]");
             // (No seed to eat here: the pieces were it. The gate paths wait for The_Seed with the gear flags.)
@@ -538,6 +568,7 @@ namespace Game.Gates
                     break;
             }
             if (IsSuperMan) share *= superHits;
+            if (man.LastPower) share *= powerHits;
             if (string.IsNullOrEmpty(healthEvent) || share <= 0f) return;
             HitsTaken++;
             PlayerDamageShare.Next(share);

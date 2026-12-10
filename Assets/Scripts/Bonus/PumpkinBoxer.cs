@@ -82,6 +82,12 @@ namespace Game.Bonus
         private const float MaxStep = 1f / 120f;
         // Every punch glows at least this long before it's thrown (its tell), however quick the combination.
         private const float ShortestWindUp = 0.2f;
+        // (2026-12-10) A snap jab's tell at the least, how far it pulls back (share of a jab's), and a power punch's glove
+        // size and arc (x a hook's or swing's).
+        private const float ShortestSnap = 0.1f;
+        private const float SnapPull = 0.3f;
+        private const float PowerGloveSize = 1.15f;
+        private const float PowerArc = 1.35f;
 
         // How it fights at one level: its punches and combinations, its guard, its head movement and footwork, how quick.
         // (Per round: 1st, 2nd, 3rd; the last one for any after.)
@@ -228,6 +234,29 @@ namespace Game.Bonus
             [Min(0f)] public float breakTurtle;
             [Tooltip("A fast punch at it that falls short (out of its reach): it may step in and counter.")]
             public bool punishWhiffs;
+
+            // ----- 2026-12-10 (user: "sometime do faster punch like jab or strong punch like a swing or hook, make the
+            // hard and expert move more and do fake more, right now their punches look so obvious"; 0 / off = as before) -----
+            [Header("Snap jabs, power punches, fakes (0 = off)")]
+            [Tooltip("The chance (per round) a jab is a snap jab: hardly pulled back (a third of the way), a short tell " +
+                     "(Snap Wind Up seconds) and a quicker flight (Snap Travel x a jab's).")]
+            public float[] snapChance = { 0f };
+            [Min(0.05f)] public float snapWindUp = 0.16f;
+            [Range(0.3f, 1f)] public float snapTravel = 0.7f;
+            [Tooltip("The chance (per round) a hook or a swing is a power punch: its shoulders turn away and then into it, " +
+                     "pulled back wider, a bigger glove on a wider arc; it hurts more (Boxing Gate's Power Hits, a candy more " +
+                     "in the sparring), shakes more and costs the guard shield Power Shield times as much.")]
+            public float[] powerChance = { 0f };
+            [Tooltip("The chance (per round) a punch of a combination comes after a fake: its other glove pulls back as a " +
+                     "punch's does (glow and all) for Fake Seconds, then this one goes, quicker.")]
+            public float[] fakeChance = { 0f };
+            [Min(0.05f)] public float fakeSeconds = 0.25f;
+            [Tooltip("The share of its feints (between attacks) that are fake wind-ups (a real punch's pull-back and glow, " +
+                     "then back to its guard) instead of a quick glove jump.")]
+            [Range(0f, 1f)] public float fakeFeints;
+            [Tooltip("Each wind-up of its combinations is this much longer or shorter at random (0.3 = 70% to 130%; not a " +
+                     "haymaker's): no steady beat to read.")]
+            [Range(0f, 0.6f)] public float rhythmJitter;
         }
 
         [Header("Parts (Set Up Pumpkin Sparring fills them)")]
@@ -327,6 +356,11 @@ namespace Game.Bonus
             dropSeconds = 1.1f,
             tauntOnHit = 0.2f,
             rangeSpeed = 0.9f,
+            // (2026-12-10: now and then a quicker jab, still told, and a power swing or hook; no fakes at Easy.)
+            snapChance = new[] { 0.15f, 0.2f, 0.25f },
+            snapWindUp = 0.35f,
+            snapTravel = 0.85f,
+            powerChance = new[] { 0.25f, 0.3f, 0.35f },
         };
 
         // HARD: a pressure fighter behind a closed guard. More and longer combinations, more blocks and counters, and a
@@ -338,6 +372,8 @@ namespace Game.Bonus
                 "LJ", "RJ", "LH", "LJ RJ", "LJ LJ", "LH RJ", "RJ LH", "LJ RJ LH", "LJ LJ RJ", "LJ RU LH", "RJ LH RJ",
                 "LJ RS LH", "LJ LJ RS LH", "LJ LJ RS LH", "LJ LJ RS LH", "LJ RJ LH RJ", "LJ RJ LU RH", "RY",
                 "LH RH", "RJ LH RU", "LJ RJ LH RU", "LJ RJ LH RJ LH",
+                // (2026-12-10: more swings in the mix.)
+                "LJ RS", "RS LH", "LJ LJ RS",
             },
             counters = new[] { "LJ", "RJ", "LH", "LJ RJ" },
             longestCombo = new[] { 4, 4, 5 },
@@ -353,24 +389,28 @@ namespace Game.Bonus
             haymakerFrom = 2,
             haymakerWindUp = 1.3f,
             defenceRest = 0.45f,
-            feintEvery = new Vector2(2f, 4f),
+            // (2026-12-10: feints, head movement and footwork up: was feints every 2-4 s, weave 4, duck 0.04, weave speed
+            // 0.4-0.8, circle 15 at 25 a second every 2.5-4.5 s, step in 0.08, no stay out, no pivot, move speed 1.6.)
+            feintEvery = new Vector2(1.2f, 2.6f),
             tauntEvery = new Vector2(11f, 16f),
             guard = GuardKind.Closed,
-            weave = 4f,
-            duck = 0.04f,
-            weaveSpeed = new Vector2(0.4f, 0.8f),
-            circle = 15f,
-            circleSpeed = 25f,
-            circleEvery = new Vector2(2.5f, 4.5f),
-            stepIn = 0.08f,
-            moveSpeed = 1.6f,
+            weave = 8f,
+            duck = 0.07f,
+            weaveSpeed = new Vector2(0.6f, 1.1f),
+            circle = 30f,
+            circleSpeed = 50f,
+            circleEvery = new Vector2(1.5f, 3f),
+            pivot = true,
+            stepIn = 0.14f,
+            stayOut = 0.1f,
+            moveSpeed = 2f,
             footSmooth = 0.15f,
             // (User 2026-12-07: 10, was 8.)
             stamina = 10,
             breathSeconds = 2.5f,
             candyTimes = 2,
-            bounce = 0.025f,
-            bouncesPerSecond = 1.8f,
+            bounce = 0.03f,
+            bouncesPerSecond = 2f,
             glow = new Color(1f, 0.16f, 0f, 1f),
             missOpenTimes = 1f,
             overCommit = new[] { 0.06f, 0.08f, 0.1f },
@@ -386,9 +426,18 @@ namespace Game.Bonus
             guardRegen = 22f,
             shatterSeconds = 1.6f,
             bodyGuardDrain = 6f,
-            rangeSpeed = 1.2f,
+            rangeSpeed = 1.5f,
             punishGuardDown = 1.5f,
             breakTurtle = 3f,
+            // (2026-12-10: snap jabs, power hooks/swings, fakes, an uneven beat.)
+            snapChance = new[] { 0.3f, 0.35f, 0.4f },
+            snapWindUp = 0.16f,
+            snapTravel = 0.7f,
+            powerChance = new[] { 0.35f, 0.4f, 0.45f },
+            fakeChance = new[] { 0.15f, 0.2f, 0.25f },
+            fakeSeconds = 0.25f,
+            fakeFeints = 0.4f,
+            rhythmJitter = 0.3f,
         };
 
         // EXPERT (Devil): the menace. Waits out of reach, steps in to strike and back out, long fast combinations with
@@ -402,6 +451,8 @@ namespace Game.Bonus
                 "LJ RJ", "LJ RJ LH", "LJ RJ LJ RJ", "LH RJ LH", "RU LH RJ", "LJ LJ RJ LH", "LJ RJ LH RJ", "RJ LH RJ LH",
                 "LJ RS LH RU", "LJ LJ RJ LH RJ", "LJ RJ LJ RJ LJ RJ", "LJ RY", "RY",
                 "LJ RJ LH RU LH", "LH RH LH", "RJ LU RH LJ", "LJ . RJ LH", "LJ RJ . LH RJ",
+                // (2026-12-10: more swings in the mix.)
+                "LJ RS LH", "RS LH RJ",
             },
             counters = new[] { "LJ RJ", "LH RJ", "RU LH", "LJ RJ LJ", "LJ RJ LH" },
             longestCombo = new[] { 4, 5, 6 },
@@ -417,20 +468,22 @@ namespace Game.Bonus
             haymakerFrom = 1,
             haymakerWindUp = 1.05f,
             defenceRest = 0.35f,
-            feintEvery = new Vector2(1.5f, 3.5f),
+            // (2026-12-10: feints, head movement and footwork up: was feints every 1.5-3.5 s, weave 12, duck 0.12, weave
+            // speed 0.7-1.4, circle 40 at 75 a second every 0.9-2.2 s, move speed 2.6, bounce 0.03 x 2.3.)
+            feintEvery = new Vector2(0.9f, 2.2f),
             tauntEvery = new Vector2(8f, 12f),
             guard = GuardKind.Low,
-            weave = 12f,
+            weave = 15f,
             // (Its roll at the ends of a weave lowers the head too: this is the U of its bob and weave.)
-            duck = 0.12f,
-            weaveSpeed = new Vector2(0.7f, 1.4f),
-            circle = 40f,
-            circleSpeed = 75f,
-            circleEvery = new Vector2(0.9f, 2.2f),
+            duck = 0.14f,
+            weaveSpeed = new Vector2(0.9f, 1.6f),
+            circle = 55f,
+            circleSpeed = 100f,
+            circleEvery = new Vector2(0.7f, 1.6f),
             pivot = true,
             stepIn = 0.15f,
             stayOut = 0.3f,
-            moveSpeed = 2.6f,
+            moveSpeed = 3f,
             footSmooth = 0.22f,
             sideEvery = new Vector2(5f, 8f),
             sideAngle = 55f,
@@ -439,8 +492,8 @@ namespace Game.Bonus
             stamina = 13,
             breathSeconds = 2f,
             candyTimes = 3,
-            bounce = 0.03f,
-            bouncesPerSecond = 2.3f,
+            bounce = 0.035f,
+            bouncesPerSecond = 2.6f,
             shuffle = true,
             glow = new Color(1f, 0.02f, 0f, 1f),
             missOpenTimes = 0.7f,
@@ -469,6 +522,15 @@ namespace Game.Bonus
             punishGuardDown = 0.8f,
             breakTurtle = 2f,
             punishWhiffs = true,
+            // (2026-12-10: snap jabs, power hooks/swings, fakes, an uneven beat.)
+            snapChance = new[] { 0.4f, 0.45f, 0.5f },
+            snapWindUp = 0.13f,
+            snapTravel = 0.65f,
+            powerChance = new[] { 0.4f, 0.45f, 0.5f },
+            fakeChance = new[] { 0.25f, 0.3f, 0.35f },
+            fakeSeconds = 0.22f,
+            fakeFeints = 0.5f,
+            rhythmJitter = 0.4f,
         };
 
 #if UNITY_EDITOR
@@ -590,6 +652,17 @@ namespace Game.Bonus
         [SerializeField] private Vector4 travel = new(0.25f, 0.3f, 0.28f, 0.32f);
         [Tooltip("...and a swing (wide and round, from farther out than a hook).")]
         [Min(0.05f)] [SerializeField] private float swingTravel = 0.36f;
+        [Tooltip("A power punch (its level's Power Chance: a hook or a swing) costs the guard shield this many times a " +
+                 "normal one's.")]
+        [Min(1f)] [SerializeField] private float powerShield = 1.5f;
+        [Tooltip("A punch that lands flinches the player's view (View Flinch: a few degrees away from it, then back; user " +
+                 "2026-12-10: \"make getting punch by snowman flinch Player's view a bit\"): this times the sizes in the " +
+                 "code (a jab 2.5 degrees, a hook or swing 3 and turned 4-5, a haymaker 6; a power punch 1.5x). 0 = off.")]
+        [Range(0f, 3f)] [SerializeField] private float playerFlinch = 1f;
+        [Tooltip("A punch the player blocks, parries or catches with a glove buzzes that hand (user 2026-12-10: \"if Player " +
+                 "successfully block punches with glove, send buzz to that glove\"): this times the strengths in the code " +
+                 "(a jab 0.5, a hook, swing or uppercut 0.65, a parry 0.8, a haymaker 1; a power punch +0.2). 0 = off.")]
+        [Range(0f, 1.5f)] [SerializeField] private float blockBuzz = 1f;
         [Tooltip("Each knockdown makes its wind-ups and gaps this much shorter (0.92 = 8%; 20% at most).")]
         [Range(0.5f, 1f)] [SerializeField] private float angrierAfterKnockdown = 0.92f;
         [Min(0.1f)] [SerializeField] private float tauntSeconds = 1.3f;
@@ -711,6 +784,9 @@ namespace Game.Bonus
             public float aim, aimUntil;
             // At its chin: how much its guard turns with the stack while the other glove punches (0-1; see Chin Ride).
             public float ride;
+            // A fake wind-up until then (see Fake): pulled back as this punch's tell, then back to its guard.
+            public float fakeUntil;
+            public Move fakeMove;
         }
 
         private class PartInfo
@@ -849,6 +925,7 @@ namespace Game.Bonus
         // missed-me taunt coming; the stumble; a spun miss (degrees: wanted, now, speed, until); its duck; the dodges in a
         // row; the hand it just dodged (a graze); the attack it must throw next (a read, feint and go); the feet's gap to
         // where they're going; the gate's guard health knob.
+        private bool powerPunch;
         private bool overPunch, stepping, trapTaunt, forceCounter, readArmed, missedMeNext;
         private float stumbleUntil, baitUntil, handsLowSince = -1f, turtleSince = -1f, nextReadAt, nextWhiffAt;
         private float spinWant, spinNow, spinVel, spinUntil;
@@ -1026,6 +1103,15 @@ namespace Game.Bonus
         public int TrapsSprung { get; private set; }
         public int Baited { get; private set; }
         public int FeintGoes { get; private set; }
+        // (2026-12-10) Snap jabs, power punches and fake wind-ups thrown; the last punch a power punch (Boxing Gate's
+        // Power Hits, read in Punch Ended).
+        public int SnapJabs { get; private set; }
+        public int PowerPunches { get; private set; }
+        public int Fakes { get; private set; }
+        public bool LastPower { get; private set; }
+        // (2026-12-10) Block buzzes sent, and the last one (the fist, its strength): for tests.
+        public int BlockBuzzes { get; private set; }
+        public string LastBlockBuzz { get; private set; } = "";
         public int Reads { get; private set; }
         public int GloveBreaks { get; private set; }
         public int Shatters { get; private set; }
@@ -1451,11 +1537,14 @@ namespace Game.Bonus
                     g.ride = Mathf.MoveTowards(g.ride, attacking != null && g != attacking ? chinRide : 0f, dt * 5f);
                     var target = GloveTarget(g);
                     bool blocking = Time.time < g.blockUntil;
-                    // Snapping into the way of a punch: much quicker, no wobble.
-                    var spring = blocking ? new Vector2(7f, 0.85f) : gloveSpring;
+                    bool faking = !blocking && Faking(g);
+                    // Snapping into the way of a punch (or back into a fake wind-up): much quicker, no wobble.
+                    var spring = blocking || faking ? new Vector2(7f, 0.85f) : gloveSpring;
                     for (int i = 0; i < steps; i++) Spring(ref g.pos, ref g.vel, target, spring, h);
-                    // (A spent glove goes dim fast: in a quick combination only the next one glows.)
-                    g.glow = Mathf.MoveTowards(g.glow, 0f, dt * 8f);
+                    // (A spent glove goes dim fast: in a quick combination only the next one glows. A fake glows up as a
+                    // real wind-up does.)
+                    g.glow = faking ? Mathf.MoveTowards(g.glow, 1f, dt / Mathf.Max(0.05f, style.fakeSeconds))
+                                    : Mathf.MoveTowards(g.glow, 0f, dt * 8f);
                     g.size = Mathf.MoveTowards(g.size, g.broken ? BrokenSize : 1f, dt * 2f);
                 }
                 for (int i = 0; i < steps; i++) Spring(ref g.spin, ref g.spinVel, Vector3.zero, new Vector2(2.2f, 0.32f), h);
@@ -2431,12 +2520,20 @@ namespace Game.Bonus
             if (e == null || Time.time > nextActionAt - 0.4f) return;
             var g = gloves[Random.Range(0, 2)];
             if (g == null || g.free || g.broken) return;
-            var at = e.position - g.pos;
-            if (at.sqrMagnitude > 0.0001f) g.vel += at.normalized * 2.2f;
-            // Its knuckles turn onto the player as a punch's do (only the glow tells a real one).
-            g.aimUntil = Time.time + 0.3f;
-            // (Acting: its shoulder fakes it too.)
-            twistVel -= g.side * 160f * acting;
+            if (Random.value < style.fakeFeints)
+            {
+                // A fake wind-up (2026-12-10): a real punch's pull-back and glow, then nothing.
+                Fake(g, Random.value < 0.6f ? Move.Jab : Move.Hook);
+            }
+            else
+            {
+                var at = e.position - g.pos;
+                if (at.sqrMagnitude > 0.0001f) g.vel += at.normalized * 2.2f;
+                // Its knuckles turn onto the player as a punch's do (only the glow tells a real one).
+                g.aimUntil = Time.time + 0.3f;
+                // (Acting: its shoulder fakes it too.)
+                twistVel -= g.side * 160f * acting;
+            }
             // Its bait: a punch thrown at the feint is dodged for sure and countered.
             if (style.baitSeconds > 0f) baitUntil = Time.time + style.baitSeconds;
             // Feint and go: its other glove follows for real (told as ever).
@@ -2445,6 +2542,19 @@ namespace Game.Bonus
             FeintGoes++;
             forcedNext = g.side < 0f ? GoAfterLeftFeint : GoAfterRightFeint;
             nextActionAt = Mathf.Min(nextActionAt, Time.time + 0.12f);
+        }
+
+        // A fake (2026-12-10): the glove pulls back to a punch's wind-up spot (its glow, its knuckles on the player, its
+        // shoulder turning away as for a real one) for its level's Fake Seconds, and springs back to its guard: the
+        // pull-back no longer always means a punch.
+        private void Fake(Glove g, Move look)
+        {
+            if (g == null || g.free || g.broken || style.fakeSeconds <= 0f) return;
+            g.fakeMove = look;
+            g.fakeUntil = Time.time + style.fakeSeconds;
+            g.aimUntil = g.fakeUntil;
+            twistVel += g.side * 90f * acting;
+            Fakes++;
         }
 
         // ---------- Its punches ----------
@@ -2588,14 +2698,34 @@ namespace Game.Bonus
                 // (Its broken glove sits it out.)
                 if (g.broken) continue;
                 bool overThis = i == overAt;
+                // (2026-12-10) A snap jab (hardly pulled back, quick), a power hook or swing (see Punch).
+                bool snap = move == Move.Jab && !overThis && Random.value < Pick(style.snapChance, r, 0f);
+                bool power = !overThis && (move == Move.Hook || move == Move.Swing) && Random.value < Pick(style.powerChance, r, 0f);
                 float w = move == Move.Haymaker ? style.haymakerWindUp : Pick(style.windUp, r, 0.6f) + Slower(move);
                 // (A haymaker always has its full tell: it can only be dodged.)
                 if (thrown > 0) w *= move == Move.Haymaker ? 1f : style.followWindUp;
                 else if (counter) w *= 0.5f;
                 // A rhythm break holds its glow a little longer; an over-committed one winds up longer (both still told).
                 w += steps[i].hold + (overThis ? style.overWindUp : 0f);
+                // No steady beat (its level's Rhythm Jitter; never a haymaker's tell).
+                if (style.rhythmJitter > 0f && move != Move.Haymaker) w *= 1f + Random.Range(-style.rhythmJitter, style.rhythmJitter);
+                // A fake first (its level's Fake Chance): its other glove pulls back as if to punch, then this one goes,
+                // quicker (the fake took its tell's time).
+                var faker = Other(g);
+                if (move != Move.Haymaker && !overThis && faker != null && faker.t != null && !faker.broken && !faker.free &&
+                    Random.value < Pick(style.fakeChance, r, 0f))
+                {
+                    Fake(faker, Random.value < 0.5f ? Move.Jab : Move.Hook);
+                    float fakeEnds = Time.time + style.fakeSeconds * 0.85f;
+                    while (Time.time < fakeEnds && fighting && mode == Mode.Guard) yield return null;
+                    faker.fakeUntil = 0f;
+                    if (!fighting || mode != Mode.Guard) break;
+                    w *= style.followWindUp;
+                }
                 // (Driven from here, so stopping the attack stops the punch too.)
-                var punch = Punch(move, g, Mathf.Max(ShortestWindUp, w * quick), overThis);
+                var punch = snap
+                    ? Punch(move, g, Mathf.Max(ShortestSnap, style.snapWindUp * quick), false, true)
+                    : Punch(move, g, Mathf.Max(ShortestWindUp, w * quick), overThis, false, power);
                 while (punch.MoveNext()) yield return punch.Current;
                 thrown++;
                 if (mode != Mode.Guard) break;
@@ -2792,10 +2922,18 @@ namespace Game.Bonus
             between.y <= 0f ? float.PositiveInfinity : Random.Range(Mathf.Max(0f, between.x), Mathf.Max(between.x, between.y));
 
         // One punch: the wind-up (the tell), the throw at the face, what came of it, the glove back on its spring.
-        private IEnumerator Punch(Move move, Glove g, float wind, bool over)
+        private IEnumerator Punch(Move move, Glove g, float wind, bool over, bool snap = false, bool power = false)
         {
             attacking = g;
             overPunch = over;
+            powerPunch = power;
+            if (snap) SnapJabs++;
+            if (power)
+            {
+                PowerPunches++;
+                // Its shoulders turn away as it loads up (and into the punch as it throws, below).
+                twistVel += g.side * 140f * acting;
+            }
             CurrentMove = move;
             g.free = true;
             g.blockUntil = 0f;
@@ -2824,7 +2962,11 @@ namespace Game.Bonus
                     lockAt = AimPoint(move, Eyes());
                     locked = true;
                 }
-                g.pos = Vector3.Lerp(from, WindUpPoint(move, g, over ? 1.25f : 1f), Smooth(Mathf.Min(1f, k * 1.7f)));
+                var back = WindUpPoint(move, g, over ? 1.25f : power ? 1.2f : 1f);
+                // (A snap jab hardly pulls back: a third of the way.)
+                if (snap) back = Vector3.Lerp(from, back, SnapPull);
+                g.pos = Vector3.Lerp(from, back, Smooth(Mathf.Min(1f, k * 1.7f)));
+                if (power) g.size = Mathf.Lerp(1f, PowerGloveSize, k);
                 if (move == Move.Haymaker)
                 {
                     g.pos += Random.insideUnitSphere * (0.012f * k * scale);
@@ -2844,8 +2986,10 @@ namespace Game.Bonus
             if (flat.magnitude > reach) impact -= flat.normalized * (flat.magnitude - reach);
             mode = Mode.Throw;
             var start = g.pos;
-            var side = transform.right * g.side;
-            if (!punchStopped) Play(whooshSounds, start, volume * 0.8f);
+            var side = transform.right * g.side * (power ? PowerArc : 1f);
+            if (!punchStopped) Play(whooshSounds, start, volume * (power ? 1f : 0.8f));
+            // (A power punch: its shoulders turn into it.)
+            if (power && !punchStopped) twistVel -= g.side * 320f * acting;
             float flight = Mathf.Max(0.05f, style.travelTimes * move switch
             {
                 Move.Hook => travel.y,
@@ -2853,7 +2997,7 @@ namespace Game.Bonus
                 Move.Haymaker => travel.w,
                 Move.Swing => swingTravel,
                 _ => travel.x,
-            });
+            }) * (snap ? style.snapTravel : 1f);
             // Into a guard that will take it: the shield up, a new one made as it flies (a young pose, not one broken and
             // waiting for the fists to come down), or raised in time to parry. It stops on the player's gloves, not at the
             // eyes. (Thrown at a guard, it's looked at again as it flies: see below.)
@@ -2922,9 +3066,23 @@ namespace Game.Bonus
                         var reachTo = AimPoint(move, hitEyes) - dir * (gloveRadius * scale * g.size + 0.04f) - g.pos;
                         g.pos += dir * Mathf.Clamp(Vector3.Dot(reachTo, dir), 0f, 0.12f);
                     }
-                    Score(-(move == Move.Haymaker ? haymakerCost : hitCost), "hit");
-                    // A small jolt (a bug's bite), a haymaker more; never cutting a stronger shake short.
-                    ViewShake.Send(move == Move.Haymaker ? ViewShake.Med : ViewShake.Small);
+                    Score(-(move == Move.Haymaker ? haymakerCost : hitCost + (power ? 1 : 0)), "hit");
+                    // A small jolt (a bug's bite), a haymaker or a power punch more; never cutting a stronger shake short.
+                    ViewShake.Send(move == Move.Haymaker || power ? ViewShake.Med : ViewShake.Small);
+                    // The player's view flinches away from it (2026-12-10).
+                    if (playerFlinch > 0f)
+                    {
+                        float f = playerFlinch * (power ? 1.5f : 1f);
+                        var (tiltBy, turnBy, knockBy) = move switch
+                        {
+                            Move.Hook => (3f, 4f, 0.025f),
+                            Move.Swing => (3f, 5f, 0.03f),
+                            Move.Uppercut => (4f, 1f, 0.025f),
+                            Move.Haymaker => (6f, 2f, 0.05f),
+                            _ => (2.5f, 0.5f, 0.02f),
+                        };
+                        ViewFlinch.Hit(dir, tiltBy * f, turnBy * f, knockBy * f);
+                    }
                     // Goo and a laugh once a run of landed punches (still laughing: the same run), and every haymaker's
                     // goo: the player can see its next glove coming.
                     bool newRun = Time.time >= laughUntil;
@@ -2980,6 +3138,8 @@ namespace Game.Bonus
                     if (stars) Play(fallSounds, HeadPoint, volume * 0.5f);
                     break;
             }
+            // Stopped by the player's glove: that hand buzzes (2026-12-10).
+            if (outcome == Outcome.Blocked || outcome == Outcome.Parried || outcome == Outcome.Caught) BlockBuzz(g.pos, move, outcome);
             // Over-committed and it didn't land: it stumbles on past its punch, open longer.
             bool stumbled = over && outcome != Outcome.Hit;
             if (stumbled) openFor = Mathf.Max(openFor, outcome == Outcome.Dodged ? style.stumbleSeconds : style.stumbleSeconds * 0.8f);
@@ -2997,13 +3157,44 @@ namespace Game.Bonus
             overPunch = false;
             // Each punch costs it one of its stamina, a dodged one two (missing tires it), an over-committed miss one more.
             Tire((outcome == Outcome.Dodged ? 2f : 1f) + (stumbled ? 1f : 0f));
+            LastPower = power;
             PunchEnded?.Invoke(move, outcome);
+            powerPunch = false;
             if (mode == Mode.Throw)
             {
                 mode = Mode.Recover;
                 yield return new WaitForSeconds(style.recover);
                 if (mode == Mode.Recover) mode = fighting ? Mode.Guard : Mode.Waiting;
             }
+        }
+
+        // A punch the player stopped with a glove (blocked, parried, caught; user 2026-12-10: "if Player successfully block
+        // punches with glove, send buzz to that glove"): the hand whose fist is nearest where it stopped buzzes, more for
+        // bigger punches. (A guard block stops the glove about 30 cm before the face, a catch at the hand.)
+        private void BlockBuzz(Vector3 at, Move move, Outcome outcome)
+        {
+            if (blockBuzz <= 0f) return;
+            Fist best = null;
+            float bestDistance = float.MaxValue;
+            foreach (var fist in Fist.All)
+            {
+                if (fist == null || !fist.isActiveAndEnabled) continue;
+                float d = (fist.Knuckles - at).magnitude;
+                if (d >= bestDistance) continue;
+                best = fist;
+                bestDistance = d;
+            }
+            if (best == null) return;
+            float strength = outcome == Outcome.Parried ? 0.8f : move switch
+            {
+                Move.Haymaker => 1f,
+                Move.Jab => 0.5f,
+                _ => 0.65f,
+            };
+            if (powerPunch) strength += 0.2f;
+            best.BlockBuzz(Mathf.Min(1f, strength * blockBuzz), move == Move.Haymaker ? 0.15f : 0.08f);
+            BlockBuzzes++;
+            LastBlockBuzz = best.name + " " + Mathf.Min(1f, strength * blockBuzz).ToString("0.00") + (best.CanBuzz ? "" : " (no controller)");
         }
 
         // The player's defence as the punch lands: the guard shield (or a parry), one hand in the way, the head gone.
@@ -3032,7 +3223,7 @@ namespace Game.Bonus
                     Move.Haymaker => shieldCost.w,
                     Move.Swing => swingShieldCost,
                     _ => shieldCost.x,
-                });
+                } * (powerPunch ? powerShield : 1f));
                 return Outcome.Blocked;
             }
             return Outcome.Hit;
@@ -3848,7 +4039,11 @@ namespace Game.Bonus
         private Vector3 RestHeadPoint() => body != null ? body.TransformPoint(faceInBody + Vector3.up * LiftHead) : HeadPoint;
 
         private Vector3 GloveTarget(Glove g) =>
-            Time.time < g.blockUntil ? transform.TransformPoint(g.blockLocal) : GuardPoint(g);
+            Time.time < g.blockUntil ? transform.TransformPoint(g.blockLocal) :
+            Faking(g) ? WindUpPoint(g.fakeMove, g) : GuardPoint(g);
+
+        // Pulled back in a fake wind-up now (never a broken glove's, never out of the fight or open).
+        private bool Faking(Glove g) => Time.time < g.fakeUntil && !g.broken && fighting && mode == Mode.Guard;
 
         // Where a glove waits: its level's fighting guard (pumping a little, like a boxer's hands), down at the belly
         // (low guard), or out to the side (open, taunting).

@@ -328,6 +328,15 @@ namespace Game.PlayGround
         [Tooltip("How high over the floor a dropped seed piece waits, in metres.")]
         [Min(0f)] [SerializeField] private float seedHeight = 1.1f;
 
+        [Header("Shooting Slimes: gate 1's special stage (user, 2026-12-10)")]
+        [Tooltip("Every dish cooked and every mini boss beaten: the pot breaks, a big smoke, and the player goes to Shooting " +
+                 "Slimes (pick the Easy or Hard bow, survive 90 s of big slimes spitting flying slimes: 3 or 6 more seed " +
+                 "pieces); back in the yard The_Seed drops where the pot stood and Gate Exit takes them on. " +
+                 "Prefabs/Bonus/Shooting_Slimes (Tools > 429 Game > Gates > Set Up Shooting Slimes). Empty: no stage.")]
+        [SerializeField] private Game.Bonus.ShootingSlimesStage shootingSlimes;
+        [Tooltip("Where the stage is built: far off, out of sight (Special Stage 3's spot).")]
+        [SerializeField] private Vector3 shootingSlimesAt = new(0f, 0f, 400f);
+
         [Header("Junkyard: the Fairy's ring, the last stand (user, 2026-12-08)")]
         [Tooltip("Every dish cooked and every mini boss beaten: the yard is cleared and the Fairy's ring lights by the pot, " +
                  "its weapon rack in it. Step in and its waves come (beaten = its candies); step out and it fades; not " +
@@ -1010,8 +1019,16 @@ namespace Game.PlayGround
                 FinaleSpot(out var spot, out var field, out var mid);
                 if (field != null && !field.ContainsFlat(spot, 1f)) spot = new Vector3(mid.x, spot.y, mid.z);
                 cauldron.Burst();
-                if (seedDelay > 0f) yield return new WaitForSeconds(seedDelay);
                 var seed = finaleSeed != null ? finaleSeed : GateRun.Current != null ? GateRun.Current.finaleSeed : null;
+                // Shooting Slimes (2026-12-10): the stage runs on its own object (this pot is gone 3 s after its burst);
+                // it brings the player back here and drops The_Seed where the pot stood itself.
+                if (shootingSlimes != null &&
+                    Game.Bonus.ShootingSlimesStage.StartStage(shootingSlimes, shootingSlimesAt, seed, spot, cauldron.transform.position) != null)
+                {
+                    Debug.Log("[Cauldron Defence] The cook is done: the pot breaks, then Shooting Slimes.", this);
+                    yield break;
+                }
+                if (seedDelay > 0f) yield return new WaitForSeconds(seedDelay);
                 if (seed == null) Debug.LogWarning("[Cauldron Defence] Seed At The End: no Finale Seed set (The_Seed): GAMESTAGES' " +
                                                    "The_Seed is set directly.", this);
                 // Its own object under Currently Spawned Stuffs (a Game Over clears it) until Gate Exit makes it stand alone.

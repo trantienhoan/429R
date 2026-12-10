@@ -89,6 +89,40 @@ namespace Game.Themes
         public float spacing = 0.75f;
         [Tooltip("At most this many balls in one gap.")]
         public int maxBalls = 12;
+        [Tooltip("Off: a gap too long for Max Balls spreads them apart. On: they stretch along the arm to stay joined, like " +
+                 "rubber (the Snowman Bridge's stretch punch, user 2026-12-10: the fist stays on the arm, which stretches out).")]
+        public bool stretchBalls;
+
+        /// <summary>
+        /// A rubber wobble along one arm, shoulder to fist (Snowman Arms sets it every frame for the Snowman Bridge's
+        /// stretch punch, user 2026-12-10: "make the stretched arm wobble more like rubber"; zero = none, as for everyone
+        /// else). A wave runs from the shoulder to the fist, pinned at both ends, swinging up-down and side-side a little
+        /// out of step (a twist); a long arm sags and thins.
+        /// </summary>
+        public struct Wave
+        {
+            public float amount; // metres across the arm, at its middle
+            public float phase;  // radians: the wave runs along the arm as this grows
+            public float count;  // waves along the arm
+            public float sag;    // metres down at the middle
+            public float thick;  // ball size x this (0 = 1)
+            public bool On => amount > 0.0001f || sag > 0.0001f || (thick > 0f && thick < 0.999f);
+        }
+
+        [System.NonSerialized] public Wave leftWave, rightWave;
+
+        /// <summary>Where the wave puts the arm's point at U (0 = shoulder, 1 = fist), off the straight arm (Way).</summary>
+        public static Vector3 WaveOffset(in Wave w, Vector3 way, float u)
+        {
+            u = Mathf.Clamp01(u);
+            float pinned = Mathf.Sin(Mathf.PI * u);
+            var side = Vector3.Cross(Vector3.up, way);
+            if (side.sqrMagnitude < 1e-6f) side = Vector3.right;
+            side.Normalize();
+            var up = Vector3.Cross(way, side);
+            float a = w.phase - 2f * Mathf.PI * w.count * u;
+            return pinned * (up * (w.amount * Mathf.Sin(a) - w.sag) + side * (w.amount * 0.6f * Mathf.Sin(a + 1.9f)));
+        }
 
         [Header("Clap")]
         [Tooltip("Animator states (base layer) in which both gaps of each arm fill up with snowballs, however small.")]
@@ -292,6 +326,8 @@ namespace Game.Themes
             }
             ra *= big;
             rb *= big;
+            // Stretch Balls: more balls wanted than Max Balls stretch long, each by the share it stands for.
+            float stretch = stretchBalls && maxBalls > 0 && k > maxBalls ? k / maxBalls : 1f;
             k = dist > 0.0001f ? Mathf.Clamp(k, 0f, maxBalls) : 0f;
             int shown = Mathf.CeilToInt(k);
             int before = lastShown[g];
@@ -331,6 +367,36 @@ namespace Game.Themes
             // (its size k - i, up to 1). A first ball still growing (k under 1) swells in the gap's middle, not against A.
             float kk = Mathf.Max(k, 1f);
             bool even = Mathf.Abs(q - 1f) < 0.001f;
+            // The rubber wave (Snowman Arms): the balls sit on the curve, which passes through both of the gap's ends (the
+            // elbow rides it already), and thin with the stretch.
+            var wave = g % 2 == 0 ? leftWave : rightWave;
+            var arm = g % 2 == 0 ? left : right;
+            bool waved = !bent && wave.On && arm.shoulder.Ok && dist > 0.0001f;
+            Vector3 way = Vector3.forward, offA = Vector3.zero, offB = Vector3.zero;
+            float uA = 0f, uB = 1f;
+            if (waved)
+            {
+                var s = arm.shoulder.World;
+                var e = arm.elbow.World;
+                var f = arm.fist.World;
+                float l1 = Vector3.Distance(s, e), total = l1 + Vector3.Distance(e, f);
+                var span = f - s;
+                if (total < 0.01f || span.sqrMagnitude < 1e-6f) waved = false;
+                else
+                {
+                    way = span.normalized;
+                    uA = upper ? 0f : l1 / total;
+                    uB = upper ? l1 / total : 1f;
+                    offA = WaveOffset(wave, way, uA);
+                    offB = WaveOffset(wave, way, uB);
+                }
+            }
+            float thick = waved && wave.thick > 0f ? wave.thick : 1f;
+            Vector3 OnCurve(float length)
+            {
+                float fr = Mathf.Clamp01(length / dist);
+                return a + dir * length + WaveOffset(wave, way, Mathf.Lerp(uA, uB, fr)) - Vector3.Lerp(offA, offB, fr);
+            }
             for (int i = 0; i < maxBalls; i++)
             {
                 var r = row[i];
@@ -342,7 +408,7 @@ namespace Game.Themes
                 if (r == null) r = Make(g, i);
                 float u = Mathf.Clamp01(1f - (i + 0.5f) / kk);
                 float share = even ? u : (Mathf.Pow(q, u) - 1f) / (q - 1f);
-                float radius = Mathf.Lerp(ra, rb, share) * Mathf.Clamp01(k - i);
+                float radius = Mathf.Lerp(ra, rb, share) * Mathf.Clamp01(k - i) * thick;
                 if (radius < 0.003f)
                 {
                     if (r.enabled) r.enabled = false;
@@ -356,8 +422,16 @@ namespace Game.Themes
                     at = ArcPoint(share * gap, out var along);
                     turn = Look(along);
                 }
+                else if (waved)
+                {
+                    float here = rA + share * gap;
+                    at = OnCurve(here);
+                    var tangent = OnCurve(here + 0.05f) - OnCurve(here - 0.05f);
+                    if (tangent.sqrMagnitude > 1e-8f) turn = Look(tangent.normalized);
+                }
                 t.SetPositionAndRotation(at, turn * Quaternion.AngleAxis(i * 67f + g * 23f, Vector3.forward));
-                t.localScale = Vector3.one * (radius / Mathf.Max(0.0001f, ballMeshRadius) / parentScale);
+                // (Its z runs along the arm: Stretch Balls lengthens it there.)
+                t.localScale = new Vector3(1f, 1f, stretch) * (radius / Mathf.Max(0.0001f, ballMeshRadius) / parentScale);
                 if (r.sharedMaterial != material) r.sharedMaterial = material;
                 r.SetPropertyBlock(copyBlink && !blink.isEmpty ? blink : null);
                 if (!r.enabled) r.enabled = true;

@@ -16,6 +16,8 @@ namespace Game.Combat
     /// is on.
     /// A killing blow on an enemy gets one more, strong pulse just after its own buzz (Killed): a "tap - THUMP" that
     /// tells the player "that one's done" without looking. It's still damage, so it fits the rule.
+    /// The one buzz besides damage (user, 2026-12-10: "if Player successfully block punches with glove, send buzz to that
+    /// glove"): a boxing man's punch blocked, parried or caught buzzes the hand whose glove stopped it (Blocked).
     /// </summary>
     public static class HitBuzz
     {
@@ -52,6 +54,7 @@ namespace Game.Combat
             hands.Clear();
             watcher = null;
             LastKill = "";
+            LastBlock = "";
             Kills = 0;
         }
 
@@ -102,6 +105,21 @@ namespace Game.Combat
 
         /// <summary>How many kill thumps there have been since the game started (for checking it works).</summary>
         public static int Kills { get; private set; }
+
+        /// <summary>
+        /// A punch the player stopped with this hand's glove (the boxing man's: Pumpkin Boxer): it buzzes even while Only
+        /// Damage is on (the user asked for this one, 2026-12-10).
+        /// </summary>
+        public static void Blocked(XRBaseInputInteractor hand, float strength, float seconds)
+        {
+            if (hand == null || strength <= 0f || seconds <= 0f) return;
+            strength = Mathf.Clamp01(strength);
+            hand.SendHapticImpulse(strength, seconds);
+            LastBlock = $"{hand.transform.parent?.name} {strength:0.00} for {seconds:0.00} s at {Time.unscaledTime:0.00}";
+        }
+
+        /// <summary>The last block buzz: which hand, how strong (for checking it works).</summary>
+        public static string LastBlock { get; private set; } = "";
 
         /// <summary>A buzz that isn't for damage (e.g. a gun overheating): silent while Only Damage is on.</summary>
         public static void Other(XRBaseInputInteractor hand, float strength, float seconds)

@@ -1535,7 +1535,7 @@ namespace Game.Enemies
         /// </summary>
         public void MarkCalledMinion() => calledMinion = true;
 
-        /// <summary>True for a bug the big boss let out (Mark Boss Minion).</summary>
+        /// <summary>True for a bug a boss let out (Mark Boss Minion): the big boss's, or a mini boss's called minion.</summary>
         public bool IsBossMinion => bossMinion;
 
         /// <summary>
@@ -1543,7 +1543,8 @@ namespace Game.Enemies
         /// its punch bugs (user, 2026-12-09: "Minion summoned by Boss has maximum aggressive, don't have to wait turn to
         /// attack and keep attacking non stop"). It never waits for a turn (nor takes one from the other bugs), hunts like
         /// an Aggressive mini boss (no circling or backing off) and rests a tenth as long between attacks (each still with
-        /// its wind-up). It is a called minion too (never merges). Safe to call straight after Instantiate.
+        /// its wind-up). It is a called minion too (never merges). The mini bosses' called minions get it too (Call Minion;
+        /// user, 2026-12-10: "Yes, non-stop"). Safe to call straight after Instantiate.
         /// </summary>
         public void MarkBossMinion()
         {
@@ -3147,11 +3148,12 @@ namespace Game.Enemies
             var parent = SpawnedStuff();
             if (parent == null) parent = transform.parent;
             var made = Instantiate(minion, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
-            // It comes for the player as soon as it's out (a spider or roach still climbs out of the ground first), and it
-            // never merges (it stays small, even after its boss dies).
+            // It comes for the player as soon as it's out (a spider or roach still climbs out of the ground first), it
+            // never merges (it stays small, even after its boss dies), and it attacks non-stop like the big boss's bugs
+            // (Mark Boss Minion; user 2026-12-10: "Yes, non-stop" for the mini bosses' minions too).
             if (made.TryGetComponent(out SpiderBrain brain))
             {
-                brain.calledMinion = true;
+                brain.MarkBossMinion();
                 brain.ComeAtOnce();
             }
             // The effect (Smoke_Blast) doesn't remove itself.

@@ -58,6 +58,7 @@ namespace Game.Bonus
         private GameObject puffEffect;
         private float puffSize = 1f;
         private AudioClip riseSound;
+        private AudioClip hitSound;
         private float distance = 0.75f, spread = 0.5f, belowEyes = 0.32f, size = 0.8f;
         private float floor;
         private Transform head;
@@ -71,6 +72,12 @@ namespace Game.Bonus
 
         /// <summary>Where a board over the middle head goes (it rises with them).</summary>
         public Vector3 BoardAt { get; private set; }
+
+        /// <summary>Test: as if head Index (0, 1, 2) were punched now (only while picking).</summary>
+        public void TestPunch(int index)
+        {
+            if (Picking && pending < 0) pending = index;
+        }
 
         /// <summary>A head's collider (0, 1, 2) while they're up: for tests.</summary>
         public Collider PickCollider(int index)
@@ -101,6 +108,18 @@ namespace Game.Bonus
             belowEyes = under;
             size = headSize;
             floor = floorY;
+        }
+
+        /// <summary>
+        /// The same with any model in place of the man's head (gate 3's bowling: three snowballs, user 2026-12-10): it is
+        /// copied for each choice (made active; its colliders take the punches) and Hit Sound plays on a punch.
+        /// </summary>
+        public void SetUp(GameObject headModel, AudioClip punchSound, TMP_FontAsset words, float wordsScale, GameObject puff,
+            float puffScale, AudioClip rise, float ahead, float apart, float under, float headSize, float floorY)
+        {
+            SetUp((PumpkinBoxer)null, words, wordsScale, puff, puffScale, rise, ahead, apart, under, headSize, floorY);
+            model = headModel;
+            hitSound = punchSound;
         }
 
         private void OnDestroy()
@@ -217,6 +236,7 @@ namespace Game.Bonus
             body.isKinematic = true;
             body.useGravity = false;
             var copy = Instantiate(model, holder);
+            copy.SetActive(true);
             copy.name = "Head";
             copy.transform.localPosition = Vector3.zero;
             copy.transform.localRotation = Quaternion.identity;
@@ -314,6 +334,7 @@ namespace Game.Bonus
             p.spinVel += spinWay * Mathf.Lerp(250f, 800f, s);
             if (p.jiggle != null) p.jiggle.Hit(Mathf.Lerp(1f, 1.8f, s), hit.By != null ? hit.By.gameObject : null);
             if (boxer != null) boxer.PlayHitSound(p.holder.position, Mathf.Lerp(0.5f, 1f, s));
+            else if (hitSound != null) AudioSource.PlayClipAtPoint(hitSound, p.holder.position, Mathf.Lerp(0.5f, 1f, s));
             if (Picking && pending < 0) pending = p.index;
         }
 

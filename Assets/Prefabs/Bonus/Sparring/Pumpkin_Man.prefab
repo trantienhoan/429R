@@ -2499,6 +2499,21 @@ MonoBehaviour:
     punishGuardDown: 0
     breakTurtle: 0
     punishWhiffs: 0
+    snapChance:
+    - 0.15
+    - 0.2
+    - 0.25
+    snapWindUp: 0.35
+    snapTravel: 0.85
+    powerChance:
+    - 0.25
+    - 0.3
+    - 0.35
+    fakeChance:
+    - 0
+    fakeSeconds: 0.25
+    fakeFeints: 0
+    rhythmJitter: 0
   hard:
     combos:
     - LJ
@@ -2523,6 +2538,9 @@ MonoBehaviour:
     - RJ LH RU
     - LJ RJ LH RU
     - LJ RJ LH RJ LH
+    - LJ RS
+    - RS LH
+    - LJ LJ RS
     counters:
     - LJ
     - RJ
@@ -2559,19 +2577,19 @@ MonoBehaviour:
     haymakerFrom: 2
     haymakerWindUp: 1.3
     defenceRest: 0.45
-    feintEvery: {x: 2, y: 4}
+    feintEvery: {x: 1.2, y: 2.6}
     tauntEvery: {x: 11, y: 16}
     guard: 1
-    weave: 4
-    duck: 0.04
-    weaveSpeed: {x: 0.4, y: 0.8}
-    circle: 15
-    circleSpeed: 25
-    circleEvery: {x: 2.5, y: 4.5}
-    pivot: 0
-    stepIn: 0.08
-    stayOut: 0
-    moveSpeed: 1.6
+    weave: 8
+    duck: 0.07
+    weaveSpeed: {x: 0.6, y: 1.1}
+    circle: 30
+    circleSpeed: 50
+    circleEvery: {x: 1.5, y: 3}
+    pivot: 1
+    stepIn: 0.14
+    stayOut: 0.1
+    moveSpeed: 2
     footSmooth: 0.15
     sideEvery: {x: 0, y: 0}
     sideAngle: 55
@@ -2579,8 +2597,8 @@ MonoBehaviour:
     stamina: 10
     breathSeconds: 2.5
     candyTimes: 2
-    bounce: 0.025
-    bouncesPerSecond: 1.8
+    bounce: 0.03
+    bouncesPerSecond: 2
     shuffle: 0
     glow: {r: 1, g: 0.16, b: 0, a: 1}
     missOpenTimes: 1
@@ -2613,7 +2631,7 @@ MonoBehaviour:
     guardRegen: 22
     shatterSeconds: 1.6
     bodyGuardDrain: 6
-    rangeSpeed: 1.2
+    rangeSpeed: 1.5
     pullChance:
     - 0
     duckHooks: 0
@@ -2628,6 +2646,23 @@ MonoBehaviour:
     punishGuardDown: 1.5
     breakTurtle: 3
     punishWhiffs: 0
+    snapChance:
+    - 0.3
+    - 0.35
+    - 0.4
+    snapWindUp: 0.16
+    snapTravel: 0.7
+    powerChance:
+    - 0.35
+    - 0.4
+    - 0.45
+    fakeChance:
+    - 0.15
+    - 0.2
+    - 0.25
+    fakeSeconds: 0.25
+    fakeFeints: 0.4
+    rhythmJitter: 0.3
   devil:
     combos:
     - LJ RJ
@@ -2648,6 +2683,8 @@ MonoBehaviour:
     - RJ LU RH LJ
     - LJ . RJ LH
     - LJ RJ . LH RJ
+    - LJ RS LH
+    - RS LH RJ
     counters:
     - LJ RJ
     - LH RJ
@@ -2685,19 +2722,19 @@ MonoBehaviour:
     haymakerFrom: 1
     haymakerWindUp: 1.05
     defenceRest: 0.35
-    feintEvery: {x: 1.5, y: 3.5}
+    feintEvery: {x: 0.9, y: 2.2}
     tauntEvery: {x: 8, y: 12}
     guard: 2
-    weave: 12
-    duck: 0.12
-    weaveSpeed: {x: 0.7, y: 1.4}
-    circle: 40
-    circleSpeed: 75
-    circleEvery: {x: 0.9, y: 2.2}
+    weave: 15
+    duck: 0.14
+    weaveSpeed: {x: 0.9, y: 1.6}
+    circle: 55
+    circleSpeed: 100
+    circleEvery: {x: 0.7, y: 1.6}
     pivot: 1
     stepIn: 0.15
     stayOut: 0.3
-    moveSpeed: 2.6
+    moveSpeed: 3
     footSmooth: 0.22
     sideEvery: {x: 5, y: 8}
     sideAngle: 55
@@ -2705,8 +2742,8 @@ MonoBehaviour:
     stamina: 13
     breathSeconds: 2
     candyTimes: 3
-    bounce: 0.03
-    bouncesPerSecond: 2.3
+    bounce: 0.035
+    bouncesPerSecond: 2.6
     shuffle: 1
     glow: {r: 1, g: 0.02, b: 0, a: 1}
     missOpenTimes: 0.7
@@ -2762,6 +2799,23 @@ MonoBehaviour:
     punishGuardDown: 0.8
     breakTurtle: 2
     punishWhiffs: 1
+    snapChance:
+    - 0.4
+    - 0.45
+    - 0.5
+    snapWindUp: 0.13
+    snapTravel: 0.65
+    powerChance:
+    - 0.4
+    - 0.45
+    - 0.5
+    fakeChance:
+    - 0.25
+    - 0.3
+    - 0.35
+    fakeSeconds: 0.22
+    fakeFeints: 0.5
+    rhythmJitter: 0.4
   headKnock: {x: 0.8, y: 4.5}
   headTip: {x: 110, y: 800}
   headSpring: {x: 2.2, y: 0.36}
@@ -2807,6 +2861,7 @@ MonoBehaviour:
   haymakerEvery: 9
   travel: {x: 0.25, y: 0.3, z: 0.28, w: 0.32}
   swingTravel: 0.36
+  powerShield: 1.5
   angrierAfterKnockdown: 0.92
   tauntSeconds: 1.3
   shieldCost: {x: 3, y: 4, z: 4, w: 99}
@@ -2925,6 +2980,7 @@ MonoBehaviour:
   ballMeshRadius: 0.11396384
   body: {fileID: 5849294795394154383}
   startGap: 0.22
+  puffFromGap: 0.22
   shoulderSize: 1
   elbowSize: 0.4
   fistSize: 0.8
