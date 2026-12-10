@@ -211,6 +211,10 @@ namespace Game.Bonus
             FallOutOfWorld.Fell -= OnFell;
             if (away)
             {
+                // Destroyed while the player is still here: Currently Spawned Stuffs is being cleared (a Game Over), and the
+                // yard creatures this stage switched off go with it. Switching them back on now is an error ("can not be
+                // made active when they are being destroyed", gates check 2026-12-10), so they are left off.
+                frozen.Clear();
                 Restore();
                 // Cleared while the player was here (not a Game Over's new run, which places them itself): back to the yard.
                 if (head != null && (head.position - transform.position).magnitude < 60f) MovePlayer(returnSpot, returnYaw);
