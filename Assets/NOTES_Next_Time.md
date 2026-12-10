@@ -57,8 +57,8 @@ Nothing built since 12-05 has been in the headset. Older items (11-19 to 12-03):
       should end the catch there too; not tested.
 
 ### 3. The user's look checks and calls
-- [ ] Shooting Slimes EASY: 40 slams / about 150 damage in 90 s on a standing player (gates check 12-10): keep, or fewer
-      flying slimes?
+- [x] Shooting Slimes EASY too hard (40 slams standing still): spits every 16-22 s now, EASY 9 slams / 34 damage, HARD 18 / 71
+      (12-10). Headset: enough slimes to shoot?
 - [ ] `Exports/Xmas/MORNING_NOTES.md` pictures, sections 2-11: snowballs, snowman boss, tree, snow bugs, prints, rooms
       and rooftop, decor and snow, seamless snow, coal stones, laughing face.
 - [ ] Snow floors indoors + magic snow and glints everywhere (MORNING_NOTES 14): too bright in the warm rooms? Glints
@@ -126,6 +126,10 @@ SeedsIntoSoil (6 flags incl. Boots_Gear + The_Seed, or GatePieces) + BonusPieces
   lost). (5) 3 warnings "[Bowling_Arena(Clone)] No chest 0/1/2" (the valley empties them on purpose). (1), (3)-(5) not fixed: user's call.
 - FIXED (user's go): `ShootingSlimesStage.OnDestroy` clears its frozen list before `Restore()` when the player is still away
   (those yard creatures are being destroyed with Currently Spawned Stuffs). Re-test, the same death: 0 errors (was 2).
+- TUNED (user's go): (1) was no bug (EASY gets no 2x, a slime slams once; 3.2-4.6 s spits = about 45 slimes in 90 s; the 12-10
+  10 slams were a test artifact). Shooting Slimes `spitEvery` 3.2-4.6 -> **16-22 s** (prefab + code default). Standing still,
+  forced start: EASY 9 slams, 120 -> 86 hp; HARD 18 slams, 120 -> 49; both won (+3 / +6), 0 errors. Fewer targets to shoot:
+  if too few, lower Slime Bomber `faceShare` (0.5) instead. Not committed.
 
 **BUILT 2026-12-10 (K: PC, side session "special-stages-gates"): THE 3 GATE BONUS STAGES.** User: each gate ends in a
 special stage that gives extra pieces of the Seed ("the defend for the Tree stage becomes harder or easier, defend on

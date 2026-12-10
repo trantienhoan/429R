@@ -39,7 +39,7 @@ namespace Game.Bonus
         [Min(0)] [SerializeField] private int easyPieces = 1;
         [Min(0)] [SerializeField] private int hardPieces = 2;
         [Tooltip("Each big slime spits a flying slime every this many seconds (random between; the Easy bow).")]
-        [SerializeField] private Vector2 spitEvery = new(3.2f, 4.6f);
+        [SerializeField] private Vector2 spitEvery = new(16f, 22f);
         [Tooltip("Each big slime keeps at most this many of its flying slimes out at once (the Easy bow).")]
         [Min(1)] [SerializeField] private int mostOutEach = 3;
         [Tooltip("The Hard bow: this many times the flying slimes (out at once, and spat this much more often).")]
