@@ -9527,6 +9527,22 @@ MonoBehaviour:
   hudByHeart: 1
   hudByHeartSize: 0.26
   hudByHeartOffset: {x: 0.004, y: 0.002}
+  sparkleMaterial: {fileID: 2100000, guid: 75541fded52153f44bfed8dcea4c7d47, type: 2}
+  sparklesPerSecond: 30
+  fireworks: {fileID: 4623798490042213957, guid: e1812b1d90f61c94dab0f126b70eb3f3,
+    type: 3}
+  fireworkEvery: {x: 6, y: 10}
+  fireworkFirstAfter: 8
+  fireworkScale: 1
+  fireworkSound: {fileID: 8300000, guid: 87cf47d1a1f62ab44998611c0b5558ac, type: 3}
+  fireworkVolume: 0.5
+  milestoneEvery: 100
+  milestoneCandies: 6
+  milestoneSize: 14
+  milestoneColour: {r: 1, g: 0.85, b: 0.3, a: 1}
+  milestoneFont: {fileID: 11400000, guid: cb4516ac98eb5854ea4d7a8f558eb4da, type: 2}
+  milestoneSound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+  milestoneVolume: 0.8
   boardSpot: {x: -4.55, y: 1.55, z: -18}
   boardFacing: {x: 0.6, y: 0, z: 0.8}
   boardMaterial: {fileID: 2100000, guid: e1113f76f7734824ea0c76c1a98b7ed0, type: 2}

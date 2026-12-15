@@ -33,6 +33,14 @@ namespace Game.EditorTools
         private const string PresentMesh = "Present_Box";
         private const string CoalFbx = "Assets/Models/PlayGround/rock_1_small.fbx";
         private const string CoalMatPath = "Assets/Materials/Whack/Whack_Clock_Hand_Mat.mat";
+        // The coal's own look (user 2026-12-15: "make the coal lump easier to see"): a copy of the clock hands' material,
+        // charcoal grey and glossy so it catches the light in a dark hole. Remade every run.
+        private const string CoalLookPath = ChristmasThemeSetup.MaterialsFolder + "/Whack_Xmas_Coal_Mat.mat";
+        private static readonly Color CoalColour = new(0.2f, 0.19f, 0.2f, 1f);
+        private const float CoalGloss = 0.8f;
+        // The coal's size: the head's (the skull was 0.9), and at least this share of its width tall (the rock is flat).
+        private const float CoalSize = 1.05f;
+        private const float CoalTallShare = 0.65f;
         private const string GoldMatPath = "Assets/Prefabs/Items/Revive_Coin/Revive_Coin_Gold.mat";
         private const string RimMeshPath = ChristmasThemeSetup.Folder + "/Whack_Xmas_Snow_Rim.asset";
         private const string BoardBulbsPath = ChristmasThemeSetup.Folder + "/Whack_Xmas_Board_Bulbs.asset";
@@ -68,7 +76,7 @@ namespace Game.EditorTools
             var present = meshes.FirstOrDefault(m => m.name == PresentMesh + "_Gold") ?? meshes.FirstOrDefault(m => m.name == PresentMesh);
             var presentMat = AssetDatabase.LoadAssetAtPath<Material>(ThemePresentBoxMenu.PresentMatPath);
             var coal = AssetDatabase.LoadAllAssetsAtPath(CoalFbx).OfType<Mesh>().FirstOrDefault();
-            var coalMat = AssetDatabase.LoadAssetAtPath<Material>(CoalMatPath);
+            var coalMat = CoalLook(AssetDatabase.LoadAssetAtPath<Material>(CoalMatPath));
             var goldMat = AssetDatabase.LoadAssetAtPath<Material>(GoldMatPath);
             var snowMat = AssetDatabase.LoadAssetAtPath<Material>(SnowmanBridgeSetupMenu.BridgeSnowPath);
             var glow = AssetDatabase.LoadAssetAtPath<Material>(SnowmanBridgeSetupMenu.BulbGlowPath);
@@ -110,7 +118,8 @@ namespace Game.EditorTools
                     var skullModel = Model(skull.transform);
                     var skullBox = headBox;
                     if (skullModel != null) LocalBounds(skull.transform, skullModel, out skullBox);
-                    Swap(skull.transform, CoalPart, coal, new[] { coalMat }, skullBox, Mathf.Max(skullBox.size.x, skullBox.size.y, skullBox.size.z) * 0.9f);
+                    Swap(skull.transform, CoalPart, coal, new[] { coalMat }, skullBox, Mathf.Max(skullBox.size.x, skullBox.size.y, skullBox.size.z) * CoalSize);
+                    Chunky(skull.transform.Find(CoalPart), coal.bounds, skullBox);
                     on.Add(ThemeMenu.PathOf(skull.transform.Find(CoalPart), root.transform));
                     if (skullModel != null) off.Add(ThemeMenu.PathOf(skullModel, root.transform));
 
@@ -251,6 +260,37 @@ namespace Game.EditorTools
             go.transform.localScale = Vector3.one * scale;
             go.transform.localPosition = new Vector3(where.center.x - mb.center.x * scale, where.min.y - mb.min.y * scale, where.center.z - mb.center.z * scale);
             go.SetActive(false);
+        }
+
+        // The coal's material (see CoalLookPath): made from the clock hands' once, its colour and gloss set every run.
+        private static Material CoalLook(Material from)
+        {
+            if (from == null) return null;
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(CoalLookPath);
+            if (mat == null)
+            {
+                mat = new Material(from) { name = "Whack_Xmas_Coal_Mat" };
+                AssetDatabase.CreateAsset(mat, CoalLookPath);
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", CoalColour);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", CoalColour);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", CoalGloss);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        // The rock is flat: stretched up to Coal Tall Share of its width, still sitting on the skull's bottom.
+        private static void Chunky(Transform coal, Bounds mesh, Bounds where)
+        {
+            if (coal == null) return;
+            var s = coal.localScale;
+            float wide = Mathf.Max(mesh.size.x, mesh.size.z) * s.x;
+            float tall = mesh.size.y * s.y;
+            if (tall <= 0.0001f || tall >= wide * CoalTallShare) return;
+            s.y *= wide * CoalTallShare / tall;
+            coal.localScale = s;
+            var p = coal.localPosition;
+            coal.localPosition = new Vector3(p.x, where.min.y - mesh.min.y * s.y, p.z);
         }
 
         // The bauble's gold cap: a short cylinder sunk a little into the top of the ball.

@@ -179,9 +179,11 @@ namespace Game.Bonus
         [SerializeField] private int towerExpEach = 6;
         [Tooltip("Seconds added for every floor broken (user 2026-12-04: a time bonus for each broken floor, and the whole " +
                  "round 90 s at the most: Seconds 30 + 5 floors x 12 = 90; the 6th floor's bonus comes after the last " +
-                 "break). At 2.5 punches a second that's ~220 punches, so 300 health needs red hands part of the time.")]
+                 "break). At 2.5 punches a second that's ~220 punches, so 300 health needs red hands part of the time. " +
+                 "User 2026-12-15 (\"gives too much times\"; their run: 5 floors in 32 s, 58 s left): Seconds 20 + 6 a " +
+                 "floor, about 12 s spare at their pace.")]
         [Min(0f)]
-        [SerializeField] private float towerBonusSeconds = 12f;
+        [SerializeField] private float towerBonusSeconds = 6f;
         [Tooltip("How much the bottom one jiggles when hit, as a share of the old way's (the floors above sway with it).")]
         [Range(0f, 1f)]
         [SerializeField] private float towerJiggle = 0.6f;

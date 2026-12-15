@@ -23,7 +23,8 @@ namespace Game.Bonus
     ///   seconds; a bell at each start and end. The song (the jigsaw's 90 s songs) ends with the last bell.
     /// - After the last bell: the board shows HITS and KNOCKDOWNS, the man bows and pops away, the candies won pour out
     ///   where its head was and the Candy Helmet feeds them to the player; then the round is over (Finished).
-    /// No health is lost in here: its punches only take candies. Inside it the player plays with level-0 stats (Play
+    /// Its landed punches take candies and health (user 2026-12-15; never the last of it: no dying in here). Inside it the
+    /// player plays with level-0 stats (Play
     /// Bonus Round adds Special Stage Stats).
     /// </summary>
     [DisallowMultipleComponent]
@@ -76,6 +77,26 @@ namespace Game.Bonus
         [Tooltip("A sound with the K.O. (e.g. a cheer). Empty: the bells only.")]
         [SerializeField] private AudioClip koSound;
         [Range(0f, 1f)] [SerializeField] private float koVolume = 1f;
+
+        [Header("His punches hurt (user 2026-12-15: \"the expert snowman ... I can't feel no damage he did\")")]
+        [Tooltip("His landed punches take health as well as candies, as the Boxing Gate's do (the PlayerHealth FSM's " +
+                 "Damage 6-9 / DamageHeavy 40-50 times the share below, before Toughness). Off: candies only, the old way.")]
+        [SerializeField] private bool punchesHurt = true;
+        [SerializeField] private string jabEvent = "Damage";
+        [Min(0f)] [SerializeField] private float jabShare = 1f;
+        [Tooltip("Hooks, uppercuts, swings.")]
+        [SerializeField] private string punchEvent = "Damage";
+        [Min(0f)] [SerializeField] private float punchShare = 1.5f;
+        [Tooltip("A power punch hurts this many times a normal one.")]
+        [Min(1f)] [SerializeField] private float powerHits = 1.5f;
+        [SerializeField] private string haymakerEvent = "DamageHeavy";
+        [Min(0f)] [SerializeField] private float haymakerShare = 0.5f;
+        [Tooltip("The shares times this by his level: x Easy, y Hard, z Expert.")]
+        [SerializeField] private Vector3 levelHurt = new(1f, 1.25f, 1.5f);
+        [Tooltip("The most Damage (x) and DamageHeavy (y) take before Toughness: his punches never take the player below " +
+                 "Keep Health (a bonus round: no dying in here).")]
+        [SerializeField] private Vector2 mostDamage = new(9f, 50f);
+        [Min(1f)] [SerializeField] private float keepHealth = 1f;
 
         [Header("The Christmas ring (user pick S1, 2026-12-15)")]
         [Tooltip("Posts and ropes with fairy lights round the fight, made where the man stacks up (between him and the " +
@@ -270,6 +291,7 @@ namespace Game.Bonus
             Play(riseSound, spot, 1f);
             man.Begin(spot, facing);
             man.KnockedDown += OnKnockedDown;
+            man.PunchEnded += OnPunchEnded;
             MakeRing(spot, eyes, facing);
             while (man != null && !man.Ready) yield return null;
             if (man == null)
@@ -578,6 +600,39 @@ namespace Game.Bonus
         // ---------- Fireworks, puffs, sounds ----------
 
         // Two fireworks beyond where the man stood, one each side, then one in the middle.
+        // His punch landed on the player: it hurts (user 2026-12-15), as the Boxing Gate's, more by his level, but never
+        // below Keep Health.
+        private void OnPunchEnded(PumpkinBoxer.Move move, PumpkinBoxer.Outcome outcome)
+        {
+            if (!punchesHurt || outcome != PumpkinBoxer.Outcome.Hit || man == null) return;
+            if (playerHealth == null)
+            {
+                var origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+                if (origin != null)
+                    foreach (var fsm in origin.GetComponents<PlayMakerFSM>())
+                        if (fsm.FsmName == "PlayerHealth") playerHealth = fsm.FsmVariables.FindFsmFloat("PlayerHealth");
+            }
+            if (playerHealth == null || Saving.Checkpoints.IsDying) return;
+            bool heavy = move == PumpkinBoxer.Move.Haymaker;
+            string healthEvent = heavy ? haymakerEvent : move == PumpkinBoxer.Move.Jab ? jabEvent : punchEvent;
+            float share = heavy ? haymakerShare : move == PumpkinBoxer.Move.Jab ? jabShare : punchShare;
+            if (man.LastPower) share *= powerHits;
+            share *= man.Difficulty switch
+            {
+                PumpkinBoxer.Level.Easy => levelHurt.x,
+                PumpkinBoxer.Level.Hard => levelHurt.y,
+                _ => levelHurt.z,
+            };
+            float room = playerHealth.Value - keepHealth;
+            float most = (heavy ? mostDamage.y : mostDamage.x) * share;
+            if (room <= 0f || string.IsNullOrEmpty(healthEvent) || share <= 0f) return;
+            if (most > room) share *= room / most;
+            PlayerDamageShare.Next(share);
+            Weapons.Blast.SendToPlayer(healthEvent);
+        }
+
+        private HutongGames.PlayMaker.FsmFloat playerHealth;
+
         // A knockdown in a round counts towards the K.O. (not in the rests).
         private void OnKnockedDown(int total)
         {

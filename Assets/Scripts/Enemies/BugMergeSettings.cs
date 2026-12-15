@@ -47,6 +47,10 @@ namespace Game.Enemies
         [Tooltip("Times the merged bugs' health added up = the fat bug's health (1 = just theirs).")]
         [Min(0.1f)]
         [SerializeField] private float healthTimes = 1f;
+        [Tooltip("The fat bug's Toughness (Enemy Hit Damage) is its prefab's times this (user 2026-12-15: \"x2 the " +
+                 "toughness\"): harder hits are needed to hurt it. 1 = the prefab's.")]
+        [Min(0.1f)]
+        [SerializeField] private float toughnessTimes = 2f;
         [Tooltip("They merge only when they're all within this many metres of their middle (they run there).")]
         [Min(0.5f)]
         [SerializeField] private float maxSpread = 3f;
@@ -115,6 +119,7 @@ namespace Game.Enemies
         public int MaxGroup => Mathf.Max(MinGroup, maxGroup);
         public int MaxFatAlive => maxFatAlive;
         public float HealthTimes => healthTimes;
+        public float ToughnessTimes => toughnessTimes;
         public float MaxSpread => maxSpread;
         public float MaxRise => maxRise;
         public float KeepAway => keepAway;

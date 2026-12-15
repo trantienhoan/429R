@@ -1,4 +1,4 @@
-# Next time: where we stopped (2026-12-15: 7 special stage picks BUILT, NOT tested, 4 menus NOT RUN; see 2026-12-15)
+# Next time: where we stopped (2026-12-15 night: record fixes (tree/gifts, sparring damage, totem clock, merge, bee) + the 4 stage-pick menus, all Editor-tested on the second PC; NOT committed)
 
 **State (checked 2026-12-10 on the second PC, from git):** everything up to commit `12a8ffe5` (2026-12-10) is
 committed, the 12-08 to 12-10 work too: where a block below says "nothing committed" or "not committed", that was true
@@ -29,9 +29,9 @@ The short list; the details and the smaller items are in TO DO below.
 3. Windows build + upload. Once players come in: `python Exports/Achievements/read_steam_stats.py`.
 4. Never tested: props that break only through a PlayMaker FSM (no C# health). Do they count as breaks?
 
-**B. The 7 special stage picks (12-15): built, never tested.** Run the 4 menus (2026-12-15 block, MENUS TO RUN), then
-   play each one: the BONUS ROUND card, the sparring K.O. + Christmas ring, the Christmas whack, and the back road's
-   sparkles, fireworks and 100 m signs.
+**B. The 7 special stage picks (12-15): menus RUN + Editor-tested (12-15 evening, second PC; see "TESTED" in the
+   2026-12-15 block).** Left: commit the changed prefabs; your look checks (coal in a dark hole, the card over each
+   round's sign in the real rooms); the headset (frame time with sparkles + fireworks).
 
 **C. Headset (Quest) pass:** nothing built since 12-05 has been in the headset (section 1 below).
 
@@ -87,9 +87,9 @@ Nothing built since 12-05 has been in the headset. Older items (11-19 to 12-03):
       (Super Man, rope walls); gate 3 (dark night, sonic boom).
 
 ### 2. Never played for real (the Editor tests jumped or forced these)
-- [ ] **The 7 special stage picks (2026-12-15), built without any test:** run the 4 menus in the 2026-12-15 block (MENUS TO
-      RUN), then play each: the BONUS ROUND card, the sparring K.O. + Christmas ring, the Christmas whack, the back road's
-      sparkles / fireworks / 100 m signs.
+- [ ] **The 7 special stage picks (2026-12-15):** menus run + Editor-tested 12-15 evening with GAMESTAGES jumps and test
+      hooks (rounds on the start rooftop, not in their rooms). Still to play for real: each house bonus round in its own room
+      (card over its sign), a K.O. by real punches at HARD/EXPERT, a whack round with real mallets.
 - [x] The seal on the rooftop after gates 2 and 3 (with their bonus pieces): gate 2 = 7 (4 on a bridge time-out),
       gate 3 = 9 (NORMAL, 2/3 rounds); gates check 12-10, Editor.
 - [ ] A played-through playroom (not checkpoint-jumped).
@@ -156,6 +156,33 @@ Word for word from before the tidy. All of it is committed now; "nothing committ
 
 ### 2026-12-15
 
+**FIXED 2026-12-15 night (second PC, from the user's 20:43 recording + Player.log; Editor-tested, `_claude_test` deleted;
+NOT committed, no scene change).** User: "the deco tree and gift boxes cannot be interacted with, make them box be grabbable
+and breakable, the Tree can be broken also. The Snowman boxing does no damage to Player? ... The snowball totem stage gives
+too much times ... The giant bug merged from many bugs should have the sum of their health, x2 the toughness. Make the
+flying bee sting close range more. The endless runner can't be found also. Why that?"
+- **Rooftop tree + gifts** (new `Themes/BreakableDecor.cs`, `Themes/DecorGiftBoxes.cs`, menu **Theme > Christmas Setup >
+  28 Rooftop Tree And Gifts**, RUN; changed only `Decor/Xmas_Small_Tree.prefab` + `Decor/Xmas_Gifts.prefab`). The tree has a
+  child "Break" (solid capsule r 0.42 h 1.72, 2.2 m tall at the rooftop's 1.3) + Breakable Decor: 15 health, punch 1 (>= 5 m/s
+  2), weapon/throw 2, player hits only; breaks with Smoke_Flash_Small_Puff, a wood_furniture_break clip and 4 candies, then
+  hides. The gift pile turns into 3 real Wood_Box presents (grab, throw, break: candies + a weapon) 1.5 s after the rooftop's
+  rise ends; boxes still there go with a puff when the rooftop goes. Tested: boxes at 10 s, a stacked pile in random colours;
+  the tree broke on the 8th hard punch, 1 box broke on one 9 m/s throw (dropped Hammer_Broom + candies). Pictures
+  `Documents/429R_claude_backups/2026-12-15/record_fixes/`.
+- **Sparring hurts** (`SparringRound.cs` "His punches hurt"): landed punches now take health too, as the Boxing Gate's (jab
+  Damage x1, hook/uppercut/swing x1.5, power x1.5, haymaker DamageHeavy x0.5), times the level (Easy 1 / Hard 1.25 /
+  Expert 1.5), never below 1 HP (no dying in a bonus round). In the recording his punches took 0 (heart 47 the whole bout).
+  Tested Expert, player standing still: 60 -> 48 -> 39 -> 30 -> 10 -> 2 -> 1, then held at 1.
+- **Totem clock** (`Bonus_Round.prefab`): Seconds 30 -> 20, a floor 12 -> 6 s. The user's run: 5 floors in ~32 s (235
+  punches, 83 perfect), clock went UP to 58. New numbers leave them ~12 s spare per floor. Not played since.
+- **Bug merge** (`BugMergeSettings` new Toughness Times 2, `BugMerge.cs`): health was already the sum (log: 6 spiders -> 41);
+  now Toughness x2 too. Tested: 9 Spider_Normal 123 HP, toughness 1 -> Spider_Fat 123 HP, toughness 2.
+- **Bee sting closer** (`Bee_Smarter.prefab` Sting: max distance 1.6 -> 1.0 m, lunge 0.8 -> 0.5, Homing Reach 0.7 -> 0.4;
+  all bee variants inherit). Not played.
+- **Runner "can't be found"**: not a bug. The back road opens only in GAMESTAGES "Stage 1 - The Start" (after the Fairy is
+  freed, until the seed). In the recording the user died in the Storage, the run restarted, and at 5:22 walked the arm during
+  the dark "Move to Fairy" walk: NOTHING HERE YET. Explained to the user; nothing changed.
+
 **BUILT 2026-12-15 (K: PC, side session "special-stages-gates"): 7 SPECIAL STAGE PICKS. Built, NOT tested in Play** (user:
 "do it without testing"; the Unity Editor was closed). Every changed .cs passed the offline compile check (game + Editor,
 0 errors). No prefab, scene or asset was changed by hand: the picks that need one come with a menu, **NOT RUN YET** (list
@@ -165,7 +192,23 @@ fireworks, R2 Milestones". Not picked: T1-T3, R3, U2. **Dropped after the build 
 in the Storage ("remove paint bee as storage room's bonus round. There should be no bonus round at that stage, too soon":
 its menu was deleted unrun, Paint Bees stays unused, the Storage has no bonus as before) and the W3 Christmas song ("Keep the
 old songs": the song slot was taken out of WhackRound again, the jigsaw songs play at Christmas too).
-- **MENUS TO RUN (not run yet), in Unity, out of Play (prefabs only, no scene change):**
+- **TESTED 2026-12-15 evening (second PC, Editor, `_claude_test` deleted; no scene change; prefabs changed by the menus,
+  NOT committed).** All 4 menus ran clean: tip 34 added; back road set; ring prefab (4 posts, 12 ropes, 112 bulbs); whack
+  (snow rim, 62 board bulbs, 13 heads, 82 rows). Play, 0 game errors:
+  - A1 card: "BONUS ROUND!" + "You beat every bug before you took the seed." shows on Bonus Round LR and PR (earned).
+  - S2 + S1 (LR, EASY, Test: Knock It Down x3): K.O. in round 1 at the 3rd down, board "K.O.!", end board "K.O. IN ROUND
+    1! / HITS 0 KNOCKDOWNS 3 / CANDY 14"; the ring stood between the man and the player (player inside it), lights on,
+    and was gone when the round finished (GAMESTAGES went on to Pumpkin_7).
+  - W1 + W2 (PR): all Xmas parts on (13/13 present, coal, bauble cap; rim; board bulbs; WHACK-A-SNOWMAN on, old title
+    off); heads look right (present, green bauble + "+2s", coal); coal breaks into dark pieces. The near-black coal (6 cm tall) was hard to
+    see in a dark hole: FIXED same evening (user: "make the coal lump easier to see"): menu 27 now gives it its own
+    `Assets/Themes/Christmas/Materials/Whack_Xmas_Coal_Mat.mat` (charcoal grey 0.2, gloss 0.8; Coal Colour / Coal Gloss)
+    and makes it the head's size, stretched to 65% of its width tall (about 15 x 8 cm; Coal Size / Coal Tall Share);
+    menu re-run + pictured (`whack_coal_v2_*.png`).
+  - R1 + R2 (Stage 1, Test: Open Now, player slid down the road at 9 m/s): sparkles 120 up; first firework 8.0 s after the
+    drop, a pair seen at 27 s; "100 m!" at 100 m, then 200 and 300 m, each with the candy shower; 180-230 fps in the Editor.
+  - Pictures: `C:/Users/ADMIN/Documents/429R_claude_backups/2026-12-15/stage_picks/`.
+- **MENUS (RUN 2026-12-15 evening), in Unity, out of Play (prefabs only, no scene change):**
   1. Tools > 429 Game > Menu > **Add Bonus Round Tip** (A1; Knight.prefab's Tip Board, 1 tip + hint at the end).
   2. Tools > 429 Game > Runner > **Back Road Sparkles, Fireworks And Milestones** (R1 + R2; Rooftop_Base_Z). Undo: Back Road
      Show Off.

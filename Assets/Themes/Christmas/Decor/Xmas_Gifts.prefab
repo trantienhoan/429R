@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1426081172703780032}
   - component: {fileID: 5002326520217863773}
   - component: {fileID: 4051608291693209629}
+  - component: {fileID: 8187765299919339466}
   m_Layer: 0
   m_Name: Xmas_Gifts
   m_TagString: Untagged
@@ -103,3 +104,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65118a7004de37b4db5b038034a0ebe3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeDecor
+--- !u!114 &8187765299919339466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5448424375081256056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57ef7057102830243ba885d24bfc158e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.DecorGiftBoxes
+  box: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964, type: 3}
+  spots:
+  - {x: -0.25, y: 0, z: 0, w: 8}
+  - {x: 0.27, y: 0, z: 0.05, w: -15}
+  - {x: 0, y: 0.38, z: 0.02, w: 30}
+  settleSeconds: 1.5
+  puff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+  puffSize: 1

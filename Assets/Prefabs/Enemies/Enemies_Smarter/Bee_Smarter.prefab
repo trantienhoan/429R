@@ -3567,8 +3567,8 @@ MonoBehaviour:
     animation: attack
     weight: 1
     minDistance: 0
-    maxDistance: 1.6
-    lunge: 0.8
+    maxDistance: 1
+    lunge: 0.5
     hitFrom: 0.35
     hitUntil: 0.65
     duration: 1
@@ -3664,7 +3664,7 @@ MonoBehaviour:
   climbSpeed: 3
   diveSpeed: 5
   homingSting: 1
-  homingReach: 0.7
+  homingReach: 0.4
   lockAimAtWindUp: 1
   leadWalkingPlayer: 0
   leadReach: 2.5

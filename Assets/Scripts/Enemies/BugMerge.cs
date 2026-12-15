@@ -357,7 +357,12 @@ namespace Game.Enemies
 
             var fat = Instantiate(prefab, at, turn, left[0].t.parent);
             if (fat.TryGetComponent(out SpiderBrain brain)) brain.MadeByMerge(startHealth, sizeAt);
-            if (settings.AddUpExp && exp > 0 && fat.TryGetComponent(out EnemyHitDamage fatHits)) fatHits.Exp = exp;
+            if (fat.TryGetComponent(out EnemyHitDamage fatHits))
+            {
+                if (settings.AddUpExp && exp > 0) fatHits.Exp = exp;
+                // Tougher than the bugs it's made of (user 2026-12-15: "x2 the toughness").
+                fatHits.Toughness *= settings.ToughnessTimes;
+            }
             // It takes their place in what waits for them: their waves, a Flag When All Gone.
             foreach (var m in left)
             {
@@ -375,7 +380,7 @@ namespace Game.Enemies
             if (settings.Puff != null) EffectPool.Play(settings.Puff, puffAt, settings.PuffSize, 2f);
             PlayAt(settings, puffAt);
             Count++;
-            Debug.Log($"[Bug Merge] {left.Count} {kind.kind} bugs merged into {fat.name}: health {startHealth}, EXP {exp}, size {sizeAt:0.##} of its range");
+            Debug.Log($"[Bug Merge] {left.Count} {kind.kind} bugs merged into {fat.name}: health {startHealth}, toughness {(fatHits != null ? fatHits.Toughness : 0f):0.##}, EXP {exp}, size {sizeAt:0.##} of its range");
             Merged?.Invoke(fat, left.Count);
         }
 
