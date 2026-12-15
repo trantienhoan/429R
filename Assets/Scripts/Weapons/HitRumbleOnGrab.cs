@@ -49,6 +49,8 @@ namespace Game.Weapons
         private static void OnGrabbed(SelectEnterEventArgs args)
         {
             if (args.interactableObject is not XRGrabInteractable grab || grab == null) return;
+            // Every grab, for the achievements and stats (Player Events).
+            Game.Combat.PlayerEvents.RaiseGrabbed(grab);
             if (grab.TryGetComponent<HitRumble>(out _)) return;
             // Its Rigidbody (an XR Grab Interactable always has one) gets the collisions of all its colliders.
             var rumble = grab.gameObject.AddComponent<HitRumble>();

@@ -1,4 +1,4 @@
-# Next time: where we stopped (2026-12-10; notes tidied the same day)
+# Next time: where we stopped (2026-12-15: 7 special stage picks BUILT, NOT tested, 4 menus NOT RUN; see 2026-12-15)
 
 **State (checked 2026-12-10 on the second PC, from git):** everything up to commit `12a8ffe5` (2026-12-10) is
 committed, the 12-08 to 12-10 work too: where a block below says "nothing committed" or "not committed", that was true
@@ -14,11 +14,54 @@ search there for an older feature's menus, knobs and gotchas. The file as it was
 
 Two PCs: the **K: PC** (has K:/WORK_2026/08_04/_claude/ with the boss round-3 files) and the **second PC** (no K:). Claude's memory, backups and test scripts stay on each PC, so everything needed to go on is written here.
 
+## STILL TO COMPLETE (reminder, 2026-12-15): start here
+The short list; the details and the smaller items are in TO DO below.
+
+**A. Steam achievements: the Editor tests all passed (12-15); the Steam side is left (all yours):**
+1. Steamworks > App Admin > Stats & Achievements: create the 29 stats and 53 achievements with the API names in
+   `Exports/Achievements/ACHIEVEMENTS_PLAN_2026-12-15.md` ("Steamworks: what to create").
+   - Progress Stat: BUGS_500 to BUGS_10000 = BUGS_SMASHED; SLIMES_100 = SLIMES_KILLED; HEADS_100 = HEADS_KILLED.
+   - Icons: bulk upload from `Exports/Achievements/Icons/` (the file names match).
+   - Then **Publish**.
+2. One test with Steam open: play a little in the Editor and see an unlock show in Steam. Afterwards run
+   Tools > 429 Game > Steam > **Reset My Achievements And Stats**, because the Editor with Steam open uses your REAL
+   account.
+3. Windows build + upload. Once players come in: `python Exports/Achievements/read_steam_stats.py`.
+4. Never tested: props that break only through a PlayMaker FSM (no C# health). Do they count as breaks?
+
+**B. The 7 special stage picks (12-15): built, never tested.** Run the 4 menus (2026-12-15 block, MENUS TO RUN), then
+   play each one: the BONUS ROUND card, the sparring K.O. + Christmas ring, the Christmas whack, and the back road's
+   sparkles, fireworks and 100 m signs.
+
+**C. Headset (Quest) pass:** nothing built since 12-05 has been in the headset (section 1 below).
+
+**D. Never played for real** (section 2) and **your look checks and calls** (section 3).
+
 ## TO DO (open items only; tick them off here, delete them when done)
 
 Goal (user 2026-11-27, see PLAN): a smooth, finished game; no big new systems. Focus (user 12-08): the Christmas MAIN
 game; the user opened the gates again for the bonus stages (12-10). Older OPEN / NOT DONE lines (12-07 and before) stay
 in their blocks in `Exports/Notes/NOTES_History.md`.
+
+### 0. Steam achievements + tracking (built 12-15, Editor-tested 12-15; the Steam side is left)
+- [ ] Create the 29 stats + 53 achievements on Steamworks and Publish (table: `Exports/Achievements/ACHIEVEMENTS_PLAN_2026-12-15.md`).
+      BUGS_500/1000/2000/3000/10000 (12-15, bugs smashed; 10000 = the "keep counting" one): each gets Progress Stat =
+      BUGS_SMASHED, 0 to its count, so its page shows the count. SLIMES_100 (12-15): Progress Stat = SLIMES_KILLED, 0 to 100.
+      HEADS_100 (12-15, "Head" = pumpkin or snowball): Progress Stat = HEADS_KILLED, 0 to 100. Heads now count as kills, not breaks.
+- [x] Icons (12-15): `Exports/Achievements/Icons/` 53 x 2 (256 px, gold badge + cream SILHOUETTE, + grey locked copy,
+      Steam bulk names), remake with `Exports/Achievements/make_icons.py`; look over `sheet_achieved.png`.
+- [x] Stats reader (12-15): `python Exports/Achievements/read_steam_stats.py` = funnel %, every achievement %, stat totals,
+      +/- since the last saved run (saves in `Exports/Achievements/stats/`). Works once the stats are published.
+- [x] Play test 12-15 (Editor, hub on its Steam-off path): bugs/slimes/heads/enemies counts + unlocks, progress line, heads not
+      breaks, prop break, ROOM_STORAGE, NO_SWEAT both ways, no game errors (details in the plan's State).
+- [x] Play test 12-15 pm: all 3 gates to the rooftop + their bonus stages (GATE_*, ALL_GATES, SLIMES_HARD, SNOWMAN_BRIDGE,
+      BOWLING_ALL), Totem, sparring K.O., whack/runner score tables: all unlock right. Fixed: candies no longer count as
+      broken things; "weapon worn out" only for a thing in use (a paper box punched on the floor = a broken thing).
+- [x] Play test 12-15 pm (2): LEVEL_10/21, LEVEL_UP_GESTURE, FULL_ARMOR, SWEET_TOOTH, LEGENDARY all unlock at the right step.
+      CANDIES_EATEN counts only candies that add a buff (60 of 75 of one kind; max ~360 a run): user said keep as is.
+- [x] Play test 12-15 pm (3): a played whack round (99 whacks -> WHACK_PRO at time up) and back-road run (623 m -> ROAD_RUNNER,
+      RUNNER_CATCHES, FIRST_DEATH at the catch). A runner catch no longer adds to DAMAGE_TAKEN (user: leave it out; re-tested).
+- [ ] Still untested: once with Steam on + Reset My Achievements And Stats.
 
 ### 1. Headset pass (Quest)
 Nothing built since 12-05 has been in the headset. Older items (11-19 to 12-03): `Exports/HEADSET_CHECKLIST.md`.
@@ -44,6 +87,9 @@ Nothing built since 12-05 has been in the headset. Older items (11-19 to 12-03):
       (Super Man, rope walls); gate 3 (dark night, sonic boom).
 
 ### 2. Never played for real (the Editor tests jumped or forced these)
+- [ ] **The 7 special stage picks (2026-12-15), built without any test:** run the 4 menus in the 2026-12-15 block (MENUS TO
+      RUN), then play each: the BONUS ROUND card, the sparring K.O. + Christmas ring, the Christmas whack, the back road's
+      sparkles / fireworks / 100 m signs.
 - [x] The seal on the rooftop after gates 2 and 3 (with their bonus pieces): gate 2 = 7 (4 on a bridge time-out),
       gate 3 = 9 (NORMAL, 2/3 rounds); gates check 12-10, Editor.
 - [ ] A played-through playroom (not checkpoint-jumped).
@@ -104,9 +150,84 @@ answers:
 5. **Weapon repair bench**: the user likes it, and really wants a weapon CREATE bench, but "that'd be really complicated
    and I think that'd be too much just for this game": no create bench; the repair bench is liked, not planned yet.
 
-## Recent work, 2026-12-08 to 12-10 (newest first)
+## Recent work, 2026-12-08 to 12-15 (newest first)
 
 Word for word from before the tidy. All of it is committed now; "nothing committed" in a block was true when written.
+
+### 2026-12-15
+
+**BUILT 2026-12-15 (K: PC, side session "special-stages-gates"): 7 SPECIAL STAGE PICKS. Built, NOT tested in Play** (user:
+"do it without testing"; the Unity Editor was closed). Every changed .cs passed the offline compile check (game + Editor,
+0 errors). No prefab, scene or asset was changed by hand: the picks that need one come with a menu, **NOT RUN YET** (list
+below). Nothing committed. Ideas: `Exports/Special_Stages/SPECIAL_STAGES_2026-12-10.md`. The user's picks, word for word:
+"A1 Tell the player"; "S1 Christmas ring, S2 Real K.O., W1 Christmas heads, W2+W3 Machine + song"; "R1 Sparkles +
+fireworks, R2 Milestones". Not picked: T1-T3, R3, U2. **Dropped after the build (user's answers, 2026-12-15):** A2 Paint Bees
+in the Storage ("remove paint bee as storage room's bonus round. There should be no bonus round at that stage, too soon":
+its menu was deleted unrun, Paint Bees stays unused, the Storage has no bonus as before) and the W3 Christmas song ("Keep the
+old songs": the song slot was taken out of WhackRound again, the jigsaw songs play at Christmas too).
+- **MENUS TO RUN (not run yet), in Unity, out of Play (prefabs only, no scene change):**
+  1. Tools > 429 Game > Menu > **Add Bonus Round Tip** (A1; Knight.prefab's Tip Board, 1 tip + hint at the end).
+  2. Tools > 429 Game > Runner > **Back Road Sparkles, Fireworks And Milestones** (R1 + R2; Rooftop_Base_Z). Undo: Back Road
+     Show Off.
+  3. Tools > 429 Game > Theme > Christmas Setup > **26 Sparring Ring** (S1; builds `Assets/Themes/Christmas/
+     Sparring_Xmas_Ring.prefab` + 1 theme row on Sparring_Round). Works with the theme on Christmas.
+  4. Tools > 429 Game > Theme > Christmas Setup > **27 Whack Christmas** (W1, W2; new parts on Whack_Machine, about 82
+     theme rows). Works with the theme on Christmas.
+  (S2 needs no menu: the code's defaults; the prefab takes them as it loads.)
+- **A1 Tell the player.** A short "BONUS ROUND!" card (the level-up unlock card: in front, no pause, a hit breaks it, 3 s)
+  when any house bonus round starts, with "You beat every bug before you took the seed." (`PlayBonusRound.OnEnter`, the one
+  hook for all of them; `LevelUpNotice.ShowTitleCard` is new, public). Tip board line (menu 1): "Beat every bug in a room
+  before you take its seed", hint "You get a BONUS ROUND!" (`BonusRoundTipMenu.cs`; re-run = nothing, it finds the tip).
+- **S2 A real K.O.** (`SparringRound`): 3 knockdowns in one round (Ko Knockdowns; 0 = off) = the bout ends at once: "K.O.!"
+  on the board, the end bell 3 times, then the end board "K.O. IN ROUND n!" + hits + knockdowns, and 5 candies more times the
+  level's candy times (Easy +5, Hard +10, Expert +15; Ko Candies). Knockdowns needed per round (unchanged): Easy 5/6/6, Hard
+  6/7/8, Expert 7/8/9 hits each. Ko Sound slot empty (a cheer can go there). For the Steam achievements:
+  `public static event System.Action<SparringRound> SparringRound.KnockOut`, raised once per K.O. (as "K.O.!" shows).
+- **S1 Christmas ring** (menu 3): 4 corner posts (the Boxing Gate's rooftop light poles, 1.3 m), 3 ropes (the gate's rope
+  material), coloured fairy lights draped under the top 2 ropes (the back road's bulb colours, small bulbs), 3.8 m across. The
+  round makes it as the man stacks up, between him and the player, turned to the player; it grows out of the floor in 0.5 s
+  and goes at the end. A look only: no walls, no lights. It may stand into the Playroom's furniture (never pictured).
+- **W1 + W2** (menu 4; Whack_Machine, each a new part turned on by a theme row; Halloween as it was): gold head = the
+  user's Present_Box (its gold look, Xmas_Present_Mat; still spins); skull = a lump of coal (`PlayGround/rock_1_small` in
+  Whack_Clock_Hand_Mat near-black; whacked, it breaks into dark pieces: `WhackRound` takes the look's colour for an `Xmas_`
+  part); time head = a bauble (the green time ball without its snow face + a gold cap, Revive_Coin_Gold; "+2s" stays); snow
+  along the table's outer edge and 2 sides (a lumpy band read off the cabinet mesh, the Snowman Bridge snow); fairy lights
+  round the scoreboard; title "WHACK-A-SNOWMAN" (a red copy of the title, the old one off at Christmas). Songs: the old
+  jigsaw ones (W3 dropped, above).
+- **R1 + R2** (menu 2; `RunnerShow.cs`, new; `BackRoadRunner` "Sparkles, fireworks and milestones"; not per theme): sparkles
+  over the road ahead during the chase (the 12-09 mock-up's: Bonus Sky Star, 30 a second, gold to ice blue, a twinkle);
+  a Firework_Big burst 18-26 m ahead, 5.5-7.5 m to a side, every 6-10 s from 8 s after the drop, every third a pair (its
+  own bang + firework_launch); every 100 m a big gold "100 m!" (Socake, about 1.5 m high) 14 m ahead over the road that pops,
+  rises and fades in 2.8 s, a bell, and 6 candies falling onto the road 9-15 m ahead (`RunnerRoad.Shower`: they count like the
+  others, so +5 points and +0.1 m/s each, up to the +2 m/s cap).
+- **Check in Play (none of it was played):** the BONUS ROUND card over each round's own sign; a K.O. at each level; the ring's
+  size in the Playroom; the whack heads' sizes and the snow band on the real cabinet (read from its mesh, never seen); the
+  board bulbs' side; the 100 m sign's size and the shower; frame time with sparkles + fireworks on the Quest.
+
+### 2026-12-15
+
+**BUILT 2026-12-15 (K: PC, main session): STEAM ACHIEVEMENTS + PLAYER TRACKING. Code only, offline compile 0 errors, NOT
+tested in Play (the Editor was closed), no scene/prefab/GAMESTAGES change, not committed.** User: "build the draft first, keep
+the goal is that we can track the Player's gameplay, behaviours, where they drop the game, what they do a lot ... achievement
+when they break their 1st stuff by throwing, breaking or smashing ... kill mini boss without losing health (No sweat)".
+- HUB `Assets/Scripts/Steam/Achievements.cs` (starts itself at AfterSceneLoad, a hidden DontDestroyOnLoad watcher for the
+  GAMESTAGES "Door Shortcut" state): 46 achievements + 26 INT stats, API names and targets as constants at the top. Only
+  listens and calls SteamAchievements (Unlock / AddToStat / new RaiseStat / new IsUnlocked; unknown names now warn once).
+  Editor + Steam closed: logs `[Achievements] Would unlock X (Steam off)` once each. Demo and Quest: nothing.
+- FUNNEL (where players stop): one achievement per checkpoint via `Checkpoints.Reached` (CP Bedroom = Storage, CP 2.5 - BR,
+  CP LivingRoom, CP Scale LR, CP Rooftop, CP Boss) + boss wins + the whole Seed. Old saves: `SaveManager.SlotChosen` unlocks
+  what the save shows (level, boss wins, its checkpoint, whack/runner bests).
+- NEW HOOKS: `PlayerEvents.cs` (Combat): Thrown (ThrowAssist, real throws), Grabbed (HitRumbleOnGrab), Hurt
+  (DamageVignette.Hit), Died(withoutLoss) (Try Revive OnEnter, every death), Milestone(name) raised by GateExit.Begin (gate
+  won; which gate = BoxingGate.Running / BallValleyGate / CauldronDefence or ShootingSlimesStage present), BallValleyGate
+  (all bowling rounds won), BonusRound (Totem all floors), SpiderBrain.LetGo(knocked) (face cling knocked off),
+  SecretRoom.LightOn, PicturePuzzle.Won, BossWinPower.AddWin. `EnemyHitDamage.LastHitSource` (Fist / Weapon / Thrown / Arrow /
+  Blast / FairyBeam / Crush / Other; FairyBeam sets static `BeamTick` around its damage tick) for kills and breaks by way.
+- BREAKS: furniture `Died` with the player's last hit; a weapon tagged "Weapon" wearing out counts WEAPONS_WORN_OUT, not a
+  break. PlayMaker-only breakables (brass Jenga, dice, rooftop barrels, pictures) not counted. NO_SWEAT: no health lost (hit
+  or poison) from the mini boss's SpiderBrain.Started to its death.
+- KNOCKOUT = `Game.Bonus.SparringRound.KnockOut` (the S2 K.O., special stages session). Steamworks table + steps:
+  `Exports/Achievements/ACHIEVEMENTS_PLAN_2026-12-15.md`.
 
 ### 2026-12-10
 

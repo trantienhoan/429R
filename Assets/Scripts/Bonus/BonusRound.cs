@@ -1143,6 +1143,7 @@ namespace Game.Bonus
                     if (Broken >= total)
                     {
                         won = true;
+                        Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.TotemToppled);
                         // With the hat, the fireworks go up when it pops.
                         if (hat == null) StartCoroutine(Fireworks(new Vector3(at.x, spot.y, at.z)));
                         break;

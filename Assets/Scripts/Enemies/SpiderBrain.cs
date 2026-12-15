@@ -2756,6 +2756,7 @@ namespace Game.Enemies
         private void LetGo(bool knocked)
         {
             if (state != State.Cling) return;
+            if (knocked) Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.ClingKnockedOff);
             flungLeft = 0f;
             if (knocked && player != null && player.Camera != null && models != null)
             {

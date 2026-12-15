@@ -170,6 +170,9 @@ namespace Game.Runner
             public MeshRenderer renderer;
             public float y;
             public float spin;
+            // A candy shower's fall (Shower): from this height, started at Drop At (long ago = resting).
+            public float dropFrom;
+            public float dropAt = -10f;
         }
 
         private class Tile
@@ -193,6 +196,9 @@ namespace Game.Runner
         }
 
         private const float FlySeconds = 0.4f;
+        // A shower candy falls this long, then bounces this long.
+        private const float DropSeconds = 0.6f;
+        private const float DropBounceSeconds = 0.35f;
         private const float UnrollSeconds = 0.25f;
 
         private Setup setup;
@@ -452,6 +458,18 @@ namespace Game.Runner
                     candy.t.localRotation = Quaternion.Euler(0f, candy.spin, 0f);
                     var cp = candy.t.localPosition;
                     cp.y = candy.y + 0.05f * Mathf.Sin(now * 2.5f + candy.spin * 0.01f);
+                    // A shower candy: falls (gathering speed), then a little bounce, then bobs like the rest.
+                    float dropped = now - candy.dropAt;
+                    if (dropped < DropSeconds)
+                    {
+                        float fall = Mathf.Clamp01(dropped / DropSeconds);
+                        cp.y = Mathf.Lerp(candy.dropFrom, cp.y, fall * fall);
+                    }
+                    else if (dropped < DropSeconds + DropBounceSeconds)
+                    {
+                        float v = (dropped - DropSeconds) / DropBounceSeconds;
+                        cp.y += 0.3f * Mathf.Sin(Mathf.PI * v) * (1f - v);
+                    }
                     candy.t.localPosition = cp;
                 }
             }
@@ -724,6 +742,7 @@ namespace Game.Runner
             piece.t.SetParent(parent, false);
             piece.go.SetActive(true);
             piece.spin = Rand * 360f;
+            piece.dropAt = -10f;
             Dress(piece);
             return piece;
         }
@@ -1153,6 +1172,37 @@ namespace Game.Runner
         // ---------- the player and the giant ----------
 
         /// <summary>Candies within Pick Radius of the player (road space, across the floor) are picked: how many.</summary>
+        /// <summary>
+        /// A little candy shower (user pick R2, 2026-12-15: the 100 m milestones): Count candies fall from Height metres
+        /// above the candy height onto the road between From S and From S + Spread (road metres), over the three lanes,
+        /// not on a barrel. They are picked like the others (points, speed). Returns how many fell (only on road pieces
+        /// already there).
+        /// </summary>
+        public int Shower(float fromS, int count, float spread = 6f, float height = 3.5f)
+        {
+            int fell = 0;
+            float now = Time.time;
+            for (int i = 0; i < count * 3 && fell < count; i++)
+            {
+                float s = fromS + Rand * Mathf.Max(0.5f, spread);
+                Tile tile = null;
+                foreach (var t in tiles)
+                    if (s >= t.start + 0.4f && s <= t.start + setup.tileLength - 0.4f) { tile = t; break; }
+                if (tile == null) continue;
+                var at = new Vector3(Lanes[random.Next(0, Lanes.Length)] + (Rand - 0.5f) * 0.6f, setup.candyHeight, s - tile.start);
+                if (NearBarrel(tile, at, setup.barrelRadius + 0.4f)) continue;
+                var candy = TakeCandy(tile.root);
+                candy.t.localPosition = at + Vector3.up * height;
+                candy.y = at.y;
+                candy.dropFrom = at.y + height;
+                candy.dropAt = now + fell * 0.08f;
+                candy.t.localScale = Vector3.one * setup.candyScale;
+                tile.candies.Add(candy);
+                fell++;
+            }
+            return fell;
+        }
+
         public int Pick(Vector3 local)
         {
             int picked = 0;

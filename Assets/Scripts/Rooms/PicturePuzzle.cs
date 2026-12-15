@@ -1099,6 +1099,7 @@ namespace Game.Rooms
         private IEnumerator Won(Vector3 wallPos, Quaternion wallRot)
         {
             phase = Phase.Done;
+            Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.PuzzleSolved);
             // The whole painting takes the pieces' place; with none (Complete empty) the finished pieces stay as it.
             if (complete != null)
             {

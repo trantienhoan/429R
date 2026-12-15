@@ -43,7 +43,7 @@ namespace Game.Steam
 
             if (!SteamUserStats.SetAchievement(apiName))
             {
-                Debug.LogWarning($"[Steam] There's no achievement called '{apiName}'. Check its API name on the Steamworks site and that the change is published.");
+                if (Warned.Add(apiName)) Debug.LogWarning($"[Steam] There's no achievement called '{apiName}'. Check its API name on the Steamworks site and that the change is published.");
                 return false;
             }
             Store();
@@ -66,13 +66,29 @@ namespace Game.Steam
 
             if (!SteamUserStats.GetStat(apiName, out int value))
             {
-                Debug.LogWarning($"[Steam] There's no stat called '{apiName}'. Check its API name on the Steamworks site, that it's an INT stat set by the client, and that the change is published.");
+                if (Warned.Add(apiName)) Debug.LogWarning($"[Steam] There's no stat called '{apiName}'. Check its API name on the Steamworks site, that it's an INT stat set by the client, and that the change is published.");
                 return false;
             }
             if (!SteamUserStats.SetStat(apiName, value + amount)) return false;
 
             statsChanged = true;
             return true;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>
+        /// Shows Steam's "progress" popup for an achievement not unlocked yet ("Bug Smasher 200 / 500"). It only shows:
+        /// the count itself is a stat (Add To Stat). False without Steam, once it's unlocked, or at or past the target.
+        /// </summary>
+        public static bool ShowProgress(string apiName, int current, int target)
+        {
+            if (DemoBuild.IsDemo) return false;
+#if STEAM_BUILD
+            if (!SteamBootstrap.Initialized || string.IsNullOrEmpty(apiName) || current <= 0 || current >= target) return false;
+            if (!SteamUserStats.GetAchievement(apiName, out bool unlocked) || unlocked) return false;
+            return SteamUserStats.IndicateAchievementProgress(apiName, (uint)current, (uint)target);
 #else
             return false;
 #endif
@@ -90,6 +106,40 @@ namespace Game.Steam
             SteamUserStats.StoreStats();
             Debug.Log(done ? "[Steam] All achievements taken back and all stats set to 0 for this account." : "[Steam] Couldn't reset the stats and achievements.");
             return done;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>
+        /// Raises an integer stat to at least this value (a best: the highest level, the best runner score). Never
+        /// lowers it. False without Steam or if there's no stat with that API name.
+        /// </summary>
+        public static bool RaiseStat(string apiName, int value)
+        {
+            if (DemoBuild.IsDemo) return false;
+#if STEAM_BUILD
+            if (!SteamBootstrap.Initialized || string.IsNullOrEmpty(apiName)) return false;
+            if (!SteamUserStats.GetStat(apiName, out int now))
+            {
+                if (Warned.Add(apiName)) Debug.LogWarning($"[Steam] There's no stat called '{apiName}'. Check its API name on the Steamworks site, that it's an INT stat set by the client, and that the change is published.");
+                return false;
+            }
+            if (value <= now) return true;
+            if (!SteamUserStats.SetStat(apiName, value)) return false;
+            statsChanged = true;
+            return true;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>True when this Steam account already has the achievement (false without Steam).</summary>
+        public static bool IsUnlocked(string apiName)
+        {
+#if STEAM_BUILD
+            if (!SteamBootstrap.Initialized || string.IsNullOrEmpty(apiName)) return false;
+            return SteamUserStats.GetAchievement(apiName, out bool unlocked) && unlocked;
 #else
             return false;
 #endif
@@ -113,11 +163,15 @@ namespace Game.Steam
         private static bool statsChanged;
         private static float nextStore;
 
+        // Names Steam didn't know (not made or not published on Steamworks yet): warned about once each, not every call.
+        private static readonly System.Collections.Generic.HashSet<string> Warned = new();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             statsChanged = false;
             nextStore = 0f;
+            Warned.Clear();
         }
 
         /// <summary>Called by SteamBootstrap every frame: uploads changed stats when it's time.</summary>

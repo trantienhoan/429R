@@ -787,6 +787,7 @@ namespace Balls
             int times = bowl != null ? bowl.PickTimes : 1;
             int pieces = BowlingWon * piecesPerRound * times;
             BowlingPieces = pieces;
+            if (BowlingWon >= rounds) Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.BowlingAllWon);
             string level = bowl != null && bowl.PickedName.Length > 0 ? "  " + bowl.PickedName : "";
             var board = Board(head, "BOWLING " + BowlingWon + "/" + rounds + level + "\n<size=70%>+" + pieces + " pieces of the Seed</size>");
             yield return new WaitForSeconds(1f);

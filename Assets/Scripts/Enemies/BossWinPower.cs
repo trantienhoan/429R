@@ -96,6 +96,7 @@ namespace Game.Enemies
             lastWinAt = Time.unscaledTime;
             int next = Wins + 1;
             Unlocks.Add(WinPrefix + next);
+            Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.BossBeaten);
             Debug.Log($"[Boss Win Power] Boss beaten: {next} win(s) in this save. The next boss is stronger.");
         }
 

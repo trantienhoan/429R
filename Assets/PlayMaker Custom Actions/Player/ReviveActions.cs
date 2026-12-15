@@ -29,6 +29,8 @@ namespace HutongGames.PlayMaker.Actions
         public override void OnEnter()
         {
             flipping = false;
+            // Every death, for the achievements and stats (Player Events).
+            PlayerEvents.RaiseDied(Game.Combat.DeathWithoutLoss.On);
             // A death that costs nothing (the back road runner's catch, user 2026-12-01: "no losing anything ... no revive
             // here"): no coins, no revive used, the boong leftovers kept; straight to the game over and a new start.
             if (Game.Combat.DeathWithoutLoss.On)

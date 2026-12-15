@@ -455,11 +455,15 @@ namespace Game.Enemies
         private StompStep stomp;
         private float nextStomp;
 
+        /// <summary>A fat pumpkin burst (its health ran out): for the achievements' head count.</summary>
+        public static event System.Action<FatPumpkin> Broke;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             Alive = 0;
             everyone.Clear();
+            Broke = null;
         }
 
         private void OnEnable()
@@ -1491,6 +1495,7 @@ namespace Game.Enemies
             var parts = BurstInto(stuff);
             if (!popped) DropCandies(stuff, parts);
             if (exp > 0 && !noReward) Game.Leveling.PlayerLevel.AddExp(exp);
+            Broke?.Invoke(this);
             Destroy(gameObject);
         }
 

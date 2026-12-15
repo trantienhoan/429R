@@ -249,6 +249,32 @@ namespace Game.Runner
         [Tooltip("By the heart: metres from the heart's left edge (x) and above its top (y), at the heart's 0.5 m.")]
         [SerializeField] private Vector2 hudByHeartOffset = new(0.004f, 0.002f);
 
+        [Header("Sparkles, fireworks and milestones (user picks R1 + R2, 2026-12-15)")]
+        [Tooltip("Little stars twinkling in the air over the road ahead during the chase (gold to ice blue). Empty: none.")]
+        [SerializeField] private Material sparkleMaterial;
+        [Min(0f)] [SerializeField] private float sparklesPerSecond = 30f;
+        [Tooltip("A firework burst in the sky by the road ahead now and then (Firework_Big; one side, every third a pair). " +
+                 "Empty: none.")]
+        [SerializeField] private GameObject fireworks;
+        [Tooltip("Seconds between fireworks (at random between the two).")]
+        [SerializeField] private Vector2 fireworkEvery = new(6f, 10f);
+        [Tooltip("The first one this many seconds after the giant's drop.")]
+        [Min(0f)] [SerializeField] private float fireworkFirstAfter = 8f;
+        [SerializeField] private float fireworkScale = 1f;
+        [SerializeField] private AudioClip fireworkSound;
+        [Range(0f, 1f)] [SerializeField] private float fireworkVolume = 0.5f;
+        [Tooltip("Every this many metres: a big \"100 m!\" over the road ahead and a little candy shower. 0: none.")]
+        [Min(0)] [SerializeField] private int milestoneEvery = 100;
+        [Tooltip("Candies in a milestone's shower (picked like the others: points, and the speed-up).")]
+        [Min(0)] [SerializeField] private int milestoneCandies = 6;
+        [Tooltip("The sign's text size (about a metre and a half high at 14, 14 m ahead).")]
+        [SerializeField] private float milestoneSize = 14f;
+        [SerializeField] private Color milestoneColour = new(1f, 0.85f, 0.3f, 1f);
+        [Tooltip("The sign's font. Empty: TextMesh Pro's default.")]
+        [SerializeField] private TMP_FontAsset milestoneFont;
+        [SerializeField] private AudioClip milestoneSound;
+        [Range(0f, 1f)] [SerializeField] private float milestoneVolume = 0.8f;
+
         [Header("The scoreboard (all saves share it)")]
         [SerializeField] private Vector3 boardSpot = new(-4.55f, 1.55f, -18f);
         [Tooltip("The way the board faces (the rooftop's space).")]
@@ -320,6 +346,8 @@ namespace Game.Runner
         public RunnerGiant Giant => giant;
         public RunnerSky Sky => sky;
         public int Metres => Mathf.Max(0, Mathf.FloorToInt(bestS));
+        /// <summary>The player's eyes (the rooftop's own spot before the player is found).</summary>
+        public Vector3 HeadPosition => cam != null ? cam.transform.position : transform.position;
         public int Candies => picked;
 
         /// <summary>
@@ -739,6 +767,25 @@ namespace Game.Runner
             seenBites = 0;
             Go(Phase.Chasing);
             MakeHud();
+            // Sparkles, fireworks and the 100 m milestones (user picks R1 + R2, 2026-12-15): on the road, gone with it.
+            RunnerShow.Begin(this, road, new RunnerShow.Setup
+            {
+                sparkleMaterial = sparkleMaterial,
+                sparklesPerSecond = sparklesPerSecond,
+                fireworks = fireworks,
+                fireworkEvery = fireworkEvery,
+                fireworkFirstAfter = fireworkFirstAfter,
+                fireworkScale = fireworkScale,
+                fireworkSound = fireworkSound,
+                fireworkVolume = fireworkVolume,
+                milestoneEvery = milestoneEvery,
+                milestoneCandies = milestoneCandies,
+                milestoneSize = milestoneSize,
+                milestoneColour = milestoneColour,
+                milestoneFont = milestoneFont,
+                milestoneSound = milestoneSound,
+                milestoneVolume = milestoneVolume,
+            });
             if (rumble != null)
             {
                 rumbleSource = gameObject.AddComponent<AudioSource>();

@@ -65,6 +65,25 @@ namespace Game.Bonus
         [SerializeField] private AudioClip tickSound;
         [Range(0f, 1f)] [SerializeField] private float tickVolume = 0.6f;
 
+        [Header("A real K.O. (user pick S2, 2026-12-15)")]
+        [Tooltip("This many knockdowns in one round = K.O.!: the bout ends at once (no more rounds) with K.O. Candies more. " +
+                 "0: only the clock ends it.")]
+        [Min(0)] [SerializeField] private int koKnockdowns = 3;
+        [Tooltip("Candies more for a K.O., times the level's candy times (Easy 1, Hard 2, Expert 3).")]
+        [Min(0)] [SerializeField] private int koCandies = 5;
+        [Tooltip("The K.O. bell: the end bell this many times, quickly (ding ding ding).")]
+        [Min(1)] [SerializeField] private int koBells = 3;
+        [Tooltip("A sound with the K.O. (e.g. a cheer). Empty: the bells only.")]
+        [SerializeField] private AudioClip koSound;
+        [Range(0f, 1f)] [SerializeField] private float koVolume = 1f;
+
+        [Header("The Christmas ring (user pick S1, 2026-12-15)")]
+        [Tooltip("Posts and ropes with fairy lights round the fight, made where the man stacks up (between him and the " +
+                 "player, turned to them). Filled at Christmas only (a theme row: Christmas Setup 26 Sparring Ring); empty: " +
+                 "no ring. Only a look: no walls.")]
+        [SerializeField] private GameObject christmasRing;
+        [Min(0.05f)] [SerializeField] private float ringGrowSeconds = 0.5f;
+
         [Header("Music")]
         [Tooltip("One at random, started where it ends with the last bell (the jigsaw's 90 s songs).")]
         [SerializeField] private AudioClip[] music = System.Array.Empty<AudioClip>();
@@ -148,6 +167,21 @@ namespace Game.Bonus
         /// <summary>The candies paid out at the end (0 before the end).</summary>
         public int Payout { get; private set; }
 
+        /// <summary>
+        /// A K.O. ended a bout (user pick S2, 2026-12-15), raised once per K.O. as the board shows "K.O.!" (for the Steam
+        /// achievements). The round: its Level, RoundNow (the round of the K.O.) and DownsThisRound.
+        /// </summary>
+        public static event System.Action<SparringRound> KnockOut;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetKnockOut() => KnockOut = null;
+
+        /// <summary>Ended by a K.O. (Knockdowns in one round), and the knockdowns in the round now.</summary>
+        public bool KnockedOut { get; private set; }
+        public int DownsThisRound { get; private set; }
+
+        private GameObject madeRing;
+
         private void Awake()
         {
             Running = this;
@@ -166,6 +200,7 @@ namespace Game.Bonus
             if (man != null) Destroy(man.gameObject);
             if (madeChest != null) Destroy(madeChest);
             if (board != null) Destroy(board.gameObject);
+            if (madeRing != null) Destroy(madeRing);
             // (The level heads go with their Boxer Pick, on this object.)
         }
 
@@ -234,6 +269,8 @@ namespace Game.Bonus
             Puff(spot + Vector3.up * 0.6f, puffSize * 2f);
             Play(riseSound, spot, 1f);
             man.Begin(spot, facing);
+            man.KnockedDown += OnKnockedDown;
+            MakeRing(spot, eyes, facing);
             while (man != null && !man.Ready) yield return null;
             if (man == null)
             {
@@ -255,6 +292,7 @@ namespace Game.Bonus
             for (int r = 1; r <= rounds; r++)
             {
                 RoundNow = r;
+                DownsThisRound = 0;
                 man.Round = r;
                 Play(bellSound, man.HeadPoint, bellVolume);
                 if (r == 1) StartMusic();
@@ -264,6 +302,12 @@ namespace Game.Bonus
                 lastTick = -1;
                 for (TimeLeft = roundSeconds; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
                 {
+                    // K.O.! (user pick S2): enough knockdowns this round end the bout now.
+                    if (koKnockdowns > 0 && DownsThisRound >= koKnockdowns)
+                    {
+                        KnockedOut = true;
+                        break;
+                    }
                     Tick();
                     if (song != null && Time.unscaledTime >= nextHush) Hush();
                     ShowBoard("ROUND " + r + "  " + Clock(TimeLeft) + "\nCANDY " + man.Candies + Bar(), TimeLeft <= warnSeconds ? Red : Pale);
@@ -271,6 +315,14 @@ namespace Game.Bonus
                 }
                 TimeLeft = 0f;
                 man.Fighting = false;
+                if (KnockedOut)
+                {
+                    KnockOut?.Invoke(this);
+                    StartCoroutine(KoBells(man.HeadPoint));
+                    ShowBoard("K.O.!" + Bar(), Gold);
+                    yield return new WaitForSeconds(1.5f);
+                    break;
+                }
                 Play(r < rounds ? bellSound : endBellSound, man.HeadPoint, bellVolume);
                 if (r == rounds) break;
                 for (float rest = restSeconds; rest > 0f; rest -= Time.deltaTime)
@@ -283,8 +335,9 @@ namespace Game.Bonus
 
             // 6. The end: the board, a bow, and he pops away.
             StartCoroutine(FadeMusic(1.5f));
-            Payout = man.Candies;
-            ShowBoard("HITS " + man.HeadHits + "  KNOCKDOWNS " + man.Knockdowns + "\nCANDY " + Payout, Gold);
+            Payout = man.Candies + (KnockedOut ? koCandies * man.CandyTimes : 0);
+            ShowBoard((KnockedOut ? "K.O. IN ROUND " + RoundNow + "!\n" : "") +
+                      "HITS " + man.HeadHits + "  KNOCKDOWNS " + man.Knockdowns + "\nCANDY " + Payout, Gold);
             yield return new WaitForSeconds(1.2f);
             // (Wait for a knockdown to finish: he bows standing.)
             for (float t = 0f; t < 4f && man.IsDown; t += Time.deltaTime) yield return null;
@@ -312,6 +365,8 @@ namespace Game.Bonus
             board = null;
             if (man != null) Destroy(man.gameObject);
             man = null;
+            if (madeRing != null) Destroy(madeRing);
+            madeRing = null;
             Finished = true;
         }
 
@@ -523,6 +578,48 @@ namespace Game.Bonus
         // ---------- Fireworks, puffs, sounds ----------
 
         // Two fireworks beyond where the man stood, one each side, then one in the middle.
+        // A knockdown in a round counts towards the K.O. (not in the rests).
+        private void OnKnockedDown(int total)
+        {
+            if (man != null && RoundNow > 0 && TimeLeft > 0f) DownsThisRound++;
+        }
+
+        // The K.O. bells: ding ding ding (the end bell), and the K.O. sound if there is one.
+        private IEnumerator KoBells(Vector3 at)
+        {
+            if (koSound != null) Play(koSound, at, koVolume);
+            for (int i = 0; i < Mathf.Max(1, koBells); i++)
+            {
+                Play(endBellSound != null ? endBellSound : bellSound, at, bellVolume);
+                yield return new WaitForSeconds(0.28f);
+            }
+        }
+
+        // The Christmas ring (user pick S1): between the player and the man, turned to the player; it grows up out of
+        // the floor.
+        private void MakeRing(Vector3 spot, Transform eyes, Vector3 facing)
+        {
+            if (christmasRing == null) return;
+            var middle = spot;
+            if (eyes != null) middle = Vector3.Lerp(new Vector3(eyes.position.x, spot.y, eyes.position.z), spot, 0.5f);
+            var turn = facing.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(facing, Vector3.up) : Quaternion.identity;
+            madeRing = Instantiate(christmasRing, middle, turn, SpawnedStuff());
+            madeRing.name = "Sparring Christmas Ring";
+            StartCoroutine(GrowRing(madeRing.transform));
+        }
+
+        private IEnumerator GrowRing(Transform ring)
+        {
+            var full = ring.localScale;
+            for (float t = 0f; t < ringGrowSeconds && ring != null; t += Time.deltaTime)
+            {
+                float u = Mathf.Clamp01(t / ringGrowSeconds);
+                ring.localScale = new Vector3(full.x, full.y * Mathf.Max(0.01f, u * u * (3f - 2f * u)), full.z);
+                yield return null;
+            }
+            if (ring != null) ring.localScale = full;
+        }
+
         private IEnumerator Fireworks(Vector3 at, Vector3 away)
         {
             if (winFireworks == null) yield break;

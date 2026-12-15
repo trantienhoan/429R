@@ -175,6 +175,14 @@ namespace Game.Combat
         /// <summary>An enemy's health has run out (once each), however that happened.</summary>
         public static event Action<EnemyHitDamage> Died;
 
+        /// <summary>What a hit came from (Last Hit Source): for the achievements and stats.</summary>
+        public enum HitSource { None, Fist, Weapon, Thrown, Arrow, Blast, FairyBeam, Crush, Other }
+
+        /// <summary>
+        /// Set by the Fairy Beam around its damage tick, so the blast it makes counts as the beam's (Last Hit Source).
+        /// </summary>
+        public static bool BeamTick;
+
         /// <summary>
         /// Raised for every hit that would hurt an enemy, before its part's Hit Zone share is taken off: the enemy, the
         /// part (the collider the hit landed on; for a blast the one nearest its middle, for a knock-out the one nearest
@@ -265,6 +273,14 @@ namespace Game.Combat
         /// </summary>
         public bool LastHitByPlayer { get; private set; }
 
+        /// <summary>
+        /// What the last hit that hurt it (or tried to) came from: a fist (a punch, a flying fist, an uppercut's
+        /// knock-out), a weapon in the player's hand (or this furniture swung), a thrown thing (or this furniture thrown),
+        /// a light arrow, a blast, the Fairy Beam, a crush, or something else. For the achievements and stats: read it in
+        /// Died. None until it's hit.
+        /// </summary>
+        public HitSource LastHitSource { get; private set; }
+
         /// <summary>Its Toughness (set while the game runs, e.g. for the white bug; not saved).</summary>
         public float Toughness
         {
@@ -291,6 +307,7 @@ namespace Game.Combat
             AnyHit = null;
             WeakHit = null;
             Died = null;
+            BeamTick = false;
             PartHit = null;
         }
 
@@ -402,6 +419,7 @@ namespace Game.Combat
             }
             // A thrown thing in the hit (what hit it, or this thing itself flying from a throw): a hard one counts the most.
             bool thrown = IsThrown(collision) || (furniture && WeaponPower.IsThrown(this));
+            LastHitSource = SourceOf(collision, thrown, byPlayer);
             // Throw Power makes a throw count as hard sooner (a tree pumpkin bursts, a hit counts three times).
             if (thrown) power /= Game.Leveling.PlayerLevel.HardThrowShare;
             // A flying jab: the skill move, its hard hit one more (not twice).
@@ -675,6 +693,7 @@ namespace Game.Combat
             if (health == null || dead || Time.time < settledAt) return false;
             if (PlayerHitsOnly && !byPlayer) return false;
             LastHitByPlayer = byPlayer;
+            LastHitSource = BeamTick ? HitSource.FairyBeam : HitSource.Blast;
 
             float edge = radius > 0f ? Mathf.Clamp01(DistanceFrom(center) / radius) : 0f;
             float share = 1f;
@@ -773,6 +792,19 @@ namespace Game.Combat
         }
 
         // Let go a moment ago and still flying: a throw (not a fist, not a weapon in the hand, not a shot).
+        // What hit it (Last Hit Source): a fist, a thrown thing, a light arrow, a weapon in the player's hand, or else.
+        private HitSource SourceOf(Collision collision, bool thrown, bool byPlayer)
+        {
+            var rb = collision.rigidbody;
+            if (Fist.IsFistBall(rb) || Fist.IsFlyingFist(rb)) return HitSource.Fist;
+            if (thrown) return HitSource.Thrown;
+            if (rb != null && rb.TryGetComponent<Game.Weapons.LightArrow>(out _)) return HitSource.Arrow;
+            if (furniture && InPlayersHands) return HitSource.Weapon;
+            if (rb != null && rb.TryGetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(out var held) && held.isSelected)
+                return HitSource.Weapon;
+            return byPlayer ? HitSource.Other : HitSource.None;
+        }
+
         private static bool IsThrown(Collision collision)
         {
             var source = collision.rigidbody;
@@ -851,6 +883,7 @@ namespace Game.Combat
         {
             if (health == null || dead || health.Value <= 0f) return false;
             LastHitByPlayer = false;
+            LastHitSource = HitSource.Crush;
             LastHitCollider = null;
             LastHurtFromAbove = true;
             LastHurtAt = Time.time;
@@ -878,6 +911,8 @@ namespace Game.Combat
             if (health == null || dead || furniture) return false;
             // A knock-out is always the player's (a fist's uppercut, a thrown thing's headshot or splat).
             LastHitByPlayer = true;
+            // A thrown thing's knock-out already set Thrown in its own hit; else it's a fist's uppercut.
+            if (LastHitSource != HitSource.Thrown) LastHitSource = HitSource.Fist;
 
             // No Hot Hands bonus: the punch that landed it already had it. The part nearest where it landed counts (its Hit
             // Zone, Part Hit).

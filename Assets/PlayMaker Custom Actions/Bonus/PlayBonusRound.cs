@@ -26,6 +26,12 @@ namespace HutongGames.PlayMaker.Actions
         [Tooltip("Sent when the round is over or wasn't earned. Empty: the state just finishes (FINISHED).")]
         public FsmEvent finishEvent;
 
+        // The card when a round starts (user pick A1, 2026-12-15: "Tell the player"): the Level Up Notice's unlock card, no
+        // pause.
+        private const string StartTitle = "BONUS ROUND!";
+        private const string StartBody = "You beat every bug before you took the seed.";
+        private const float StartSeconds = 3f;
+
         // The round's component (a Bonus Round or a Paint Bees Round: see IBonusGame).
         private Component running;
 
@@ -39,7 +45,8 @@ namespace HutongGames.PlayMaker.Actions
 
         public override void OnEnter()
         {
-            bool earned = BonusRound.Earned || always.Value;
+            bool byPlay = BonusRound.Earned;
+            bool earned = byPlay || always.Value;
             BonusRound.ForgetStage();
             // No stage, no chest to let the giant out: no round (it would wait for good).
             if (!earned || round.Value == null || stage.Value == null)
@@ -55,6 +62,11 @@ namespace HutongGames.PlayMaker.Actions
             // A special stage (Types 1 and 2): level-0 stats until the round goes (user, 2026-11-10). Added here, not on
             // the prefabs, so their setup menus can't drop it; OnExit's Destroy gives the stats back.
             if (running != null) running.gameObject.AddComponent<Game.Leveling.SpecialStageStats>();
+            if (running != null)
+            {
+                var notice = Object.FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
+                if (notice != null) notice.ShowTitleCard(StartTitle, byPlay ? StartBody : "", StartSeconds);
+            }
         }
 
         public override void OnUpdate()

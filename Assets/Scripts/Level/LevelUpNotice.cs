@@ -289,6 +289,14 @@ namespace Game.Leveling
             ShowCard(punchTitle, text);
         }
 
+        /// <summary>A short card like the unlock cards (out in front of the player, no pause, a hit breaks it), gone after
+        /// Seconds (1 at least). For other notices, e.g. "BONUS ROUND!" when a bonus round starts (user pick A1, 2026-12-15).
+        /// Doesn't hold back the next unlock card.</summary>
+        public void ShowTitleCard(string heading, string message, float seconds)
+        {
+            UnlockCard.Show(panel, title, body, continueText, heading, message, Mathf.Max(1f, seconds), cardDistance, cardScale);
+        }
+
         // An unlock card (user, 2026-11-12): out in front of the player, no pause, broken by a hit, gone after Card Seconds.
         private void ShowCard(string heading, string message)
         {

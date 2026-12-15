@@ -358,6 +358,7 @@ namespace Game.Rooms
         private void LightOn()
         {
             lit = true;
+            Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.SecretRoomFound);
             if (roomLight == null) return;
             roomLight.gameObject.SetActive(true);
             if (lightOnSound != null) AudioSource.PlayClipAtPoint(lightOnSound, roomLight.transform.position);

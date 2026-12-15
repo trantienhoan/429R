@@ -64,6 +64,8 @@ namespace Game.Gates
             var exit = stage.GetComponent<GateExit>();
             if (exit != null) return exit;
             exit = stage.AddComponent<GateExit>();
+            // A gate won, for the achievements and stats (which gate: the hub looks at what's running).
+            Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.GateWon);
             exit.seedPrefab = seed;
             exit.seedAt = seedSpot;
             if (!string.IsNullOrEmpty(logTag)) exit.log = logTag;

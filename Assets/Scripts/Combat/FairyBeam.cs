@@ -222,7 +222,10 @@ namespace Game.Combat
 
             if (target == null || Time.time < nextTick) return;
             nextTick = Time.time + settings.BeamTick;
-            Weapons.Blast.Damage(target, end, settings.BeamDamageFor(fireSeeds));
+            // Its blast counts as the beam's (Enemy Hit Damage's Last Hit Source: the achievements).
+            EnemyHitDamage.BeamTick = true;
+            try { Weapons.Blast.Damage(target, end, settings.BeamDamageFor(fireSeeds)); }
+            finally { EnemyHitDamage.BeamTick = false; }
             // Every damage tick flashes the impact bigger (lightning, embers).
             if (fx != null) fx.ImpactPop(end, fireCharge);
             if (settings.Burst != null) EffectPool.Play(settings.Burst, end, 0.8f + 0.6f * fireCharge);

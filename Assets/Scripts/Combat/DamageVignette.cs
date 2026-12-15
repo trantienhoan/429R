@@ -169,6 +169,8 @@ namespace Game.Combat
 
         private void Hit(float damage)
         {
+            // For the achievements and stats (Player Events: No Sweat).
+            PlayerEvents.RaiseHurt(damage);
             float size = Mathf.Clamp01(damage / fullBurstDamage);
             float strength = Mathf.Lerp(smallestBurst, 1f, size);
             float solid = Mathf.Lerp(opacity, bigHitOpacity, size);

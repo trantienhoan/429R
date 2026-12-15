@@ -962,14 +962,12 @@ namespace Game.Bonus
             {
                 // A pumpkin's pieces in its look's colours (gold, green, rainbow); the skull's in its own.
                 Material material = null;
-                if (!skull)
+                foreach (var r in look.GetComponentsInChildren<MeshRenderer>())
                 {
-                    foreach (var r in look.GetComponentsInChildren<MeshRenderer>())
-                    {
-                        if (r.GetComponent<TMP_Text>() != null) continue;
-                        material = r.sharedMaterial;
-                        break;
-                    }
+                    if (r.GetComponent<TMP_Text>() != null) continue;
+                    // (The skull's own colours, but the Christmas lump of coal's pieces are coal: Christmas Setup 27.)
+                    if (!skull || r.name.StartsWith("Xmas_")) material = r.sharedMaterial;
+                    break;
                 }
                 if (shards.Break(model, look, whacked.transform.rotation, material, kind == WhackHead.Kind.Rainbow, pieceSpeed, pieceSeconds))
                     whacked.Break();
