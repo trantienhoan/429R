@@ -460,8 +460,9 @@ def with_text(im, s, box=0.52 * S, cy=0.42):
 
 
 def ROOFTOP(base):
-    moon(base)
-    paste(base, fit(src("pumpkin0_30"), 0.5 * S, 0.5 * S), S * 0.48, S * 0.56)
+    """Up on the Roof: the rooftop's pumpkin tree, grown (user 2026-12-16: "the Tree and the moon")."""
+    moon(base, cx=0.73, cy=0.26, r=0.1)
+    paste(base, fit(src("tree_0"), 0.56 * S, 0.56 * S), S * 0.45, S * 0.57)
 
 
 def BEAT(base):
@@ -564,8 +565,31 @@ def BUGBOSSES(base):
 
 
 def NOSWEAT(base):
-    paste(base, fit(inv("Pie_Knight_Shield_Legendary"), 0.56 * S, 0.56 * S), S * 0.44, S * 0.5)
-    heart(base, 0.68, 0.62, 0.1)
+    """No Sweat: a sweat drop with a "no" sign over it (user 2026-12-16: "a water drop and a block icon over it")."""
+    # The drop: a round bottom and two straight sides up to its tip.
+    cx, cy, r, tip = S * 0.5, S * 0.59, S * 0.13, S * 0.27
+    th = math.acos(r / tip)  # the sides touch the circle this far round from its top
+    pts = [(cx, cy - tip)]
+    for i in range(121):
+        f = th + i / 120 * (2 * math.pi - 2 * th)
+        pts.append((cx + r * math.sin(f), cy - r * math.cos(f)))
+    d = ImageDraw.Draw(base)
+    drop_rgb = LIGHT if SIL else (90, 170, 235, 255)
+    d.polygon(pts, fill=drop_rgb)
+    # Its shine, a little cut-out on the lower left.
+    sx, sy = cx - r * 0.5, cy + r * 0.05
+    d.ellipse([sx - r * 0.13, sy - r * 0.3, sx + r * 0.13, sy + r * 0.3], fill=DARK if SIL else (225, 245, 255, 255))
+    # The "no" sign: a ring and a slash (top left to bottom right), a dark gap round them where they cross the drop.
+    rx, ry, R, w = S * 0.5, S * 0.5, S * 0.3, S * 0.055
+    k = math.sqrt(0.5)
+    sign_rgb = LIGHT if SIL else (215, 40, 35, 255)
+    for width, rgb in ((w + CUT * 2, DARK), (w, sign_rgb)):
+        if SIL or rgb != DARK:
+            d.ellipse([rx - R, ry - R, rx + R, ry + R], outline=rgb, width=int(width))
+            d.line([(rx - R * k, ry - R * k), (rx + R * k, ry + R * k)], fill=rgb, width=int(width))
+    if SIL:
+        # (The dark gap's outer half spills past the ring: keep it inside, so the sign's edge stays clean.)
+        d.ellipse([rx - R - w, ry - R - w, rx + R + w, ry + R + w], outline=(0, 0, 0, 0), width=int(w * 0.5 + CUT))
 
 
 def squash(im, k):
@@ -718,6 +742,94 @@ def BREAK(im, extra=None, txt=None, rot=0):
     return f
 
 
+def SHATTER(im, n=5, spread=0.075, seed=11, box=0.48, cy=0.5, shards=5, txt=None, cx=0.5, tool=None):
+    """A thing broken into pieces flying apart from its middle (jagged cuts), and a few small shards (user 2026-12-16:
+    "some broken stuff in pieces")."""
+    def f(base):
+        rnd = np.random.default_rng(seed)
+        src = fit(im, box * S, box * S)
+        w, h = src.size
+        c = (w * (0.5 + rnd.uniform(-0.05, 0.05)), h * (0.5 + rnd.uniform(-0.05, 0.05)))
+        big = max(w, h)
+        a0 = rnd.uniform(0, 2 * math.pi)
+        angles = [a0 + 2 * math.pi * k / n + rnd.uniform(-0.22, 0.22) for k in range(n)]
+        rays = []
+        for a in angles:
+            pts = []
+            for r, j in ((0.16, 0.3), (0.34, 0.25), (0.55, 0.2), (2.0, 0.0)):
+                b = a + rnd.uniform(-j, j)
+                pts.append((c[0] + math.cos(b) * r * big, c[1] + math.sin(b) * r * big))
+            rays.append(pts)
+        mx, my = S * cx, S * cy
+        for i in range(n):
+            a, b = angles[i], angles[(i + 1) % n] + (2 * math.pi if i == n - 1 else 0)
+            mid = (a + b) / 2
+            poly = [c] + rays[i] + [(c[0] + math.cos(mid) * 3 * big, c[1] + math.sin(mid) * 3 * big)] + rays[(i + 1) % n][::-1]
+            mask = Image.new("L", (w, h), 0)
+            ImageDraw.Draw(mask).polygon(poly, fill=255)
+            piece = src.copy()
+            piece.putalpha(Image.fromarray(np.minimum(np.asarray(src.getchannel("A")), np.asarray(mask))))
+            alpha = np.asarray(piece.getchannel("A"))
+            ys, xs = np.nonzero(alpha > 100)
+            if len(xs) < 50:
+                continue
+            px, py = xs.mean(), ys.mean()
+            box_ = piece.getchannel("A").point(lambda v: 255 if v > 10 else 0).getbbox()
+            piece = piece.crop(box_)
+            ox, oy = (box_[0] + box_[2]) / 2, (box_[1] + box_[3]) / 2
+            way = math.atan2(py - c[1], px - c[0])
+            push = spread * S * rnd.uniform(0.8, 1.25)
+            piece = piece.rotate(rnd.uniform(-22, 22), resample=Image.BICUBIC, expand=True)
+            paste(base, piece, mx + ox - w / 2 + math.cos(way) * push, my + oy - h / 2 + math.sin(way) * push)
+        # Small shards flying off round it (above the number, if there is one).
+        rgb = LIGHT if SIL else (214, 160, 96, 255)
+        for k in range(shards):
+            a = a0 + 2 * math.pi * (k + 0.5) / shards + rnd.uniform(-0.3, 0.3)
+            if txt and math.sin(a) > 0.35:
+                continue
+            r = (box * 0.5 + spread * 1.15 + rnd.uniform(0.0, 0.03)) * S
+            size = S * rnd.uniform(0.04, 0.055)
+            sh = Image.new("RGBA", (int(size * 3), int(size * 3)), (0, 0, 0, 0))
+            q = size * 1.5
+            tri = [(q + math.cos(t) * size * rnd.uniform(0.6, 1.2), q + math.sin(t) * size * rnd.uniform(0.6, 1.2))
+                   for t in (rnd.uniform(0, 6.28) + d + rnd.uniform(-0.3, 0.3) for d in (0, 2.1, 4.2))]
+            ImageDraw.Draw(sh).polygon(tri, fill=rgb)
+            paste(base, sh, mx + math.cos(a) * r, my + math.sin(a) * r)
+        if txt:
+            text(base, txt)
+        # What broke it, in front (a bat swung in: tool = (art, box, x, y)).
+        if tool:
+            paste(base, fit(tool[0], tool[1] * S, tool[1] * S), S * tool[2], S * tool[3])
+    return f
+
+
+def SMASH(base):
+    """Break Smash: the bat swung into a box that flies apart."""
+    motion_lines(base, 0.25, 0.36, -40, length=0.1)
+    SHATTER(inv("Candy_Box"), n=4, seed=11, box=0.4, cx=0.6, cy=0.57, spread=0.05, shards=4,
+            tool=(rotate(inv("Weapon_Baseball_Bat"), -40), 0.46, 0.37, 0.42))(base)
+
+
+def PUNCH_BREAK(base):
+    """Break Punch: a glove punching a box that flies apart."""
+    motion_lines(base, 0.19, 0.5, 0, length=0.07, spread=0.08)
+    SHATTER(inv("Candy_Box"), n=4, seed=17, box=0.36, cx=0.65, cy=0.52, spread=0.05, shards=4,
+            tool=(src("glove_r_270"), 0.32, 0.36, 0.5))(base)
+
+
+def THROW_BREAK(base):
+    """Yeet!: a thrown box flying in and breaking apart."""
+    motion_lines(base, 0.25, 0.56, -20, length=0.1, spread=0.08)
+    SHATTER(inv("Paper_Box_0", key=True), n=5, seed=29, box=0.42, cx=0.57, cy=0.48, spread=0.06, shards=5)(base)
+
+
+def PUZZLE_BIG(base):
+    """Picture Perfect 2: the big picture puzzle done (user 2026-12-16: "a big puzzle almost overfill the circle")."""
+    L = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    _jigsaw(ImageDraw.Draw(L))
+    paste(base, fit(trim(L), 0.72 * S, 0.72 * S), S * 0.49, S * 0.51)
+
+
 def LEVEL(s, star=False):
     def f(base):
         if star: starburst(base, (255, 210, 60), r0=0.22, r1=0.36, cy=0.5)
@@ -727,9 +839,11 @@ def LEVEL(s, star=False):
 
 
 def GESTURE(base):
-    starburst(base, (255, 240, 140), points=8, r0=0.06, r1=0.16, cy=0.46)
-    paste(base, fit(src("glove_l_45"), 0.38 * S, 0.38 * S), S * 0.28, S * 0.5)
-    paste(base, fit(src("glove_r_315"), 0.38 * S, 0.38 * S), S * 0.72, S * 0.5)
+    """Power Pose: the two fists bumping, knuckles to knuckles (user 2026-12-16: "both fists hitting at each other")."""
+    starburst(base, (255, 240, 140), points=8, r0=0.1, r1=0.29, cy=0.5)
+    g = fit(src("glove_r_270"), 0.36 * S, 0.36 * S)  # side view: cuff on the left, knuckles to the right
+    paste(base, g, S * 0.5 - g.width / 2 + S * 0.01, S * 0.52)
+    paste(base, g.transpose(Image.FLIP_LEFT_RIGHT), S * 0.5 + g.width / 2 - S * 0.01, S * 0.52)
 
 
 def SWEET(base):
@@ -738,6 +852,14 @@ def SWEET(base):
     paste(base, fit(art(Image.open(os.path.join(ROOT, "Assets", "Images", "Candy_Icon.png")).convert("RGBA"), "Candy_Icon"),
                     0.5 * S, 0.5 * S), S * 0.5, S * 0.42)
     text(base, "500", px=170, cy=0.82)
+
+
+def CHAIR(base):
+    """You Know Something: the tutorial's first pumpkin cracked by a swung chair."""
+    paste(base, fit(src("pumpkin0_30"), 0.36 * S, 0.36 * S), S * 0.62, S * 0.6)
+    crack(base, cx=0.62, cy=0.58, size=0.15)
+    motion_lines(base, 0.27, 0.6, -35, length=0.12)
+    paste(base, fit(rotate(src("chair_300"), -24), 0.4 * S, 0.4 * S), S * 0.39, S * 0.41)
 
 
 def DEATH(base):
@@ -863,11 +985,11 @@ ICONS = {
     "BUGS_3000": ("fight", BUGSMASH("3000", BUG_ROW, flops=[(0.35, 0.3, 0.32, -25, True), (0.65, 0.3, 0.32, 25, False)])),
     "BUGS_10000": ("fight", BUGSMASH("10,000", [("spider", 0.6, 0.6, 0.13)], flop=(0.67, 0.3, 0.32),
                                      extra=lambda b: tally(b, 0.33, 0.5, 0.26))),
-    "FIRST_BREAK": ("break", BREAK(inv("Candy_Box"))),
-    "BREAK_THROW": ("break", BREAK(inv("Paper_Box_0", key=True), extra=lambda b: motion_lines(b, 0.3, 0.5, -20, length=0.18))),
-    "BREAK_SMASH": ("break", BREAK_WITH(rotate(inv("Weapon_Baseball_Bat"), -40)) if SIL else BREAK(inv("Weapon_Baseball_Bat"), rot=-40)),
-    "BREAK_PUNCH": ("break", BREAK_WITH(src("glove_l_45"), tool_box=0.36, tool_at=(0.33, 0.42)) if SIL else BREAK(src("glove_l_45"))),
-    "BREAK_100": ("break", BREAK(inv("Candy_Box"), txt="100")),
+    "FIRST_BREAK": ("break", SHATTER(inv("Candy_Box"))),
+    "BREAK_THROW": ("break", THROW_BREAK),
+    "BREAK_SMASH": ("break", SMASH),
+    "BREAK_PUNCH": ("break", PUNCH_BREAK),
+    "BREAK_100": ("break", SHATTER(inv("Candy_Box"), n=6, spread=0.06, seed=23, box=0.4, cy=0.41, shards=7, txt="100")),
     "LEVEL_10": ("grow", LEVEL("10")),
     "LEVEL_21": ("grow", LEVEL("21", star=True)),
     "LEVEL_UP_GESTURE": ("grow", GESTURE),
@@ -877,6 +999,8 @@ ICONS = {
     "FIRST_DEATH": ("fun", DEATH),
     "SECRET_ROOM": ("fun", SECRET),
     "PUZZLE": ("fun", lambda b: jigsaw(b)),
+    "PUZZLE_BIG": ("fun", PUZZLE_BIG),
+    "TUTORIAL_CHAIR": ("fun", CHAIR),
 }
 
 

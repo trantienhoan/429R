@@ -585,12 +585,11 @@ namespace Game.EditorTools
         // colours from these prints and keeps the Halloween atlas.
         private static readonly (string prefab, string part)[] PrintParts =
         {
-            ("Assets/Prefabs/Items/Deco/Picture_Hang_1.prefab", null),            // the 3 paintings (and the jigsaw's)
-            ("Assets/Prefabs/Items/Deco/Picture_Hang_1_Broken.prefab", null),
+            // The 3 paintings. Not the jigsaw's (Picture_Hang_1-3_Broken): they keep their own pictures at Christmas (user
+            // 2026-12-16: "find the old jigsaw puzzle image, use it instead of the new one").
+            ("Assets/Prefabs/Items/Deco/Picture_Hang_1.prefab", null),
             ("Assets/Prefabs/Items/Deco/Picture_Hang_2.prefab", null),
-            ("Assets/Prefabs/Items/Deco/Picture_Hang_2_Broken.prefab", null),
             ("Assets/Prefabs/Items/Deco/Picture_Hang_3.prefab", null),
-            ("Assets/Prefabs/Items/Deco/Picture_Hang_3_Broken.prefab", null),
             ("Assets/Prefabs/BedRoom/Bedroom_Matt.prefab", ""),                    // the round rug
             ("Assets/Prefabs/Items/Breakable/Bedroom_Book_1.prefab", ""),          // NOEL
             ("Assets/Prefabs/Items/Breakable/Bedroom_Book_2.prefab", ""),          // SNOW: FRIEND OR FOE?

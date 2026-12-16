@@ -257,6 +257,38 @@ namespace Game.Bonus
             [Tooltip("Each wind-up of its combinations is this much longer or shorter at random (0.3 = 70% to 130%; not a " +
                      "haymaker's): no steady beat to read.")]
             [Range(0f, 0.6f)] public float rhythmJitter;
+
+            // ----- 2026-12-16 (user: "make them AI fight better, move - block - combo - fake - counter. Make them
+            // dangerous"; 0 / off = as before) -----
+            [Header("Ring smarts (0 = off)")]
+            [Tooltip("It learns the player's habits: the chance (per round) added to stopping a punch from the hand they " +
+                     "throw most (of their last 8 punches at it: all from one hand = all of it, half and half = none). A " +
+                     "read that strong (3 in 4 or more) is countered for sure.")]
+            public float[] habitRead = { 0f };
+            [Tooltip("Its counters come over the top: the first punch from its glove on the side of the player's punching " +
+                     "hand (that side of their face is open as the arm comes back).")]
+            public bool counterOverTop;
+            [Tooltip("The chance (per round) a counter's first punch is a power punch (a hook or a swing) or a snap jab.")]
+            public float[] counterPower = { 0f };
+            [Tooltip("The chance (per round) it aims a combination at the open side: one of the player's hands away from " +
+                     "their face, its big punch (a hook, a swing, an uppercut) comes from its glove on that side.")]
+            public float[] openSide = { 0f };
+            [Tooltip("It smells blood: the chance (per round) a punch that lands brings one more straight after it (the " +
+                     "other glove, a hook or a jab, quick), at most Blood Most more an attack (each costs its stamina).")]
+            public float[] smellBlood = { 0f };
+            [Min(0)] public int bloodMost = 2;
+            [Tooltip("While the player holds the guard shield up, its feints come this much sooner (0.5 = twice as often): " +
+                     "it works the shell open.")]
+            [Range(0.2f, 1f)] public float shellFeints = 1f;
+            [Tooltip("The chance (per round) it gets out after two head hits within Escape Window seconds (in its guard: " +
+                     "not in an opening the player earned): it pulls back out of reach and steps round to the other side, " +
+                     "then comes straight back in with a counter. No standing there eating a combination.")]
+            public float[] escapeChance = { 0f };
+            [Min(0.2f)] public float escapeWindow = 1.2f;
+            [Tooltip("Against a busy player (3 or more punches at it within 2 s) it times them: it waits (1.2 s at most) " +
+                     "for their next punch and counters into the gap as their arm comes back (a counter's quick tell, " +
+                     "over the top), this chance (per round). A spammer no longer catches every one of its wind-ups.")]
+            public float[] gapCounter = { 0f };
         }
 
         [Header("Parts (Set Up Pumpkin Sparring fills them)")]
@@ -381,7 +413,8 @@ namespace Game.Bonus
             gap = new[] { new Vector2(0.9f, 1.4f), new Vector2(0.8f, 1.25f), new Vector2(0.65f, 1.05f) },
             blockChance = new[] { 0.4f, 0.48f, 0.55f },
             slipChance = new[] { 0.08f, 0.12f, 0.15f },
-            counterChance = new[] { 0.4f, 0.5f, 0.6f },
+            // (2026-12-16: 0.45 / 0.55 / 0.65, was 0.4 / 0.5 / 0.6.)
+            counterChance = new[] { 0.45f, 0.55f, 0.65f },
             knockdownAt = new[] { 6f, 7f, 8f },
             followWindUp = 0.38f,
             travelTimes = 0.9f,
@@ -438,6 +471,19 @@ namespace Game.Bonus
             fakeSeconds = 0.25f,
             fakeFeints = 0.4f,
             rhythmJitter = 0.3f,
+            // (2026-12-16 ring smarts: reads habits, counters over the top, finds the open side, follows up a landed
+            // punch once, baits and feints and goes, works a held shell.)
+            habitRead = new[] { 0.2f, 0.25f, 0.3f },
+            counterOverTop = true,
+            counterPower = new[] { 0.25f, 0.3f, 0.35f },
+            openSide = new[] { 0.4f, 0.5f, 0.6f },
+            smellBlood = new[] { 0.35f, 0.4f, 0.45f },
+            bloodMost = 1,
+            shellFeints = 0.6f,
+            escapeChance = new[] { 0.3f, 0.35f, 0.4f },
+            gapCounter = new[] { 0.4f, 0.5f, 0.6f },
+            baitSeconds = 0.3f,
+            feintAndGo = new[] { 0.2f, 0.25f, 0.3f },
         };
 
         // EXPERT (Devil): the menace. Waits out of reach, steps in to strike and back out, long fast combinations with
@@ -531,6 +577,16 @@ namespace Game.Bonus
             fakeSeconds = 0.22f,
             fakeFeints = 0.5f,
             rhythmJitter = 0.4f,
+            // (2026-12-16 ring smarts: the most of each.)
+            habitRead = new[] { 0.3f, 0.35f, 0.4f },
+            counterOverTop = true,
+            counterPower = new[] { 0.4f, 0.45f, 0.5f },
+            openSide = new[] { 0.7f, 0.8f, 0.9f },
+            smellBlood = new[] { 0.5f, 0.55f, 0.6f },
+            bloodMost = 2,
+            shellFeints = 0.5f,
+            escapeChance = new[] { 0.5f, 0.55f, 0.6f },
+            gapCounter = new[] { 0.6f, 0.7f, 0.8f },
         };
 
 #if UNITY_EDITOR
@@ -935,6 +991,19 @@ namespace Game.Bonus
         private Fist dodgedBy, whiffBy;
         private float dodgedUntil, whiffClosest;
         private Step[] forcedNext;
+        // 2026-12-16 ring smarts: the player's last punches at it (by hand, oldest first), when each hand last counted,
+        // and the last one (for a counter over the top).
+        private const int HabitMemory = 8;
+        private const float OpenHandFar = 0.4f;
+        private readonly List<Fist> habit = new();
+        private readonly Dictionary<Fist, float> habitAt = new();
+        private Fist lastFist;
+        private float lastFistAt = -99f;
+        // Its last head hit taken in its guard (for an escape); the player's punches at it lately (times, for a busy
+        // player) and since when it waits for their next one (a gap counter; -1 = not waiting).
+        private float lastHeadHitAt = -99f;
+        private readonly List<float> punchTimes = new();
+        private float gapWaitSince = -1f;
         private float footGap;
         private float guardTimes = 1f;
         // 2026-12-07 acting (see Acting): the bottom and middle pumpkins' rest sizes and how high on each the pumpkin
@@ -1120,6 +1189,17 @@ namespace Game.Bonus
         public int Grazes { get; private set; }
         public int StepIns { get; private set; }
         public int Smothered { get; private set; }
+
+        /// <summary>2026-12-16 ring smarts, for tests: punches stopped on a read of the player's habit (and the strong
+        /// reads it countered for sure), counters thrown over the top, combinations aimed at the open side, punches added
+        /// after one landed (smells blood).</summary>
+        public int HabitReads { get; private set; }
+        public int HabitCounters { get; private set; }
+        public int OverTop { get; private set; }
+        public int OpenSides { get; private set; }
+        public int SmellBlood { get; private set; }
+        public int Escapes { get; private set; }
+        public int GapCounters { get; private set; }
 
         /// <summary>Its level has guard health; a glove's share of it left (0 = left, 1 = right; 1 with none) and whether
         /// that glove is broken.</summary>
@@ -2305,6 +2385,7 @@ namespace Game.Bonus
                 if (to.magnitude > reach) continue;
                 if (noticed.TryGetValue(fist, out var until) && Time.time < until) continue;
                 noticed[fist] = Time.time + 0.5f;
+                Remember(fist);
                 int r = round - 1;
                 if (trap || Time.time < baitUntil)
                 {
@@ -2327,9 +2408,22 @@ namespace Game.Bonus
                 float block = Pick(style.blockChance, r, 0.3f);
                 float slipping1 = Pick(style.slipChance, r, 0.1f);
                 float pull = Pick(style.pullChance, r, 0f);
+                // Its read of the player's habit (2026-12-16): the hand they throw most is stopped more (all three ways
+                // scaled up together, 92% at most).
+                float share = HabitShare(fist);
+                float read = Pick(style.habitRead, r, 0f) * Mathf.Max(0f, share - 0.5f) * 2f;
+                float all1 = block + slipping1 + pull, added = 0f;
+                if (read > 0f && all1 > 0f)
+                {
+                    float k = Mathf.Max(1f, Mathf.Min(0.92f, all1 + read) / all1);
+                    block *= k;
+                    slipping1 *= k;
+                    pull *= k;
+                    added = all1 * (k - 1f);
+                }
                 float roll = Random.value;
-                bool took;
-                if (roll < block) took = Block(knuckles, face);
+                bool took, blocked = false;
+                if (roll < block) took = blocked = Block(knuckles, face);
                 else if (roll < block + slipping1)
                 {
                     Dodge(knuckles, face, v, fist);
@@ -2341,6 +2435,22 @@ namespace Game.Bonus
                     took = true;
                 }
                 else took = false;
+                if (took && added > 0f && roll >= block + slipping1 + pull - added)
+                {
+                    // (The roll fell in the share its read added: that one was the read's.)
+                    HabitReads++;
+                }
+                if (took && read > 0f && share >= 0.75f && fighting)
+                {
+                    // Read like a book (3 in 4 from that hand): it counters for sure (a slip's at its end, as a bait's).
+                    HabitCounters++;
+                    if (blocked && mode == Mode.Guard && routine == null)
+                    {
+                        quickNext = true;
+                        nextActionAt = Mathf.Min(nextActionAt, Time.time + 0.2f);
+                    }
+                    else if (!blocked) forceCounter = true;
+                }
                 if (!took)
                 {
                     // Not stopping this one (or its glove on that side is broken): it flinches.
@@ -2419,6 +2529,35 @@ namespace Game.Bonus
             slipHit = false;
             ItsPulls++;
             MarkDodged(fist);
+        }
+
+        // Gets out (2026-12-16): its feet jump back out of reach (a pull back's, a little more), its head leans back, it
+        // steps round to the other side, and it comes straight back in with a counter (told as ever).
+        private void Escape()
+        {
+            var e = Eyes();
+            var away = e != null ? Flat(transform.position - e.position) : -transform.forward;
+            if (away.sqrMagnitude < 0.0001f) away = -transform.forward;
+            shoveVel = Flat(away).normalized * (pullSpeed * 1.2f * sizeTimes);
+            slipTarget = new Vector2(0f, -slipBack * 1.3f);
+            slipUntil = Time.time + slipSeconds;
+            slipping = true;
+            // (Its counter comes from here, not at the slip's end.)
+            slipHit = true;
+            // (Caught between the punches of its own combination: the rest is dropped.)
+            if (mode == Mode.Recover)
+            {
+                StopAttack();
+                mode = Mode.Guard;
+            }
+            Turn(true);
+            nextDefenceAt = 0f;
+            if (fighting && mode == Mode.Guard)
+            {
+                quickNext = true;
+                nextActionAt = Mathf.Min(Mathf.Max(nextActionAt, Time.time + 0.45f), Time.time + 0.6f);
+            }
+            Escapes++;
         }
 
         // It dodged that hand's punch: its own flying fist only grazes it for a moment (see On Landed); two dodges within
@@ -2516,7 +2655,8 @@ namespace Game.Bonus
         // A glove jumps at the player and back: no glow, so not a punch (it keeps them reading the glow).
         private void Feint(Transform e)
         {
-            nextFeintAt = Time.time + Every(style.feintEvery);
+            // (A shell held up: it feints sooner, to work it open; 2026-12-16.)
+            nextFeintAt = Time.time + Every(style.feintEvery) * (GuardShield.Up ? style.shellFeints : 1f);
             if (e == null || Time.time > nextActionAt - 0.4f) return;
             var g = gloves[Random.Range(0, 2)];
             if (g == null || g.free || g.broken) return;
@@ -2578,6 +2718,24 @@ namespace Game.Bonus
                 nextActionAt = Time.time + 0.25f;
                 return;
             }
+            // A busy player (2026-12-16): it waits for their next punch and counters into the gap as the arm comes back.
+            if (!quickNext && forcedNext == null && Pick(style.gapCounter, round - 1, 0f) > 0f && PlayerBusy())
+            {
+                bool justPunched = Time.time - lastFistAt <= 0.15f;
+                if (!justPunched && (gapWaitSince < 0f || Time.time - gapWaitSince < 1.2f))
+                {
+                    if (gapWaitSince < 0f) gapWaitSince = Time.time;
+                    nextActionAt = Time.time + 0.02f;
+                    return;
+                }
+                gapWaitSince = -1f;
+                if (justPunched && Random.value < Pick(style.gapCounter, round - 1, 0f))
+                {
+                    quickNext = true;
+                    GapCounters++;
+                }
+            }
+            else gapWaitSince = -1f;
             bool counter = quickNext;
             // Missed me (it dodged two of the player's punches in a row): a cocky taunt, a free shot.
             if (!counter && missedMeNext)
@@ -2609,6 +2767,28 @@ namespace Game.Bonus
             bool side = !counter && forced == null && Time.time >= nextSideAt && (StaminaMax <= 0 || breath >= sideCost);
             if (side) nextSideAt = Time.time + Every(style.sideEvery);
             var steps = counter ? PickCombo(counters) : forced ?? (side ? Flurry() : PickCombo(combos));
+            // Ring smarts (2026-12-16): a counter over the top of the player's punching hand; a combination's big punch
+            // at the side whose hand is away from their face.
+            if (counter && style.counterOverTop && lastFist != null && Time.time - lastFistAt < 1.5f && steps.Length > 0)
+            {
+                int want = Vector3.Dot(lastFist.Knuckles - HeadPoint, transform.right) >= 0f ? 1 : -1;
+                if (steps[0].hand != want)
+                {
+                    steps = steps[0].hand == 0 ? (Step[])steps.Clone() : Mirrored(steps);
+                    steps[0].hand = want;
+                }
+                OverTop++;
+            }
+            else if (!counter && !side && forced == null && Random.value < Pick(style.openSide, round - 1, 0f))
+            {
+                int open = OpenSide(e);
+                int big = open != 0 ? BigPunch(steps) : -1;
+                if (big >= 0 && steps[big].hand != 0)
+                {
+                    if (steps[big].hand != open) steps = Mirrored(steps);
+                    OpenSides++;
+                }
+            }
             // Over-committed (its level's chance; never a counter, a side attack or a read): see Attack and Punch.
             bool over = !counter && !side && forced == null && Random.value < Pick(style.overCommit, round - 1, 0f) &&
                         Biggest(steps) >= 0;
@@ -2684,14 +2864,17 @@ namespace Game.Bonus
             // has its own big tell).
             int overAt = over ? Biggest(steps) : -1;
             int thrown = 0;
-            for (int i = 0; i < steps.Length; i++)
+            // (A list: smelling blood adds punches as it goes, see below.)
+            var list = new List<Step>(steps);
+            int extra = 0;
+            for (int i = 0; i < list.Count; i++)
             {
                 // An opening the player made while it stepped in or dashed (a broken guard, body shots) stands; the player
                 // turned away from it (past 75 degrees; a side attack, meant to be off their front, past 90): the rest is
                 // dropped.
                 if (!fighting || mode != Mode.Guard || Mathf.Abs(bearingNow) > (side ? 90f : 75f)) break;
-                var move = steps[i].move;
-                int hand = steps[i].hand;
+                var move = list[i].move;
+                int hand = list[i].hand;
                 var g = hand < 0 ? gloves[0] : hand > 0 ? gloves[1] : move == Move.Haymaker ? gloves[1] :
                     last != null ? Other(last) : gloves[Random.Range(0, 2)];
                 if (g == null || g.t == null) break;
@@ -2699,14 +2882,17 @@ namespace Game.Bonus
                 if (g.broken) continue;
                 bool overThis = i == overAt;
                 // (2026-12-10) A snap jab (hardly pulled back, quick), a power hook or swing (see Punch).
-                bool snap = move == Move.Jab && !overThis && Random.value < Pick(style.snapChance, r, 0f);
-                bool power = !overThis && (move == Move.Hook || move == Move.Swing) && Random.value < Pick(style.powerChance, r, 0f);
+                // (A counter's first punch may come hard: its level's Counter Power, 2026-12-16.)
+                bool hardCounter = counter && thrown == 0 && Random.value < Pick(style.counterPower, r, 0f);
+                bool snap = move == Move.Jab && !overThis && (hardCounter || Random.value < Pick(style.snapChance, r, 0f));
+                bool power = !overThis && (move == Move.Hook || move == Move.Swing) &&
+                             (hardCounter || Random.value < Pick(style.powerChance, r, 0f));
                 float w = move == Move.Haymaker ? style.haymakerWindUp : Pick(style.windUp, r, 0.6f) + Slower(move);
                 // (A haymaker always has its full tell: it can only be dodged.)
                 if (thrown > 0) w *= move == Move.Haymaker ? 1f : style.followWindUp;
                 else if (counter) w *= 0.5f;
                 // A rhythm break holds its glow a little longer; an over-committed one winds up longer (both still told).
-                w += steps[i].hold + (overThis ? style.overWindUp : 0f);
+                w += list[i].hold + (overThis ? style.overWindUp : 0f);
                 // No steady beat (its level's Rhythm Jitter; never a haymaker's tell).
                 if (style.rhythmJitter > 0f && move != Move.Haymaker) w *= 1f + Random.Range(-style.rhythmJitter, style.rhythmJitter);
                 // A fake first (its level's Fake Chance): its other glove pulls back as if to punch, then this one goes,
@@ -2723,6 +2909,7 @@ namespace Game.Bonus
                     w *= style.followWindUp;
                 }
                 // (Driven from here, so stopping the attack stops the punch too.)
+                int landedBeforePunch = Landed;
                 var punch = snap
                     ? Punch(move, g, Mathf.Max(ShortestSnap, style.snapWindUp * quick), false, true)
                     : Punch(move, g, Mathf.Max(ShortestWindUp, w * quick), overThis, false, power);
@@ -2730,6 +2917,16 @@ namespace Game.Bonus
                 thrown++;
                 if (mode != Mode.Guard) break;
                 last = g;
+                // It smells blood (2026-12-16): that one landed, so one more comes straight after it from the other
+                // glove (a hook or a jab, told as ever), at most Blood Most more an attack.
+                if (Landed > landedBeforePunch && extra < style.bloodMost && move != Move.Haymaker &&
+                    Random.value < Pick(style.smellBlood, r, 0f))
+                {
+                    extra++;
+                    SmellBlood++;
+                    list.Insert(i + 1, new Step { move = Random.value < 0.55f ? Move.Hook : Move.Jab, hand = g.side < 0f ? 1 : -1 });
+                    if (overAt > i) overAt++;
+                }
             }
             // Its glove on that side broken, nothing thrown: one jab with the good one.
             if (thrown == 0 && fighting && mode == Mode.Guard && Mathf.Abs(bearingNow) <= 75f)
@@ -2791,6 +2988,74 @@ namespace Game.Bonus
                 at = i;
             }
             return at;
+        }
+
+        // The first big punch of a combination (a hook, a swing, an uppercut; not a haymaker): -1 for none.
+        private static int BigPunch(Step[] steps)
+        {
+            for (int i = 0; i < steps.Length; i++)
+                if (steps[i].move is Move.Hook or Move.Swing or Move.Uppercut) return i;
+            return -1;
+        }
+
+        // A combination the other way round (its left glove's punches thrown by its right): a copy.
+        private static Step[] Mirrored(Step[] steps)
+        {
+            var copy = (Step[])steps.Clone();
+            for (int i = 0; i < copy.Length; i++) copy[i].hand = -copy[i].hand;
+            return copy;
+        }
+
+        // The player's open side (2026-12-16): of their two hands, one at their face (within Open Hand Far of the eyes,
+        // no lower than Read Hands Low) and one away from it: its glove on the open hand's side (-1 left, 1 right; 0 =
+        // both up, both away, or a hand unseen).
+        private int OpenSide(Transform e)
+        {
+            if (e == null) return 0;
+            var all = Fist.All;
+            Fist away = null;
+            int seen = 0, up = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var fist = all[i];
+                if (fist == null || !fist.isActiveAndEnabled) continue;
+                seen++;
+                var d = fist.Knuckles - e.position;
+                if (d.y > -readHandsLow && d.y < 0.2f && Flat(d).magnitude < OpenHandFar) up++;
+                else away = fist;
+            }
+            if (seen != 2 || up != 1 || away == null) return 0;
+            return Vector3.Dot(away.Knuckles - HeadPoint, transform.right) >= 0f ? 1 : -1;
+        }
+
+        // A punch of the player's at it (seen coming, or landed; one a hand within 0.4 s): its habit memory.
+        private void Remember(Fist fist)
+        {
+            if (fist == null) return;
+            if (habitAt.TryGetValue(fist, out var at) && Time.time - at < 0.4f) return;
+            habitAt[fist] = Time.time;
+            lastFist = fist;
+            lastFistAt = Time.time;
+            habit.Add(fist);
+            if (habit.Count > HabitMemory) habit.RemoveAt(0);
+            punchTimes.Add(Time.time);
+            while (punchTimes.Count > 0 && Time.time - punchTimes[0] > 2f) punchTimes.RemoveAt(0);
+        }
+
+        // The player is busy: 3 or more punches at it within the last 2 s.
+        private bool PlayerBusy()
+        {
+            while (punchTimes.Count > 0 && Time.time - punchTimes[0] > 2f) punchTimes.RemoveAt(0);
+            return punchTimes.Count >= 3;
+        }
+
+        // That hand's share of the player's last punches at it (a half till it has seen 4).
+        private float HabitShare(Fist fist)
+        {
+            if (habit.Count < 4) return 0.5f;
+            int n = 0;
+            foreach (var f in habit) if (f == fist) n++;
+            return n / (float)habit.Count;
         }
 
         // An attack over (or stopped): no side spot (its side angle back within its circle), back out to its level's
@@ -3359,6 +3624,8 @@ namespace Game.Bonus
             // Its punches and its defence only count between the bells, and only the player's fists' (a held weapon knocks
             // it about but wins nothing); it takes the punches always.
             bool scoring = fighting && mode != Mode.Waiting && p.By != null;
+            // (Every punch of theirs that lands on it goes in its habit memory too: 2026-12-16.)
+            if (scoring && hit.shoulder == null) Remember(p.By);
             switch (hit.part)
             {
                 case Part.Glove:
@@ -3456,6 +3723,16 @@ namespace Game.Bonus
                     }
                     HeadHits++;
                     if (counter) Counters++;
+                    // Two clean ones in its guard within its Escape Window: it may get out (2026-12-16).
+                    if (!counter && (mode == Mode.Guard || mode == Mode.Recover))
+                    {
+                        if (Time.time - lastHeadHitAt <= style.escapeWindow && Random.value < Pick(style.escapeChance, round - 1, 0f))
+                        {
+                            Escape();
+                            lastHeadHitAt = -99f;
+                        }
+                        else lastHeadHitAt = Time.time;
+                    }
                     Score((counter ? counterCandies : headCandies) * CandyTimes, counter ? "counter" : "head");
                     // (It hurt it: the damage buzz, as the game's whole-number damage: a punch 1, a hard one 2, a counter
                     // one more.)

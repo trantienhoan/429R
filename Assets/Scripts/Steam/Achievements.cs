@@ -57,6 +57,14 @@ namespace Game.Steam
         // Fun and secrets.
         public const string FirstDeath = "FIRST_DEATH", SecretRoom = "SECRET_ROOM", Puzzle = "PUZZLE";
 
+        // Picture Perfect 2 (user, 2026-12-16: "Add 1 more achievement when finish the big one also"): the big frame's
+        // picture puzzle (Picture_Hang_8) finished.
+        public const string PuzzleBig = "PUZZLE_BIG";
+
+        // A secret (user, 2026-12-16: "breaking the tutorial head with a chair? 'You know something'"): the start
+        // pumpkin's killing blow is one of the tutorial table set's chairs, swung or just thrown by the player.
+        public const string TutorialChair = "TUTORIAL_CHAIR";
+
         // ---- Stat API names (all INT) ----
 
         public const string StatEnemies = "ENEMIES_KILLED", StatKillsFist = "KILLS_FIST", StatKillsWeapon = "KILLS_WEAPON",
@@ -203,6 +211,7 @@ namespace Game.Steam
         private static void OnDied(EnemyHitDamage e)
         {
             if (e == null) return;
+            if (e.LastHitByPlayer && IsStartPumpkin(e) && IsChair(e.LastHitBody)) Give(TutorialChair);
             // A head is an enemy even where it's ticked as Furniture (the hide-and-seek pumpkins): a kill, not a break.
             bool head = IsHead(e);
             if (e.IsFurniture && !head)
@@ -271,6 +280,18 @@ namespace Game.Steam
         // that gives EXP, so not a music box, chest, bag or tree pumpkin; and not a bug (the PumpkinButt mini bosses).
         private static bool IsHead(EnemyHitDamage e) =>
             e.Exp >= 1 && IsPumpkinName(e.name) && e.GetComponentInParent<SpiderBrain>(true) == null;
+
+        // The tutorial's first pumpkin (StartGamePumpkin: its body pumpkin_Start).
+        private static bool IsStartPumpkin(EnemyHitDamage e)
+        {
+            for (var t = e.transform; t != null; t = t.parent)
+                if (t.name.StartsWith("StartGamePumpkin")) return true;
+            return false;
+        }
+
+        // A chair (the tutorial table set's Livingroom_Chair, or any other chair).
+        private static bool IsChair(Rigidbody body) =>
+            body != null && body.name.IndexOf("chair", System.StringComparison.OrdinalIgnoreCase) >= 0;
 
         private static bool IsPumpkinName(string name) =>
             name != null && name.IndexOf("pumpkin", System.StringComparison.OrdinalIgnoreCase) >= 0;
@@ -476,6 +497,7 @@ namespace Game.Steam
                 case PlayerEvents.ClingKnockedOff: Give(SlapOff); break;
                 case PlayerEvents.SecretRoomFound: Give(SecretRoom); break;
                 case PlayerEvents.PuzzleSolved: Give(Puzzle); break;
+                case PlayerEvents.BigPuzzleSolved: Give(PuzzleBig); break;
                 case PlayerEvents.BossBeaten: CheckBossWins(); break;
             }
         }

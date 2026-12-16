@@ -2514,6 +2514,22 @@ MonoBehaviour:
     fakeSeconds: 0.25
     fakeFeints: 0
     rhythmJitter: 0
+    habitRead:
+    - 0
+    counterOverTop: 0
+    counterPower:
+    - 0
+    openSide:
+    - 0
+    smellBlood:
+    - 0
+    bloodMost: 2
+    shellFeints: 1
+    escapeChance:
+    - 0
+    escapeWindow: 1.2
+    gapCounter:
+    - 0
   hard:
     combos:
     - LJ
@@ -2564,9 +2580,9 @@ MonoBehaviour:
     - 0.12
     - 0.15
     counterChance:
-    - 0.4
-    - 0.5
-    - 0.6
+    - 0.45
+    - 0.55
+    - 0.65
     knockdownAt:
     - 6
     - 7
@@ -2640,9 +2656,11 @@ MonoBehaviour:
     tauntOutside: 0
     missedMe:
     - 0
-    baitSeconds: 0
+    baitSeconds: 0.3
     feintAndGo:
-    - 0
+    - 0.2
+    - 0.25
+    - 0.3
     punishGuardDown: 1.5
     breakTurtle: 3
     punishWhiffs: 0
@@ -2663,6 +2681,34 @@ MonoBehaviour:
     fakeSeconds: 0.25
     fakeFeints: 0.4
     rhythmJitter: 0.3
+    habitRead:
+    - 0.2
+    - 0.25
+    - 0.3
+    counterOverTop: 1
+    counterPower:
+    - 0.25
+    - 0.3
+    - 0.35
+    openSide:
+    - 0.4
+    - 0.5
+    - 0.6
+    smellBlood:
+    - 0.35
+    - 0.4
+    - 0.45
+    bloodMost: 1
+    shellFeints: 0.6
+    escapeChance:
+    - 0.3
+    - 0.35
+    - 0.4
+    escapeWindow: 1.2
+    gapCounter:
+    - 0.4
+    - 0.5
+    - 0.6
   devil:
     combos:
     - LJ RJ
@@ -2816,6 +2862,34 @@ MonoBehaviour:
     fakeSeconds: 0.22
     fakeFeints: 0.5
     rhythmJitter: 0.4
+    habitRead:
+    - 0.3
+    - 0.35
+    - 0.4
+    counterOverTop: 1
+    counterPower:
+    - 0.4
+    - 0.45
+    - 0.5
+    openSide:
+    - 0.7
+    - 0.8
+    - 0.9
+    smellBlood:
+    - 0.5
+    - 0.55
+    - 0.6
+    bloodMost: 2
+    shellFeints: 0.5
+    escapeChance:
+    - 0.5
+    - 0.55
+    - 0.6
+    escapeWindow: 1.2
+    gapCounter:
+    - 0.6
+    - 0.7
+    - 0.8
   headKnock: {x: 0.8, y: 4.5}
   headTip: {x: 110, y: 800}
   headSpring: {x: 2.2, y: 0.36}
@@ -2862,6 +2936,8 @@ MonoBehaviour:
   travel: {x: 0.25, y: 0.3, z: 0.28, w: 0.32}
   swingTravel: 0.36
   powerShield: 1.5
+  playerFlinch: 1
+  blockBuzz: 1
   angrierAfterKnockdown: 0.92
   tauntSeconds: 1.3
   shieldCost: {x: 3, y: 4, z: 4, w: 99}
@@ -2987,6 +3063,7 @@ MonoBehaviour:
   punchSize: 1.25
   spacing: 0.75
   maxBalls: 12
+  stretchBalls: 0
   fillStates: []
   alwaysFill: 1
   fillSpacing: 1

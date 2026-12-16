@@ -195,6 +195,9 @@ namespace Game.Combat
         /// <summary>The part the last hit landed on (one of its colliders, see Part Hit), or null.</summary>
         public Collider LastHitCollider { get; private set; }
 
+        /// <summary>What the last hit came from (its Rigidbody, e.g. a chair), or null (a shot without one, a crush).</summary>
+        public Rigidbody LastHitBody { get; private set; }
+
         /// <summary>The most recent hit on this enemy, whether it hurt or not.</summary>
         public HitResult LastHit { get; private set; }
 
@@ -402,6 +405,7 @@ namespace Game.Combat
             // The part it landed on (one of its colliders: the enemy's Rigidbody gets all their collisions).
             var part = collision.contactCount > 0 ? collision.GetContact(0).thisCollider : null;
             LastHitCollider = part;
+            LastHitBody = collision.rigidbody;
             // Furniture takes its knocks from the player: a fist, or a thing they hold or just threw. Tumbling over,
             // landing, or a thing lying around falling or sliding into it hurts it only a little, and a chair the player
             // swings or throws wears down slowly.
@@ -885,6 +889,7 @@ namespace Game.Combat
             LastHitByPlayer = false;
             LastHitSource = HitSource.Crush;
             LastHitCollider = null;
+            LastHitBody = null;
             LastHurtFromAbove = true;
             LastHurtAt = Time.time;
             noReward = true;

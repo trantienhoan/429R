@@ -103,7 +103,7 @@ MINI_SPIDER, MINI_ROACH, MINI_BEE, THINGS_BROKEN, BREAKS_THROWN, BREAKS_WEAPON, 
 DEATHS, RUNNER_CATCHES, DAMAGE_TAKEN, CANDIES_EATEN, GATES_WON, BOSS_WINS, BEST_LEVEL, BEST_WHACK, BEST_RUN_METRES,
 BUGS_SMASHED, SLIMES_KILLED, HEADS_KILLED (29). BEST_LEVEL, BEST_WHACK and BEST_RUN_METRES are bests: the game only ever raises them.
 
-### Achievements (53). For each: API name, Display name, Description, Hidden, 2 icons (`Icons/`, 256 x 256)
+### Achievements (55). For each: API name, Display name, Description, Hidden, 2 icons (`Icons/`, 256 x 256)
 
 | API name | Name | Description | Hidden |
 |---|---|---|---|
@@ -160,6 +160,8 @@ BUGS_SMASHED, SLIMES_KILLED, HEADS_KILLED (29). BEST_LEVEL, BEST_WHACK and BEST_
 | FIRST_DEATH | Hee Hee | Die for the first time. | |
 | SECRET_ROOM | Behind the Wall | Find a secret room. | yes |
 | PUZZLE | Picture Perfect | Finish a picture puzzle. | |
+| PUZZLE_BIG | Picture Perfect 2 | Finish the big picture puzzle. | |
+| TUTORIAL_CHAIR | You Know Something | Break the tutorial pumpkin with a chair. | yes |
 
 **Targets** are constants at the top of `Achievements.cs`: 100/1,000 enemies, 100 fist kills, 100 weapon kills,
 100 breaks, 500 candies, 3 boss wins, 50 whacks, 500 m, levels 10/21, bugs 500/1,000/2,000/3,000/10,000 (the `BugTiers` list), 100 slimes.
@@ -213,7 +215,7 @@ its count** (500, 1000, 2000, 3000, 10000). Each page then shows e.g. "1213 / 20
 
 ## Steps left
 
-1. **You:** create the 29 stats and 53 achievements on Steamworks (table above; the BUGS_*, SLIMES_100, HEADS_100 Progress Stat, see
+1. **You:** create the 29 stats and 55 achievements on Steamworks (table above; the BUGS_*, SLIMES_100, HEADS_100 Progress Stat, see
    Targets), then **Publish**. Rename anything
    freely, but keep the API names (or tell me the new ones).
 2. **Icons: DONE (2026-12-15).** `Icons/<API_NAME>_ACHIEVED.png` + `<API_NAME>_UNACHIEVED.png`, 256 x 256 (Steam: 256

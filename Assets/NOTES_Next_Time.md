@@ -154,6 +154,86 @@ answers:
 
 Word for word from before the tidy. All of it is committed now; "nothing committed" in a block was true when written.
 
+### 2026-12-16
+
+**CHANGED 2026-12-16: the boxing snowman (Pumpkin Man, PumpkinBoxer) fights smarter on HARD and EXPERT (EASY
+unchanged).** User: "make them AI fight better, move - block - combo - fake - counter. Make them dangerous." New Style
+knobs under "Ring smarts" (0 = off), written by **Tools > 429 Game > Bonus > Pumpkin Man Level Styles** (run; prefab
+saved, CRLF kept): habit read (a spammed hand gets blocked more, then countered), counters over the top of the punching
+arm (some at full power), open side (the big punch goes to the side whose hand is down), smell blood (a landed punch adds
+1-2 more), escape (2 head hits within 1.2 s -> pulls back, steps round, counters), gap counter (vs a busy player it
+waits for the next punch and counters into it), fewer feints into a shell guard. Hard: counter chance +0.05, bait 0.3 s,
+feint-and-go 0.2-0.3. Every punch is still told. Editor-tested (_claude_test, PC bot punching every 0.5-1.1 s): all
+moves fire, 0 errors from the boxer; Expert vs a right-hand spammer, new smarts off -> on: defended 35% -> 42%, 25
+habit counters, 8 over-the-top, 6 smell-blood. Against the always-up PC guard his landed punches barely moved (9 -> 10):
+feel it in the headset. One earlier test run logged 1732 `SnowArmChain.cs:476` MissingReferenceExceptions (snow arm
+bone gone); not reproduced in a clean rerun (spawn, fight, knockdowns, delete, Play stop). Not in headset. Not committed.
+
+**CHANGED 2026-12-16: the jigsaws keep their own (Halloween) pictures at Christmas + ADDED the 55th achievement
+PUZZLE_BIG "Picture Perfect 2": "Finish the big picture puzzle."** User: "find the old jigsaw puzzle image, use it instead
+of the new one right now using. Add 1 more achievement when finish the big one also. 'Picture Perfect 2'".
+- Pictures: the 36 Christmas "Prints" rows of Picture_Hang_1-3_Broken were removed from `Christmas Theme.asset`
+  (ThemeMenu.RemoveRows: the 3 prefabs are back on Bedroom_Set_1_Mat, identical to before 12-09); `ChristmasThemeSetup`
+  PrintParts no longer lists them (a re-run of 4 Prints won't bring them back). The wall paintings Picture_Hang_1-3 keep
+  their Christmas prints. Checked by renders: hammer, club and slipper pumpkins on the 3 jigsaws.
+- Achievement: `PicturePuzzle.Won` also raises PlayerEvents.BigPuzzleSolved when its RandomPuzzlePicture size is Big
+  (only Picture_Hang_8_Broken, 2.75 x 1.55 m; new `PictureSize`); `Achievements.cs` PuzzleBig = "PUZZLE_BIG". Icon
+  `Icons/PUZZLE_BIG_*.png` (Picture Perfect's piece, big: almost fills the circle, user 12-16); plan row added (55). Editor-tested (_claude_test, Steam off):
+  a won Picture_Hang_4_Broken -> PUZZLE only; a won Picture_Hang_8_Broken -> PUZZLE_BIG; 0 errors. Steamworks: add
+  PUZZLE_BIG. Not committed.
+
+**ADDED 2026-12-16: holiday pictures on the small and the big jigsaw at Christmas.** User: "help me create 2 new image
+for jigsaw puzzle, holiday theme, fun vibe", then "do the big jigsaw image"; picked from two each: small "Tangled" (a
+cross-eyed snowman wrapped in Christmas lights; not "Surprise!"), big "Sled Ride" (three snowmen racing downhill on a
+red sled; not "Snowball Fight"). Made like the 12-07 Christmas prints: `Exports/Puzzle_Pictures/Holiday/holiday_jigsaw.py`
+(Blender, the xmas_models snowball parts, shots 1-4) then `holiday_compose.py` (PIL backgrounds) -> holiday_1-4.png.
+**Tools > 429 Game > Theme > Christmas Setup > 29 Holiday Jigsaw** (`ThemeHolidayJigsawMenu.cs`, run): Holiday_Jigsaw_Mat
+(Lair portrait's tiling) on Picture_Hang_4_Broken's 11 painting slots; Holiday_Jigsaw_Big_Mat (Bedroom_Set_2_Mat tiled to
+the canvas UVs) on Picture_Hang_8_Broken's 30. The big frame's painting lies sideways on the atlas: the texture
+`Holiday_Jigsaw_Sled_Ride.png` is the picture squashed to 2048 x 1024 and turned 90 deg clockwise. Both are plain matte
+paintings like RandomPuzzlePicture's (no atlas normal/gloss: that took away jigsaw 4's dark square). 41 theme rows (note
+"Holiday Jigsaw"); Halloween keeps the Lair portrait and the burning-pumpkin painting; the plain Picture_Hang_4 keeps the
+portrait at Christmas too. Checked by renders. Not in headset. Not committed.
+Same day, user: "add some detail to the snow at the bottom left. try improve both images 1 more times" -> v2 of both
+(v1 kept in Documents/429R_claude_backups/2026-12-16/puzzle_big/*_v1.*). Sled Ride: a snowy pine, a small snowman
+cheering, a present half in the snow, a candy cane, old sled tracks, a cabin; clearer ^ ^ eyes, a sled shadow. Tangled:
+a moon, stars, far hills with pines, a cardinal on the arm, two presents. Snow lumps are a separate "_Snow" object (a
+flat mask render tells the painter which pixels are snow: soft blue-white, no dark outline). Only the two texture PNGs
+changed; menu 29 needs no re-run. Gotcha: add_tube flips its ring frame on a dead-upright tube, so a cane that
+bends off a vertical stick pinches at the bend (the stick now leans 2%). User kept v2 of both.
+
+**FIXED 2026-12-16: SnowArmChain MissingReferenceException spam** (a boxing test run logged 1732 at
+`SnowArmChain.cs:476`). `Joined()` read a destroyed bone; it now checks `Ok` (bone there) first, so that gap's balls
+just hide. Editor-tested: a spawned Pumpkin_Man with its left fist bone, then right elbow bone destroyed = 0 errors.
+Not committed.
+
+**CHANGED 2026-12-16: the Level Up fist bump's SECOND bump is easier.** User: "the 1st punch, open hand like right now
+is good enough, but the 2nd punch shouldn't be that hard, make it easier." `FistBump.cs`, new "The second bump" fields
+(C# defaults, no scene save): within the 3 s after the first bump, fists pulled 20 cm apart is enough (arms wide still
+works); touch gap 6 cm (was 3), aim share 0.25 (0.5), side angle 60 (40), off the middle 30 cm (20), front reach
+0.05-0.8 m (0.1-0.65), below the eyes 0-0.9 m (0.05-0.75). Still both hands moving in (USER RULE 11-29), both fists.
+First bump unchanged. Editor-tested (_claude_test, scripted hands): wide-bump-wide-bump = double (menu opened);
+wide-bump, 24 cm apart, bump 22 cm off the middle = double; two small bumps with no wide opening = no bump. Not in
+headset. Not committed.
+
+**CHANGED 2026-12-16: the BACK ROAD opens from the start of the run.** User: "make the back road unlock at the start of
+the game instead of waiting to free the fairy also." BackRoadRunner Run In States = Walk Tuttorial, Move to Fairy, Send
+death, Stage 1 - The Start (was Stage 1 only), in the C# default and both Rooftop_Base_Z + Rooftop_Base_Kit prefabs.
+Editor-tested (_claude_test, first meeting): in Move to Fairy the arm opened the road, board, giant dropped on the caged
+Fairy's spot, caught after 13 s -> Game Over -> Recreate -> Walk Tuttorial -> Move to Fairy, 0 errors, story still First
+Meeting (nothing skipped). The chase in the dark walk keeps the runner's own sky. Not in headset. Not committed.
+
+**ADDED 2026-12-16 (second PC): the 54th achievement, TUTORIAL_CHAIR "You Know Something" (hidden): "Break the tutorial
+pumpkin with a chair."** User: "is there achievement for breaking the tutorial head with a chair? 'You know something'" ->
+"yes add it". `Achievements.cs`: on Enemy Hit Damage's Died, the StartGamePumpkin's body (a parent named StartGamePumpkin*)
+whose last hit was the player's and came from a Rigidbody named *chair* (the tutorial table set's Livingroom_Chair, swung
+or just thrown). `EnemyHitDamage` got `LastHitBody` (the Rigidbody of the last hit; null after a crush). Icons made
+(`Icons/TUTORIAL_CHAIR_*.png`, "fun" teal: a chair swinging into the cracked start pumpkin; chair render
+`icon_src/chair_300.png` from LivingRoom_Chair.fbx); plan table row added (54). Editor-tested 12-16 (_claude_test, Steam off): a thrown
+tutorial chair broke the start pumpkin -> "Would unlock TUTORIAL_CHAIR"; a thrown ball broke a second one -> no unlock. To
+test by hand: in the tutorial, grab a chair and break the start pumpkin with it -> "[Achievements] Would unlock
+TUTORIAL_CHAIR" in the Editor console. On Steamworks: one more achievement, Spoiler ticked. Not committed.
+
 ### 2026-12-15
 
 **FIXED 2026-12-15 night (second PC, from the user's 20:43 recording + Player.log; Editor-tested, `_claude_test` deleted;

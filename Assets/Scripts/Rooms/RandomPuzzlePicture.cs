@@ -29,6 +29,9 @@ namespace Game.Rooms
         [Tooltip("The pictures to pick from (Assets/Data/Rooms/Puzzle Pictures).")]
         [SerializeField] private PuzzlePicturePool pool;
         [SerializeField] private PuzzlePicturePool.Size size;
+
+        /// <summary>The frame's size: Big is the big frame (Picture_Hang_8).</summary>
+        public PuzzlePicturePool.Size PictureSize => size;
         [Tooltip("Its own painting is one of the choices too. It always shows it when the list has none.")]
         [SerializeField] private bool keepOwnPainting = true;
 

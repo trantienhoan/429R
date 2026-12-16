@@ -48,8 +48,10 @@ namespace Game.Runner
         [Header("When")]
         [Tooltip("GAMESTAGES states this rooftop must have come in (the run's start rooftop).")]
         [SerializeField] private string[] onlyWhenSpawnedIn = { "Walk Tuttorial" };
-        [Tooltip("GAMESTAGES states the back road opens in (the tutorial fight, lit, before the seed piece is taken).")]
-        [SerializeField] private string[] runInStates = { "Stage 1 - The Start" };
+        [Tooltip("GAMESTAGES states the back road opens in: from the start of the run (the dark walk to the Fairy, user " +
+                 "2026-12-16: \"unlock at the start of the game instead of waiting to free the fairy\") through the " +
+                 "tutorial fight, before the seed piece is taken.")]
+        [SerializeField] private string[] runInStates = { "Walk Tuttorial", "Move to Fairy", "Send death", "Stage 1 - The Start" };
 
         [Header("Where (the rooftop's own space)")]
         [Tooltip("The head past this Z (going south down the arm) opens the road.")]

@@ -471,9 +471,10 @@ namespace Game.Themes
         private Quaternion Look(Vector3 v) =>
             Quaternion.LookRotation(v, Mathf.Abs(Vector3.Dot(v, transform.up)) > 0.98f ? transform.forward : transform.up);
 
-        /// <summary>Both ends shown and moving together (not flung apart on Rigidbodies of their own).</summary>
+        /// <summary>Both ends there, shown and moving together (not flung apart on Rigidbodies of their own). A bone that
+        /// was destroyed (2026-12-16: a test run spammed MissingReferenceExceptions here) just hides the gap.</summary>
         private static bool Joined(Ball a, Ball b) =>
-            a.bone.gameObject.activeInHierarchy && b.bone.gameObject.activeInHierarchy &&
+            a.Ok && b.Ok && a.bone.gameObject.activeInHierarchy && b.bone.gameObject.activeInHierarchy &&
             a.bone.GetComponentInParent<Rigidbody>() == b.bone.GetComponentInParent<Rigidbody>();
 
         private void Hide(int g)

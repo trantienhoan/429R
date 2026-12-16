@@ -41,6 +41,8 @@ namespace Game.Combat
         public const string SecretRoomFound = "SecretRoomFound";
         /// <summary>A picture puzzle was finished.</summary>
         public const string PuzzleSolved = "PuzzleSolved";
+        /// <summary>The big picture puzzle (a Big frame, Picture_Hang_8) was finished, right after Puzzle Solved.</summary>
+        public const string BigPuzzleSolved = "BigPuzzleSolved";
         /// <summary>The big boss was beaten (Boss Win Power: one more win in the save).</summary>
         public const string BossBeaten = "BossBeaten";
 

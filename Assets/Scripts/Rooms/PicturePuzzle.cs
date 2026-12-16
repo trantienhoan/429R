@@ -1100,6 +1100,9 @@ namespace Game.Rooms
         {
             phase = Phase.Done;
             Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.PuzzleSolved);
+            // The big frame too (user 2026-12-16: "Add 1 more achievement when finish the big one also").
+            if (TryGetComponent<RandomPuzzlePicture>(out var picture) && picture.PictureSize == PuzzlePicturePool.Size.Big)
+                Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.BigPuzzleSolved);
             // The whole painting takes the pieces' place; with none (Complete empty) the finished pieces stay as it.
             if (complete != null)
             {
