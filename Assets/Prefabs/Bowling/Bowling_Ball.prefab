@@ -310,10 +310,12 @@ MonoBehaviour:
   maxRollSpeed: 9
   heaviestThrow: 1.2
   aimAt: {fileID: 0}
-  straighten: 0.35
-  aimAngle: 25
-  hook: 0.25
+  straighten: 0.8
+  aimAngle: 35
+  hook: 0.1
   maxHookSpin: 1
+  homing: 60
+  homingStops: 1.2
   floorLayers:
     serializedVersion: 2
     m_Bits: 3760218875

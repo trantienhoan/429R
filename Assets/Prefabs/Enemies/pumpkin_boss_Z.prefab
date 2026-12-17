@@ -999,6 +999,7 @@ MonoBehaviour:
   punchSize: 1.25
   spacing: 0.75
   maxBalls: 12
+  stretchBalls: 0
   fillStates:
   - clap
   alwaysFill: 0
@@ -7927,9 +7928,9 @@ MonoBehaviour:
   vomitBugDelay: 0.5
   bugPumpkin: {fileID: 6784379894803683129, guid: 7b1f4d869bf23bc4fb180d75293f57ab,
     type: 3}
-  roarBelowMinions: 3
+  roarBelowMinions: 6
   minionRange: 30
-  roarCooldown: 14
+  roarCooldown: 10
   roarKinds:
   - name: Spider_Normal
     prefab: {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618,
@@ -7980,6 +7981,12 @@ MonoBehaviour:
     type: 3}
   rainPumpkinLife: 12
   rainMostAround: 10
+  swarmBelow: 10
+  swarmEvery: {x: 1.2, y: 2.2}
+  supplyEvery: {x: 6, y: 10}
+  supplyCount: {x: 1, y: 3}
+  supplyRange: {x: 1.2, y: 3}
+  supplyMostAround: 6
   thunderClap: 1
   clapWaveAt: 1.17
   clapWaveSpeed: 7

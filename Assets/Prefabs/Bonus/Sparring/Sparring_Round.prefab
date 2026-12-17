@@ -71,6 +71,17 @@ MonoBehaviour:
   koBells: 3
   koSound: {fileID: 0}
   koVolume: 1
+  punchesHurt: 1
+  jabEvent: Damage
+  jabShare: 1
+  punchEvent: Damage
+  punchShare: 1.5
+  powerHits: 1.5
+  haymakerEvent: DamageHeavy
+  haymakerShare: 0.5
+  levelHurt: {x: 1, y: 1.25, z: 1.5}
+  mostDamage: {x: 9, y: 50}
+  keepHealth: 1
   christmasRing: {fileID: 315931775815205722, guid: 76fb5f94c8a42fb4b849381ecb17559c,
     type: 3}
   ringGrowSeconds: 0.5

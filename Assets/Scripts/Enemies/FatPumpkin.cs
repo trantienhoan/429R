@@ -246,6 +246,72 @@ namespace Game.Enemies
         [Min(0f)]
         [SerializeField] private float stompBlastPush = 10f;
 
+        [Header("Giant weight + moods (user 2026-12-17: \"he's a chunky boi\")")]
+        [Tooltip("Every giant landing shakes the view, harder nearer: the stronger shake within its body plus x metres of " +
+                 "the player's head, the small one within its body plus y.")]
+        [SerializeField] private Vector2 landShake = new(2.5f, 8f);
+        [Tooltip("A landing squashes it this flat (0-1), springing back over Land Squash Seconds.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float landSquash = 0.8f;
+        [Min(0.05f)]
+        [SerializeField] private float landSquashSeconds = 0.35f;
+        [Tooltip("A giant's footsteps thump: its Stomp Sound this loud every Step Every metres it walks (0 = none), and a small " +
+                 "view shake with the player's head within its body plus Step Shake metres (0 = none).")]
+        [Min(0f)]
+        [SerializeField] private float stepEvery = 1.1f;
+        [Range(0f, 1f)]
+        [SerializeField] private float stepVolume = 0.35f;
+        [Min(0f)]
+        [SerializeField] private float stepShake = 1.5f;
+        [Tooltip("A giant is happy or angry. Happy: it hops after the player and stomps them. Angry: it charges at the " +
+                 "player and blows itself up in their face. The chance it is angry from the start...")]
+        [Range(0f, 1f)]
+        [SerializeField] private float angryChance = 0.25f;
+        [Tooltip("...and the chance a happy giant loses its temper after each stomp: x above half its giant health, y below.")]
+        [SerializeField] private Vector2 temperChance = new(0.12f, 0.3f);
+        [Tooltip("Happy, further than Stomp Range: it hops after the player, at most this far a hop, in metres (0 = it " +
+                 "walks)...")]
+        [Min(0f)]
+        [SerializeField] private float hopDistance = 1.8f;
+        [Tooltip("...this high, in metres, each hop this long, in seconds, one every x to y seconds after it lands.")]
+        [Min(0f)]
+        [SerializeField] private float hopHeight = 0.45f;
+        [Min(0.1f)]
+        [SerializeField] private float hopSeconds = 0.5f;
+        [SerializeField] private Vector2 hopEvery = new(0.35f, 0.8f);
+        [Tooltip("Angry: it charges at this share of Walk Speed...")]
+        [Min(0.1f)]
+        [SerializeField] private float chargeSpeedShare = 1.8f;
+        [Tooltip("...until its body is this close to the player's feet, in metres, or for Charge Seconds at the most...")]
+        [Min(0f)]
+        [SerializeField] private float explodeReach = 0.8f;
+        [Min(0.5f)]
+        [SerializeField] private float chargeSeconds = 6f;
+        [Tooltip("...then it stops and swells up, shivering, for this long, in seconds (kill it now and it just breaks), " +
+                 "and blows up: no EXP (it ended itself), its candies still come out.")]
+        [Min(0.1f)]
+        [SerializeField] private float fuseSeconds = 1.1f;
+        [Tooltip("Its fuse sound as it swells (a hiss). Empty: its angry growl.")]
+        [SerializeField] private AudioClip fuseSound;
+        [Tooltip("The blast reaches this far past its body, in metres; what's in reach takes this damage (props, enemies: " +
+                 "the one rule, not the player's) and is pushed this hard.")]
+        [Min(0f)]
+        [SerializeField] private float explodeRadius = 2.2f;
+        [Min(0f)]
+        [SerializeField] private float explodeDamage = 20f;
+        [Min(0f)]
+        [SerializeField] private float explodePush = 16f;
+        [Tooltip("A player in reach: this event to their Damage FSM, times Explode Damage Share, and thrown (x up, y away, metres).")]
+        [SerializeField] private string explodeEvent = "DamageHeavy";
+        [Range(0.1f, 3f)]
+        [SerializeField] private float explodeDamageShare = 1f;
+        [SerializeField] private Vector2 explodeLaunch = new(2f, 6f);
+        [Tooltip("The blast's effects and sound (its pieces burst out as ever), the effects this big times its size.")]
+        [SerializeField] private GameObject[] explodeEffects = System.Array.Empty<GameObject>();
+        [SerializeField] private AudioClip explodeSound;
+        [Min(0f)]
+        [SerializeField] private float explodeEffectSize = 1.2f;
+
         [Header("Breaking")]
         [Tooltip("Its health, in the game's whole-number damage (a closed-fist punch does 1, hard 2; a flying jab 1 + the " +
                  "Fist Size points; weapons and throws their own). 6 since 2026-11-11 (user; 20 on 2026-11-10, was 5).")]
@@ -454,6 +520,20 @@ namespace Game.Enemies
         // A giant: what it's doing, and when it may leap again.
         private StompStep stomp;
         private float nextStomp;
+        // Giant moods (2026-12-17): angry (charging to blow up), its fuse lit, until when it charges; a happy hop in the
+        // air and when the next one may go; its landing squash; how far it has walked since its last thump; its giant
+        // health at the start.
+        private bool mad;
+        private bool fusing;
+        private float fuseUntil;
+        private float chargeUntil;
+        private bool hopping;
+        private float nextHop;
+        private float landedAt = -10f;
+        private float landSquashBy;
+        private bool landSquashing;
+        private float stepWalked;
+        private float giantStartHealth = 1f;
 
         /// <summary>A fat pumpkin burst (its health ran out): for the achievements' head count.</summary>
         public static event System.Action<FatPumpkin> Broke;
@@ -1072,9 +1152,14 @@ namespace Game.Enemies
             // Only the giant is tanky (user, 2026-11-11, again 2026-11-20): Giant Health, plus what it saved up (+2 a candy
             // it ate, and the fights it won), on top.
             health = (giantHealth > 0f ? giantHealth : health) + savedHealth;
+            giantStartHealth = Mathf.Max(1f, health);
             savedHealth = 0f;
             stomp = StompStep.Coming;
             nextStomp = Time.time + 1.2f;
+            nextHop = Time.time + 1.2f;
+            // Its mood (2026-12-17): now and then it's too angry from the start, and comes to blow up.
+            mad = Random.value < angryChance;
+            chargeUntil = Time.time + 1.2f + chargeSeconds;
             noCandySince = -1f;
             GoFor(null);
             Stand();
@@ -1096,6 +1181,17 @@ namespace Game.Enemies
         // After the player; in Stomp Range it squashes down and leaps onto where they stand.
         private void Stomp()
         {
+            // Angry (2026-12-17): its fuse burning, or charging in to blow up.
+            if (fusing)
+            {
+                Fuse();
+                return;
+            }
+            if (mad && stomp == StompStep.Coming && (knockback == null || !knockback.IsKnockedBack) && Time.time >= nextStomp - 1f)
+            {
+                Charge();
+                return;
+            }
             var feet = PlayerFeet();
             var toPlayer = feet - transform.position;
             toPlayer.y = 0f;
@@ -1107,6 +1203,13 @@ namespace Game.Enemies
                     if (knockback != null && knockback.IsKnockedBack)
                     {
                         Stand();
+                        break;
+                    }
+                    // Happy, out of reach: it hops after the player.
+                    if (!mad && hopDistance > 0f && distance > stompRange && Time.time >= nextHop)
+                    {
+                        Stand();
+                        Hop(toPlayer, Mathf.Min(hopDistance, distance - stompRange * 0.6f));
                         break;
                     }
                     if (distance <= stompRange && Time.time >= nextStomp)
@@ -1146,9 +1249,138 @@ namespace Game.Enemies
                     if ((knockback == null || !knockback.IsKnockedBack) || Time.time >= rageUntil) Land();
                     break;
             }
-            if (stomp == StompStep.Coming) Waddle(speed);
+            if (stomp == StompStep.Coming)
+            {
+                Waddle(speed);
+                Steps(speed);
+                LandSquash();
+            }
             if (hasWalking) animator.SetBool(walkingBool, speed > 0.1f);
             if (hasWalkSpeed) animator.SetFloat(walkSpeedFloat, Mathf.Clamp(speed / walkSpeed, MinWalkAnimation, 1f));
+        }
+
+        // ---------- Giant weight + moods (user 2026-12-17: "he's a chunky boi and can do a giant self explode to end
+        // himself when he's feel like to ... sometime he can be happily jumping around crashing Player, sometime he's too
+        // angry and just want to explode on Player's face") ----------
+
+        // Its heavy footsteps: a thump (and a small shake close by) every Step Every metres walked.
+        private void Steps(float speed)
+        {
+            if (stepEvery <= 0f || speed < 0.1f) return;
+            stepWalked += speed * Time.deltaTime;
+            if (stepWalked < stepEvery) return;
+            stepWalked = 0f;
+            if (stompSound != null && speaker != null && stepVolume > 0f) speaker.PlayOneShot(stompSound, stepVolume);
+            if (stepShake > 0f) ViewShake.Near(transform.position, 0f, radius * Size + stepShake);
+        }
+
+        // Squashed flat by its landing, it springs back.
+        private void LandSquash()
+        {
+            if (!landSquashing) return;
+            float s = (Time.time - landedAt) / landSquashSeconds;
+            if (s >= 1f)
+            {
+                landSquashing = false;
+                Squash(0f);
+                return;
+            }
+            Squash(landSquashBy * (1f - s) * (1f - s));
+        }
+
+        // A happy hop after the player (a small leap; landing on them still crushes them).
+        private void Hop(Vector3 toPlayer, float distance)
+        {
+            stomp = StompStep.Flying;
+            hopping = true;
+            rageUntil = Time.time + hopSeconds + 0.3f;
+            if (knockback == null && !TryGetComponent(out knockback)) knockback = gameObject.AddComponent<Knockback>();
+            var way = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : transform.forward;
+            TurnTo(way);
+            knockback.Push(transform.position - way, Mathf.Clamp(distance, 0.2f, hopDistance), hopSeconds, hopHeight, 0f);
+            if (jiggle != null) jiggle.Hit(GulpWobble);
+        }
+
+        // It loses its temper: a roar, smoke off its top, and it comes to blow up in the player's face.
+        private void GetMad()
+        {
+            mad = true;
+            chargeUntil = Time.time + chargeSeconds;
+            Growl();
+            if (jiggle != null) jiggle.Hit(HitWobble);
+            var top = transform.position + Vector3.up * Height;
+            foreach (var effect in angryEffects)
+            {
+                if (effect != null) EffectPool.Play(effect, top, angryEffectSize * Size);
+            }
+        }
+
+        // Angry: straight at the player, fast, no keeping away; close enough (or charged long enough), the fuse.
+        private void Charge()
+        {
+            var feet = PlayerFeet();
+            var toPlayer = feet - transform.position;
+            toPlayer.y = 0f;
+            if (toPlayer.magnitude - radius * Size <= explodeReach || Time.time >= chargeUntil)
+            {
+                StartFuse();
+                return;
+            }
+            Chase(feet);
+            if (agent.isOnNavMesh) agent.speed = walkSpeed * chargeSpeedShare;
+            var velocity = agent.velocity;
+            velocity.y = 0f;
+            float speed = velocity.magnitude;
+            TurnTo(speed > 0.1f ? velocity : toPlayer);
+            Waddle(speed);
+            Steps(speed);
+            LandSquash();
+            if (hasWalking) animator.SetBool(walkingBool, speed > 0.1f);
+            if (hasWalkSpeed) animator.SetFloat(walkSpeedFloat, Mathf.Clamp(speed / walkSpeed, MinWalkAnimation, 1f));
+        }
+
+        private void StartFuse()
+        {
+            fusing = true;
+            fuseUntil = Time.time + fuseSeconds;
+            Stand();
+            if (hasWalking) animator.SetBool(walkingBool, false);
+            if (fuseSound != null && speaker != null) speaker.PlayOneShot(fuseSound);
+            else Growl();
+            if (jiggle != null) jiggle.Hit(HitWobble);
+        }
+
+        // Swelling up and shivering, turned to the player; then the bang.
+        private void Fuse()
+        {
+            Stand();
+            float k = 1f - Mathf.Clamp01((fuseUntil - Time.time) / fuseSeconds);
+            TurnTo(PlayerFeet() - transform.position);
+            if (model != null)
+            {
+                float swell = 1f + 0.3f * k * k + Mathf.Sin(Time.time * 55f) * 0.035f * k;
+                model.localScale = modelScale * swell;
+            }
+            if (Time.time >= fuseUntil) SelfExplode();
+        }
+
+        // It blows itself up: the player and everything round it are hit, then it bursts as ever (no EXP: it ended itself).
+        private void SelfExplode()
+        {
+            var at = Middle();
+            float reach = radius * Size + explodeRadius;
+            // Gone first: its own blast mustn't hit it on the way (Hit is ignored once it's gone).
+            phase = Phase.Gone;
+            var eyes = Camera.main;
+            if (eyes != null && (eyes.transform.position - at).sqrMagnitude <= reach * reach &&
+                !Mathf.Approximately(explodeDamageShare, 1f))
+                PlayerDamageShare.Next(explodeDamageShare);
+            bool hurt = Game.Weapons.Blast.Explode(at, reach, explodeDamage, explodePush, GetComponent<Rigidbody>(),
+                explodeEffects, explodeSound, 1f, explodeEvent, false, explodeEffectSize * Size, -1f, false);
+            if (hurt && explodeLaunch.y > 0f) PlayerLaunch.Launch(at, explodeLaunch.x, explodeLaunch.y);
+            ViewShake.Near(at, reach + 2f, reach + 8f);
+            noReward = true;
+            Break();
         }
 
         // Lock Aim At Wind-Up: the flat way to the spot the player stood on as the warning began; else to them now.
@@ -1183,16 +1415,25 @@ namespace Game.Enemies
         private void Land()
         {
             stomp = StompStep.Coming;
-            nextStomp = Time.time + Random.Range(stompEvery.x, Mathf.Max(stompEvery.x, stompEvery.y));
+            // A happy hop (2026-12-17) lands lighter: smaller dust and thud, no blast round it, no hop back.
+            bool hop = hopping;
+            hopping = false;
+            if (hop) nextHop = Time.time + Random.Range(hopEvery.x, Mathf.Max(hopEvery.x, hopEvery.y));
+            else nextStomp = Time.time + Random.Range(stompEvery.x, Mathf.Max(stompEvery.x, stompEvery.y));
+            float weight = hop ? 0.6f : 1f;
             Squash(0f);
+            landedAt = Time.time;
+            landSquashBy = landSquash * weight;
+            landSquashing = landSquash > 0f;
+            stepWalked = 0f;
             var effects = stompEffects.Length > 0 ? stompEffects : breakOutEffects;
             foreach (var effect in effects)
             {
-                if (effect != null) EffectPool.Play(effect, transform.position + Vector3.up * 0.1f, stompEffectSize * Size);
+                if (effect != null) EffectPool.Play(effect, transform.position + Vector3.up * 0.1f, stompEffectSize * Size * weight);
             }
-            if (stompSound != null && speaker != null) speaker.PlayOneShot(stompSound);
+            if (stompSound != null && speaker != null) speaker.PlayOneShot(stompSound, hop ? 0.7f : 1f);
             if (jiggle != null) jiggle.Hit(HitWobble);
-            StompBlast();
+            if (!hop) StompBlast();
             var feet = PlayerFeet();
             var gap = feet - transform.position;
             gap.y = 0f;
@@ -1203,8 +1444,17 @@ namespace Game.Enemies
                 SendToPlayer(stompEvent);
                 ThrowToEdge(feet);
             }
-            else if (gap.magnitude <= stompRange) ShakeView("ShakeSmall");
+            // The ground shakes under its weight, harder nearer (2026-12-17; was a small shake within Stomp Range).
+            else ViewShake.Near(transform.position, radius * Size + landShake.x * weight, radius * Size + landShake.y * weight);
+            if (hop)
+            {
+                // Happy bouncing: now and then a laugh.
+                if (Random.value < 0.3f) Laugh();
+                return;
+            }
             HopBack(gap);
+            // Each stomp it may lose its temper, more likely once it's hurt.
+            if (!mad && Random.value < (health < giantStartHealth * 0.5f ? temperChance.y : temperChance.x)) GetMad();
         }
 
         // After a landing closer than Giant Keep Away (its body to the player's feet, Gap = feet - its middle): a short
@@ -1311,17 +1561,6 @@ namespace Game.Enemies
             // it the throw ended after 0.02 s on top of its kinematic body, 0.44 m up (test 2026-12-03), as the boss's did
             // (2026-11-11).
             PlayerLaunch.Launch(feet - way, stompPush.x, stompPush.y, true, true, 0.6f, gameObject);
-        }
-
-        // A camera shake event sent to the main camera's Info FSM (ShakeSmall, ShakeMed, ShakeBigger).
-        private static void ShakeView(string eventName)
-        {
-            var cam = FsmVariables.GlobalVariables.FindFsmGameObject("MainCam");
-            if (cam == null || cam.Value == null) return;
-            foreach (var fsm in cam.Value.GetComponents<PlayMakerFSM>())
-            {
-                if (fsm.FsmName == "Info") fsm.SendEvent(eventName);
-            }
         }
 
         // ---------- Eating ----------

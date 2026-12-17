@@ -214,6 +214,39 @@ namespace Game.Combat
         [Range(0f, 1f)]
         [SerializeField] private float lowHealthStunChance = 0.35f;
 
+        [Header("Stun-lock escape (mini bosses; user 2026-12-17: \"when enemy mini bosses feel like getting stun locks, " +
+                "make them fart black smoke and run away or at least try to\")")]
+        [Tooltip("Off: a mini boss never breaks out of a stun lock.")]
+        [SerializeField] private bool stunLockEscape = true;
+        [Tooltip("It feels stun-locked when this many hits stopped it (flinch, knock-back) within Stun Lock Window...")]
+        [Min(1)]
+        [SerializeField] private int stunLockStops = 3;
+        [Tooltip("...or when this many hits landed on it at all (stopped or shrugged off) within Stun Lock Window.")]
+        [Min(1)]
+        [SerializeField] private int stunLockHits = 7;
+        [Tooltip("The window, in seconds.")]
+        [Min(0.5f)]
+        [SerializeField] private float stunLockWindow = 4f;
+        [Tooltip("After an escape, no other one for this long, in seconds.")]
+        [Min(0f)]
+        [SerializeField] private float stunLockCooldown = 12f;
+        [Tooltip("How long it runs away, in seconds: nothing stops it meanwhile (hits still hurt).")]
+        [Min(0.2f)]
+        [SerializeField] private float stunLockRunSeconds = 2.2f;
+        [Tooltip("How far it runs from the player, in metres.")]
+        [Min(1f)]
+        [SerializeField] private float stunLockRunDistance = 6f;
+        [Tooltip("Its speed then, times its run speed.")]
+        [Min(0.5f)]
+        [SerializeField] private float stunLockRunSpeed = 1.4f;
+        [Tooltip("The fart: black smoke out of its back end (Prefabs/Story/Smoke_Bomb_Black). Empty: no smoke.")]
+        [SerializeField] private GameObject stunLockSmoke;
+        [Tooltip("The smoke's size, times the bug's size.")]
+        [Min(0.05f)]
+        [SerializeField] private float stunLockSmokeSize = 0.4f;
+        [Tooltip("Its sound (a toot). Empty: the bug's hit sound.")]
+        [SerializeField] private AudioClip stunLockSound;
+
         [Header("Headshot (thrown things)")]
         [Tooltip("A thrown thing (not a fist, not a weapon in the hand) that hurts an enemy on the head knocks it out for " +
                  "this many seconds: it's shoved back and lies stunned (a boss with its Stun Guard up shrugs that part " +
@@ -439,6 +472,18 @@ namespace Game.Combat
         /// and then it's stunned Low Health Stun Chance of the time. Call it once per hit.
         /// </summary>
         public bool ResistsStun(float healthShare) => healthShare < lowHealthBelow && Random.value > lowHealthStunChance;
+
+        public bool StunLockEscape => stunLockEscape;
+        public int StunLockStops => Mathf.Max(1, stunLockStops);
+        public int StunLockHits => Mathf.Max(1, stunLockHits);
+        public float StunLockWindow => stunLockWindow;
+        public float StunLockCooldown => stunLockCooldown;
+        public float StunLockRunSeconds => stunLockRunSeconds;
+        public float StunLockRunDistance => stunLockRunDistance;
+        public float StunLockRunSpeed => stunLockRunSpeed;
+        public GameObject StunLockSmoke => stunLockSmoke;
+        public float StunLockSmokeSize => stunLockSmokeSize;
+        public AudioClip StunLockSound => stunLockSound;
 
         public float HeadshotStunSeconds => headshotStunSeconds;
         public Vector2 HeadshotPush => headshotPush;

@@ -159,6 +159,9 @@ namespace Game.Bonus
                      "takes 1; 0 = no limit), then the seconds it stands winded, gloves down, getting it all back.")]
             [Min(0)] public int stamina = 8;
             [Min(0.5f)] public float breathSeconds = 2.5f;
+            [Tooltip("User 2026-12-17: its stamina also comes back all the time while it fights, this much a second (a " +
+                     "punch costs 1), not only once it is winded: it punches more and runs out later. 0 = only when winded.")]
+            [Min(0f)] public float staminaRegen = 0.5f;
             [Tooltip("The candies it gives (not the ones it takes) times this.")]
             [Min(1)] public int candyTimes = 1;
             [Tooltip("Its boxer's bounce: metres up and down, and bounces a second.")]
@@ -372,6 +375,7 @@ namespace Game.Bonus
             footSmooth = 0.12f,
             stamina = 5,
             breathSeconds = 3.5f,
+            staminaRegen = 0.4f,
             candyTimes = 1,
             bounce = 0.025f,
             bouncesPerSecond = 1.6f,
@@ -441,6 +445,7 @@ namespace Game.Bonus
             // (User 2026-12-07: 10, was 8.)
             stamina = 10,
             breathSeconds = 2.5f,
+            staminaRegen = 0.5f,
             candyTimes = 2,
             bounce = 0.03f,
             bouncesPerSecond = 2f,
@@ -537,6 +542,7 @@ namespace Game.Bonus
             // (User 2026-12-07: 13, was 10.)
             stamina = 13,
             breathSeconds = 2f,
+            staminaRegen = 0.6f,
             candyTimes = 3,
             bounce = 0.035f,
             bouncesPerSecond = 2.6f,
@@ -1517,6 +1523,10 @@ namespace Game.Bonus
             // Winded (or down, or between rounds): its stamina comes back, all of it in its Breath Seconds.
             if (winded || mode == Mode.Down || !fighting)
                 breath = Mathf.MoveTowards(breath, StaminaMax, dt * StaminaMax / Mathf.Max(0.1f, style.breathSeconds));
+            // User 2026-12-17: "Make the Snowman's stamina can regen all the time, not just when the stamina is out":
+            // fighting, it gets Stamina Regen back every second as well.
+            else if (style.staminaRegen > 0f && mode != Mode.Gone)
+                breath = Mathf.MoveTowards(breath, StaminaMax, dt * style.staminaRegen);
             RegenGuard(dt);
             if ((mode == Mode.Open || mode == Mode.Taunt || mode == Mode.LowGuard) && Time.time >= modeUntil)
                 mode = fighting ? Mode.Guard : Mode.Waiting;

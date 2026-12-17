@@ -101,7 +101,8 @@ namespace Game.Bonus
         [Header("The Christmas ring (user pick S1, 2026-12-15)")]
         [Tooltip("Posts and ropes with fairy lights round the fight, made where the man stacks up (between him and the " +
                  "player, turned to them). Filled at Christmas only (a theme row: Christmas Setup 26 Sparring Ring); empty: " +
-                 "no ring. Only a look: no walls.")]
+                 "no ring. No colliders, but since 2026-12-17 its ropes hold the man and the player in (Sparring Ring Keep In, " +
+                 "added as it's made).")]
         [SerializeField] private GameObject christmasRing;
         [Min(0.05f)] [SerializeField] private float ringGrowSeconds = 0.5f;
 
@@ -660,6 +661,9 @@ namespace Game.Bonus
             var turn = facing.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(facing, Vector3.up) : Quaternion.identity;
             madeRing = Instantiate(christmasRing, middle, turn, SpawnedStuff());
             madeRing.name = "Sparring Christmas Ring";
+            // Its ropes hold both of them in (user 2026-12-17).
+            if (!madeRing.TryGetComponent(out SparringRingKeepIn keepIn)) keepIn = madeRing.AddComponent<SparringRingKeepIn>();
+            keepIn.man = man != null ? man.transform : null;
             StartCoroutine(GrowRing(madeRing.transform));
         }
 

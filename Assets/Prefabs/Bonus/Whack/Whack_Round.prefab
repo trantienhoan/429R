@@ -53,6 +53,8 @@ MonoBehaviour:
   chest: {fileID: 1466195575395978692, guid: 56a228db4bdba664180bf375b1c350cb, type: 3}
   machine: {fileID: 4189216760183176266, guid: 8f52e3a56c890e34a92993a815099708, type: 3}
   hammer: {fileID: 4748707294992369656, guid: 8f21d0dd9faf9f74cac0629758b5ea1a, type: 3}
+  stool: {fileID: 919132149155446097, guid: f67a9c5fb9e78644ca10d02788829947, type: 3}
+  stoolSize: {x: 0.7, y: 0.28, z: 0.68}
   puffEffect: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
     type: 3}
   puffSize: 1
@@ -125,6 +127,10 @@ MonoBehaviour:
     type: 3}
   skullHitEffect: {fileID: 830864570214788389, guid: d5345b234edc3fe42b9425c4e4f3405b,
     type: 3}
+  timeHitEffect: {fileID: 4938095755617958529, guid: 2e79f16be10fbd14f8d5ef191f8db4aa,
+    type: 3}
+  timeHitEffectSize: 0.35
+  hitPulpTint: {r: 0.93, g: 0.97, b: 1, a: 1}
   frenzyHitSize: 0.75
   hitEffectHeadHeight: 0.1
   skullKnocksMallet: 1

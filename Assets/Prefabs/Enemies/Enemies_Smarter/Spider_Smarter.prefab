@@ -2942,6 +2942,16 @@ MonoBehaviour:
   clingStunSeconds: 0.8
   clingLetGoJump: 0.75
   clingBiteAnimation: bite
+  clingGoo: {fileID: 0}
+  clingGooColour: {r: 0.62, g: 0.68, b: 0.2, a: 1}
+  clingGooEvery: 1
+  clingGooBlobs: {x: 1, y: 4}
+  clingGooSeconds: {x: 3, y: 9}
+  clingGooFullAfter: 8
+  missFlySeconds: 0.9
+  missFlySpeed: {x: 4.5, y: 2}
+  missFlutter: 28
+  missMargin: 0.4
   runAwayDistance: 3
   attacks:
   - name: Bite

@@ -50,6 +50,9 @@ namespace Game.Bonus
         /// <summary>Rising or sinking now.</summary>
         public bool Moving { get; private set; }
 
+        // The footstool (Add Stool), if made: it rises and sinks with Body.
+        private Transform stoolPart;
+
         private void Awake()
         {
             if (body == null) body = transform;
@@ -142,6 +145,86 @@ namespace Game.Bonus
                 candySpout.localPosition += candySpout.parent.InverseTransformDirection(away) * back;
         }
 
+        /// <summary>
+        /// A footstool on the stand spot (user 2026-12-17: "add a stool or something for Player's to step up and can
+        /// reach better"): Model (the user's living-room stool) made Size big, in metres (wide, tall, deep), with one solid
+        /// box over it that the player walks up onto (no Rigidbody, so Stay On Ground never lets them walk through it; keep
+        /// it lower than their step) and teleports onto (Teleport layer + a teleport area like Template's). It rises and
+        /// sinks with the machine; the stand ring sits on its top. Call once, after Shape. None made: null.
+        /// </summary>
+        public GameObject AddStool(GameObject model, Vector3 size, UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea template)
+        {
+            if (model == null || size.x <= 0.05f || size.y <= 0.01f || size.z <= 0.05f) return null;
+            if (body == null) body = transform;
+            var stool = new GameObject("Whack_Stool");
+            stool.SetActive(false);
+            // On the machine itself, not in Body: Body's kinematic Rigidbody would make the stool a "small loose thing"
+            // Stay On Ground walks the player through (play test 2026-12-17). It follows Body's height (Set Height).
+            stool.transform.SetParent(transform, false);
+            stool.transform.localPosition = body != transform ? new Vector3(0f, body.localPosition.y, 0f) : Vector3.zero;
+            stoolPart = stool.transform;
+            // In metres from here on (the machine is scaled; the stool keeps its own size).
+            var parentScale = transform.lossyScale;
+            stool.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, Mathf.Abs(parentScale.x)),
+                1f / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)), 1f / Mathf.Max(0.0001f, Mathf.Abs(parentScale.z)));
+
+            // The look, squeezed into Size with its bottom middle on the stand spot (its own turn kept, inside a box
+            // that does the squeezing).
+            var fit = new GameObject("Look").transform;
+            fit.SetParent(stool.transform, false);
+            var look = Instantiate(model, fit, false);
+            look.name = model.name;
+            foreach (var c in look.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var r in look.GetComponentsInChildren<Rigidbody>(true)) Destroy(r);
+            bool any = false;
+            var bounds = new Bounds();
+            foreach (var mf in look.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var b = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    var p = fit.InverseTransformPoint(mf.transform.TransformPoint(corner));
+                    if (!any) { bounds = new Bounds(p, Vector3.zero); any = true; }
+                    else bounds.Encapsulate(p);
+                }
+            }
+            if (any && bounds.size.x > 0.001f && bounds.size.y > 0.001f && bounds.size.z > 0.001f)
+            {
+                var squeeze = new Vector3(size.x / bounds.size.x, size.y / bounds.size.y, size.z / bounds.size.z);
+                fit.localScale = squeeze;
+                fit.localPosition = new Vector3(0f, size.y * 0.5f, 0f) - Vector3.Scale(bounds.center, squeeze);
+            }
+
+            // What the player stands on.
+            int teleportLayer = LayerMask.NameToLayer("Teleport");
+            if (teleportLayer >= 0) stool.layer = teleportLayer;
+            var box = stool.AddComponent<BoxCollider>();
+            box.size = size;
+            box.center = new Vector3(0f, size.y * 0.5f, 0f);
+            var area = stool.AddComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>();
+            area.colliders.Clear();
+            area.colliders.Add(box);
+            if (template != null)
+            {
+                area.interactionLayers = template.interactionLayers;
+                area.matchOrientation = template.matchOrientation;
+                area.teleportTrigger = template.teleportTrigger;
+                if (template.interactionManager != null) area.interactionManager = template.interactionManager;
+            }
+            stool.SetActive(true);
+
+            // The ring on its top (the ring isn't part of the rising body: it shows once the machine is up).
+            if (standRing != null)
+            {
+                var ring = standRing.transform;
+                var p = ring.position;
+                ring.position = new Vector3(p.x, transform.position.y + size.y + 0.012f, p.z);
+            }
+            return stool;
+        }
+
         private static Transform FindPart(Transform root, string name)
         {
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
@@ -153,6 +236,7 @@ namespace Game.Bonus
         {
             if (body == transform) return;
             body.localPosition = new Vector3(0f, y, 0f);
+            if (stoolPart != null) stoolPart.localPosition = new Vector3(0f, y, 0f);
         }
 
         public void ShowRing(bool on)

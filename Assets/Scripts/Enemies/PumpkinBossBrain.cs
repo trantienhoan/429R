@@ -601,6 +601,22 @@ namespace Game.Enemies
         [Min(1f)] [SerializeField] private float rainPumpkinLife = 12f;
         [Min(1)] [SerializeField] private int rainMostAround = 10;
 
+        [Header("Swarm and snowballs from the sky (user 2026-12-17)")]
+        [Tooltip("\"make it swamp with bugs most of the time\": while it fights, on top of its roars, whenever fewer than " +
+                 "this many of its bugs are fighting and the game has room (Enemy Limit), one more bug of a roar kind (Roar " +
+                 "Kinds' chances) crawls out of the floor round it, one every Swarm Every seconds (x to y). 0 = off.")]
+        [Min(0)] [SerializeField] private int swarmBelow = 10;
+        [SerializeField] private Vector2 swarmEvery = new(1.2f, 2.2f);
+        [Tooltip("\"sometime drop snowballs from the sky so Player never run out of thing to throw\": every x to y seconds " +
+                 "while it fights, Supply Count (x to y) of its Pumpkin Drops (snowballs at Christmas) fall out of the sky " +
+                 "round the player, Supply Range metres (x to y) from them. Harmless: no mark, no hit. Cleared like the " +
+                 "rain's. 0 = off.")]
+        [SerializeField] private Vector2 supplyEvery = new(6f, 10f);
+        [SerializeField] private Vector2Int supplyCount = new(1, 3);
+        [SerializeField] private Vector2 supplyRange = new(1.2f, 3f);
+        [Tooltip("...only while fewer than this many of them (and of its rain) lie about.")]
+        [Min(1)] [SerializeField] private int supplyMostAround = 6;
+
         [Header("Thunder clap (user, 2026-12-07)")]
         [Tooltip("The last clap of its clap (Clap Wave At seconds in) sends a shockwave rolling along the floor at where the " +
                  "player stands then; still in its way as it passes, they're hit. Off: the old clap.")]
@@ -767,6 +783,9 @@ namespace Game.Enemies
         private bool roarRain;
         private GameObject roarPrefab;
         private readonly List<float> minionsDue = new();
+        // The swarm's next bug, and the next snowballs from the sky (2026-12-17).
+        private float nextSwarm;
+        private float nextSupply = -1f;
         private float nextRoar, nextRain;
         private bool rainNext;
         // The transform clip's arms-up moment (seconds into it): held slower while it roars; the clip's end.
@@ -931,6 +950,9 @@ namespace Game.Enemies
         public int LastRoarMinionsBefore { get; private set; }
         /// <summary>Minions it called by roaring so far (made, not asked for).</summary>
         public int RoarMinionsMade { get; private set; }
+        /// <summary>Test hooks: bugs the swarm brought, and snowballs dropped from the sky.</summary>
+        public int SwarmMade { get; private set; }
+        public int SupplyDropped { get; private set; }
         /// <summary>Its bugs fighting now (what the roar counts).</summary>
         public int MinionsNow => MinionsFighting();
         /// <summary>The move it's making now.</summary>
@@ -1267,6 +1289,11 @@ namespace Game.Enemies
                 UpdateMinionsDue();
                 UpdateRain();
                 UpdateClapWave();
+                if (phase != Phase.Transforming)
+                {
+                    UpdateSwarm();
+                    UpdateSupply();
+                }
             }
             ClearRainPumpkins();
             UpdatePumpkinBody();
@@ -2087,18 +2114,60 @@ namespace Game.Enemies
             {
                 if (Time.time < minionsDue[i]) continue;
                 minionsDue.RemoveAt(i);
-                CallRoarMinion();
+                if (CallRoarMinion(roarPrefab)) RoarMinionsMade++;
             }
         }
 
-        private void CallRoarMinion()
+        // The swarm (2026-12-17): one more bug now and then while fewer than Swarm Below of its bugs fight.
+        private void UpdateSwarm()
         {
-            if (roarPrefab == null || !EnemyLimit.TryTakeSlot()) return;
+            if (swarmBelow <= 0 || Time.time < nextSwarm) return;
+            nextSwarm = Time.time + Random.Range(swarmEvery.x, Mathf.Max(swarmEvery.x, swarmEvery.y));
+            if (EnemyLimit.AliveCount >= EnemyLimit.Max || MinionsFighting() + minionsDue.Count >= swarmBelow) return;
+            int kind = PickRoarKind(HealthShare);
+            if (kind >= 0 && CallRoarMinion(roarKinds[kind].prefab)) SwarmMade++;
+        }
+
+        // Snowballs from the sky (2026-12-17): its Pumpkin Drops fall round the player now and then, harmless.
+        private void UpdateSupply()
+        {
+            if (pumpkinDrop == null || supplyEvery.y <= 0f) return;
+            if (nextSupply < 0f || Time.time < nextSupply)
+            {
+                if (nextSupply < 0f) nextSupply = Time.time + Random.Range(supplyEvery.x, Mathf.Max(supplyEvery.x, supplyEvery.y));
+                return;
+            }
+            nextSupply = Time.time + Random.Range(supplyEvery.x, Mathf.Max(supplyEvery.x, supplyEvery.y));
+            int lying = 0;
+            foreach (var d in drops) if (d != null) lying++;
+            foreach (var r in rainAround) if (r != null) lying++;
+            int n = Mathf.Min(Random.Range(Mathf.Max(1, supplyCount.x), Mathf.Max(supplyCount.x, supplyCount.y) + 1), supplyMostAround - lying);
+            var feet = PlayerFloor();
+            for (int i = 0; i < n; i++)
+            {
+                var round = Random.insideUnitCircle.normalized * Random.Range(supplyRange.x, Mathf.Max(supplyRange.x, supplyRange.y));
+                if (!NavMesh.SamplePosition(feet + new Vector3(round.x, 0f, round.y), out var hit, 2f, NavMesh.AllAreas)) continue;
+                // About a second's fall, from out of sight.
+                var ball = Instantiate(pumpkinDrop, hit.position + Vector3.up * (5f + Random.Range(0f, 2f)), Random.rotation, transform.parent);
+                if (ball.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+                {
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Random.insideUnitSphere * 3f;
+                }
+                rainAround.Add(ball);
+                rainLanded.Add(Time.time + 1.2f);
+                SupplyDropped++;
+            }
+        }
+
+        // One of its bugs out of the floor round it (room in the Enemy Limit first). True if one came.
+        private bool CallRoarMinion(GameObject prefab)
+        {
+            if (prefab == null || !EnemyLimit.TryTakeSlot()) return false;
             var spot = RoarMinionSpot();
             var holder = FsmVariables.GlobalVariables.FindFsmGameObject("CurrentlySpawnedStuffs");
             var parent = holder != null && holder.Value != null ? holder.Value.transform : transform.parent;
-            var bug = Instantiate(roarPrefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
-            RoarMinionsMade++;
+            var bug = Instantiate(prefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
             // Called to fight: it goes for the player at once, and stays small (never merges, even after the boss dies); it
             // attacks non-stop, never waiting for a turn (Mark Boss Minion, user 2026-12-09).
             if (bug.TryGetComponent(out SpiderBrain brain))
@@ -2107,6 +2176,7 @@ namespace Game.Enemies
                 brain.ComeAtOnce();
             }
             if (smoke != null) EffectPool.Play(smoke, spot + Vector3.up * 0.3f);
+            return true;
         }
 
         // On floor round it (Roar Spread) it could walk to in a straight line, not too near the player. Its own spot when

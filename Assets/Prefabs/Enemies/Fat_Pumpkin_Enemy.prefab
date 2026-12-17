@@ -273,7 +273,7 @@ MonoBehaviour:
   stompRange: 4.5
   stompWindUp: 0.6
   stompSeconds: 0.7
-  stompHop: 0.9
+  stompHop: 1.1
   stompEvery: {x: 1.6, y: 2.6}
   stompReach: 0.4
   stompEvent: DamageHeavy
@@ -291,7 +291,36 @@ MonoBehaviour:
   landFrontOnPlayer: 1
   stompBlastReach: 1.2
   stompBlastDamage: 16
-  stompBlastPush: 10
+  stompBlastPush: 14
+  landShake: {x: 2.5, y: 8}
+  landSquash: 0.8
+  landSquashSeconds: 0.35
+  stepEvery: 1.1
+  stepVolume: 0.35
+  stepShake: 1.5
+  angryChance: 0.25
+  temperChance: {x: 0.12, y: 0.3}
+  hopDistance: 1.8
+  hopHeight: 0.45
+  hopSeconds: 0.5
+  hopEvery: {x: 0.35, y: 0.8}
+  chargeSpeedShare: 1.8
+  explodeReach: 0.8
+  chargeSeconds: 6
+  fuseSeconds: 1.1
+  fuseSound: {fileID: 0}
+  explodeRadius: 2.2
+  explodeDamage: 20
+  explodePush: 16
+  explodeEvent: DamageHeavy
+  explodeDamageShare: 1
+  explodeLaunch: {x: 2, y: 6}
+  explodeEffects:
+  - {fileID: 8680598818964007281, guid: dcd90c4976197424b9958a7c54b6bb8c, type: 3}
+  - {fileID: 4774269423018728791, guid: 3c4f55c5d9be4b346857052d93e47c57, type: 3}
+  - {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+  explodeSound: {fileID: 8300000, guid: 8f896fbcbcf63094da1cf8ad0dc67639, type: 3}
+  explodeEffectSize: 1.2
   health: 6
   randomSize: 1
   sizeRoll: {x: 0.75, y: 1.33}

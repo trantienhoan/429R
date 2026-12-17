@@ -55,6 +55,13 @@ namespace Game.PlayGround
         [Tooltip("Most hook spin, in turns per second.")]
         [Min(0f)]
         [SerializeField] private float maxHookSpin = 1.5f;
+        [Tooltip("User 2026-12-17 (\"it misses too much\"): after a bowl that was steered (above), it keeps turning " +
+                 "toward that aim as it rolls, at most this many degrees a second, until it runs into something that " +
+                 "moves (a pin) or comes within Homing Stops metres of the aim. 0 = off.")]
+        [Min(0f)]
+        [SerializeField] private float homing;
+        [Min(0f)]
+        [SerializeField] private float homingStops = 1.2f;
 
         [Tooltip("Layers that count as floor.")]
         [SerializeField] private LayerMask floorLayers = Physics.DefaultRaycastLayers;
@@ -93,6 +100,9 @@ namespace Game.PlayGround
         private bool released;
         private bool bowled;
         private Vector3 floorNormal = Vector3.up;
+        // Homing: on, and the point it turns toward.
+        private bool homingOn;
+        private Vector3 homeTo;
 
         /// <summary>The point bowls are steered toward when no Aim Finder gives one.</summary>
         public Transform AimAt { get => aimAt; set => aimAt = value; }
@@ -139,6 +149,7 @@ namespace Game.PlayGround
             released = false;
             bool wasBowled = bowled;
             bowled = false;
+            homingOn = false;
             if (body == null || grab.isSelected || body.isKinematic) return;
 
             var along = Vector3.ProjectOnPlane(body.linearVelocity, floorNormal);
@@ -158,7 +169,11 @@ namespace Game.PlayGround
                 float steer = lane.HasValue && lane.Value.steer >= 0f ? Mathf.Clamp01(lane.Value.steer) : straighten;
                 var toPins = Vector3.ProjectOnPlane(aim.Value - body.position, floorNormal);
                 if (toPins.sqrMagnitude > 0.01f && (lane.HasValue || Vector3.Angle(direction, toPins) <= aimAngle))
+                {
                     direction = Vector3.Slerp(direction, toPins.normalized, steer).normalized;
+                    homingOn = homing > 0f;
+                    homeTo = aim.Value;
+                }
             }
             speed = Mathf.Clamp(speed, minRollSpeed, Mathf.Max(minRollSpeed, maxRollSpeed));
 
@@ -173,10 +188,35 @@ namespace Game.PlayGround
         private void FixedUpdate()
         {
             if (body != null) lastVelocity = body.isKinematic ? Vector3.zero : body.linearVelocity;
+            if (homingOn) Home();
+        }
+
+        // Turns its roll (and its spin with it, so it doesn't skid) a little more toward its aim.
+        private void Home()
+        {
+            if (body == null || body.isKinematic || grab.isSelected)
+            {
+                homingOn = false;
+                return;
+            }
+            var v = body.linearVelocity;
+            var flat = Vector3.ProjectOnPlane(v, floorNormal);
+            var to = Vector3.ProjectOnPlane(homeTo - body.position, floorNormal);
+            if (flat.sqrMagnitude < 0.25f || to.sqrMagnitude <= homingStops * homingStops || Vector3.Dot(flat, to) <= 0f)
+            {
+                homingOn = false;
+                return;
+            }
+            var turned = Vector3.RotateTowards(flat, to.normalized * flat.magnitude, homing * Mathf.Deg2Rad * Time.fixedDeltaTime, 0f);
+            var turn = Quaternion.FromToRotation(flat, turned);
+            body.linearVelocity = turned + (v - flat);
+            body.angularVelocity = turn * body.angularVelocity;
         }
 
         private void OnCollisionEnter(Collision collision)
         {
+            // Into a pin (anything that moves): the homing is over. Off a rail it keeps going.
+            if (homingOn && collision.rigidbody != null && !collision.rigidbody.isKinematic) homingOn = false;
             if (BallHit != null && body != null) BallHit(body, collision, lastVelocity);
         }
 

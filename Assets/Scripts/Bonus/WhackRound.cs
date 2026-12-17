@@ -64,6 +64,13 @@ namespace Game.Bonus
         [SerializeField] private WhackMachine machine;
         [Tooltip("A mallet (Whack_Hammer): two are made, one on each post.")]
         [SerializeField] private WhackHammer hammer;
+        [Tooltip("A footstool on the stand spot to step up on (user 2026-12-17: \"add a stool or something for Player's " +
+                 "to step up and can reach better\"): the user's living-room stool, squeezed to Stool Size. It rises and " +
+                 "sinks with the machine; walk or teleport onto it. Empty: no stool.")]
+        [SerializeField] private GameObject stool;
+        [Tooltip("The stool's size in metres: wide, tall, deep. Its height is kept a little under the player's step " +
+                 "(Stay On Ground's Step Offset, 0.3 m) whatever is typed here, or they couldn't walk up onto it.")]
+        [SerializeField] private Vector3 stoolSize = new Vector3(0.7f, 0.28f, 0.68f);
         [Tooltip("A puff where things appear and go (Smoke_Blast).")]
         [SerializeField] private GameObject puffEffect;
         [Min(0f)]
@@ -217,6 +224,15 @@ namespace Game.Bonus
         [SerializeField] private GameObject goldHitEffect;
         [Tooltip("The burst where a skull is hit (Whack_Hit_Skull). Empty: the puff.")]
         [SerializeField] private GameObject skullHitEffect;
+        [Tooltip("User 2026-12-17 (\"use gift box as + times and add particle for when it is hit\"): played as well where " +
+                 "a time head is hit, this big. At Christmas a burst of confetti out of the gift box (Christmas Setup 27 " +
+                 "sets it by a theme row). Empty: none.")]
+        [SerializeField] private GameObject timeHitEffect;
+        [Min(0.05f)]
+        [SerializeField] private float timeHitEffectSize = 0.35f;
+        [Tooltip("The pulp's colour where a plain head is hit (its alpha 0: the burst's own orange). At Christmas snow " +
+                 "white, for the snowman heads (a theme row).")]
+        [SerializeField] private Color hitPulpTint = Color.clear;
         [Tooltip("A gold frenzy's own gold heads get a gold burst this much smaller (they come thick and fast).")]
         [Range(0.3f, 1f)]
         [SerializeField] private float frenzyHitSize = 0.75f;
@@ -393,6 +409,7 @@ namespace Game.Bonus
             // Lower and wider (user 2026-11-30): the table top's height is in its own (scaled) units.
             float scale = Mathf.Max(0.01f, made.transform.lossyScale.y);
             made.Shape(machineSpread, tableHeight > 0f ? tableHeight / scale : 0f);
+            if (stool != null) MakeStool();
             made.Hide();
             foreach (var h in made.Heads)
             {
@@ -924,6 +941,7 @@ namespace Game.Bonus
             EffectPool.Warm(hitEffect, 3);
             EffectPool.Warm(goldHitEffect, 3);
             EffectPool.Warm(skullHitEffect, 1);
+            EffectPool.Warm(timeHitEffect, 1);
             if (skullKnocksMallet)
                 foreach (var effect in malletBlastEffects) EffectPool.Warm(effect, 1);
             if (pumpkinPieces == null && skullPieces == null) return;
@@ -956,6 +974,9 @@ namespace Game.Bonus
                 if (fx != null && effect == hitEffect) TintPulp(fx, kind);
                 burst = fx != null;
             }
+            // A time head (the gift box at Christmas) bursts out its own as well.
+            if (kind == WhackHead.Kind.Clock && timeHitEffect != null)
+                burst |= EffectPool.Play(timeHitEffect, top, timeHitEffectSize * Mathf.Clamp(tall / hitEffectHeadHeight, 0.5f, 2f)) != null;
 
             var model = skull ? skullPieces : pumpkinPieces;
             if (model != null && look != null)
@@ -991,6 +1012,11 @@ namespace Game.Bonus
                     break;
                 default:
                 {
+                    if (hitPulpTint.a > 0f && kind == WhackHead.Kind.Normal)
+                    {
+                        main.startColor = new ParticleSystem.MinMaxGradient(hitPulpTint, Color.Lerp(hitPulpTint, Color.white, 0.6f));
+                        break;
+                    }
                     var own = hitEffect != null ? hitEffect.transform.Find("Pulp") : null;
                     if (own != null && own.TryGetComponent(out ParticleSystem prefabPulp)) main.startColor = prefabPulp.main.startColor;
                     break;
@@ -1048,6 +1074,17 @@ namespace Game.Bonus
         }
 
         // ---------- Helpers ----------
+
+        // The footstool on the stand spot (user 2026-12-17), no taller than the player can step up (their rig's step).
+        private void MakeStool()
+        {
+            var size = stoolSize;
+            var rig = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+            if (rig != null && rig.TryGetComponent(out CharacterController walker) && walker.stepOffset > 0.01f)
+                size.y = Mathf.Min(size.y, walker.stepOffset * Mathf.Abs(rig.transform.lossyScale.y) * 0.93f);
+            var template = FindAnyObjectByType<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>();
+            made.AddStool(stool, size, template);
+        }
 
         private Transform Head()
         {

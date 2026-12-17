@@ -50,10 +50,12 @@ namespace Game.EditorTools
         public const string FaceName = "Snow_Face";
         public const string ManFaceName = "Snow_Face_2D";
 
-        // The atlas: Grid x Grid cells, numbered from the top left (faces.py's order).
+        // The atlas: Grid x Grid cells, numbered from the top left (faces.py's order). Since 2026-12-17 the atlas is the
+        // user's own GPT sheet ("naughtier, funnier, cuter"), cut by Exports/Xmas/tools/faces/cut_faces.py in the same order.
         private const int Grid = 4;
-        // The snowballs' faces: smug, nyah, grin, duck, laugh, meh, derp, wink.
-        private static readonly int[] SnowballCells = { 0, 1, 2, 3, 4, 5, 6, 7 };
+        // The snowballs' faces: cheeky, nyah, gremlin, kissy, laugh, side-eye, derp, flirty wink, sleepy, cat (14 and 15
+        // came with the 12-17 sheet).
+        private static readonly int[] SnowballCells = { 0, 1, 2, 3, 4, 5, 6, 7, 14, 15 };
         // The man's, in Pumpkin Boxer's Face order (Fight, Taunt, Hurt, Tired, Crazy, Scared, Dizzy). Taunt is nyah.
         private static readonly int[] ManCells = { 8, 1, 9, 10, 11, 12, 13 };
 

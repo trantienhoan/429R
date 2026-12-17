@@ -30,7 +30,12 @@ namespace Game.Enemies
 
         [Tooltip("Off: bugs never merge.")]
         [SerializeField] private bool on = true;
-        [Tooltip("Bugs of one kind merge only while this many of that kind are about (bosses and fat ones count too).")]
+        [Tooltip("User 2026-12-17: \"the condition for bugs to merge is that the number of enemy that time reaches the " +
+                 "limit\". On: bugs merge only while as many enemies are alive as the scene's Enemy Limit allows (every " +
+                 "enemy counts, not only bugs), one merge at a time; Min Alive is not used then. Off: the old rule below.")]
+        [SerializeField] private bool onlyAtEnemyLimit = true;
+        [Tooltip("(Only Enemy Limit off) Bugs of one kind merge only while this many of that kind are about (bosses and " +
+                 "fat ones count too).")]
         [Min(2)]
         [SerializeField] private int minAlive = 8;
         [Tooltip("The fewest that merge into one fat bug...")]
@@ -114,6 +119,7 @@ namespace Game.Enemies
         }
 
         public bool On => on;
+        public bool OnlyAtEnemyLimit => onlyAtEnemyLimit;
         public int MinAlive => minAlive;
         public int MinGroup => Mathf.Max(2, minGroup);
         public int MaxGroup => Mathf.Max(MinGroup, maxGroup);

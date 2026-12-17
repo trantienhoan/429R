@@ -16,10 +16,13 @@ namespace Game.EditorTools
     /// "Whack Christmas"; Halloween is as it was:
     /// - W1 heads: the gold head = a wrapped present (the user's Present_Box model, its gold look, Xmas_Present_Mat; it
     ///   still spins), the skull = a lump of coal (a PlayGround rock in the clock hands' near-black; it breaks into coal
-    ///   pieces), the time head = a bauble (the green time ball without its snow face, a gold cap on top; "+2s" stays).
-    /// - W2 machine: snow along the table's outer edge and its two sides (a lumpy band on the cabinet, the Snowman
-    ///   Bridge's snow), coloured fairy lights round the scoreboard (the back road's bulb colours), and the title
-    ///   "WHACK-A-SNOWMAN" (a red copy of the title; the old one off).
+    ///   pieces), the time head = a green gift box (user 2026-12-17: "use gift box as + times"; the time ball off, "+2s"
+    ///   stays; was a bauble with a gold cap, which a re-run removes with its rows).
+    /// - Hits (user 2026-12-17: "add particle for when it is hit"): on Whack_Round, a confetti burst out of a whacked gift
+    ///   (Time Hit Effect) and snow-white pulp for the snowman heads (Hit Pulp Tint), both by theme rows.
+    /// - W2 machine: coloured fairy lights round the scoreboard (the back road's bulb colours), and the title
+    ///   "WHACK-A-SNOWMAN" (a red copy of the title; the old one off). The snow band on the table's edge is gone (user
+    ///   2026-12-17: "Remove that fake white snow on the whack machine"): a re-run removes it, its row and its mesh.
     /// The songs stay the jigsaw ones at Christmas too (user 2026-12-15, W3: "Keep the old songs").
     /// Works with the theme on Christmas (the new parts are off as built: their Halloween value is off either way).
     /// Never runs Set Up Whack-a-Pumpkin.
@@ -29,6 +32,9 @@ namespace Game.EditorTools
         private const string MenuPath = "Tools/429 Game/Theme/Christmas Setup/27 Whack Christmas";
         public const string Note = "Whack Christmas";
         private const string MachinePath = "Assets/Prefabs/Bonus/Whack/Whack_Machine.prefab";
+        private const string RoundPath = "Assets/Prefabs/Bonus/Whack/Whack_Round.prefab";
+        private const string ConfettiPath = "Assets/Lana Studio/Hyper Casual FX/Prefabs/Confetti/Confetti_blast_multicolor.prefab";
+        private static readonly Color PulpSnow = new(0.93f, 0.97f, 1f, 1f);
         private const string PresentFbx = ChristmasThemeSetup.ModelsFolder + "/Present_Box.fbx";
         private const string PresentMesh = "Present_Box";
         private const string CoalFbx = "Assets/Models/PlayGround/rock_1_small.fbx";
@@ -41,7 +47,6 @@ namespace Game.EditorTools
         // The coal's size: the head's (the skull was 0.9), and at least this share of its width tall (the rock is flat).
         private const float CoalSize = 1.05f;
         private const float CoalTallShare = 0.65f;
-        private const string GoldMatPath = "Assets/Prefabs/Items/Revive_Coin/Revive_Coin_Gold.mat";
         private const string RimMeshPath = ChristmasThemeSetup.Folder + "/Whack_Xmas_Snow_Rim.asset";
         private const string BoardBulbsPath = ChristmasThemeSetup.Folder + "/Whack_Xmas_Board_Bulbs.asset";
         private const string Title = "WHACK-A-SNOWMAN";
@@ -51,13 +56,12 @@ namespace Game.EditorTools
         private const string PresentPart = "Xmas_Present";
         private const string CoalPart = "Xmas_Coal";
         private const string CapPart = "Xmas_Bauble_Cap";
+        private const string GiftPart = "Xmas_Gift";
         private const string RimPart = "Xmas_Snow_Rim";
         private const string BulbsPart = "Xmas_Board_Bulbs";
         private const string TitlePart = "Title_Xmas";
 
-        // Sizes, in metres: the snow band's width and height, the board's bulbs.
-        private const float RimWidth = 0.07f;
-        private const float RimHeight = 0.035f;
+        // Sizes, in metres: the board's bulbs.
         private const float BulbSpacing = 0.1f;
         private const float BulbSize = 0.05f;
         private const float HaloSize = 0.13f;
@@ -74,21 +78,22 @@ namespace Game.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode) return Log(report + " not in Play mode.");
             var meshes = AssetDatabase.LoadAllAssetsAtPath(PresentFbx).OfType<Mesh>().ToList();
             var present = meshes.FirstOrDefault(m => m.name == PresentMesh + "_Gold") ?? meshes.FirstOrDefault(m => m.name == PresentMesh);
+            var gift = meshes.FirstOrDefault(m => m.name == PresentMesh + "_Green") ?? meshes.FirstOrDefault(m => m.name == PresentMesh);
             var presentMat = AssetDatabase.LoadAssetAtPath<Material>(ThemePresentBoxMenu.PresentMatPath);
             var coal = AssetDatabase.LoadAllAssetsAtPath(CoalFbx).OfType<Mesh>().FirstOrDefault();
             var coalMat = CoalLook(AssetDatabase.LoadAssetAtPath<Material>(CoalMatPath));
-            var goldMat = AssetDatabase.LoadAssetAtPath<Material>(GoldMatPath);
-            var snowMat = AssetDatabase.LoadAssetAtPath<Material>(SnowmanBridgeSetupMenu.BridgeSnowPath);
             var glow = AssetDatabase.LoadAssetAtPath<Material>(SnowmanBridgeSetupMenu.BulbGlowPath);
             var side = AssetDatabase.LoadAssetAtPath<Game.Runner.BackRoadSide>(ThemeBackRoadSideMenu.SidePath);
             if (AssetDatabase.LoadAssetAtPath<GameObject>(MachinePath) == null || present == null || presentMat == null ||
-                coal == null || coalMat == null || goldMat == null)
+                coal == null || coalMat == null)
                 return Log(report + $" missing one of {MachinePath}, {PresentFbx}, {ThemePresentBoxMenu.PresentMatPath}, {CoalFbx}, " +
-                           $"{CoalMatPath}, {GoldMatPath}: nothing changed.");
+                           $"{CoalMatPath}: nothing changed.");
 
             // 1. The new parts on the machine (off), and the rows' list.
             var on = new List<string>();
             var off = new List<string>();
+            // Parts taken away (the bauble caps, the snow band): their rows go too.
+            var gone = new List<string>();
             int heads = 0;
             var root = PrefabUtility.LoadPrefabContents(MachinePath);
             try
@@ -123,30 +128,33 @@ namespace Game.EditorTools
                     on.Add(ThemeMenu.PathOf(skull.transform.Find(CoalPart), root.transform));
                     if (skullModel != null) off.Add(ThemeMenu.PathOf(skullModel, root.transform));
 
-                    // The bauble: the time ball without its snow face, and a gold cap on its top.
+                    // The gift box (2026-12-17): a green present the size of the time ball, the ball off ("+2s" stays). The
+                    // old bauble's gold cap goes.
+                    var oldCap = clock.transform.Find(CapPart);
+                    if (oldCap != null)
+                    {
+                        gone.Add(ThemeMenu.PathOf(oldCap, root.transform));
+                        Object.DestroyImmediate(oldCap.gameObject);
+                    }
                     var clockModel = Model(clock.transform);
                     if (clockModel != null && LocalBounds(clock.transform, clockModel, out var ballBox))
                     {
-                        Cap(clock.transform, ballBox, goldMat);
-                        on.Add(ThemeMenu.PathOf(clock.transform.Find(CapPart), root.transform));
-                        var face = clockModel.Find("Snow_Face");
-                        if (face != null) off.Add(ThemeMenu.PathOf(face, root.transform));
+                        Swap(clock.transform, GiftPart, gift, Enumerable.Repeat(presentMat, Mathf.Max(1, gift.subMeshCount)).ToArray(),
+                             ballBox, Mathf.Max(ballBox.size.x, ballBox.size.y, ballBox.size.z) * 0.95f);
+                        on.Add(ThemeMenu.PathOf(clock.transform.Find(GiftPart), root.transform));
+                        off.Add(ThemeMenu.PathOf(clockModel, root.transform));
                     }
                 }
 
-                // The snow on the table's edge.
+                // No snow on the table's edge any more (2026-12-17).
                 var cabinet = Find(root.transform, "Whack_Cabinet");
-                if (cabinet != null && snowMat != null && cabinet.TryGetComponent(out MeshFilter cabinetFilter) && cabinetFilter.sharedMesh != null)
+                var oldRim = cabinet != null ? cabinet.Find(RimPart) : null;
+                if (oldRim != null)
                 {
-                    var rim = SnowmanBridgeSetupMenu.MeshAsset(RimMeshPath, "Whack_Xmas_Snow_Rim");
-                    if (RimMesh(rim, cabinetFilter.sharedMesh, cabinet.lossyScale, report))
-                    {
-                        EditorUtility.SetDirty(rim);
-                        var part = Part(cabinet, RimPart, rim, snowMat);
-                        on.Add(ThemeMenu.PathOf(part, root.transform));
-                    }
+                    gone.Add(ThemeMenu.PathOf(oldRim, root.transform));
+                    Object.DestroyImmediate(oldRim.gameObject);
+                    report.Append(" snow rim removed;");
                 }
-                else report.Append(" no Whack_Cabinet mesh or snow material: no snow rim;");
 
                 // The fairy lights round the board.
                 var board = Find(root.transform, "Whack_Scoreboard");
@@ -189,11 +197,34 @@ namespace Game.EditorTools
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-            report.Append($" {heads} heads: present, coal, bauble;");
+            report.Append($" {heads} heads: present, coal, gift box;");
+            // The snow band's mesh isn't used any more.
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(RimMeshPath) != null && AssetDatabase.DeleteAsset(RimMeshPath))
+                report.Append($" {RimMeshPath} deleted;");
 
             // 2. The rows.
             var pack = ThemeMenu.Pack(ThemeState.Christmas);
             var machine = AssetDatabase.LoadAssetAtPath<GameObject>(MachinePath);
+            int dropped = pack.swaps.RemoveAll(r => r.asset == machine && gone.Contains(r.path));
+            if (dropped > 0)
+            {
+                EditorUtility.SetDirty(pack);
+                report.Append($" {dropped} rows of removed parts dropped;");
+            }
+            // The hit bursts on Whack_Round: confetti out of a gift, snow-white pulp.
+            var confetti = AssetDatabase.LoadAssetAtPath<GameObject>(ConfettiPath);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(RoundPath) != null && confetti != null)
+            {
+                ThemeMenu.SetRows(pack, RoundPath, new List<ThemeSwap>
+                {
+                    new() { path = "", component = nameof(WhackRound), property = "timeHitEffect", kind = ThemeValueKind.Object,
+                            themeObject = confetti, note = Note + ": gift confetti" },
+                    new() { path = "", component = nameof(WhackRound), property = "hitPulpTint", kind = ThemeValueKind.Color,
+                            themeColor = PulpSnow, note = Note + ": snow pulp" },
+                });
+                report.Append(" Whack_Round: gift confetti + snow pulp rows;");
+            }
+            else report.Append($" no {RoundPath} or {ConfettiPath}: no hit rows;");
             int updated = off.Count(p => pack.swaps.Any(r => r.asset == machine && r.path == p && r.component == "GameObject" && r.property == "m_IsActive"));
             var specs = on.Where(p => p != null).Select(p => Spec(p, true))
                 .Concat(off.Where(p => p != null).Select(p => Spec(p, false))).ToList();
@@ -293,27 +324,6 @@ namespace Game.EditorTools
             coal.localPosition = new Vector3(p.x, where.min.y - mesh.min.y * s.y, p.z);
         }
 
-        // The bauble's gold cap: a short cylinder sunk a little into the top of the ball.
-        private static void Cap(Transform look, Bounds ball, Material gold)
-        {
-            var old = look.Find(CapPart);
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-            var cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.DestroyImmediate(cap.GetComponent<Collider>());
-            cap.name = CapPart;
-            cap.transform.SetParent(look, false);
-            float width = Mathf.Min(ball.size.x, ball.size.z) * 0.3f;
-            float tall = ball.size.y * 0.12f;
-            // (A cylinder primitive is 2 tall: its scale's y is half the height.)
-            cap.transform.localScale = new Vector3(width, tall * 0.5f, width);
-            cap.transform.localPosition = new Vector3(ball.center.x, ball.max.y + tall * 0.5f - ball.size.y * 0.03f, ball.center.z);
-            cap.transform.localRotation = Quaternion.identity;
-            var r = cap.GetComponent<MeshRenderer>();
-            r.sharedMaterial = gold;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            cap.SetActive(false);
-        }
-
         private static Transform Part(Transform parent, string name, Mesh mesh, Material mat)
         {
             var old = parent.Find(name);
@@ -334,101 +344,6 @@ namespace Game.EditorTools
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 if (t.name == name) return t;
             return null;
-        }
-
-        // A lumpy snow band along the table's outer edge and down its two straight sides, read off the cabinet's mesh:
-        // its top (the highest vertices), the fan's outer radius and its angles. In the mesh's own space (the band is the
-        // cabinet's child, so it grows with the table's Spread); sizes in metres through the cabinet's scale.
-        private static bool RimMesh(Mesh rim, Mesh table, Vector3 scale, StringBuilder report)
-        {
-            var verts = table.vertices;
-            if (verts.Length == 0) return false;
-            float sx = Mathf.Max(0.0001f, Mathf.Abs(scale.x)), sy = Mathf.Max(0.0001f, Mathf.Abs(scale.y));
-            float top = verts.Max(v => v.y);
-            float near = 0.03f / sy;
-            var topVerts = verts.Where(v => v.y > top - near && new Vector2(v.x, v.z).magnitude > 0.05f / sx).ToList();
-            if (topVerts.Count < 3) return false;
-            float outer = topVerts.Max(v => new Vector2(v.x, v.z).magnitude);
-            float inner = topVerts.Min(v => new Vector2(v.x, v.z).magnitude);
-            var rimVerts = topVerts.Where(v => new Vector2(v.x, v.z).magnitude > outer * 0.9f).ToList();
-            var mean = Vector2.zero;
-            foreach (var v in rimVerts) mean += new Vector2(v.x, v.z).normalized;
-            float mid = Mathf.Atan2(mean.x, mean.y);
-            float aMin = float.MaxValue, aMax = float.MinValue;
-            foreach (var v in rimVerts)
-            {
-                float a = Mathf.DeltaAngle(mid * Mathf.Rad2Deg, Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-                aMin = Mathf.Min(aMin, a);
-                aMax = Mathf.Max(aMax, a);
-            }
-            if (aMax - aMin < 0.2f) return false;
-            float w = RimWidth / sx, h = RimHeight / sy;
-            float r = outer - w * 0.4f;
-
-            var pv = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var tris = new List<int>();
-            // A band along a line of points (centre line, sideways direction), lumpy: 5 points across, high in the middle.
-            void Band(List<Vector3> line, List<Vector3> across)
-            {
-                int start = pv.Count;
-                float run = 0f;
-                for (int i = 0; i < line.Count; i++)
-                {
-                    if (i > 0) run += (line[i] - line[i - 1]).magnitude * sx;
-                    float lump = 0.7f + 0.3f * Mathf.Sin(run * 23f) * Mathf.Sin(run * 9f + 1.3f);
-                    float[] at = { -0.5f, -0.25f, 0f, 0.25f, 0.5f };
-                    float[] up = { 0f, 0.65f, 1f, 0.65f, 0f };
-                    for (int k = 0; k < 5; k++)
-                    {
-                        pv.Add(line[i] + across[i] * (at[k] * w) + Vector3.up * (0.002f / sy + up[k] * h * lump));
-                        uv.Add(new Vector2(run * 4f, at[k] + 0.5f));
-                    }
-                }
-                for (int i = 0; i + 1 < line.Count; i++)
-                    for (int k = 0; k < 4; k++)
-                    {
-                        int a = start + i * 5 + k, b = a + 1, c = a + 5, d = c + 1;
-                        tris.Add(a); tris.Add(c); tris.Add(b);
-                        tris.Add(b); tris.Add(c); tris.Add(d);
-                    }
-            }
-            Vector3 Dir(float a) => new(Mathf.Sin(mid + a), 0f, Mathf.Cos(mid + a));
-            // The outer arc.
-            var arc = new List<Vector3>();
-            var arcAcross = new List<Vector3>();
-            int steps = Mathf.Max(8, Mathf.CeilToInt((aMax - aMin) * r * sx / 0.04f));
-            for (int i = 0; i <= steps; i++)
-            {
-                float a = Mathf.Lerp(aMin, aMax, i / (float)steps);
-                arc.Add(Dir(a) * r + Vector3.up * top);
-                arcAcross.Add(Dir(a));
-            }
-            Band(arc, arcAcross);
-            // The two straight sides, from the inner edge out to the arc.
-            foreach (float a in new[] { aMin, aMax })
-            {
-                var line = new List<Vector3>();
-                var across = new List<Vector3>();
-                var sideways = Vector3.Cross(Vector3.up, Dir(a)).normalized;
-                float from = inner + w * 0.5f, to = r;
-                int n = Mathf.Max(4, Mathf.CeilToInt((to - from) * sx / 0.04f));
-                for (int i = 0; i <= n; i++)
-                {
-                    line.Add(Dir(a) * Mathf.Lerp(from, to, i / (float)n) + Vector3.up * top);
-                    across.Add(sideways);
-                }
-                Band(line, across);
-            }
-            rim.Clear();
-            rim.SetVertices(pv);
-            rim.SetUVs(0, uv);
-            rim.SetTriangles(tris, 0);
-            rim.RecalculateNormals();
-            rim.RecalculateTangents();
-            rim.RecalculateBounds();
-            report.Append($" snow rim: {(aMax - aMin) * Mathf.Rad2Deg:0} deg at {outer * sx:0.00} m, sides from {inner * sx:0.00} m;");
-            return true;
         }
 
         // Coloured bulbs round the scoreboard's face (the side towards the stand spot), a little in front of it. Built in

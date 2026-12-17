@@ -1,0 +1,229 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46aaa6f49e009124585cb7af4cb43457, type: 3}
+  m_Name: Rare Bugs
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.RareBugs
+  chance: 0.035
+  maxAtOnce: 2
+  minGap: 20
+  fromLevel: 3
+  moltDelay: {x: 2.5, y: 6}
+  moltSeconds: 1.2
+  moltShake: 0.03
+  moltPuff: {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0,
+    type: 3}
+  moltPuffSize: 0.5
+  moltBurst: {fileID: 3863394568552092252, guid: 1c89e1b33b0a7e246b45a4a4bc66da17,
+    type: 3}
+  moltBurstSize: 0.45
+  sizeTimes: 1.15
+  pitchTimes: 0.78
+  bodyTint: {r: 0.3, g: 0.08, b: 0.12, a: 1}
+  glow: {r: 1, g: 0.06, b: 0.05, a: 1}
+  glowStrength: {x: 0.05, y: 0.45}
+  glowPulses: 1.3
+  aura: {fileID: 7477810676398532062, guid: ca52c50c82102644f9036d162775e98b, type: 3}
+  auraTint: {r: 1, g: 0.55, b: 0.55, a: 1}
+  auraWidth: 1.3
+  expTimes: 3
+  candyCount: 2
+  candies:
+  - {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
+  - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+  - {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307, type: 3}
+  - {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40, type: 3}
+  - {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
+  - {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f, type: 3}
+  kinds:
+  - kindTag: Spider
+    on: 1
+    healthTimes: 1.6
+    speedTimes: 1.35
+    restTimes: 0.55
+    windUpTimes: {x: 0.5, y: 1.2}
+    damageTimes: 1.3
+    dodgeChance: 0.7
+    dodgeCooldownTimes: 0.5
+    jinkEvery: {x: 1.2, y: 2.8}
+    jinkDistance: 1.2
+    lungeTimes: 1.3
+    leapTimes: 1.5
+    leapWeightTimes: 2
+    attackRangeTimes: 2
+    extraAttack:
+      name: Rare Pounce
+      usedBy: 7
+      animation: attack
+      weight: 1.5
+      minDistance: 1.2
+      maxDistance: 3
+      lunge: 2.6
+      hitFrom: 0.45
+      hitUntil: 0.75
+      duration: 1.2
+      reach: 0.3
+      biteRadius: 0.25
+      playerEvent: Damage
+      sound: {fileID: 8300000, guid: b019b2d89c3814a4d97fc7001ac02603, type: 3}
+      landSound: {fileID: 0}
+      fsmEvent: 
+      leapToFace: 1
+      unstoppable: 0
+      runAwayAfter: 0
+      throughPlayer: 1
+      throughDistance: 1.2
+      clingToFace: 0
+      clingBiteSeconds: 2
+      slowPlayerTo: 1
+      slowSeconds: 0
+      poisonPerSecond: 0
+      poisonSeconds: 0
+      pushPower: 2
+      pushFarther: 1.75
+      usedWhen: 0
+    clingSlapTimes: 1.8
+    clingBiteTimes: 0.6
+    clingGooTimes: 1.6
+    webs: 1
+    webCooldownTimes: 0.45
+    webSpeedTimes: 1.2
+    webRangeTimes: 1.3
+    webFan: 3
+    webFanAngle: 12
+    extraWebShooters: 2
+    diveSpeedTimes: 1.4
+    highWaitTimes: 0.5
+    feintChance: 0.6
+    homingTimes: 1.5
+    kamikaze: 0
+  - kindTag: Cockroach
+    on: 1
+    healthTimes: 1.6
+    speedTimes: 1.3
+    restTimes: 0.55
+    windUpTimes: {x: 0.5, y: 1.2}
+    damageTimes: 1.3
+    dodgeChance: 0.7
+    dodgeCooldownTimes: 0.5
+    jinkEvery: {x: 1, y: 2.4}
+    jinkDistance: 1.2
+    lungeTimes: 1.3
+    leapTimes: 1.6
+    leapWeightTimes: 2.5
+    attackRangeTimes: 1.8
+    extraAttack:
+      name: 
+      usedBy: 7
+      animation: attack
+      weight: 0
+      minDistance: 0
+      maxDistance: 1.8
+      lunge: 1
+      hitFrom: 0.25
+      hitUntil: 0.5
+      duration: 0.9
+      reach: 0.3
+      biteRadius: 0.25
+      playerEvent: Damage
+      sound: {fileID: 0}
+      landSound: {fileID: 0}
+      fsmEvent: 
+      leapToFace: 0
+      unstoppable: 0
+      runAwayAfter: 0
+      throughPlayer: 0
+      throughDistance: 1.2
+      clingToFace: 0
+      clingBiteSeconds: 2
+      slowPlayerTo: 1
+      slowSeconds: 0
+      poisonPerSecond: 0
+      poisonSeconds: 0
+      pushPower: 1
+      pushFarther: 1
+      usedWhen: 0
+    clingSlapTimes: 1.8
+    clingBiteTimes: 0.6
+    clingGooTimes: 1.6
+    webs: 0
+    webCooldownTimes: 0.45
+    webSpeedTimes: 1.2
+    webRangeTimes: 1.3
+    webFan: 1
+    webFanAngle: 12
+    extraWebShooters: 2
+    diveSpeedTimes: 1.4
+    highWaitTimes: 0.5
+    feintChance: 0.6
+    homingTimes: 1.5
+    kamikaze: 0
+  - kindTag: Bee
+    on: 1
+    healthTimes: 1.5
+    speedTimes: 1.3
+    restTimes: 0.6
+    windUpTimes: {x: 0.6, y: 1.2}
+    damageTimes: 1.25
+    dodgeChance: 0.7
+    dodgeCooldownTimes: 0.5
+    jinkEvery: {x: 0, y: 0}
+    jinkDistance: 1.2
+    lungeTimes: 1.3
+    leapTimes: 1.5
+    leapWeightTimes: 1
+    attackRangeTimes: 1
+    extraAttack:
+      name: 
+      usedBy: 7
+      animation: attack
+      weight: 0
+      minDistance: 0
+      maxDistance: 1.8
+      lunge: 1
+      hitFrom: 0.25
+      hitUntil: 0.5
+      duration: 0.9
+      reach: 0.3
+      biteRadius: 0.25
+      playerEvent: Damage
+      sound: {fileID: 0}
+      landSound: {fileID: 0}
+      fsmEvent: 
+      leapToFace: 0
+      unstoppable: 0
+      runAwayAfter: 0
+      throughPlayer: 0
+      throughDistance: 1.2
+      clingToFace: 0
+      clingBiteSeconds: 2
+      slowPlayerTo: 1
+      slowSeconds: 0
+      poisonPerSecond: 0
+      poisonSeconds: 0
+      pushPower: 1
+      pushFarther: 1
+      usedWhen: 0
+    clingSlapTimes: 1.8
+    clingBiteTimes: 0.6
+    clingGooTimes: 1.6
+    webs: 1
+    webCooldownTimes: 0.5
+    webSpeedTimes: 1.3
+    webRangeTimes: 1.2
+    webFan: 2
+    webFanAngle: 9
+    extraWebShooters: 2
+    diveSpeedTimes: 1.4
+    highWaitTimes: 0.5
+    feintChance: 0.6
+    homingTimes: 1.5
+    kamikaze: 0

@@ -23,6 +23,9 @@ namespace Game.Enemies
     /// round, a special stage, while a purple hole eats or while a mini boss is about (user, 2026-12-06: the minions it
     /// calls stay small; "Let they only merge when there is no miniboss there"). A bug killed on its way in drops out and
     /// dies as usual. Made by itself when the game starts, if Resources holds the settings.
+    /// User 2026-12-17 ("the condition for bugs to merge is that the number of enemy that time reaches the limit"): with
+    /// Only At Enemy Limit on (the default), a merge starts only while the enemies alive (EnemyLimit.AliveCount, every
+    /// enemy) have reached the scene's Enemy Limit, one merge at a time; Min Alive is the old rule, used when it's off.
     /// </summary>
     public class BugMerge : MonoBehaviour
     {
@@ -90,6 +93,9 @@ namespace Game.Enemies
             nextLook = Time.time + settings.CheckEvery;
             if (Game.Bonus.BonusRound.Running != null || Game.Leveling.PlayerLevel.InSpecialStage || Game.Rooms.PurpleHole.Busy ||
                 MiniBossAbout()) return;
+            // User 2026-12-17: only when the enemies alive have reached the Enemy Limit, and one merge at a time (the
+            // count only drops once a merge is done, so a second one now would merge more than needed).
+            if (settings.OnlyAtEnemyLimit && (EnemyLimit.AliveCount < EnemyLimit.Max || AnyMerging())) return;
             foreach (var kind in settings.Kinds)
             {
                 if (kind != null && kind.fat != null && !string.IsNullOrEmpty(kind.kind)) Look(kind, settings);
@@ -125,7 +131,9 @@ namespace Game.Enemies
                 else if (bug.CanMerge) free.Add(bug);
             }
             int most = settings.MaxFatAlive;
-            while (about >= settings.MinAlive && (most <= 0 || fat < most) && Biggest(settings))
+            bool atLimit = settings.OnlyAtEnemyLimit;
+            while ((atLimit || about >= settings.MinAlive) && (most <= 0 || fat < most) && !(atLimit && AnyMerging()) &&
+                   Biggest(settings))
             {
                 var members = best.ToArray();
                 foreach (var bug in members) free.Remove(bug);
@@ -133,6 +141,14 @@ namespace Game.Enemies
                 fat++;
                 StartCoroutine(Merge(members, kind, settings));
             }
+        }
+
+        // A merge is on its way (its bugs still gathering).
+        private bool AnyMerging()
+        {
+            foreach (var n in merging.Values)
+                if (n > 0) return true;
+            return false;
         }
 
         // The biggest bunch among the free ones into Best: for each one, it and its nearest others, as many as Max Group

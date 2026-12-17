@@ -1,4 +1,4 @@
-# Next time: where we stopped (2026-12-15 night: record fixes (tree/gifts, sparring damage, totem clock, merge, bee) + the 4 stage-pick menus, all Editor-tested on the second PC; NOT committed)
+# Next time: where we stopped (2026-12-17: the user's 12-item list (merge at the limit, bowling homing, mini boss fart-run, roach miss + goo, snowman stamina, Big Snowball moods + self-blast, whack gifts + no snow rim, boss swarm + sky snowballs, ring ropes, whack stool) built + Editor-tested on the K: PC; then the user's NEW GPT FACES put in; then RARE BUGS (molt into a scarier rare spider / roach / bee) built + Editor-tested; NOT committed)
 
 **State (checked 2026-12-10 on the second PC, from git):** everything up to commit `12a8ffe5` (2026-12-10) is
 committed, the 12-08 to 12-10 work too: where a block below says "nothing committed" or "not committed", that was true
@@ -85,22 +85,39 @@ Nothing built since 12-05 has been in the headset. Older items (11-19 to 12-03):
       the web on the view; the tutorial pages that follow the head; Pumpkin Man levels / stamina / acting / gloves.
 - [ ] **Gates:** gate 1 (dark night + junk, bow defence + bow charge + the new bow model, giant skull); gate 2 Boxing
       (Super Man, rope walls); gate 3 (dark night, sonic boom).
+- [ ] **The 12-17 list:**
+      - the mini boss fart-run (too often?);
+      - the roach goo (19 blobs after 8 s: too much?);
+      - the Big Snowball's blast (40-50 hp + launch) and its hops;
+      - bowling homing (too helpful?);
+      - the ring ropes in a real step;
+      - the boss swarm (11 at once) frame time;
+      - the whack gift boxes and confetti.
+- [ ] **Whack stool (12-17):** built (user: "Build the stool"); headset: is 0.28 m up the right reach, and does teleporting onto it work?
+- [ ] **Gate 1 Shooting Slimes** is still unplayed (the bot left it, 12-17).
+- [ ] **New GPT snow faces (12-17):** do they read from 2-3 m on the headset's 1024 atlas (256 px a face)? Are the
+      sparkles / drops too small? On floor snowballs, does the mouth hide under the ball when seen from above?
+- [ ] **Rare bugs (12-17):** built + Editor-tested (see "RARE BUGS 2026-12-17"). Headset: is the molt readable (1.2 s
+      shake + purple puffs, then black smoke)? Is a 2.16 m/s slap right for the rare roach on the face? Are 3.5%, at most
+      2 at once and "from player level 3" the right rarity? Not looked at in Halloween (the tint multiplies: orange bugs
+      go dark brown-red).
 
 ### 2. Never played for real (the Editor tests jumped or forced these)
-- [ ] **The 7 special stage picks (2026-12-15):** menus run + Editor-tested 12-15 evening with GAMESTAGES jumps and test
-      hooks (rounds on the start rooftop, not in their rooms). Still to play for real: each house bonus round in its own room
-      (card over its sign), a K.O. by real punches at HARD/EXPERT, a whack round with real mallets.
+Played 2026-12-17 (K: PC, Editor, PC controls, no headset): see "PLAYED 2026-12-17" in Recent work for the numbers.
+- [x] **The 7 special stage picks (2026-12-15):** the bot earned all 3 house rounds in a full run; sparring K.O. by real
+      punches at HARD (round 1, 23 s); EXPERT no K.O. in 3 rounds by the test script; whack with real mallets 14 whacks.
+      Left for you: the card over each round's sign (look check).
 - [x] The seal on the rooftop after gates 2 and 3 (with their bonus pieces): gate 2 = 7 (4 on a bridge time-out),
       gate 3 = 9 (NORMAL, 2/3 rounds); gates check 12-10, Editor.
-- [ ] A played-through playroom (not checkpoint-jumped).
-- [ ] A prop really falling onto a living room fall edge.
-- [ ] The Fat Snowball against a whack barrel in Whack 6/7.
-- [ ] Earning the sparring in a real Living room round.
-- [ ] Gate 1 from its own start (seed, pot, 3 dishes, then Shooting Slimes).
-- [ ] A Knight armor piece in a real run (the 12-09 fix; rare, the bot runs never met one).
-- [ ] A broken hat table's pieces.
-- [ ] The old Special Stage 3's start-platform trap: the 12-10 fix is in the shared `DarumaStage.OnStart`, so it
-      should end the catch there too; not tested.
+- [x] A played-through playroom (not checkpoint-jumped): bot full run 12-17, 0 errors.
+- [x] A prop on a living room fall edge: taken. (Pushed props never got there in stage 3: the room wall stands at the edge.)
+- [x] The Fat Snowball against a whack barrel in Whack 6/7: kept out (1.08 m from a barrel's middle at the closest).
+- [x] Earning the sparring in a real Living room round: bot full run 12-17.
+- [ ] Gate 1 from its own start: seed, pot, 3 dishes (recipe test button), fight, then Shooting Slimes started; the
+      bot's own "stuck" teleport pulled the player back out, so the Shooting Slimes round itself wasn't played (bot fault).
+- [x] A Knight armor piece: popped at once, under CurrentlySpawnedStuffs (forced hiding; a real run never met one).
+- [x] A broken hat table's pieces: 10 pieces (snowy top + wood), all gone 9 s later.
+- [x] The old Special Stage 3's start-platform trap: caught on the start platform, the catch ended after 1.8 s, no fall.
 
 ### 3. The user's look checks and calls
 - [x] Shooting Slimes EASY too hard (40 slams standing still): spits every 16-22 s now, EASY 9 slams / 34 damage, HARD 18 / 71
@@ -153,6 +170,207 @@ answers:
 ## Recent work, 2026-12-08 to 12-15 (newest first)
 
 Word for word from before the tidy. All of it is committed now; "nothing committed" in a block was true when written.
+
+### 2026-12-17
+
+**RARE BUGS 2026-12-17 (K: PC): built + Editor-tested, NOT committed.** User: "check all the enemy bugs, I want a rare
+version of them, scarier, faster, more unpredictable, sometime spawns from normal bugs (a rarer version, dangerous), jump
+further, stick longer, spit more web".
+- How it works: a small or normal spider, cockroach or bee is born to turn rare:
+  - 3.5% of them, at most 2 at once, 20 s apart, from player level 3, never in special stages;
+  - not mini bosses, tree spiders, the white bug, fat (merged) bugs, boss minions or slimes.
+- The molt:
+  - it acts normal until it has noticed the player for 2.5-6 s;
+  - then it shakes for 1.2 s in purple puffs (nothing stops it, but it can be killed);
+  - it bursts out in black smoke as the rare one: x1.15 size, dark red-black body, red glow pulse, red aura, deeper
+    voice (pitch x0.78).
+- The rare numbers (Resources/Rare Bugs, one entry per kind):
+  - all kinds:
+    - health x1.6 (bee 1.5), speed x1.35 (roach and bee 1.3), rest between attacks x0.55;
+    - wind-up a random 0.5-1.2 of normal, damage x1.3 (bee 1.25);
+    - dodge chance 0.7, sideways jinks every 1.2-2.8 s (not bees in flight);
+    - never flees, hides, waits its turn or merges;
+    - EXP x3, drops 2 candies (the Giant Spider's list).
+  - spiders:
+    - they get the spider mini boss's Pounce ("Rare Pounce", lunge 2.6 m, used from 1.2-3 m), attack range x2;
+    - a fan of 3 web balls every 1.35-2.25 s (normal: 1 ball every 3-5 s); small spiders web too.
+  - cockroaches:
+    - Face Leap lunge x1.6, used from 0.96-3.04 m, picked 2.5x as often;
+    - on the face: a bite every 1.2 s (normal 2 s), a slap of 2.16 m/s to knock it off (normal 1.2), light taps don't,
+      goo x1.6.
+  - bees: no kamikaze (they dive and sting instead, and still shoot); dive x1.4, high wait x0.5, feint 0.6; stings in
+    fans of 2 every 1.75-3 s.
+- Code:
+  - `SpiderBrain` is `partial` now. All the rare logic is in `SpiderBrain.Rare.cs`, the settings in `RareBugs.cs`, the
+    menu in `Editor/RareBugsSetupMenu.cs`. SpiderBrain.cs has 14 small hooks, each commented "Rare Bugs".
+  - Menus:
+    - Tools > 429 Game > Enemies > Set Up Rare Bugs (re-runnable: keeps the numbers, fills the links again);
+    - "Rare Bugs: Molt The Nearest Bug (Play mode)";
+    - "Rare Bugs: Next Bug Is Rare (Play mode)".
+  - Look knob: Body Tint. It is maroon now; charcoal (0.2, 0.19, 0.23) and purple (0.3, 0.12, 0.4) were the other options
+    (picture `K:/WORK_2026/08_04/_claude/rarebugs_2026-12-17/pics/rare_bugs_variants.png`).
+- Tested in the Editor (PC controls, God mode, player level 0). Logs: `K:/WORK_2026/08_04/_claude/rarebugs_2026-12-17/log_RARE*.txt`.
+  - spider:
+    - molted 2.6 s after noticing the player; the molt took 1.21 s;
+    - 10 attacks in 30 s, 6 of them pounces from 1.65-2.47 m (a normal spider: 4 bites in 20 s);
+    - wind-ups 0.32-0.70 s (normal 0.61);
+    - 1 web shot of 3 balls, 3 jinks; bites took 8-12 hp (normal 6-9).
+  - roach:
+    - face leap from 2.34 m (normal 1.26 m);
+    - clung and bit every 1.22 s for 12-18 hp (normal: every 2.0 s, 9-14 hp); a light tap left it on.
+    - The test's hands sit in front of the face, and the fists blocked the bigger roach's close leaps: that is why its
+      leaps now start from 0.96 m.
+  - bee: 8 stings in 30 s at 11-17 hp (a normal bee: no dives, 1 sting shot in 20 s); 2 shots of 2 stings.
+  - Rolls: with the chance set to 1 for one spawn of 6 spiders, 2 were picked (the max), and none could merge.
+    Spider_Boss and Spider_Tree never turned.
+  - Every kill dropped 2 candies. A flying bee's candies now come out at the floor: dropped from up high, they broke.
+  - 0 errors.
+- Facts for the user (hard on purpose): a rare roach on the face does about 12 hp/s to a level-0 player until it is
+  slapped off (a normal one about 6 hp/s).
+- Picture: `K:/WORK_2026/08_04/_claude/rarebugs_2026-12-17/pics/rare_bugs_sheet.png` (normal | molting | rare).
+
+**NEW SNOW FACES 2026-12-17 (K: PC): the user's GPT sheet is in.** The user made the sheet with
+`Exports/Faces_Concept/FACES_GPT_PROMPT_2026-12-17.md`; it is kept as `Exports/Faces_Concept/Faces_GPT_Sheet_2026-12-17.webp`
+(1254 px, 4 x 4, white background, same cell order as the prompt).
+- `Exports/Xmas/tools/faces/cut_faces.py` cut it into `Assets/Themes/Christmas/Textures/Faces/Snow_Faces.png` (2048,
+  4 x 4 cells of 512, .meta and guid kept):
+  - the white outside each face is transparent; the whites inside (eyes, teeth) stay white;
+  - one scale for all 16 (x1.21): the faces sit where the old ones did (0.19-0.81 of a cell, middle 0.51);
+  - re-run: `uv run --python 3.14 --with pillow --with numpy --with scipy python -I cut_faces.py <sheet> <out.png>
+    <preview.png>` (uv's 3.12 is broken on the K: PC).
+- Old atlas backup: `K:/WORK_2026/08_04/_claude/faces_2026-12-17/backup/Snow_Faces.png`. Faces on snow:
+  `Exports/Faces_Concept/Faces_GPT_Sheet_2026-12-17_on_snow.png`.
+- The snowballs now pick from **10** faces: cells 0-7 + the new 14 (sleepy) and 15 (cat), in `SnowballCells`
+  (`ThemeSnowFacesMenu.cs`). The boxing snowman keeps cells 8, 1, 9, 10, 11, 12, 13 (Fight, Taunt, Hurt, Tired,
+  Crazy, Scared, Dizzy).
+- Menu **22 Snowball Faces** re-run (Switch Halloween -> menu -> Switch Christmas, one call). Results:
+  - 83 snowball faces in 32 prefabs, each with 10 meshes and no empty slots; Pumpkin_Man has 7 drawn faces; no
+    problems in either switch.
+  - Unity re-saved some prefabs: default values for script fields added earlier (Spider_Smarter's goo/miss fields,
+    Sparring_Round, Rooftop_Base_Kit's runner, Opening_Battle `stretchBalls`) and about 24 line-ending-only files. All
+    harmless.
+- Pictures (Unity, real materials, preview scene): `K:/WORK_2026/08_04/_claude/faces_2026-12-17/pics/`
+  (`unity_Pumpkin_0_faces`, `unity_Pumpkin_1_faces`, `unity_Pumpkin_Man_faces`, `compare_old_new_Pumpkin_0`). Same size
+  and spot as the old faces; seen from 30 deg above, the mouths curve under the ball like the old ones did.
+- Compile 0 errors, theme Christmas, scene not dirty. Not in the headset; nothing committed.
+
+**WHACK STOOL 2026-12-17 (K: PC), user: "Build the stool".** A footstool on the whack machine's stand spot. It rises and
+sinks with the machine, and the glowing stand ring sits on its top. The look is the user's `LivingRoom_Stool.fbx`
+(cushion stool, own materials) squeezed to 0.70 x 0.28 x 0.68 m. One box collider: Teleport layer + a teleport area.
+- `Whack_Round` fields **Stool** (the model; empty = no stool) and **Stool Size**. Its height is kept under the
+  player's 0.3 m step whatever is typed.
+- `WhackMachine.AddStool`: the stool sits on the machine's root, NOT in `Body`. Body's kinematic Rigidbody made it a
+  "small loose thing", and Stay On Ground walked the player straight through it (first test). It follows Body's
+  height in Set Height.
+- Test (Editor, Christmas, `_claude_test` deleted, 0 errors): walking onto it lifted the player 0.279 m (head 0.94 ->
+  1.23 m in the Editor); walking off, back to the floor. Heads are 0.53-1.01 m from the head (flat) when standing on
+  it. Pictures: `K:/WORK_2026/08_04/_claude/bigreq_2026-12-17/pics/WHACK_stool_*.png`.
+- NOT tested: teleporting onto it, and the headset reach.
+
+**BUILT + PLAYED 2026-12-17 (K: PC): the user's 12-item list** (merge at the limit, bowling aim, mini boss fart-run,
+GPT faces prompt, cockroach miss + goo, snowman stamina, Big Snowball, whack gifts, boss swarm + sky snowballs, ring
+ropes, no snow rim). Compiled in Unity (0 errors), menu **27 Whack Christmas** re-run on Christmas, each item Play-tested
+in the Editor on Christmas, `_claude_test` (deleted), 0 game errors. Not in the headset; nothing committed. Test scripts,
+logs and pictures: `K:/WORK_2026/08_04/_claude/bigreq_2026-12-17/` (`xe_enemies`, `xz_boss`, `xb_spar`, `xb_whack3`,
+`xf_fat`; `pics/`).
+- **Bugs merge only at the Enemy Limit.** `Bug Merge` settings: new **Only At Enemy Limit** (on). Bugs merge only while
+  the alive count is at the limit, and one merge at a time. Min Alive is used only when it's off. Test: 14/20 alive for
+  10 s gave 0 merges; at 20/20, 1 merge within 4 s. (`BugMerge.cs`, `BugMergeSettings.cs`)
+- **Bowling ball aims better** (the player's gate 3 ball: `Bowling_Ball` + `Snowball_Bowling_Ball`, and `Bowling_Arena`
+  aim angle):
+  - Straighten 0.35 -> 0.8, Aim Angle 25 -> 35, Hook 0.25 -> 0.1.
+  - New **Homing** 60 deg/s (`BowlingRollAssist`). It turns the roll toward the aim, and stops 1.2 m from the aim, on
+    hitting a pin, past the aim, or when grabbed.
+  - Test: bowled 14 deg off at 6 m/s. With homing the ball ended 0.08 m off the line; without homing, 0.50 m.
+  - NOT changed: the enemy's rolling snowball (`Bowling_Pumpkin_Enemy`).
+- **Mini bosses fart and run from a stun lock.** `Hit Settings` > Stun-lock escape:
+  - Trigger: 3 stuns, or 7 hits, within 4 s.
+  - Effect: a black fart (`Smoke_Bomb_Black`) at its back, then it runs 6 m away for 2.2 s at 1.4x speed. It can't be
+    stunned in that time. 12 s cooldown.
+  - Only bugs with the Boss size (Spider/Cockroach/Bee `_Boss` and their PumpkinButt copies).
+  - Test (Spider_Boss): it escaped after 5 quick hits (7 counted), 1 black smoke, and was 9.1 m away 3 s later.
+    (`SpiderBrain.cs`, `HitSettings.cs`)
+- **Faces prompt for GPT:** `Exports/Faces_Concept/FACES_GPT_PROMPT_2026-12-17.md` (a 4x4 sheet of 16 naughtier, funnier,
+  cuter faces, the mapping and the import steps).
+- **Cockroach leap that misses flies on.** When the face is out of reach as the leap comes down, the roach flutters
+  forward for 0.9 s (speed 4.5 -> 2 m/s), then runs away or chases. Before, it stopped in the air. Test: a missed leap
+  gave a 1.3 s flight, then Retreat.
+- **Roach on the face leaves more goo the longer it stays.** `Cockroach_Smarter` Cling Goo = `Paint_Splat_Mat`. Every
+  1 s it splats 1 -> 4 blobs that last 3 -> 9 s, at full strength after 8 s. Test: 1 / 4 / 10 / 19 goo blobs on the view
+  at 1 / 3 / 6 / 8 s.
+- **Snowman stamina comes back all the time.** New `PumpkinBoxer` Style field **Stamina Regen** (per second): Easy 0.4,
+  Hard 0.5, Devil 0.6, on top of the old refill when he's empty. Test (HARD): he threw 10 and landed 6 in 26 s. This
+  morning, before the change: 6 thrown, 1 landed, K.O. at 23 s.
+- **Big Snowball (the Fat Pumpkin's giant) is chunky and moody.** `FatPumpkin.cs`, new header "Giant weight + moods":
+  - Weight: footstep thumps and shake; a landing shake and squash; stomp hop 0.9 -> 1.1; stomp push 10 -> 14.
+  - Happy: short hops (1.8 m) at the player between stomps.
+  - Angry: 25% from the start; otherwise a 12-30% chance after each full stomp (more as its health drops). It charges at
+    1.8x speed. Within 0.8 m it lights a 1.1 s fuse (it swells and shakes), then blows itself up:
+    - radius 2.2 m + its body;
+    - DamageHeavy (40-50 hp), a launch, push 16;
+    - the Bowling Pumpkin's blast effects and sound;
+    - no reward.
+  - Test: happy for 18 s gave 3 hops and 5 stomps. Angry: the fuse lit 1.8 s after the charge began, and it blew up
+    1.1 s later. 3 blasts took 40, 44 and 50 hp (one hit each; the player starts with 120).
+- **Whack, Christmas:**
+  - The clock (+time) heads are gift boxes (the Present_Box_Green mesh, 13 heads; the old bauble caps are gone).
+  - A gift hit plays confetti (`Confetti_blast_multicolor`). Normal heads burst snow-white.
+  - **The white snow rim is removed** (`Whack_Xmas_Snow_Rim.asset` deleted, its 14 theme rows dropped).
+  - Menu 27 Whack Christmas was re-run.
+  - Test: 13 gifts on, 0 rims. A gift hit added +3 s and played the confetti.
+  - **The stool:** built after the user picked it (see "WHACK STOOL" below).
+- **Last boss: swarm + snowballs from the sky.** `PumpkinBossBrain`, new header "Swarm and snowballs from the sky":
+  - Swarm: once it's up, it calls a roar minion every 1.2-2.2 s while fewer than 10 fight. `pumpkin_boss_Z`: Roar Below
+    Minions 3 -> 6, Roar Cooldown 14 -> 10.
+  - Snowballs: every 6-10 s, 1-3 of its Pumpkin Drops (snowballs on Christmas) fall 1.2-3 m round the player, at most 6
+    lying about.
+  - Test: 11 minions fighting 6 s after it rose, and it stayed at 11. 13 snowballs in 50 s, up to 5 lying about.
+- **Boxing ring ropes hold.** New `SparringRingKeepIn` (Sparring Round adds it to the Christmas ring it makes). It keeps
+  the snowman 0.45 m and the player's head 0.3 m inside the ropes (the ring is 1.99 m each way from its middle).
+  - Test: the snowman pushed 1.2 m out was back at 1.54 m the next frame. The player put 1 m outside was pulled back in.
+  - Walking backwards for 4 s stopped at the ropes. In the fight the snowman never got past 1.54 m.
+
+**PLAYED 2026-12-17 (K: PC): the "never played for real" list (TO DO section 2).** Editor, Christmas, PC controls,
+test saves `_test_bot` / `_claude_test` (deleted), no scene or asset change. Scripts + pictures:
+`K:/WORK_2026/08_04/_claude/neverplayed_2026-12-17/` (`pics/`, `log_*.txt`).
+- **Bot, main game only** (`Exports/Tests/PlayThroughBot_2026-12-17_0936.md`): a full run in 33.7 min, 72 stages, 0
+  errors (warnings: the Steam stats not made yet on Steamworks; 4 convex-mesh; 4 gate tweens). Earned all 3 house rounds:
+  BR (card "You beat every bug before you took the seed."), LR = the sparring ring (EASY/HARD/EXPERT snowmen), PR = the
+  whack (the bot took both mallets). The first try (09:19) stopped at 3 min: the Unity Editor closed by itself (no crash
+  dump; Unity made `Assets/_Recovery/0 (21).unity`, left as is).
+- **Sparring, real punches** (`Fist.Landed`, the test script): HARD K.O. in round 1 after 23 s (3 downs, 9 head hits,
+  43 punches), 58 candy. EXPERT ("Devil"): no K.O. in 3 rounds (1 down, 4 head hits; it blocked 26 and slipped 27 of 205
+  plain punches), payout 0; its 17 landed punches took 9-18 health each (never below 1).
+- **Whack, real mallets**: both taken in 1.9 s; 14 whacks, best combo 7, payout 2; skulls knocked both mallets away by
+  40 s (the script didn't take them again).
+- **Small checks:** fall edge (Round 1 East): a prop 8 cm past the floor's edge was taken; one 15 cm inside stayed; props
+  pushed at 4-5 m/s stopped at the room's wall, which stands right at the edge in "3 - LivingRoom". Hat table: 10 drop
+  pieces (`.000` = Hat_Table_Top_Snow_Mat_Xmas, the rest Lair_Wood_Aged_Mat), none left 9 s later. Armor: Helmet hidden
+  by hand, popped at once under CurrentlySpawnedStuffs. Fat Snowball in Whack 6: 13.3 m walked in 22 s, never nearer
+  than 1.08 m to a barrel's middle, no barrel broken, NavMesh hole at every barrel (Humanoid + Spider). Special Stage 3:
+  caught on the start platform, free again after 1.8 s, 0 falls.
+- **Gate 1, bot gates run** (`PlayThroughBot_2026-12-17_1029`, stopped by hand): seed chest, 3 dishes (bot used "Put The
+  Right Recipe In"), the fight, then Shooting Slimes took the player away; 5 s later the bot's stuck-teleport pulled the
+  player back to the yard seed, and the stage waited for a bow pick (bot fault; the round itself still unplayed).
+- **MCP gotcha:** after the Editor restart the bridge said `no_unity_session` until Window > MCP for Unity >
+  Toggle MCP Window > **Connect** was clicked.
+
+**FIXED 2026-12-17 (K: PC): the tutorial rooftop's back road (south arm) takes teleport now.** User: "there is a back
+road without teleport field, check and add it for me." On `Rooftop_Base_Z` the 4 arm floors (`Teleport Area/Arm
+Floor/North, East, West, South`) are on the Teleport layer, but the Teleport Area's Colliders list held only the plaza
+`Cube`, so the ray found "no teleport" on every arm. Change: `Arm Floor/South` (the whole 27.6 m south arm) added to
+that list. That's one line in `Assets/Prefabs/Bases/Rooftop_Base_Z.prefab`, CRLF kept; backup
+`K:/WORK_2026/08_04/_claude/backroad_tp_2026-12-17/Rooftop_Base_Z_before.prefab`. No scene change, no code change.
+
+- **Tested in Play on Christmas, `_claude_test` (deleted), 0 errors:**
+  - Before: teleport only on the plaza.
+  - After: teleport OK on the south arm from z -9 to -30.
+  - The runner still takes teleport off once its road opens. Ready, at z -22 and z -12: no teleport. Back on the
+    plaza: teleport back.
+- **Still without teleport:** the north, east and west arm floors (same gap). USER 2026-12-17: "leave them", so don't
+  add them. To add one, put its `Arm Floor/<side>` collider in the Teleport Area's Colliders list.
+- **Kit rooftop:** `Rooftop_Base_Kit` has its own list, with all 3 start-arm blocks in it.
+- Not in the headset.
 
 ### 2026-12-16
 

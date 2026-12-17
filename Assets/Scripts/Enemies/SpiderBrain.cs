@@ -67,7 +67,7 @@ namespace Game.Enemies
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
-    public class SpiderBrain : MonoBehaviour
+    public partial class SpiderBrain : MonoBehaviour
     {
         /// <summary>Which sizes of spider (for attacks only some sizes use).</summary>
         [Flags]
@@ -449,6 +449,34 @@ namespace Game.Enemies
         [SerializeField] private float clingLetGoJump = 0.75f;
         [Tooltip("Played on each bite while it clings (then it crawls on). Empty or not in the Animator: it just crawls.")]
         [SerializeField] private string clingBiteAnimation = "bite";
+        [Tooltip("Goo it leaves on the player's view while it clings (user 2026-12-17: \"the longer it stays, the more goo " +
+                 "it leaves on Player's face, just like them slime's stuff\"): a soft blob material, as the slimes' " +
+                 "Paint_Splat_Mat. Empty: no goo.")]
+        [SerializeField] private Material clingGoo;
+        [Tooltip("The goo's colour.")]
+        [SerializeField] private Color clingGooColour = new(0.62f, 0.68f, 0.2f, 1f);
+        [Tooltip("A new splat of goo this often while it clings, in seconds.")]
+        [Min(0.2f)]
+        [SerializeField] private float clingGooEvery = 1f;
+        [Tooltip("Blobs in each splat: at the start of the cling, and after Cling Goo Full After seconds on the face.")]
+        [SerializeField] private Vector2 clingGooBlobs = new(1f, 4f);
+        [Tooltip("How long each splat stays on the view, in seconds: at the start, and after Cling Goo Full After.")]
+        [SerializeField] private Vector2 clingGooSeconds = new(3f, 9f);
+        [Tooltip("After this many seconds on the face the goo comes thickest, in seconds.")]
+        [Min(0.5f)]
+        [SerializeField] private float clingGooFullAfter = 8f;
+        [Tooltip("A face leap that misses (the player stepped away) no longer hangs in the air waiting (user 2026-12-17): " +
+                 "it flies on along its track for this long, in seconds, fluttering, then lands and runs on.")]
+        [Min(0.2f)]
+        [SerializeField] private float missFlySeconds = 0.9f;
+        [Tooltip("Its speed then: as it leaves the leap, and as it lands (metres a second).")]
+        [SerializeField] private Vector2 missFlySpeed = new(4.5f, 2f);
+        [Tooltip("How much it wobbles from side to side as it flutters (degrees).")]
+        [Range(0f, 60f)]
+        [SerializeField] private float missFlutter = 28f;
+        [Tooltip("The player's head this far past its bite reach (metres) when it reaches face height counts as a miss.")]
+        [Min(0.05f)]
+        [SerializeField] private float missMargin = 0.4f;
         [Tooltip("How far it runs away after an attack that runs away, in metres.")]
         [Min(0f)]
         [SerializeField] private float runAwayDistance = 3f;
@@ -1265,6 +1293,12 @@ namespace Game.Enemies
         private int stunFrame = -1;
         // A low-health boss shrugged off the hit of that frame (Hit Settings > Low Health Stun Chance, one roll per hit).
         private bool stunResisted;
+        // Stun-lock escape (a boss; Hit Settings, user 2026-12-17): when its recent hits and stops came, until when it runs
+        // off after a fart (nothing stops it), and when it may do that again.
+        private readonly List<float> lockHits = new();
+        private readonly List<float> lockStops = new();
+        private float escapeUntil;
+        private float nextEscape;
         // Where its agent was going before a weak flinch stopped it, so it carries on afterwards.
         private bool resumeAgent;
         private bool resumeTurning;
@@ -1319,6 +1353,14 @@ namespace Game.Enemies
         private Vector3 passDirection;
         private float passLeft;
         private float passSeconds;
+        // A face leap that missed (user 2026-12-17): it flies on along its track, fluttering, then lands and runs on.
+        private bool missFlying;
+        private float missStart;
+        private Vector3 missDirection;
+        private float missDropFrom;
+        // Goo on the face while it clings (user 2026-12-17): when it started clinging and when the next goo comes.
+        private float clingStart;
+        private float clingGooAt;
         // How far the face leap's shove sent the player (metres): one going through flies that much further.
         private float shoveDistance;
         private float lungeLeft;
@@ -1562,6 +1604,7 @@ namespace Game.Enemies
         /// </summary>
         public bool CanMerge =>
             enabled && !merged && !calledMinion && kindName != SizeClass.Boss && !anomaly && !chaos && !kamikaze && !GoesForObject && !Holding &&
+            !rare && !rarePending &&
             health != null && health.Value > 0f &&
             (state == State.Idle || state == State.Wander || state == State.Notice || state == State.Chase ||
              state == State.Circle || state == State.Retreat);
@@ -1666,6 +1709,8 @@ namespace Game.Enemies
                 if (health != null) health.Value = startHealth = anomalyHealth;
                 if (hits != null) hits.Toughness = 1f;
             }
+            // Now and then picked to molt into a rare one (Rare Bugs, user 2026-12-17).
+            RollRare();
             if (Aggressive)
             {
                 noticeOnSpawn = true;
@@ -1697,6 +1742,7 @@ namespace Game.Enemies
             EnemyHitDamage.AnyHit -= OnAnyHit;
             EnemyHitDamage.WeakHit -= OnWeakHit;
             EnemyHitDamage.Died -= OnEnemyDied;
+            RareCleanUp();
         }
 
         // ---- Walking and flying sound (Resources/Bug Sounds, user 2026-11-25) ----
@@ -1833,6 +1879,14 @@ namespace Game.Enemies
                 weakFlinching = false;
                 agent.isStopped = !resumeAgent;
                 agent.updateRotation = resumeTurning;
+            }
+
+            // A rare bug's molt (nothing else runs while it shakes) and its jinks (Rare Bugs, user 2026-12-17).
+            if (UpdateRare())
+            {
+                FallIfLifted();
+                if (flies) UpdateHeight();
+                return;
             }
 
             if (anomaly && Scurries(state))
@@ -2322,7 +2376,8 @@ namespace Game.Enemies
         private void StartPrepare()
         {
             // A feinting flier's strike-back winds up quickly, while the arm that swung is still out.
-            float windUp = prepareSeconds * kind.windUp * (quickWindUp ? feintWindUp : 1f);
+            // A rare one's lasts a random share of that (Rare Bugs): sometimes it hardly warns.
+            float windUp = prepareSeconds * kind.windUp * (quickWindUp ? feintWindUp : 1f) * RareWindUp();
             Enter(State.Prepare, windUp);
             LockAim(windUp + LeadStrikeSeconds);
             quickWindUp = false;
@@ -2396,6 +2451,7 @@ namespace Game.Enemies
             lungeTotal = lungeLeft = Mathf.Clamp(distance - move.reach * Size() - (move.leapToFace ? 0.1f : 0.05f), 0f, move.lunge);
             passStarted = false;
             passLeft = 0f;
+            missFlying = false;
             shoveDistance = 0f;
             // A homing sting may go further, up to its whole budget, if the player backs off.
             if (HomingExtra > 0f && !move.leapToFace) lungeLeft = move.lunge + HomingExtra;
@@ -2410,6 +2466,12 @@ namespace Game.Enemies
         private void DoAttack()
         {
             float t = Time.time - attackStart;
+            // A face leap that missed flies on along its track (user 2026-12-17).
+            if (missFlying)
+            {
+                MissFly();
+                return;
+            }
             var target = AimFloor();
             bool homing = HomingExtra > 0f && !move.leapToFace;
             if (t < move.hitFrom || (homing && t <= move.hitUntil)) Face(target);
@@ -2453,6 +2515,14 @@ namespace Game.Enemies
             }
             if (move.leapToFace) Leap(t);
 
+            // User 2026-12-17: "if that jump misses, the cockroach should keep on its track instead of stopping in the
+            // air". Up at face height with the face out of reach (the player stepped away): it flies on at once.
+            if (move.leapToFace && !kamikaze && !attackResolved && t >= move.hitFrom && FaceOutOfReach())
+            {
+                StartMissFlight(true);
+                return;
+            }
+
             if (!attackResolved && t >= move.hitFrom && t <= move.hitUntil && TryBite() && CanCling())
             {
                 StartCling();
@@ -2468,6 +2538,12 @@ namespace Game.Enemies
                 if (kamikaze)
                 {
                     KamikazeBlast(KamikazeMissPoint(), false, false);
+                    return;
+                }
+                // A face leap that missed flies on instead of passing on and stopping to turn round.
+                if (move.leapToFace)
+                {
+                    StartMissFlight(false);
                     return;
                 }
             }
@@ -2510,6 +2586,56 @@ namespace Game.Enemies
             if (float.IsNaN(step) || step <= 0f) step = passLeft;
             agent.Move(passDirection * step);
             passLeft -= step;
+        }
+
+        // Up at the leap's height, its mouth is too far from the player's head to bite it: a miss.
+        private bool FaceOutOfReach()
+        {
+            if (player == null || player.Camera == null) return false;
+            float size = Size();
+            var mouth = transform.position + transform.forward * (move.reach * size);
+            var head = player.Camera.transform.position;
+            mouth.y = head.y = 0f;
+            float reach = move.biteRadius * size + missMargin;
+            return (head - mouth).sqrMagnitude > reach * reach;
+        }
+
+        // A face leap that missed: it carries on along its track, fluttering, then lands (MissFly).
+        private void StartMissFlight(bool tellMissed)
+        {
+            attackResolved = true;
+            if (tellMissed) SendToOwnFsms("Missed");
+            missFlying = true;
+            missStart = Time.time;
+            var forward = transform.forward;
+            forward.y = 0f;
+            missDirection = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+            missDropFrom = leapLift;
+            pendingPush = Vector2.zero;
+            passLeft = 0f;
+        }
+
+        // Flies on, wobbling from side to side and bobbing, slowing and sinking to the floor; landed, it runs on (it
+        // runs away if its leap runs away after, a mini boss comes again) and its turn is over.
+        private void MissFly()
+        {
+            float since = Time.time - missStart;
+            float s = Mathf.Clamp01(since / missFlySeconds);
+            float size = Size();
+            var dir = Quaternion.Euler(0f, Mathf.Sin(since * 11f + clingWiggleSeed) * missFlutter * (1f - 0.5f * s), 0f) * missDirection;
+            if (agent != null && agent.isOnNavMesh)
+                agent.Move(dir * (Mathf.Lerp(missFlySpeed.x, missFlySpeed.y, s) * Time.deltaTime));
+            Face(transform.position + dir);
+            leapLift = Mathf.Max(0f, missDropFrom * (1f - s * s) + Mathf.Sin(s * Mathf.PI) * 0.18f * size +
+                                     Mathf.Sin(since * 26f) * 0.02f * size * (1f - s));
+            leapFallSpeed = 0f;
+            if (s < 1f) return;
+            missFlying = false;
+            leapLift = 0f;
+            GiveUpTurn();
+            nextAttack = Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Rest;
+            if (move != null && move.runAwayAfter && !Aggressive) StartRunAway();
+            else Enter(State.Chase, 0f);
         }
 
         // Landed behind the player: it whips round to face them, and its turn is over.
@@ -2626,6 +2752,8 @@ namespace Game.Enemies
             clingBiteAt = Time.time + Mathf.Max(0.2f, move.clingBiteSeconds);
             clingCrawlAt = 0f;
             clingWiggleSeed = Random.value * 10f;
+            clingStart = Time.time;
+            clingGooAt = Time.time + 0.25f;
             var head = player.Camera.transform;
             clingLastHead = head.position;
             clingHands = new[] { XRRig.FindController(left: true), XRRig.FindController(left: false) };
@@ -2685,6 +2813,15 @@ namespace Game.Enemies
             {
                 clingCrawlAt = 0f;
                 Crawl();
+            }
+            // Goo on the view, more and longer-lasting the longer it holds on (user 2026-12-17).
+            if (clingGoo != null && Time.time >= clingGooAt)
+            {
+                clingGooAt = Time.time + clingGooEvery;
+                float k = Mathf.Clamp01((Time.time - clingStart) / clingGooFullAfter);
+                int blobs = Mathf.Max(1, Mathf.RoundToInt(Mathf.Lerp(clingGooBlobs.x, clingGooBlobs.y, k)));
+                Game.VFX.PaintOnView.Splat(clingGoo, clingGooColour, false, blobs,
+                    Mathf.Max(0.5f, Mathf.Lerp(clingGooSeconds.x, clingGooSeconds.y, k)));
             }
         }
 
@@ -4530,6 +4667,7 @@ namespace Game.Enemies
                 if (posedOnFace || clinger == this) LeaveFace();
                 ShowLeap();
             }
+            RareLateUpdate();
             if (heldWeb == null || webHold == null) return;
             heldWeb.transform.SetPositionAndRotation(webHold.position, webHold.rotation);
             float parentScale = webHold.parent != null ? Mathf.Max(0.0001f, webHold.parent.lossyScale.x) : 1f;
@@ -4598,6 +4736,8 @@ namespace Game.Enemies
                 web.Launch(velocity, transform);
             }
             else if (ball.TryGetComponent(out Rigidbody body)) body.linearVelocity = velocity;
+            // A rare one spits a fan (Rare Bugs).
+            if (!giant) RareExtraWebs(mouth, chest, speed, gravity);
             if (webSound != null) PlayOne(webSound);
         }
 
@@ -4915,6 +5055,8 @@ namespace Game.Enemies
             // Nothing stops its special move (hits still hurt).
             if (state == State.Special || Unstoppable) return false;
             if (state == State.Dead) return true;
+            // Running off after a stun-lock fart: nothing stops it.
+            if (Time.time < escapeUntil) return false;
             bool sameHit = stunFrame == Time.frameCount;
             if (sameHit && stunResisted) return false;
             // Low on health, a mini boss is stunned only now and then (user, 2026-11-10: below 40%). One roll per hit, so
@@ -4930,13 +5072,67 @@ namespace Game.Enemies
                     return false;
                 }
             }
-            if (stunGuardSeconds <= 0f) return true;
+            if (stunGuardSeconds <= 0f)
+            {
+                if (!sameHit) NoteStop();
+                return true;
+            }
             if (!sameHit && Time.time < stunGuardUntil) return false;
             float until = Time.time + Mathf.Max(0f, seconds) + stunGuardSeconds;
             stunGuardUntil = sameHit ? Mathf.Max(stunGuardUntil, until) : until;
+            if (!sameHit) NoteStop();
             stunFrame = Time.frameCount;
             stunResisted = false;
             return true;
+        }
+
+        // ---- Stun-lock escape (user 2026-12-17: "when enemy mini bosses feel like getting stun locks, make them fart
+        // black smoke and run away or at least try to"; numbers in Hit Settings) ----
+
+        private bool CountsStunLock => IsBoss && HitSettings.Shared.StunLockEscape;
+
+        // A new stop (a flinch or knock-back that one hit gave it).
+        private void NoteStop()
+        {
+            if (CountsStunLock) lockStops.Add(Time.time);
+        }
+
+        // Too many stops or hits lately, and not just after another escape.
+        private bool StunLocked()
+        {
+            var s = HitSettings.Shared;
+            float since = Time.time - s.StunLockWindow;
+            lockStops.RemoveAll(t => t < since);
+            lockHits.RemoveAll(t => t < since);
+            return Time.time >= nextEscape && (lockStops.Count >= s.StunLockStops || lockHits.Count >= s.StunLockHits);
+        }
+
+        // It farts a black cloud towards the player (where its back end ends up once it turns) and runs off; nothing
+        // stops it for Stun Lock Run Seconds (hits still hurt). With no NavMesh under it, only the fart (it tried).
+        private void StunEscape()
+        {
+            var s = HitSettings.Shared;
+            lockHits.Clear();
+            lockStops.Clear();
+            escapeUntil = Time.time + s.StunLockRunSeconds;
+            nextEscape = escapeUntil + s.StunLockCooldown;
+            GiveUpTurn();
+            StopShooting();
+            Stop();
+            float size = Size();
+            var toPlayer = PlayerFloor() - transform.position;
+            toPlayer.y = 0f;
+            var away = toPlayer.sqrMagnitude > 0.01f ? -toPlayer.normalized : -transform.forward;
+            if (s.StunLockSmoke != null)
+                EffectPool.Play(s.StunLockSmoke, transform.position - away * (0.35f * size) + Vector3.up * (0.2f * size),
+                    s.StunLockSmokeSize * size);
+            if (s.StunLockSound != null) PlayOne(s.StunLockSound, true);
+            else PlayOne(hitSounds, true);
+            if (agent != null && agent.isOnNavMesh &&
+                NavMesh.SamplePosition(transform.position + away * s.StunLockRunDistance, out var hit, 3f, NavMesh.AllAreas))
+                GoTo(hit.position, RunSpeed * s.StunLockRunSpeed, true);
+            Enter(State.Flee, s.StunLockRunSeconds);
+            SendToOwnFsms("Flee");
         }
 
         private void OnAnyHit(EnemyHitDamage enemy, HitResult hit)
@@ -4962,10 +5158,24 @@ namespace Game.Enemies
             // Hit while it held off: it comes now.
             holdUntil = 0f;
             if (!noticed) Notice(true);
-            if (state == State.Appear || state == State.WingsOff || state == State.Special || Unstoppable || Time.time < nextFlinch) return;
+            // Running off after a stun-lock fart: hits hurt, nothing stops it.
+            if (Time.time < escapeUntil) return;
+            bool lockCounts = CountsStunLock && !IsDying();
+            if (lockCounts) lockHits.Add(Time.time);
+            if (state == State.Appear || state == State.WingsOff || state == State.Special || Unstoppable) return;
+            if (Time.time < nextFlinch)
+            {
+                if (lockCounts && StunLocked()) StunEscape();
+                return;
+            }
             // A boss with a Stun Guard that was stopped a moment ago shrugs this one off: it hurts, the attack goes on.
             if (!TryStun(flinchSeconds))
             {
+                if (lockCounts && StunLocked())
+                {
+                    StunEscape();
+                    return;
+                }
                 // Low on health it shrugs most hits off (Low Health Stun Chance), but still runs away at Flee Below
                 // Health: its flee used to wait for a flinch, so a quick kill below 30% never ran (review, 2026-11-10).
                 if (stunFrame == Time.frameCount && stunResisted && LowEnoughToFlee && !IsDying() && agent.isOnNavMesh)
@@ -4975,6 +5185,12 @@ namespace Game.Enemies
                     Stop();
                     FleeOnce();
                 }
+                return;
+            }
+            // Stopped once too often lately: it breaks out instead of flinching again.
+            if (lockCounts && StunLocked())
+            {
+                StunEscape();
                 return;
             }
 
@@ -4993,10 +5209,10 @@ namespace Game.Enemies
         {
             // Switched off (merging into a fat bug, hiding in a pumpkin, dead): its legs are off too, nothing to do.
             if (!enabled) return;
-            // Even a tap knocks it off the face.
+            // Even a tap knocks it off the face (not a rare one's: it takes a slap or a real hit).
             if (enemy != null && enemy.gameObject == gameObject && state == State.Cling)
             {
-                LetGo(true);
+                if (!RareHoldsOn) LetGo(true);
                 return;
             }
             if (enemy == null || enemy.gameObject != gameObject || state == State.Dead || weakFlinchSeconds <= 0f) return;
@@ -5083,6 +5299,7 @@ namespace Game.Enemies
                 }
             }
             StopChaosAura();
+            RareGone();
             SendToOwnFsms("Died");
             enabled = false;
         }
@@ -5096,6 +5313,7 @@ namespace Game.Enemies
             hurtPlayer = true;
             var settings = chaos ? MiniBossChaos.Settings : null;
             if (settings != null) share *= settings.DamageTimes;
+            share *= RareDamageTimes;
             if (!Mathf.Approximately(share, 1f)) PlayerDamageShare.Next(share);
         }
 
@@ -5126,6 +5344,8 @@ namespace Game.Enemies
         private void OnEnemyDied(EnemyHitDamage enemy)
         {
             if (enemy == null || enemy.gameObject != gameObject || rebornAs != null) return;
+            // A rare one drops its candies (Rare Bugs).
+            RareDied(enemy);
             if (kindName != SizeClass.Boss || anomaly || chaos || hurtPlayer || !enemy.KilledByPlayer || enemy.noReward) return;
             var settings = MiniBossChaos.Settings;
             if (settings == null) return;
@@ -5236,7 +5456,8 @@ namespace Game.Enemies
             // A flier (with or without its wings) doesn't wait for a turn, and doesn't take one from the walkers. Nor does a
             // boss (only the mini bosses are Boss size), so the minions it calls can't crowd it out of attacking, nor the
             // big boss's bugs (Boss Minion: they attack non-stop).
-            if (flies || kindName == SizeClass.Boss || bossMinion)
+            // A rare one doesn't wait either (Rare Bugs).
+            if (flies || kindName == SizeClass.Boss || bossMinion || RareSkipsQueue)
             {
                 // A kamikaze bee never dives the usual way: its one dive comes from its sting roll (Try Start Web Shot).
                 if (KamikazeMode) return false;
@@ -5321,7 +5542,8 @@ namespace Game.Enemies
         {
             foreach (var bug in spiders.ToArray())
             {
-                if (bug == null || bug.kindTag != kindTag || !bug.CountsForCourage) continue;
+                // A rare one never loses its nerve.
+                if (bug == null || bug.kindTag != kindTag || !bug.CountsForCourage || bug.rare) continue;
                 bug.GiveUpTurn();
                 switch (bug.state)
                 {
