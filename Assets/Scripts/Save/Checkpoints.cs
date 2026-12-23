@@ -81,14 +81,25 @@ namespace Game.Saving
         /// </summary>
         public const string BeforeBoss = "CP Rooftop";
 
-        /// <summary>The checkpoint a game over goes back to now ("" = none yet: the start, a new run).</summary>
-        public static string GameOverCheckpoint => AtBoss ? BeforeBoss : Current;
+        /// <summary>
+        /// The checkpoint a game over goes back to: always "" now, the first stage (Walk Tuttorial) as a new run (user,
+        /// 2026-12-23: "when we die we go back to the 1st stage"; was the last checkpoint, or Before Boss at the boss).
+        /// </summary>
+        public static string GameOverCheckpoint => "";
 
         // Game Over has settled it already (as the player died): Go To Checkpoint only has to go there.
         private static bool gameOver;
 
         /// <summary>The run is at the boss fight (a No Resume checkpoint): quitting now means Re-Dream.</summary>
         public static bool AtBoss => Array.IndexOf(NoResume, Current) >= 0;
+
+        /// <summary>
+        /// Where a save left at this checkpoint really goes on from: itself, or "" (the start, a new run) at the boss fight
+        /// and past the Steam demo's end.
+        /// </summary>
+        public static string GoesOnFrom(string checkpoint) =>
+            string.IsNullOrEmpty(checkpoint) || Array.IndexOf(NoResume, checkpoint) >= 0 ||
+            (Game.Steam.DemoBuild.IsDemo && !Game.Steam.DemoBuild.IsInDemo(checkpoint)) ? "" : checkpoint;
 
         /// <summary>How many more times this run the player can die and get back up.</summary>
         public static int RevivesLeft { get; private set; } = BaseRevives;
@@ -198,19 +209,13 @@ namespace Game.Saving
 
         /// <summary>
         /// The game is over and GAMESTAGES has cleared the rooms: the checkpoint to go back to, with the seed pieces the
-        /// player had there, or "" (back to the start, a new run). Go To Checkpoint calls it. Game Over has settled the
-        /// rest already as the player died; if nothing did (no revive used up as they fell), a revive goes now.
+        /// player had there, or "" (back to the start, a new run: always, since 2026-12-23). Go To Checkpoint calls it.
+        /// Game Over has settled the rest already as the player died; if nothing did, the new run starts here.
         /// </summary>
         public static string Die()
         {
             RestHealth = -1f;
             if (gameOver) gameOver = false;
-            else if (!string.IsNullOrEmpty(Current) && RevivesLeft > 0)
-            {
-                RevivesLeft--;
-                Current = GameOverCheckpoint;
-                Changed?.Invoke();
-            }
             else StartOver(GameOverCheckpoint);
             if (!string.IsNullOrEmpty(Current)) RunSeedPieces.Restore();
             return Current;

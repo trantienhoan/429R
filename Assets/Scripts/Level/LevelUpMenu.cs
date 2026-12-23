@@ -31,6 +31,9 @@ namespace Game.Leveling
         [SerializeField] private Transform rowParent;
         [Tooltip("Shows what each stat gives under its name (e.g. \"+30 health\"). Off: just the names, kept simple.")]
         [SerializeField] private bool showEffects;
+        [Tooltip("Shows one short line under each stat's name: what its next point gives and unlocks, the gloves' points told " +
+                 "apart (power plan 2026-12-23). Off: as before (Show Effects).")]
+        [SerializeField] private bool showNext = true;
         [Tooltip("The headset camera. Left empty, Camera.main is used.")]
         [SerializeField] private Transform head;
 
@@ -209,7 +212,10 @@ namespace Game.Leveling
             var level = PlayerLevel.Instance;
             if (!IsOpen || level == null) return;
 
-            if (levelText != null) levelText.text = level.IsMaxLevel ? $"LEVEL {level.Level} (MAX)" : $"LEVEL {level.Level}";
+            // In a special stage nothing here works until it's over (Player Level, Run Powers): a small dim note says so.
+            if (levelText != null)
+                levelText.text = (level.IsMaxLevel ? $"LEVEL {level.Level} (MAX)" : $"LEVEL {level.Level}") +
+                                 (PlayerLevel.InSpecialStage ? "  <size=55%><alpha=#99>RESTS IN THIS STAGE" : "");
             int unspent = level.UnspentPoints;
             if (pointsText != null) pointsText.text = unspent == 1 ? "1 point to spend" : $"{unspent} points to spend";
             if (expText != null) expText.text = level.IsMaxLevel ? "EXP: top level reached" : $"EXP {level.Exp} / {level.ExpNeeded}";
@@ -251,7 +257,7 @@ namespace Game.Leveling
                 list[i].gameObject.SetActive(i < stats.Length);
                 if (i >= stats.Length) continue;
                 var stat = stats[i];
-                list[i].Set(PlayerLevel.Name(stat), showEffects ? level.Describe(stat) : "", level.Points(stat), level.MaxPoints(stat),
+                list[i].Set(PlayerLevel.Name(stat), showNext ? level.DescribeNext(stat) : showEffects ? level.Describe(stat) : "", level.Points(stat), level.MaxPoints(stat),
                     level.CanRaise(stat), () => OnPlus(stat));
                 list[i].Highlight(gold);
             }

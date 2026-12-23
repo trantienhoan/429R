@@ -184,9 +184,9 @@ namespace Game.Enemies
         [SerializeField] private float dizzyAfterDamage = 0.06f;
         [Range(0f, 0.5f)]
         [SerializeField] private float dizzyFadePerSecond = 0.0029f;
-        [Tooltip("How long it stands there dizzy (being_hit), in seconds.")]
+        [Tooltip("How long it stands there dizzy (being_hit), in seconds (2; was 3 before the boss stun plan, 2026-12-23).")]
         [Min(0.5f)]
-        [SerializeField] private float dizzySeconds = 3f;
+        [SerializeField] private float dizzySeconds = 2f;
         [Tooltip("The dizzy stars (Hit Settings' Stun Stars) circle this far above its head bone, in metres (x), on a " +
                  "ring this wide from the middle (y): just over the top of the big pumpkin head.")]
         [SerializeField] private Vector2 dizzyStars = new(1f, 0.5f);
@@ -261,9 +261,9 @@ namespace Game.Enemies
         [Min(0f)]
         [SerializeField] private float cycloneCooldown = 8f;
         [Tooltip("After its cyclone it's spun itself dizzy (dizzy_true) for this many seconds: the player's chance " +
-                 "to hit back. 0 = never dizzy.")]
+                 "to hit back (2; was 3 before the boss stun plan, 2026-12-23). 0 = never dizzy.")]
         [Min(0f)]
-        [SerializeField] private float cycloneDizzySeconds = 3f;
+        [SerializeField] private float cycloneDizzySeconds = 2f;
 
         [Header("Fighting")]
         [Tooltip("Closer than this (times its size) its punches can't land: it spins its cyclone to push the player away.")]
@@ -437,7 +437,8 @@ namespace Game.Enemies
                  "never bonks it (it skids).")]
         [SerializeField] private bool bonkOnProps = true;
         [Min(0f)] [SerializeField] private float bonkMinSpeed = 3f;
-        [Min(0.5f)] [SerializeField] private float bonkDizzySeconds = 2.5f;
+        // (1.5; was 2.5 before the boss stun plan, 2026-12-23.)
+        [Min(0.5f)] [SerializeField] private float bonkDizzySeconds = 1.5f;
 
         [Header("Pumpkin butt (user, 2026-11-11: crack it to bring it down)")]
         [Tooltip("The collider on the giant pumpkin (the Slide Setup menu makes one from the mesh). The player's hits on it " +
@@ -452,9 +453,10 @@ namespace Game.Enemies
         [Tooltip("The share of its health (full hits, before the Hit Zone) the player must land on the pumpkin to break it " +
                  "(0.2 of 729 = 146; user, 2026-11-11).")]
         [Range(0.01f, 1f)] [SerializeField] private float buttBreakShare = 0.2f;
-        [Tooltip("Broken, it drops into the floor dizzy this long (the one stun its Stun Guard doesn't stop), then fights from " +
-                 "the floor for the rest of the fight.")]
-        [Min(0.5f)] [SerializeField] private float breakDizzySeconds = 5f;
+        [Tooltip("Broken, it drops into the floor dizzy this long, then fights from the floor for the rest of the fight " +
+                 "(2.5; was 5 before the boss stun plan, 2026-12-23). Broken while it's dizzy or within its Stun Guard, the " +
+                 "pumpkin still breaks but there's no new dizzy spell: it fights on from the floor.")]
+        [Min(0.5f)] [SerializeField] private float breakDizzySeconds = 2.5f;
 
         [Header("True form: butt hops (user, 2026-11-11: \"when the player is too far from the boss, the boss can jump by scaling its butt to move around\")")]
         [Tooltip("With its pumpkin whole and out of the floor, a player further away than this (times its size: 5.2 = twice " +
@@ -616,6 +618,35 @@ namespace Game.Enemies
         [SerializeField] private Vector2 supplyRange = new(1.2f, 3f);
         [Tooltip("...only while fewer than this many of them (and of its rain) lie about.")]
         [Min(1)] [SerializeField] private int supplyMostAround = 6;
+
+        [Header("Friendly snowballs for the final giant (429-Fight-On, 2026-12-23)")]
+        [Tooltip("Only the rooftop's final giant on the Friendly Theme (spawned at Friendly Spawner: GAMESTAGES' -BOSS-; not a " +
+                 "room's runner or laughing pumpkin boss, not the Doom pot's): its Pumpkin Drops (snowballs) are kept within " +
+                 "reach, harmless, apart from the rain (never cleared by it). On there, the old Supply above is off. Off: as before.")]
+        [SerializeField] private bool friendlySupply = true;
+        [SerializeField] private string friendlyTheme = "Christmas";
+        [SerializeField] private string friendlySpawner = "-BOSS-";
+        [Tooltip("Usable balls kept near the player: on the floor, still, not held or just thrown, within Friendly Reach metres " +
+                 "of their feet (its damage drops and landed rain count too, and the ones still falling).")]
+        [Min(1)] [SerializeField] private int friendlyWanted = 3;
+        [Min(0.5f)] [SerializeField] private float friendlyReach = 2f;
+        [Tooltip("Looked at every x to y seconds (and at once as the fight and the true form start); short: topped up to Wanted.")]
+        [SerializeField] private Vector2 friendlyEvery = new(4f, 6f);
+        [Tooltip("Empty rescue: looked at every Check seconds; none usable for After seconds: Count more, Gap seconds apart at least.")]
+        [Min(0.1f)] [SerializeField] private float friendlyEmptyCheck = 0.5f;
+        [Min(0f)] [SerializeField] private float friendlyEmptyAfter = 1f;
+        [Min(1)] [SerializeField] private int friendlyRescueCount = 2;
+        [Min(0f)] [SerializeField] private float friendlyRescueGap = 3f;
+        [Tooltip("Where they land: x to y metres in front of the player (up to Friendly Spread degrees to either side), at least " +
+                 "Friendly Apart metres from each other, dropped from Friendly Height.")]
+        [SerializeField] private Vector2 friendlyLanding = new(0.9f, 1.6f);
+        [Range(0f, 120f)] [SerializeField] private float friendlySpread = 70f;
+        [Min(0.1f)] [SerializeField] private float friendlyApart = 0.5f;
+        [Min(1f)] [SerializeField] private float friendlyHeight = 3.5f;
+        [Tooltip("At most this many of them about at once, falling ones too (the oldest far, still, unheld one makes room).")]
+        [Min(1)] [SerializeField] private int friendlyMostLive = 6;
+        [Tooltip("A falling one counts as on its way this long at most.")]
+        [Min(0.5f)] [SerializeField] private float friendlyPendingSeconds = 3f;
 
         [Header("Thunder clap (user, 2026-12-07)")]
         [Tooltip("The last clap of its clap (Clap Wave At seconds in) sends a shockwave rolling along the floor at where the " +
@@ -786,6 +817,23 @@ namespace Game.Enemies
         // The swarm's next bug, and the next snowballs from the sky (2026-12-17).
         private float nextSwarm;
         private float nextSupply = -1f;
+        // Friendly snowballs (429-Fight-On): on for this boss, each one about, the next top-up and rescue looks, since when
+        // nothing was usable, the last rescue, and the phase last seen (its start tops up at once).
+        private class Friendly
+        {
+            public GameObject ball;
+            public Rigidbody body;
+            public UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grab;
+            public float madeAt, landedAt = -1f, calmUntil = -1f, drag, angularDrag;
+            public bool calmed;
+        }
+        private bool friendlyOn;
+        private readonly List<Friendly> friendlies = new();
+        private readonly List<Vector3> friendlyTaken = new();
+        private float nextFriendly = -1f, nextFriendlyEmpty, friendlyEmptySince = -1f, lastRescue = -100f;
+        private Phase friendlyPhase = Phase.Head;
+        /// <summary>For tests: the next boss gets the friendly snowballs wherever it comes from.</summary>
+        public static bool ForceNextFriendly;
         private float nextRoar, nextRain;
         private bool rainNext;
         // The transform clip's arms-up moment (seconds into it): held slower while it roars; the clip's end.
@@ -928,7 +976,11 @@ namespace Game.Enemies
             if (!bosses.Contains(this)) bosses.Add(this);
         }
 
-        private void OnDisable() => bosses.Remove(this);
+        private void OnDisable()
+        {
+            bosses.Remove(this);
+            ForgetFriendlies();
+        }
 
         // ---------- for tests ----------
 
@@ -1064,6 +1116,8 @@ namespace Game.Enemies
             // pumpkin's Create BOSS) with no FSM change, and before Start reads its health as its max.
             ApplyWinPower();
             RollChaos();
+            friendlyOn = IsFinalGiant();
+            if (friendlyOn) Debug.Log("[Pumpkin Boss] The final giant: friendly snowballs kept in reach.", this);
         }
 
         // ---------- stronger after every win ----------
@@ -1292,9 +1346,12 @@ namespace Game.Enemies
                 if (phase != Phase.Transforming)
                 {
                     UpdateSwarm();
-                    UpdateSupply();
+                    // (The final giant's friendly snowballs instead of the old supply.)
+                    if (!friendlyOn) UpdateSupply();
+                    else UpdateFriendly();
                 }
             }
+            if (friendlyOn && phase == Phase.Transforming) KeepFriendlies();
             ClearRainPumpkins();
             UpdatePumpkinBody();
         }
@@ -1332,8 +1389,10 @@ namespace Game.Enemies
         //    a wall bonk is the player's doing, so it always counts).
         // 3. A dizzy spell that starts within Stun Repeat Window of the last one's end is shorter: Stun Repeat Share of its
         //    length per spell in a row (3 s, 1.8 s, then Stun Shortest, 1.5 s).
-        // 4. The pumpkin butt breaking is the one exception: Break Dizzy Seconds in full, guard or not. The guard (and the
-        //    count for rule 3) starts after it like after any other.
+        // 4. The pumpkin butt breaking: Break Dizzy Seconds in full, outside a dizzy spell and its guard (boss stun plan,
+        //    2026-12-23: broken while dizzy or guarded, Break Butt breaks it without a new spell). The guard (and the count
+        //    for rule 3) starts after it like after any other.
+        // 5. A wall bonk within the guard ends the charge there (its blast and shake, a roar), no stagger.
         // Returns true if it's dizzy now.
         private bool TryStun(Stun from, string state, float seconds)
         {
@@ -1345,7 +1404,9 @@ namespace Game.Enemies
                 else if (from == Stun.Cyclone) Say(roarSound);
                 else if (from == Stun.Bonk)
                 {
-                    Begin(Act.Stagger, BeingHit, staggerSeconds, SinkDown(PumpkinBossFx.Blast.Small));
+                    // Within its guard a wall only ends the charge (boss stun plan, 2026-12-23: no fresh stagger); it
+                    // fights straight on.
+                    EndChargeNow();
                     Say(roarSound);
                 }
                 return false;
@@ -1754,6 +1815,12 @@ namespace Game.Enemies
         {
             // A charge cut short (a wall bonk, its pumpkin breaking) still waits out its cooldown.
             if (act == Act.Charge && what != Act.Charge) nextCharge = Time.time + chargeCooldown;
+            // A dizzy spell cut short by another move still starts its Stun Guard (once: the move's end does it otherwise).
+            if (act == Act.Dizzy && what != Act.Dizzy)
+            {
+                stunGuardUntil = Time.time + stunGuardSeconds;
+                lastStunEnded = Time.time;
+            }
             // A move ends any hop (its lift and squash ease back).
             hopStep = HopStep.None;
             // The roar's slowed clip is over, whatever cut it short.
@@ -2158,6 +2225,230 @@ namespace Game.Enemies
                 rainLanded.Add(Time.time + 1.2f);
                 SupplyDropped++;
             }
+        }
+
+
+        // ---------- friendly snowballs (429-Fight-On, 2026-12-23) ----------
+
+        /// <summary>For tests: whether this boss keeps balls in reach, how many it dropped, rescues, about now, usable now.</summary>
+        public bool FriendlyOn => friendlyOn;
+        public int FriendlyDropped { get; private set; }
+        public int FriendlyRescues { get; private set; }
+        public int FriendlyLive => friendlies.Count;
+        public int FriendlyUsable => FindPlayer() ? UsableBalls(PlayerFloor()) : 0;
+
+        // The final giant: on the friendly theme, made at GAMESTAGES' boss spawner (CreateObject puts it there before Awake).
+        private bool IsFinalGiant()
+        {
+            if (ForceNextFriendly) { ForceNextFriendly = false; return true; }
+            if (!friendlySupply || pumpkinDrop == null || !Game.Themes.ThemeState.Is(friendlyTheme)) return false;
+            var spawner = string.IsNullOrEmpty(friendlySpawner) ? null : GameObject.Find(friendlySpawner);
+            if (spawner == null || Flat(spawner.transform.position - transform.position) > 0.5f) return false;
+            // (Its FSM is still in the state that makes the boss: this one is being made by it, not one that came by.)
+            var fsm = spawner.GetComponent<PlayMakerFSM>();
+            return fsm == null || fsm.ActiveStateName == fsm.Fsm.StartState;
+        }
+
+        private void UpdateFriendly()
+        {
+            KeepFriendlies();
+            if (!friendlyOn || Game.Menus.PauseMenu.IsPaused || (phase != Phase.Upper && phase != Phase.True)) return;
+            // The fight and the true form start with a full hand's reach.
+            if (phase != friendlyPhase)
+            {
+                friendlyPhase = phase;
+                nextFriendly = Time.time;
+            }
+            var feet = PlayerFloor();
+            if (Time.time >= nextFriendlyEmpty)
+            {
+                nextFriendlyEmpty = Time.time + friendlyEmptyCheck;
+                int usable = UsableBalls(feet);
+                if (usable > 0) friendlyEmptySince = -1f;
+                else if (friendlyEmptySince < 0f) friendlyEmptySince = Time.time;
+                else if (Time.time - friendlyEmptySince >= friendlyEmptyAfter && Time.time - lastRescue >= friendlyRescueGap)
+                {
+                    // (Nowhere safe: tried again at the next look.)
+                    if (DropFriendlies(feet, friendlyRescueCount) > 0)
+                    {
+                        lastRescue = Time.time;
+                        FriendlyRescues++;
+                        friendlyEmptySince = -1f;
+                    }
+                }
+            }
+            if (nextFriendly < 0f || Time.time < nextFriendly) return;
+            int have = UsableBalls(feet);
+            int made = have < friendlyWanted ? DropFriendlies(feet, friendlyWanted - have) : 0;
+            // Short and nowhere to put one: looked at again soon.
+            nextFriendly = Time.time + (have < friendlyWanted && made == 0 ? 1f : Random.Range(friendlyEvery.x, Mathf.Max(friendlyEvery.x, friendlyEvery.y)));
+        }
+
+        // Balls the player can take now near their feet; falling friendly ones count once, as on their way.
+        private int UsableBalls(Vector3 feet)
+        {
+            int n = 0;
+            foreach (var f in friendlies)
+                if (f.ball != null && (f.landedAt < 0f ? f.ball.activeInHierarchy : Usable(f.ball, feet))) n++;
+            foreach (var d in drops) if (Usable(d, feet)) n++;
+            for (int i = 0; i < rainAround.Count; i++)
+                if (Time.time > rainLanded[i] + 0.3f && Usable(rainAround[i], feet)) n++;
+            return n;
+        }
+
+        private bool Usable(GameObject ball, Vector3 feet)
+        {
+            if (ball == null || !ball.activeInHierarchy) return false;
+            var at = ball.transform.position;
+            if (Flat(at - feet) > friendlyReach || at.y < feet.y - 0.4f || at.y > feet.y + 0.9f) return false;
+            if (ball.TryGetComponent(out Rigidbody body) && !body.isKinematic && body.linearVelocity.sqrMagnitude > 1.5f * 1.5f) return false;
+            return !(ball.TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grab) &&
+                     (!grab.enabled || HeldThings.InUse(grab)));
+        }
+
+        private static bool InUse(Friendly f) => f.grab != null && HeldThings.InUse(f.grab);
+
+        // Drops up to this many, room in Friendly Most Live first (the oldest far, still, unheld one goes). How many came.
+        private int DropFriendlies(Vector3 feet, int count)
+        {
+            friendlyTaken.Clear();
+            foreach (var f in friendlies) if (f.ball != null) friendlyTaken.Add(f.ball.transform.position);
+            var facing = Vector3.ProjectOnPlane(player.Camera.transform.forward, Vector3.up);
+            if (facing.sqrMagnitude < 0.01f) facing = Vector3.ProjectOnPlane(player.Camera.transform.up, Vector3.up);
+            facing.Normalize();
+            int made = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (friendlies.Count >= friendlyMostLive && !RecycleFriendly(feet)) break;
+                if (!FindFriendlySpot(feet, facing, transform.position, friendlyTaken, out var spot)) break;
+                friendlyTaken.Add(spot);
+                var ball = Instantiate(pumpkinDrop, spot + Vector3.up * friendlyHeight, Random.rotation, transform.parent);
+                var f = new Friendly { ball = ball, madeAt = Time.time };
+                // Only ammo: never a rolling bomb or a fat pumpkin (no new danger).
+                if (ball.TryGetComponent(out TurnsIntoBowler bowler)) bowler.enabled = false;
+                if (ball.TryGetComponent(out TurnsIntoFatPumpkin fat)) fat.enabled = false;
+                ball.TryGetComponent(out f.body);
+                ball.TryGetComponent(out f.grab);
+                if (f.body != null && !f.body.isKinematic)
+                {
+                    // Straight down, not spinning: it stops where it lands (Keep Friendlies calms it, then gives it back).
+                    f.body.linearVelocity = Vector3.zero;
+                    f.body.angularVelocity = Vector3.zero;
+                    f.drag = f.body.linearDamping;
+                    f.angularDrag = f.body.angularDamping;
+                    f.body.angularDamping = Mathf.Max(f.angularDrag, 6f);
+                    f.calmed = true;
+                }
+                friendlies.Add(f);
+                made++;
+                FriendlyDropped++;
+            }
+            return made;
+        }
+
+        // One of the oldest far, still, landed and unheld ones goes to make room. False: none can.
+        private bool RecycleFriendly(Vector3 feet)
+        {
+            for (int i = 0; i < friendlies.Count; i++)
+            {
+                var f = friendlies[i];
+                if (f.ball == null) { friendlies.RemoveAt(i); return true; }
+                if (f.landedAt < 0f || InUse(f) || Flat(f.ball.transform.position - feet) < friendlyReach + 1f) continue;
+                if (f.body != null && !f.body.isKinematic && f.body.linearVelocity.sqrMagnitude > 0.2f * 0.2f) continue;
+                Destroy(f.ball);
+                friendlies.RemoveAt(i);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// A safe spot for one: on the NavMesh at the player's floor height, in front of them (Friendly Landing, Friendly
+        /// Spread), walkable to in a straight line, the way down clear, away from the rain's marks, the boss's body and the
+        /// others (Taken). Bounded tries. (Internal for Editor checks.)
+        /// </summary>
+        internal bool FindFriendlySpot(Vector3 feet, Vector3 facing, Vector3 bossAt, List<Vector3> taken, out Vector3 spot)
+        {
+            spot = feet;
+            float bodyGap = Mathf.Max(1.2f, BodyRadius + 0.8f);
+            var from = NavMesh.SamplePosition(feet, out var own, 0.6f, NavMesh.AllAreas) ? own.position : feet;
+            for (int t = 0; t < 10; t++)
+            {
+                float side = Random.Range(-friendlySpread, friendlySpread) * (t < 5 ? 0.5f : 1f);
+                float far = Random.Range(friendlyLanding.x, Mathf.Max(friendlyLanding.x, friendlyLanding.y));
+                var want = feet + Quaternion.Euler(0f, side, 0f) * facing * far;
+                if (!NavMesh.SamplePosition(want, out var hit, 0.5f, NavMesh.AllAreas)) continue;
+                var at = hit.position;
+                if (Mathf.Abs(at.y - feet.y) > 0.35f || Flat(at - feet) < friendlyLanding.x * 0.8f) continue;
+                // Walkable to in a straight line: no edge, hole or wall between.
+                if (NavMesh.Raycast(from, at, out _, NavMesh.AllAreas)) continue;
+                if (Flat(at - bossAt) < bodyGap) continue;
+                bool near = false;
+                foreach (var p in taken) if (Flat(p - at) < friendlyApart) { near = true; break; }
+                foreach (var r in rain) if (r.marked && Flat(r.spot - at) < rainHitRadius + 0.3f) { near = true; break; }
+                if (near) continue;
+                // Room where it starts, nothing in the way down, nothing standing on the spot.
+                if (Physics.CheckSphere(at + Vector3.up * friendlyHeight, 0.25f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (Physics.SphereCast(at + Vector3.up * friendlyHeight, 0.15f, Vector3.down, out _, friendlyHeight - 0.45f, ~0, QueryTriggerInteraction.Ignore))
+                    continue;
+                spot = at;
+                return true;
+            }
+            return false;
+        }
+
+        // Each one: on its way until it lands (or Friendly Pending Seconds), calmed a moment so it doesn't roll off, its own
+        // damping back once it's still or picked up. Gone ones leave the list; fallen through the world: gone.
+        private void KeepFriendlies()
+        {
+            for (int i = friendlies.Count - 1; i >= 0; i--)
+            {
+                var f = friendlies[i];
+                if (f.ball == null) { friendlies.RemoveAt(i); continue; }
+                bool held = InUse(f);
+                if (f.landedAt < 0f)
+                {
+                    bool slow = f.body == null || f.body.isKinematic || f.body.linearVelocity.y > -0.6f;
+                    if (held || Time.time - f.madeAt > friendlyPendingSeconds || (Time.time - f.madeAt > 0.35f && slow))
+                    {
+                        f.landedAt = Time.time;
+                        f.calmUntil = Time.time + 0.8f;
+                        if (!held && f.calmed) f.body.linearDamping = Mathf.Max(f.drag, 3f);
+                        if (!held && smoke != null) EffectPool.Play(smoke, f.ball.transform.position, 0.5f);
+                    }
+                }
+                if (f.calmed && f.landedAt >= 0f && (held || Time.time >= f.calmUntil)) Uncalm(f);
+                if (!held && f.ball.transform.position.y < transform.position.y - 20f)
+                {
+                    Destroy(f.ball);
+                    friendlies.RemoveAt(i);
+                }
+            }
+        }
+
+        private static void Uncalm(Friendly f)
+        {
+            if (!f.calmed) return;
+            f.calmed = false;
+            if (f.body == null) return;
+            f.body.linearDamping = f.drag;
+            f.body.angularDamping = f.angularDrag;
+        }
+
+        // The fight is over or this boss goes: the balls stay as normal throwables, only the bookkeeping goes.
+        private void ForgetFriendlies()
+        {
+            foreach (var f in friendlies) if (f.ball != null) Uncalm(f);
+            friendlies.Clear();
+            nextFriendly = -1f;
+            friendlyEmptySince = -1f;
+            lastRescue = -100f;
+        }
+
+        internal bool IsFriendly(GameObject thing)
+        {
+            foreach (var f in friendlies) if (f.ball == thing) return true;
+            return false;
         }
 
         // One of its bugs out of the floor round it (room in the Enemy Limit first). True if one came.
@@ -2823,6 +3114,7 @@ namespace Game.Enemies
             StopChaosAura();
             phase = Phase.Dying;
             act = Act.None;
+            ForgetFriendlies();
             HardStop();
             // No more minions, rain or shockwave (pumpkins already falling just land; what's out stays).
             SetClipSpeed(1f);
@@ -3076,6 +3368,12 @@ namespace Game.Enemies
         /// eat while it is (user, 2026-10-29).
         /// </summary>
         public bool IsDizzy => act == Act.Dizzy;
+
+        /// <summary>
+        /// Within its Stun Guard (after a dizzy spell): hits hurt, kill and crack its pumpkin, but Enemy Hit Damage doesn't
+        /// freeze it (its moves keep their timing).
+        /// </summary>
+        public bool StunProtected => phase != Phase.Dying && Time.time < stunGuardUntil;
 
         /// <summary>
         /// Its mouth is busy (munching candy: Candy Vacuum calls this): the laugh stops for this sound and comes back
@@ -3623,6 +3921,8 @@ namespace Game.Enemies
             }
             if (body != null && PushWeight.IsImmovable(body)) return Crushable.No;
             if (!crushOwnDrops && drops.Contains(thing)) return Crushable.No;
+            // (The final giant's friendly snowballs are never crushed either.)
+            if (friendlyOn && IsFriendly(thing)) return Crushable.No;
             var enemy = part.GetComponentInParent<EnemyHitDamage>();
             if (enemy != null)
             {
@@ -3810,6 +4110,9 @@ namespace Game.Enemies
             // A punch and its own blast (Explosive Fist) land together: one hit.
             if (phase != Phase.Head && (recentHits.Count == 0 || Time.time - recentHits[recentHits.Count - 1] > spamMergeSeconds))
                 recentHits.Add(Time.time);
+            if (friendlyOn && enemy.LastHitByPlayer && Debug.isDebugBuild)
+                Debug.Log($"[Pumpkin Boss] Hit on {(part != null ? part.name : "?")}{(part != null && part == buttCollider ? " (armor)" : "")}: " +
+                          $"{full.Damage:0.#} damage, health {(health != null ? health.Value : 0f):0}/{maxHealth:0}, cracks {ButtCracked:0.00}.", this);
             if (buttCollider == null || part != buttCollider) return;
             if (buttBroken || phase != Phase.True || !enemy.LastHitByPlayer || full.Damage <= 0f) return;
             buttDamage += full.Damage;
@@ -3967,7 +4270,36 @@ namespace Game.Enemies
             quickBury = true;
             // The killing blow broke it: it dies (Track Health), no dizzy spell first.
             if (health != null && health.Value <= 0f) return;
+            // Already dizzy or within its Stun Guard (boss stun plan, 2026-12-23): broken all the same, but no new dizzy
+            // spell, no fresh stars, nothing queued. A dizzy spell runs out as it was (its guard starts at its end); a guard
+            // keeps what's left. Any other move under way ends now, so it fights on from the floor.
+            if (act == Act.Dizzy) return;
+            if (Time.time < stunGuardUntil)
+            {
+                EndMoveNow();
+                return;
+            }
             TryStun(Stun.ButtBreak, BeingHit, breakDizzySeconds);
+        }
+
+        // Its move ends now (its pumpkin broke under it): the usual end of a move next frame (Update Act), so it picks its
+        // next one. A charge stops dead first.
+        private void EndMoveNow()
+        {
+            if (act == Act.None || act == Act.Dizzy) return;
+            if (act == Act.Charge) EndChargeNow();
+            else actUntil = Time.time;
+        }
+
+        // The charge stops dead and is over at once (no recovery): the usual end of a move next frame, its cooldown too.
+        private void EndChargeNow()
+        {
+            if (act != Act.Charge) return;
+            HardStop();
+            chargeSpeedNow = 0f;
+            chargeStep = ChargeStep.Recover;
+            recoverStarted = Time.time - chargeRecovery;
+            actUntil = Time.time;
         }
 
         // ---------- helpers ----------

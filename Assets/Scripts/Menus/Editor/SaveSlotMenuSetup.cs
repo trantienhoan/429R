@@ -272,8 +272,9 @@ namespace Game.EditorTools
         }
 
         /// <summary>
-        /// Gives the start menu in the open scene one-line slot texts ("Lvl.3 - Yesterday 17:17", no room name): the
-        /// same as a freshly built menu. Safe to run again.
+        /// Gives each slot's text in the open scene's start menu the slot's whole height (where it goes on from, then its
+        /// level and when it was saved): the same as a freshly built menu. The words are the Save Slot Menu's own. Safe to
+        /// run again.
         /// </summary>
         [MenuItem("Tools/429 Game/Menu/Update Save Slot Menu Look")]
         public static void UpdateMenuLook()
@@ -294,17 +295,16 @@ namespace Game.EditorTools
                 var date = slot.FindPropertyRelative("date").objectReferenceValue as TMP_Text;
                 if (info != null) OneLineSlotText(info, date);
             }
-            serialized.FindProperty("savedLine").stringValue = "Lvl.{0} - {2}";
             serialized.ApplyModifiedProperties();
             EditorSceneManager.MarkSceneDirty(menu.gameObject.scene);
-            EditorUtility.DisplayDialog("Update Save Slot Menu Look", "Done: each slot shows \"Lvl.3 - Yesterday 17:17\" " +
-                "on one line.\n\nSave the scene to keep it.", "OK");
+            EditorUtility.DisplayDialog("Update Save Slot Menu Look", "Done: each slot's text has the slot's whole height (where " +
+                "it goes on from, then its level and when it was saved).\n\nSave the scene to keep it.", "OK");
         }
 
         [MenuItem("Tools/429 Game/Menu/Update Save Slot Menu Look", true)]
         private static bool CanUpdateMenuLook() => !EditorApplication.isPlaying;
 
-        // The slot's level and date on one line, in the middle of the slot's height (Saved Line has the date in it), and
+        // The slot's text over the slot's whole height, in its middle (Saved Words has the level and the date in it), and
         // the separate date line switched off (kept, so the menu still finds it).
         private static void OneLineSlotText(TMP_Text info, TMP_Text date)
         {

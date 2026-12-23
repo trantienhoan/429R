@@ -26,7 +26,7 @@ namespace Game.Runner
         private TrialCard card;
         private Kind lying;
         private bool lies, stopped;
-        private float nextPickup, magnetUntil, shieldUntil, freeUntil, nextStumble, shadowAt = -10f;
+        private float nextPickup, magnetUntil, shieldUntil, freeUntil, nextStumble, firstTrip = float.MaxValue, shadowAt = -10f;
         private int lastTick;
         private MeshRenderer ring, shadow;
         private MaterialPropertyBlock block;
@@ -63,6 +63,8 @@ namespace Game.Runner
             extras.block = new MaterialPropertyBlock();
             extras.nextPickup = trial.firstMetres;
             extras.nextStumble = Time.time + Random.Range(trial.stumbleEvery.x, trial.stumbleEvery.y);
+            // By distance: the player hears it trip early on, wherever the clock is.
+            extras.firstTrip = runner.Pacing != null ? runner.Pacing.firstTrip : float.MaxValue;
             return extras;
         }
 
@@ -209,7 +211,8 @@ namespace Game.Runner
                 return;
             }
             if (shadow != null) shadow.enabled = false;
-            if (Time.time < nextStumble) return;
+            if (Time.time < nextStumble && me.z < firstTrip) return;
+            firstTrip = float.MaxValue;
             nextStumble = Time.time + Random.Range(trial.stumbleEvery.x, trial.stumbleEvery.y);
             if (runner.Giant == null || runner.Gap > 45f) return;
             Stumbles++;
@@ -262,6 +265,16 @@ namespace Game.Runner
                 int n = Mathf.Abs(Mathf.FloorToInt(start / 12f) + seed);
                 return (ground != null && ground.Length > 0 ? ground[n % ground.Length] : null, pieces[n % pieces.Length]);
             };
+        }
+
+        /// <summary>The next scenery past these metres, for the results: "CLOUDS AT 500 M" ("": none, or the scenery's off).</summary>
+        public static string NextScenery(float metres)
+        {
+            var trial = StageTrials.I.runner;
+            if (!trial.scenery) return "";
+            for (int i = 0; i < trial.sceneryMetres.Length && i < trial.scenes.Length; i++)
+                if (trial.sceneryMetres[i] > metres) return $"{trial.scenes[i].name.ToUpperInvariant()} AT {trial.sceneryMetres[i]:0} M";
+            return "";
         }
 
         /// <summary>The scenery's number there (-1: the road as it starts).</summary>

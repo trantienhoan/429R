@@ -12,6 +12,8 @@ namespace Game.Rooms
     /// - It follows the floor tiles showing now: the secret room's floor while it's open, the playroom's arms after they
     ///   come. A tile counts while it shows at more than half its size (they grow in and shrink away).
     /// - Only a look: no collider, nothing to stand on, bump or teleport to; the NavMesh never sees it.
+    /// The black itself is off (Dark Edge; user 2026-12-23: "remove ... the black outline of the floor"), but this stays on
+    /// the rooms: the sea of clouds (Cloud Sea 429) is its child and lays its bank along the outline found here.
     /// Built by Tools > 429 Game > Rooms > Floor Edge Fade (on Bedroom_Kit_Base and Livingroom_Kit_Base).
     /// </summary>
     [DisallowMultipleComponent]
@@ -31,6 +33,8 @@ namespace Game.Rooms
         [SerializeField] private float bottom = -0.12f;
 
         [Header("Look (in the room's own size: the playroom is scaled 1.5, so 0.5 is 0.75 m there)")]
+        [Tooltip("The black band and skirt. Off: only the outline is worked out, for the sea of clouds.")]
+        [SerializeField] private bool darkEdge;
         [Tooltip("How far in from the edge the floor darkens.")]
         [Min(0.05f)]
         [SerializeField] private float width = 0.5f;
@@ -301,6 +305,7 @@ namespace Game.Rooms
                 miters.Add(d > 0.1f ? (a + b) / d : b);
             }
             rims.Add((corners.ToArray(), miters.ToArray()));
+            if (!darkEdge) return;
             float y0 = top + lift;
             float y1 = Mathf.Min(bottom, top) - 0.02f;
             float y2 = Mathf.Min(top - skirtDepth, y1 - 0.05f);

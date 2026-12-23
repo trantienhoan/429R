@@ -370,6 +370,11 @@ namespace Game.Menus
         private static readonly Color FillColor = new(1f, 0.52f, 0.08f);
         private static readonly Color EmberColor = new(0.45f, 0.1f, 0.02f);
         private static readonly Color CandleColor = new(1f, 0.9f, 0.4f);
+        // On Christmas the skip icon is a snowball with a coal face and a carrot nose, on a night-blue disc with an icy ring.
+        private static readonly Color SnowDiscColor = new(0.03f, 0.06f, 0.15f, 0.6f);
+        private static readonly Color SnowRingColor = new(0.75f, 0.9f, 1f, 0.28f);
+        private static readonly Color SnowFillColor = new(0.8f, 0.95f, 1f);
+        private static readonly Color CoalColor = new(0.1f, 0.1f, 0.12f);
         private const float LookAngle = 50f;
         // Where the boss's pumpkin breaks, in metres in front of the eyes, and how high it arcs on its way.
         private const float BreakDistance = 2.2f;
@@ -553,6 +558,7 @@ namespace Game.Menus
         private InputAction anyButton;
         private bool waitingForRelease;
         private float heldFor;
+        private bool snowSkip;
         private bool skipping;
         private bool over;
         // When the Knight's lines end (all of them, and the one playing now), and how loud the battle is meanwhile.
@@ -1822,7 +1828,13 @@ namespace Game.Menus
             skipLook.alpha = Mathf.MoveTowards(skipLook.alpha, 1f, dt / 0.15f);
             float held = Mathf.InverseLerp(hintAfter, skipAfter, heldFor);
             skipRing.fillAmount = held;
-            // The candle inside catches as it's held, flickering a little.
+            // The candle inside catches as it's held, flickering a little (a snowball's coal face stays coal).
+            if (snowSkip)
+            {
+                place.position = Vector3.Lerp(place.position, want, 1f - Mathf.Exp(-10f * dt));
+                place.rotation = Quaternion.LookRotation(place.position - head.position);
+                return;
+            }
             float flicker = 0.9f + 0.1f * Mathf.Sin(Time.unscaledTime * 23f) * Mathf.Sin(Time.unscaledTime * 7f);
             var glow = Color.Lerp(EmberColor, CandleColor, held * held);
             skipFace.color = new Color(glow.r * flicker, glow.g * flicker, glow.b * flicker);
@@ -1852,20 +1864,23 @@ namespace Game.Menus
             skipLook.interactable = false;
             skipLook.blocksRaycasts = false;
 
+            // The theme's look: a snowball on Christmas, the jack-o'-lantern on Halloween.
+            snowSkip = Game.Themes.ThemeState.Is("Christmas");
             var disc = MakeSprite("Skip Disc", 128, p => 1f - p.magnitude);
             var ring = MakeSprite("Skip Ring", 256, p => 0.09f - Mathf.Abs(p.magnitude - 0.88f));
-            var pumpkin = MakeSprite("Skip Pumpkin", 128, PumpkinShape, PumpkinPaint);
+            var pumpkin = snowSkip ? MakeSprite("Skip Snowball", 128, SnowballShape, SnowballPaint)
+                                   : MakeSprite("Skip Pumpkin", 128, PumpkinShape, PumpkinPaint);
             var face = MakeSprite("Skip Pumpkin Face", 128, PumpkinFace);
-            IconPart("Disc", rect, disc, DiscColor, look);
-            IconPart("Ring", rect, ring, RingColor, look);
-            skipRing = IconPart("Fill", rect, ring, FillColor, look);
+            IconPart("Disc", rect, disc, snowSkip ? SnowDiscColor : DiscColor, look);
+            IconPart("Ring", rect, ring, snowSkip ? SnowRingColor : RingColor, look);
+            skipRing = IconPart("Fill", rect, ring, snowSkip ? SnowFillColor : FillColor, look);
             skipRing.type = Image.Type.Filled;
             skipRing.fillMethod = Image.FillMethod.Radial360;
             skipRing.fillOrigin = (int)Image.Origin360.Top;
             skipRing.fillClockwise = true;
             skipRing.fillAmount = 0f;
             IconPart("Pumpkin", rect, pumpkin, Color.white, look).rectTransform.sizeDelta *= PumpkinShare;
-            skipFace = IconPart("Face", rect, face, EmberColor, look);
+            skipFace = IconPart("Face", rect, face, snowSkip ? CoalColor : EmberColor, look);
             skipFace.rectTransform.sizeDelta *= PumpkinShare;
             skipIcon.SetActive(false);
         }
@@ -1942,6 +1957,25 @@ namespace Game.Menus
             float shine = Mathf.Clamp01(1f - (p - new Vector2(-0.42f, 0.18f)).magnitude / 0.3f);
             return Color.Lerp(colour, new Color(1f, 0.72f, 0.38f), shine * 0.5f);
         }
+
+        // The Christmas snowball: a round ball, the same size as the pumpkin, so the face fits it.
+        private static float SnowballShape(Vector2 p) => InEllipse(p, new Vector2(0f, -0.08f), new Vector2(0.8f, 0.78f));
+
+        // Snow white, bluer down and to the right, a soft shine top left; the carrot nose orange, darker to its tip.
+        private static Color SnowballPaint(Vector2 p)
+        {
+            float carrot = CarrotNose(p);
+            if (carrot > 0f)
+                return Color.Lerp(new Color(1f, 0.55f, 0.12f), new Color(0.82f, 0.3f, 0.05f), Mathf.Clamp01((p.x + 0.04f) / 0.34f));
+            float shade = Mathf.Clamp01(Mathf.InverseLerp(0.6f, -0.85f, p.y) * 0.6f + Mathf.Clamp01(p.x) * 0.25f);
+            var colour = Color.Lerp(new Color(0.97f, 0.98f, 1f), new Color(0.66f, 0.76f, 0.92f), shade);
+            float shine = Mathf.Clamp01(1f - (p - new Vector2(-0.38f, 0.3f)).magnitude / 0.32f);
+            return Color.Lerp(colour, Color.white, shine * 0.6f);
+        }
+
+        // A short carrot between the eyes and the grin, pointing right (the way of the skip arrows).
+        private static float CarrotNose(Vector2 p) =>
+            InTriangle(p, new Vector2(-0.05f, -0.05f), new Vector2(-0.05f, -0.17f), new Vector2(0.28f, -0.15f));
 
         // Its carved face: two eyes that are the skip arrows (pointing right, like fast-forward) and a jagged grin with two
         // teeth hanging down and one standing up.

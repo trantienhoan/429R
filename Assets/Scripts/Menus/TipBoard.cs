@@ -439,13 +439,13 @@ namespace Game.Menus
         {
             if (text == null) return;
             if (tips == null || current >= tips.Length) current = -1;
-            string hint = HintOf(current);
+            string hint = Game.Themes.ThemeWords.Text(HintOf(current));
             int alpha = hint != null ? Mathf.RoundToInt(Mathf.Clamp01(hintAlpha) * 255f) : 255;
             if (current == writtenTip && alpha == writtenAlpha) return;
             writtenTip = current;
             writtenAlpha = alpha;
 
-            string tip = current < 0 ? firstTip : tips[current];
+            string tip = Game.Themes.ThemeWords.Text(current < 0 ? firstTip : tips[current]);
             if (hint == null)
             {
                 text.text = tip;

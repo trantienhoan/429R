@@ -45,7 +45,7 @@ namespace Game.Adventure
         public class Rooftop
         {
             [Tooltip("One quiet stop on the rooftop instead of the two barrel fights (Whack 6 and 7): the seed on its " +
-                     "pedestal, the tree's strength, GET A REST and PLANT THE SEED. Off: the barrel fights.")]
+                     "pedestal, the tree's strength, PLANT THE SEED and the run's HEAL. Off: the barrel fights.")]
             public bool quiet = true;
             [Tooltip("The final seed, as the second barrel fight's chest gave it (Seed_Whack): the same heal, item and flag. Only " +
                      "made as it's planted, and not at all when a gate gave The_Seed already.")]
@@ -118,12 +118,13 @@ namespace Game.Adventure
         [Serializable]
         public class Rest
         {
-            [Tooltip("After the Bedroom: a quiet stop with no clock. Heal once a run, Get a Rest, or go on; an earned Totem Tower " +
-                     "is offered on the same board.")]
+            [Tooltip("FIGHT ON after the Bedroom: a quiet stop with no clock. Hurt, with the run's one heal left: HEAL or FIGHT " +
+                     "ON (either goes on); else it goes on by itself. An earned Totem Tower's board has the HEAL instead. The " +
+                     "heal is shared with the rooftop's seed board (save key rest.heal).")]
             public bool on = true;
-            public string title = "REST STOP";
-            public string line = "Nothing hunts you here. Lower your arms.";
-            [Tooltip("What stands on the rooftop's GET A REST card (only looks).")]
+            public string title = "FIGHT ON";
+            public string line = "Nothing hunts you here. Heal once, or fight on.";
+            [Tooltip("Not shown any more (the rooftop's GET A REST card is gone): kept for old assets.")]
             public GameObject restLook;
             public GameObject healEffect;
             public AudioClip healSound;
@@ -454,7 +455,7 @@ namespace Game.Adventure
             public string id;
             public bool on = true;
             public string title;
-            [Tooltip("One short line: what it does.")]
+            [Tooltip("One short line: what it does. (It says some of the numbers below: change both.)")]
             public string line;
             [Tooltip("What stands on its card and over the hands (only looks).")]
             public GameObject model;
@@ -467,6 +468,9 @@ namespace Game.Adventure
             [Tooltip("One of three magic candies after rooms 1 to 3. Off: none.")]
             public bool on = true;
             public Power[] list = Array.Empty<Power>();
+            [Tooltip("Of the three on offer one is for hitting (chain, freeze, push), one helps (bubble, magnet, heal) and one is " +
+                     "any (trial 2026-12-23). Off: any three. An offer already made stays as it is.")]
+            public bool mixOffers = true;
             public GameObject taken;
             public AudioClip takenSound;
 

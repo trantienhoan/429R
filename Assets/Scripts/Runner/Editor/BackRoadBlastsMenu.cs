@@ -14,6 +14,8 @@ namespace Game.EditorTools
     ///   (user: "the bugs would spawn on the path which Player will have to choose ... they can barely dodge"). Blast
     ///   Chance 0.8, Blast Every 3 s (user: "make blasts happen more often"). A bug run into leaps on the face (Bug Face
     ///   Jump; the house roach's screech, bite and hit sounds) until slapped or punched off.
+    ///   Since 2026-12-24 where, how often and how many comes from Back Road Pacing (by distance); the 60 s, the chance, the
+    ///   3 s and the 2-3 bugs written here only count with its New Pacing off.
     /// - Off: Blast After Seconds -1 (no blasts, no bugs made); the rest is kept.
     /// The barrel rows' spacing (Row Gap Start / End / Metres, Dodge Seconds) lives on the same component; this menu
     /// leaves it as it is.
@@ -85,7 +87,7 @@ namespace Game.EditorTools
                     return Log($"Rooftop_Base_Z: barrel blasts ON from 60 s into the chase. The row after the next one blows up in the " +
                                $"player's path lane (chance {so.FindProperty("blastChance").floatValue}, at most one every " +
                                $"{so.FindProperty("blastEvery").floatValue} s), timed so the first bug meets the player " +
-                               $"{so.FindProperty("bugDodgeSeconds").floatValue} s after the next row; {bugs.x}-{bugs.y} bugs ({bug.name} look) " +
+                               $"{so.FindProperty("bugDodgeSeconds").floatValue} s after the next row; {bugs.x}-{bugs.y} bugs ({bug.name} look; the old pacing's numbers: by distance see Back Road Pacing) " +
                                $"at {so.FindProperty("bugSpeed").floatValue} m/s; a fist punch pops one; one run into leaps on the face until slapped off. Effects {found}/{EffectPaths.Length}, " +
                                $"blast sound {(sound != null ? sound.name : "none")}, punch sound {(punch != null ? punch.name : "none")}. No scene change.");
                 }

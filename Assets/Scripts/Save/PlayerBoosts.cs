@@ -88,6 +88,16 @@ namespace Game.Saving
             return true;
         }
 
+        /// <summary>The player's health and its cap (DefautPlayerHealth, with the bonuses). False when there's no PlayerHealth FSM.</summary>
+        public static bool TryGetHealthAndCap(out float value, out float most)
+        {
+            value = most = 0f;
+            if (!Find(out var health, out var cap)) return false;
+            value = health.Value;
+            most = cap.Value;
+            return true;
+        }
+
         /// <summary>Sets the player's health (e.g. back to what it was at Get a Rest). False when there's no PlayerHealth FSM.</summary>
         public static bool SetHealth(float value)
         {

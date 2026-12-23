@@ -12,8 +12,8 @@ namespace Game.Adventure
     /// the run or a game over), apart from the level's stats and the timed Player Buffs. Either hand sets them off.
     ///   chain   the player's hit jumps on to one bug near it (once: a jump never jumps on; a short rest between two)
     ///   freeze  the third quick hit on the same bug freezes it a moment (not bosses; each bug rests before the next)
-    ///   push    ordinary bugs fly further (along the floor, never past Push Most)
-    ///   bubble  one hit on the player does nothing, then it grows back
+    ///   push    ordinary bugs fly further (along the floor, never past Push Most; not while frozen)
+    ///   bubble  one hit on the player (what a guard let through) does nothing, then it grows back
     ///   magnet  loose candies near the player fly to the mouth
     ///   heal    candies heal more
     /// All of them sleep in the special stages, the bonus rounds and Free Play: there every player has the same hands.
@@ -23,15 +23,25 @@ namespace Game.Adventure
         public const string Chain = "chain", Freeze = "freeze", Push = "push", Bubble = "bubble", Magnet = "magnet", Heal = "heal";
         public static readonly string[] All = { Chain, Freeze, Push, Bubble, Magnet, Heal };
 
+        /// <summary>It's for hitting (the others help the player).</summary>
+        public static bool IsAttack(string id) => id is Chain or Freeze or Push;
+
         private static RunPowers instance;
 
         /// <summary>How often each went off this run (tests, and tuning).</summary>
         public static readonly Dictionary<string, int> Used = new();
 
-        private class Struck { public int hits; public float last = -9f, restUntil; }
+        // A bug's quick hits. Frozen Until: it can't be shoved. Next Freeze At: from then its hits count towards a freeze again.
+        private class Struck { public int hits, stroke; public float last = -9f, frozenUntil, nextFreezeAt; }
+
+        // Two hits on a bug this close together are one swing's (its second flying fist, its blast, its knock-out).
+        private const float SameSwing = 0.1f;
 
         private readonly Dictionary<EnemyHitDamage, Struck> struck = new();
-        private readonly HashSet<Rigidbody> pulled = new();
+        private readonly List<EnemyHitDamage> goneBugs = new();
+        // The candies on their way to the mouth, and until when each may take; the ones that didn't make it rest a moment.
+        private readonly Dictionary<Rigidbody, float> pulled = new();
+        private readonly Dictionary<Rigidbody, float> missed = new();
         private readonly List<Rigidbody> done = new();
         private static readonly Collider[] near = new Collider[48];
 
@@ -74,23 +84,35 @@ namespace Game.Adventure
         {
             EnemyHitDamage.AnyHit += OnAnyHit;
             AdventureRun.Reloaded += Again;
+            AdventureRun.PowerAdded += Added;
         }
 
         private void OnDisable()
         {
             EnemyHitDamage.AnyHit -= OnAnyHit;
             AdventureRun.Reloaded -= Again;
+            AdventureRun.PowerAdded -= Added;
             LetGoAll();
             if (instance == this) instance = null;
         }
 
-        // Another run, or the save was read: nothing half done stays.
+        // Another run, or the save was read: nothing half done stays, and the Bubble starts full (a resume too: how long it
+        // still had to grow isn't in the save).
         private void Again()
         {
             struck.Clear();
             LetGoAll();
             bubbleAt = Time.time;
             bubbleUp = AdventureRun.HasPower(Bubble);
+        }
+
+        // A magic candy was taken: a new Bubble is there at once. Any other candy leaves the Bubble's rest and the bugs'
+        // hits as they are.
+        private void Added(string id)
+        {
+            if (id != Bubble) return;
+            bubbleAt = Time.time;
+            bubbleUp = true;
         }
 
         // ------------------------------------------------------------------------------------------------ hits
@@ -160,36 +182,68 @@ namespace Game.Adventure
         {
             if (enemy.IsDead) { struck.Remove(enemy); return; }
             if (!struck.TryGetValue(enemy, out var s)) struck[enemy] = s = new Struck();
-            if (Time.time < s.restUntil) return;
+            if (Time.time < s.nextFreezeAt) return;
+            // One swing is one hit.
+            int stroke = enemy.LastHitSource == EnemyHitDamage.HitSource.Fist ? Fist.StrokeOf(enemy.LastHitBody) : 0;
+            if (Time.time - s.last < SameSwing || (stroke != 0 && stroke == s.stroke)) return;
+            s.stroke = stroke;
             s.hits = Time.time - s.last <= set.freezeWithin ? s.hits + 1 : 1;
             s.last = Time.time;
-            if (s.hits < set.freezeHits) return;
+            if (s.hits < set.freezeHits)
+            {
+                // Frost on it, more with each hit.
+                if (set.freezePuff != null) EffectPool.Play(set.freezePuff, enemy.BodyCenter, 0.2f + 0.15f * s.hits);
+                return;
+            }
             s.hits = 0;
             if (!bug.TryStun(set.freezeSeconds)) return;
-            s.restUntil = Time.time + set.freezeSeconds + set.freezeRest;
+            // A mini boss's Stun Cap holds the freeze to it.
+            float seconds = Mathf.Min(set.freezeSeconds, Mathf.Max(0.05f, bug.StunEndBy - Time.time));
             Note(Freeze);
             if (!enemy.TryGetComponent(out HitFreeze ice)) ice = enemy.gameObject.AddComponent<HitFreeze>();
-            ice.Freeze(set.freezeSeconds, 0f, true);
+            ice.Freeze(seconds, 0f, true);
+            // The freeze as it really runs, and the rest from when it's over.
+            s.frozenUntil = ice.FrozenUntil > Time.time ? ice.FrozenUntil : Time.time + seconds;
+            s.nextFreezeAt = s.frozenUntil + set.freezeRest;
             if (!enemy.TryGetComponent(out Knockback hold)) hold = enemy.gameObject.AddComponent<Knockback>();
-            hold.Push(enemy.transform.position + Vector3.forward, 0f, 0.05f, 0f, set.freezeSeconds);
+            // Held for the whole freeze: a knock-back from a hit meanwhile waits for its end too (Knockback).
+            hold.Push(enemy.transform.position + Vector3.forward, 0f, 0.05f, 0f, 0f);
+            hold.Hold(s.frozenUntil);
+            hold.FitWithin(bug.StunEndBy);
             if (set.freezePuff != null) EffectPool.Play(set.freezePuff, enemy.BodyCenter, 0.7f);
             TrialSound.Play(set.freezeSound, enemy.BodyCenter, 0.6f, 1.3f);
         }
 
-        // Further along the floor (the Nav Mesh stops it at walls and edges).
+        // Further along the floor (the Nav Mesh stops it at walls and edges). Not while it's frozen; and a hit that throws it
+        // further by itself (a hard flying jab, a smash) stays as it is, as does a longer stand after it.
         private void Shove(EnemyHitDamage enemy, SpiderBrain bug, HitResult hit)
         {
             if (hit.Damage <= 0f || Camera.main == null) return;
-            if (struck.TryGetValue(enemy, out var s) && Time.time < s.restUntil) return;
-            if (!bug.TryStun(0.35f)) return;
+            if (struck.TryGetValue(enemy, out var s) && Time.time < s.frozenUntil) return;
+            float far = Mathf.Min(set.pushMost, enemy.KnockBackDistance * set.pushTimes);
             if (!enemy.TryGetComponent(out Knockback back)) back = enemy.gameObject.AddComponent<Knockback>();
+            if (back.DistanceLeft >= far || !bug.TryStun(0.35f)) return;
             Note(Push);
-            back.Push(Camera.main.transform.position, Mathf.Min(set.pushMost, enemy.KnockBackDistance * set.pushTimes), 0.35f, 0.12f, 0.25f);
+            back.Push(Camera.main.transform.position, far, 0.35f, 0.12f, Mathf.Max(0.25f, back.StandLeft));
+            back.FitWithin(bug.StunEndBy);
+        }
+
+        // The bugs that are gone, and those whose freeze, rest and quick hits are all over. (Never one still resting, however
+        // big the swarm.)
+        private void ForgetBugs()
+        {
+            goneBugs.Clear();
+            foreach (var (bug, s) in struck)
+                if (bug == null || bug.IsDead || !bug.isActiveAndEnabled || (Time.time >= s.nextFreezeAt && Time.time - s.last > set.freezeWithin)) goneBugs.Add(bug);
+            foreach (var bug in goneBugs) struck.Remove(bug);
         }
 
         // ------------------------------------------------------------------------------------------------ the player
 
-        /// <summary>A hit on the player (Float Subtract Random): 0 when the bubble takes it.</summary>
+        /// <summary>
+        /// A hit on the player (Float Subtract Random with Player Toughness), what the guard shield let through: 0 when the
+        /// bubble takes it. Falls, the giant's smash and poison never ask.
+        /// </summary>
         public static float Take(float amount)
         {
             if (amount <= 0f || !Has(Bubble) || !instance.bubbleUp) return amount;
@@ -220,21 +274,35 @@ namespace Game.Adventure
             if (!bubbleUp && Time.time >= bubbleAt && AdventureRun.HasPower(Bubble))
             {
                 bubbleUp = true;
-                if (!Asleep && Camera.main != null) TrialSound.Play(set.bubbleSound, Camera.main.transform.position, 0.35f, 1.5f);
+                if (!Asleep && Camera.main != null)
+                {
+                    TrialSound.Play(set.bubbleSound, Camera.main.transform.position, 0.35f, 1.5f);
+                    // A small one at both wrists: it's back.
+                    if (set.bubblePop != null)
+                        foreach (var fist in Fist.All)
+                            if (fist != null && fist.isActiveAndEnabled) EffectPool.Play(set.bubblePop, fist.transform.position, 0.15f);
+                }
             }
             if (Time.time >= nextLook)
             {
                 nextLook = Time.time + 0.25f;
                 if (Has(Magnet)) FindCandy(); else if (pulled.Count > 0) LetGoAll();
-                if (struck.Count > 24) struck.Clear();
+                if (struck.Count > 24) ForgetBugs();
             }
         }
 
         // ------------------------------------------------------------------------------------------------ candies to the mouth
 
+        // The way in takes about a second: longer than this and something is in the way, or the mouth missed it.
+        private const float PullMost = 3f, MissedRest = 3f;
+
+        // A candy to eat ("Candy_<number>"), never a broken one's shards ("Candy_Drop.003"), a box or a basket (user
+        // 2026-12-23: the magnet sucked the debris in, and it hung at the face).
         private static bool Loose(Rigidbody body)
         {
-            if (body == null || body.isKinematic || !body.name.StartsWith("Candy_") || body.name.StartsWith("Candy_Box")) return false;
+            if (body == null || body.isKinematic) return false;
+            string name = body.name;
+            if (!name.StartsWith("Candy_", System.StringComparison.Ordinal) || name.Length < 7 || !char.IsDigit(name[6])) return false;
             return !body.TryGetComponent(out XRGrabInteractable grab) || !grab.isSelected;
         }
 
@@ -246,7 +314,9 @@ namespace Game.Adventure
             for (int i = 0; i < n && pulled.Count < set.magnetMost; i++)
             {
                 var body = near[i].attachedRigidbody;
-                if (!Loose(body) || !pulled.Add(body)) continue;
+                if (!Loose(body) || pulled.ContainsKey(body)) continue;
+                if (missed.TryGetValue(body, out float rest) && Time.time < rest) continue;
+                pulled.Add(body, Time.time + PullMost);
                 Note(Magnet);
                 body.useGravity = false;
                 body.WakeUp();
@@ -258,9 +328,17 @@ namespace Game.Adventure
             if (pulled.Count == 0) return;
             var head = Camera.main != null ? Camera.main.transform : null;
             done.Clear();
-            foreach (var body in pulled)
+            foreach (var (body, until) in pulled)
             {
                 if (head == null || !Loose(body)) { done.Add(body); continue; }
+                // It falls, and may come again after a rest.
+                if (Time.time > until)
+                {
+                    if (missed.Count > 24) missed.Clear();
+                    missed[body] = Time.time + MissedRest;
+                    done.Add(body);
+                    continue;
+                }
                 var to = head.position + head.forward * 0.06f + Vector3.down * 0.07f - body.position;
                 if (to.magnitude > set.magnetReach + 1f) { done.Add(body); continue; }
                 body.linearVelocity = Vector3.MoveTowards(body.linearVelocity, to.normalized * set.magnetSpeed, set.magnetSpeed * 5f * Time.fixedDeltaTime);
@@ -276,8 +354,9 @@ namespace Game.Adventure
 
         private void LetGoAll()
         {
-            foreach (var body in pulled) if (body != null) body.useGravity = true;
+            foreach (var body in pulled.Keys) if (body != null) body.useGravity = true;
             pulled.Clear();
+            missed.Clear();
         }
 
         // ------------------------------------------------------------------------------------------------ the preview over the hands
@@ -321,8 +400,8 @@ namespace Game.Adventure
     }
 
     /// <summary>
-    /// One of three magic candies after rooms 1 to 3: which three is the run's seed's say (never one it has already), the offer
-    /// and the answer are in the save, and each is asked once.
+    /// One of three magic candies after rooms 1 to 3: which three is the run's seed's say (never one it has already; one for
+    /// hitting, one that helps and any third: Mix Offers), the offer and the answer are in the save, and each is asked once.
     /// </summary>
     public class CandyChoice
     {
@@ -354,9 +433,12 @@ namespace Game.Adventure
             foreach (var p in set.list) if (p.on && !AdventureRun.HasPower(p.id)) left.Add(p);
             for (int i = 0; i < 3 && left.Count > 0; i++)
             {
-                int k = Mathf.Min(left.Count - 1, (int)(RoomPlan.Roll(AdventureRun.Seed, $"candy.{after}.{i}") * left.Count));
-                three.Add(left[k]);
-                left.RemoveAt(k);
+                // The first is for hitting, the second helps, the third is any (any too when that kind is used up).
+                var from = set.mixOffers && i < 2 ? left.FindAll(p => RunPowers.IsAttack(p.id) == (i == 0)) : left;
+                if (from.Count == 0) from = left;
+                int k = Mathf.Min(from.Count - 1, (int)(RoomPlan.Roll(AdventureRun.Seed, $"candy.{after}.{i}") * from.Count));
+                three.Add(from[k]);
+                left.Remove(three[i]);
             }
             return three;
         }
@@ -370,7 +452,7 @@ namespace Game.Adventure
             AdventureRun.SaveNow();
             var choices = new List<ChoiceBoard.Choice>();
             foreach (var p in three)
-                choices.Add(new ChoiceBoard.Choice { id = p.id, title = p.title, line = p.line, tag = "UNTIL THIS RUN ENDS", model = p.model, colour = p.colour });
+                choices.Add(new ChoiceBoard.Choice { id = p.id, title = p.title, line = p.line, tag = "UNTIL THIS RUN ENDS", model = p.model, colour = p.colour, sign = PowerSigns.Of(p.id) });
             board = ChoiceBoard.Open("PICK A MAGIC CANDY", "Both hands get it.", choices, Picked);
         }
 

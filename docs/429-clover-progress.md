@@ -55,7 +55,7 @@ temp scratch folder: change them on the new PC):
 - On this PC another Claude session ("429 game audit and documentation") shared Unity through a `UNITY_LOCK.txt` in
   the session notes folder; it was mid-run when the work stopped. On a new PC that lock does not exist.
 
-**User decisions to keep:** keep the clover emblem (not the model's leaf); no controller buzz on presses (buzz only on
+**User decisions to keep:** keep the clover emblem on the shield screen (not the model's leaf); 2026-12-23 night (USER): NO clover badges on the plinth Knight, he is labelled "You", and he stands as the bare body (`Models/Knight_Armors/Pie_Knight.fbx`, `CloverKnight.bareModel`) wearing only the Knight Armor found this run (cleared by a new run, a game over, Reset Progress); no controller buzz on presses (buzz only on
 dealing damage); body text Roboto Medium, titles Socake; Empty Slot never runs DeleteAll; Rest & Exit never quits by
 itself; the scene is saved only by the user.
 
@@ -193,6 +193,28 @@ not saved.
 
 Next: surface 2, saves (three Knights from slot data, checkpoint/level/date, New Game or Continue, gold hold, delete
 kept apart).
+
+## Phase 4, surface 2: save slots (2026-12-23 night, second PC)
+
+The handoff zip was not on this PC, so this is a skin over the existing menu (not the planned three-Knights layout).
+- `CloverNoticeSkin.cs`: new kind **SaveSlotMenu** on Save Slot Menu: shield rim and enamel with the clover badge,
+  gold title; each slot a green Clover card (bright gold edge + lighter face when selected, read from the menu's own
+  Outline mark); the hold to start is a gold bar along the card's bottom (the red fill is see-through); Start Game gold,
+  Delete Save red, the delete box in the Clover face with Cancel (green) and Delete (red); the keys' tints go to their
+  Clover faces; slot info and date in Roboto Medium. SaveSlotMenu.cs is unchanged and still owns everything.
+- Installer: Install Notice Skins also skins the save-slot menu (run on the scene 2026-12-23; scene not saved).
+- Checked: rendered in the Editor (screenshots p4_10, p4_11). Not in Play or the headset.
+- Also that night (USER): the plinth Knight is "You", bare body + only found armor, no clover badges (p4_12); the
+  opening's skip icon is a snowball on Christmas.
+
+## Switch Slot + pause column + slot cards (2026-12-24, second PC)
+
+Plan: `429-UI-Slots-Boxing.md` parts 2 and 3. Switch Slot run in Play without a headset (A > B > A > new slot); not in the headset; no scene save needed.
+- `CloverPause.cs`: under Resume the slot being played ("Slot 2 - Level 8", its room) and **Switch Slot** (open book); Rest & Exit a
+  little apart. New page Switch: Stay Here (gold) / Save & Choose; if the save fails, Retry / Back. While it can't be switched the key
+  is dimmed and the reason shows. Added buttons (Free Play, Dreamland, Face Workshop) take the key's place. A key's label no longer
+  runs into its icon.
+- `CloverNoticeSkin.cs`: Delete Save's key is green while it is "Back to Slot N".
 
 ## Rollback
 

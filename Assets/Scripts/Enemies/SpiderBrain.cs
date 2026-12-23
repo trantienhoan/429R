@@ -797,9 +797,17 @@ namespace Game.Enemies
         [Tooltip("Stun guard: after something stops it (a flinch, a knock-back, a knock-out), nothing can stop it again " +
                  "for this many seconds, counted from when it's back on its feet. Light taps never make it jerk, and a " +
                  "flier comes straight back at the player after a hit instead of flying up (not one that Stays High). " +
-                 "Hits still hurt. 0 = off (minions can be stun-locked). White mini bosses: 0.5; Pumpkin Butt mini bosses: 2.")]
+                 "Hits still hurt. 0 = off (minions can be stun-locked). White mini bosses: 4; Pumpkin Butt mini bosses: 6 " +
+                 "(boss stun plan, 2026-12-23; were 0.5 and 2).")]
         [Min(0f)]
         [SerializeField] private float stunGuardSeconds;
+        [Tooltip("Stun cap (needs a Stun Guard; the six mini bosses: 1, boss stun plan 2026-12-23): the longest one hit can " +
+                 "stop it, in seconds, its flight, the stand after it, its flinch and the hit freeze counted together (the " +
+                 "stand is cut first, a flight never midair). While it's stopped more hits don't stop it again or longer; " +
+                 "its Stun Guard starts when it's really back on its feet, and while that's up hits don't freeze it or count " +
+                 "towards a stun-lock escape. Hits always hurt and kill. 0 = off (as before).")]
+        [Min(0f)]
+        [SerializeField] private float maxStunSeconds;
         [Tooltip("A hit too weak to hurt it (a soft throw, a light tap) still makes it flinch this long, in seconds: it " +
                  "jerks back a little with its hit look and hit sound, then carries on with what it was doing. A sting, " +
                  "bite or web shot already under way isn't stopped. 0 = no reaction.")]
@@ -1291,6 +1299,10 @@ namespace Game.Enemies
         // come in the same frame and count as one stop).
         private float stunGuardUntil;
         private int stunFrame = -1;
+        // Stun cap on: a stop running now (from its hit until it's back on its feet), and by when it must be over.
+        private bool stunActive;
+        private float stunCapUntil;
+        private HitFreeze freezer;
         // A low-health boss shrugged off the hit of that frame (Hit Settings > Low Health Stun Chance, one roll per hit).
         private bool stunResisted;
         // Stun-lock escape (a boss; Hit Settings, user 2026-12-17): when its recent hits and stops came, until when it runs
@@ -1461,6 +1473,24 @@ namespace Game.Enemies
         public string SizeName => kindName.ToString();
         /// <summary>True while its Stun Guard is up: hits hurt but don't stop it (for debugging and FSMs).</summary>
         public bool IsStunGuarded => stunGuardSeconds > 0f && Time.time < stunGuardUntil;
+
+        // A Stun Cap is set (the mini bosses): stops are capped, and its guard starts on its real recovery.
+        private bool CapsStun => maxStunSeconds > 0f && stunGuardSeconds > 0f;
+
+        /// <summary>
+        /// When the stop running now must be over (Time.time): its Stun Cap. Infinity without one or when it isn't
+        /// stopped. Enemy Hit Damage and Run Powers fit their knock-backs, stands and freezes inside it.
+        /// </summary>
+        public float StunEndBy => CapsStun && stunActive ? stunCapUntil : float.PositiveInfinity;
+
+        /// <summary>
+        /// With a Stun Cap: already stopped, or its Stun Guard up, from an earlier hit (not this frame's). Hits then
+        /// hurt (and kill) but don't freeze it or count towards a stun-lock escape.
+        /// </summary>
+        public bool StunProtected => CapsStun && stunFrame != Time.frameCount && (stunActive || Time.time < stunGuardUntil);
+
+        // Seconds left of the stop running now (infinity without a Stun Cap).
+        private float StunLeft => Mathf.Max(0f, StunEndBy - Time.time);
 
         private float WalkSpeed => walkSpeed * Pace * (grounded ? groundSpeed : 1f);
         private float RunSpeed => runSpeed * Pace * (grounded ? groundSpeed : 1f);
@@ -1741,6 +1771,14 @@ namespace Game.Enemies
         private void OnEnable()
         {
             spiders.Add(this);
+            // A new spawn (or one back from a pool) starts with no stop and no guard.
+            if (CapsStun)
+            {
+                stunActive = false;
+                stunGuardUntil = 0f;
+                stunFrame = -1;
+                stunResisted = false;
+            }
         }
 
         private void OnDisable()
@@ -1839,6 +1877,7 @@ namespace Game.Enemies
                 Die();
                 return;
             }
+            if (stunActive) UpdateStunRecovery();
 
             Grow();
             UpdateCourage();
@@ -3551,13 +3590,17 @@ namespace Game.Enemies
             if (knockback == null && !TryGetComponent(out knockback)) knockback = gameObject.AddComponent<Knockback>();
             GiveUpTurn();
             StopShooting();
-            weakFlinching = false;
             const float flight = 0.7f, stunned = 0.5f;
-            Enter(State.Flinch, flight + stunned + 0.2f);
+            // A mini boss with a Stun Cap asks first like any hit (stopped already or guarded: it isn't thrown), and its
+            // stand is cut to fit the cap (never the flight).
+            if (CapsStun && !TryStun(flight + stunned)) return;
+            weakFlinching = false;
+            float stand = Mathf.Min(stunned, Mathf.Max(0f, StunLeft - flight));
+            Enter(State.Flinch, Mathf.Min(flight + stand + 0.2f, Mathf.Max(flight, StunLeft)));
             Stop();
             Play(HitLook, true);
             PlayOne(hitSounds, true);
-            knockback.Push(awayFrom, distance, flight, height, stunned);
+            knockback.Push(awayFrom, distance, flight, height, stand);
             SendToOwnFsms("Flinch");
         }
 
@@ -5077,6 +5120,8 @@ namespace Game.Enemies
             // Low on health, a mini boss is stunned only now and then (user, 2026-11-10: below 40%). One roll per hit, so
             // its knock-back and flinch agree; a hit it shrugs off still starts its Stun Guard, or fast punches would
             // roll again on every hit and the chance would hardly matter.
+            // Stun cap: a stop already running isn't started again or made longer by a later hit.
+            if (!sameHit && CapsStun && stunActive) return false;
             if (!sameHit && Time.time >= stunGuardUntil && IsBoss && !anomaly && health != null)
             {
                 stunFrame = Time.frameCount;
@@ -5093,12 +5138,30 @@ namespace Game.Enemies
                 return true;
             }
             if (!sameHit && Time.time < stunGuardUntil) return false;
-            float until = Time.time + Mathf.Max(0f, seconds) + stunGuardSeconds;
+            if (!sameHit && CapsStun)
+            {
+                stunActive = true;
+                stunCapUntil = Time.time + maxStunSeconds;
+            }
+            // (With a Stun Cap this guess is replaced when it's really back on its feet: UpdateStunRecovery.)
+            float until = Time.time + Mathf.Min(Mathf.Max(0f, seconds), StunLeft) + stunGuardSeconds;
             stunGuardUntil = sameHit ? Mathf.Max(stunGuardUntil, until) : until;
             if (!sameHit) NoteStop();
             stunFrame = Time.frameCount;
             stunResisted = false;
             return true;
+        }
+
+        // Stun cap: the stop is over once its knock-back, flinch and freeze all are (or a moment after its cap, whatever
+        // still runs); then its full Stun Guard starts, once.
+        private void UpdateStunRecovery()
+        {
+            bool knocked = (knockback != null || TryGetComponent(out knockback)) && knockback.IsKnockedBack;
+            bool flinching = state == State.Flinch && Time.time < stateUntil;
+            bool frozen = (freezer != null || TryGetComponent(out freezer)) && freezer.FrozenUntil > Time.time;
+            if ((knocked || flinching || frozen) && Time.time < stunCapUntil + 0.25f) return;
+            stunActive = false;
+            stunGuardUntil = Time.time + stunGuardSeconds;
         }
 
         // ---- Stun-lock escape (user 2026-12-17: "when enemy mini bosses feel like getting stun locks, make them fart
@@ -5175,7 +5238,9 @@ namespace Game.Enemies
             if (!noticed) Notice(true);
             // Running off after a stun-lock fart: hits hurt, nothing stops it.
             if (Time.time < escapeUntil) return;
-            bool lockCounts = CountsStunLock && !IsDying();
+            // (Stopped or guarded by an earlier hit, a capped mini boss's hits don't count: they can't break into its
+            // attack with an escape.)
+            bool lockCounts = CountsStunLock && !IsDying() && !StunProtected;
             if (lockCounts) lockHits.Add(Time.time);
             if (state == State.Appear || state == State.WingsOff || state == State.Special || Unstoppable) return;
             if (Time.time < nextFlinch)
@@ -5212,7 +5277,7 @@ namespace Game.Enemies
             nextFlinch = Time.time + flinchCooldown;
             GiveUpTurn();
             StopShooting();
-            Enter(State.Flinch, flinchSeconds);
+            Enter(State.Flinch, Mathf.Min(flinchSeconds, StunLeft));
             Stop();
             Play(HitLook, true);
             SendToOwnFsms("Flinch");

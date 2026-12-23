@@ -94,6 +94,9 @@ namespace Game.EditorTools
             Fill(ref o.paidSound, Sfx + "ka_ching.wav", report);
 
             var h = set.rest;
+            // REST STOP is FIGHT ON now (2026-12-23, 429-Fight-On): the old words go, words the user wrote stay.
+            if (string.IsNullOrEmpty(h.title) || h.title == "REST STOP") h.title = "FIGHT ON";
+            if (string.IsNullOrEmpty(h.line) || h.line == "Nothing hunts you here. Lower your arms.") h.line = "Nothing hunts you here. Heal once, or fight on.";
             Fill(ref h.restLook, "Assets/Prefabs/BedRoom/Bedroom_Bed.prefab", report);
             Fill(ref h.healEffect, "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Small_Puff_Green.prefab", report);
             Fill(ref h.healSound, Sfx + "health_sfx.wav", report);
@@ -158,7 +161,7 @@ namespace Game.EditorTools
             Game_(set, report, "valley", 3, AdventureSettings.Kind.BallValley, "BALL VALLEY", "Pocket them before the field closes.", "ABOUT 4 MINUTES", "time", true, (270, 210, 150), Kit + "Giant_Jack_O_Lantern.prefab", "Assets/Prefabs/BallValley/Ball_Valley.prefab");
             Game_(set, report, "snooker", 3, AdventureSettings.Kind.PeacefulSnooker, "PEACEFUL SNOOKER", "No clock. Nobody hunts you.", "AS LONG AS YOU LIKE", "", false, (0, 0, 0), Kit + "Ball_Medium.prefab", "Assets/Prefabs/BallValley/Ball_Valley.prefab");
             Game_(set, report, "bowling", 3, AdventureSettings.Kind.Bowling, "BOWLING", "Three rounds, one to three lanes.", "ABOUT 3 MINUTES", "POINTS", false, (1, 3, 6), "Assets/Prefabs/Bowling/Bowling_Ball.prefab", "Assets/Prefabs/BallValley/Ball_Valley.prefab");
-            Game_(set, report, "road", 3, AdventureSettings.Kind.BackRoad, "BACK ROAD", "Run. Don't look back.", "UNTIL HE HAS YOU", "POINTS", false, (150, 300, 600), "Assets/Prefabs/Runner/Runner_Giant.prefab", null);
+            Game_(set, report, "road", 3, AdventureSettings.Kind.BackRoad, "BACK ROAD", "Run. Don't look back.", "UNTIL HE HAS YOU", "POINTS", false, (300, 800, 1800), "Assets/Prefabs/Runner/Runner_Giant.prefab", null);
         }
 
         private static void Cards(ref AdventureSettings.Card[] slot, StringBuilder report, params (int gate, string title, string line, string gives, string model)[] want)
@@ -362,12 +365,12 @@ namespace Game.EditorTools
             Fill(ref w.freezeSound, Sfx + "Clear,_resonant_bell_2.wav", report);
             Fill(ref w.bubblePop, "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Circle_Puff.prefab", report);
             Fill(ref w.bubbleSound, Sfx + "bubble_pop_1.wav", report);
-            Power_(w, report, RunPowers.Chain, "CHAIN ZAP", "Your hits jump to a second bug.", "Candy_1");
-            Power_(w, report, RunPowers.Freeze, "DEEP FREEZE", "Three quick hits freeze a bug.", "Candy_2");
-            Power_(w, report, RunPowers.Push, "BIG SHOVE", "Bugs fly further.", "Candy_4");
-            Power_(w, report, RunPowers.Bubble, "BUBBLE", "Blocks one hit, then grows back.", "Candy_5");
-            Power_(w, report, RunPowers.Magnet, "CANDY MAGNET", "Candies fly into your mouth.", "Candy_7");
-            Power_(w, report, RunPowers.Heal, "SWEET HEART", "Candies heal more.", "Candy_8");
+            Power_(w, report, RunPowers.Chain, "CHAIN ZAP", "Spark hits one nearby bug.", "Candy_1", new Color(0.4f, 0.29f, 0.03f));
+            Power_(w, report, RunPowers.Freeze, "DEEP FREEZE", "Hit a bug 3 times quickly to freeze it.", "Candy_2", new Color(0.07f, 0.32f, 0.58f));
+            Power_(w, report, RunPowers.Push, "BIG SHOVE", "Knock small bugs farther away.", "Candy_4", new Color(0.56f, 0.2f, 0.05f));
+            Power_(w, report, RunPowers.Bubble, "BUBBLE", "Blocks a hit. Recharges in 25s.", "Candy_5", new Color(0.03f, 0.38f, 0.34f));
+            Power_(w, report, RunPowers.Magnet, "CANDY MAGNET", "Pull nearby sweets to you.", "Candy_7", new Color(0.38f, 0.14f, 0.52f));
+            Power_(w, report, RunPowers.Heal, "SWEET HEART", "Candy heals 50% more.", "Candy_8", new Color(0.58f, 0.1f, 0.28f));
         }
 
         // One variant: added when its id isn't there yet; one that is keeps its words and numbers.
@@ -386,12 +389,12 @@ namespace Game.EditorTools
             Fill(ref v.look, look, report);
         }
 
-        private static void Power_(AdventureSettings.Powers w, StringBuilder report, string id, string title, string line, string candy)
+        private static void Power_(AdventureSettings.Powers w, StringBuilder report, string id, string title, string line, string candy, Color colour)
         {
             var p = w.Find(id);
             if (p == null)
             {
-                p = new AdventureSettings.Power { id = id, title = title, line = line };
+                p = new AdventureSettings.Power { id = id, title = title, line = line, colour = colour };
                 w.list = w.list.Append(p).ToArray();
                 report.AppendLine($"  Magic candy: {id}");
             }

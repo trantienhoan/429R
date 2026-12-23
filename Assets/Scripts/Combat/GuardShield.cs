@@ -11,7 +11,7 @@ namespace Game.Combat
     /// redo the pose to recreate a new shield. Create effect for that shield when it broken, no need for when it raise"):
     /// both hands squeezed into fists (Fist: Is Made Fist, gloves or not) held up in front of the face for Hold Seconds
     /// make a shield, silently. It takes the player's hits (Absorb, from Float Subtract Random with Player Toughness:
-    /// before the Knight's armor and health) until it has taken its Strength (+ Strength Per Toughness for every Toughness
+    /// before a run's Bubble, the Knight's armor and health) until it has taken its Strength (+ Strength Per Toughness for every Toughness
     /// point), then it shatters in front of the face. The fists must come down before the pose makes a new one; while one
     /// is up, the pose does nothing. A new run (or a loaded one) starts without. Numbers: Resources/Guard Shield Settings.
     /// The Fists put it on the XR Origin by themselves.
@@ -62,7 +62,7 @@ namespace Game.Combat
 
         /// <summary>
         /// A hit on the player of this much (after Toughness): the shield takes what it can, the rest is returned for the
-        /// armor and health. No shield: all of it is returned.
+        /// Bubble, the armor and health. No shield: all of it is returned.
         /// </summary>
         public static float Absorb(float damage)
         {
@@ -118,10 +118,19 @@ namespace Game.Combat
             if (held >= GuardShieldSettings.Instance.HoldSeconds) Raise();
         }
 
+        /// <summary>How much a shield made now would take in all (Toughness as it counts now; for the Level Up menu too).</summary>
+        public static float StrengthNow
+        {
+            get
+            {
+                var settings = GuardShieldSettings.Instance;
+                return Mathf.Max(1f, Mathf.Round(settings.Strength + settings.StrengthPerToughness * Game.Leveling.PlayerLevel.ToughnessPoints));
+            }
+        }
+
         private void Raise()
         {
-            var settings = GuardShieldSettings.Instance;
-            Strength = Mathf.Max(1f, Mathf.Round(settings.Strength + settings.StrengthPerToughness * Game.Leveling.PlayerLevel.ToughnessPoints));
+            Strength = StrengthNow;
             Left = Strength;
             Up = true;
             held = 0f;

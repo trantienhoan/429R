@@ -7797,7 +7797,7 @@ MonoBehaviour:
   upperSpeed: 0.6
   dizzyAfterDamage: 0.06
   dizzyFadePerSecond: 0.0029
-  dizzySeconds: 3
+  dizzySeconds: 2
   dizzyStars: {x: 1, y: 0.5}
   stunGuardSeconds: 17
   stunRepeatWindow: 45
@@ -7824,7 +7824,7 @@ MonoBehaviour:
   cycloneSeconds: 3
   cycloneDamageShare: 2
   cycloneCooldown: 8
-  cycloneDizzySeconds: 3
+  cycloneDizzySeconds: 2
   tooClose: 1.1
   farSeconds: 2
   throwCombo: {x: 1, y: 5}
@@ -7891,12 +7891,12 @@ MonoBehaviour:
   chargeCrouch: 8
   bonkOnProps: 1
   bonkMinSpeed: 3
-  bonkDizzySeconds: 2.5
+  bonkDizzySeconds: 1.5
   buttCollider: {fileID: 4733456409564840460}
   buttMaterialSlot: 1
   buttCrackMaterial: {fileID: 2100000, guid: 1a68429af91703d49a3c165bd85d2872, type: 2}
   buttBreakShare: 0.2
-  breakDizzySeconds: 5
+  breakDizzySeconds: 2.5
   hopFrom: 5.2
   hopLength: 2.3
   hopHeight: 0.75
@@ -7987,6 +7987,22 @@ MonoBehaviour:
   supplyCount: {x: 1, y: 3}
   supplyRange: {x: 1.2, y: 3}
   supplyMostAround: 6
+  friendlySupply: 1
+  friendlyTheme: Christmas
+  friendlySpawner: -BOSS-
+  friendlyWanted: 3
+  friendlyReach: 2
+  friendlyEvery: {x: 4, y: 6}
+  friendlyEmptyCheck: 0.5
+  friendlyEmptyAfter: 1
+  friendlyRescueCount: 2
+  friendlyRescueGap: 3
+  friendlyLanding: {x: 0.9, y: 1.6}
+  friendlySpread: 70
+  friendlyApart: 0.5
+  friendlyHeight: 3.5
+  friendlyMostLive: 6
+  friendlyPendingSeconds: 3
   thunderClap: 1
   clapWaveAt: 1.17
   clapWaveSpeed: 7

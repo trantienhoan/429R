@@ -163,6 +163,13 @@ namespace Game.PlayGround
         [SerializeField] private AudioClip[] ouchSounds = Array.Empty<AudioClip>();
         [Range(0f, 1f)]
         [SerializeField] private float ouchVolume = 0.8f;
+        [Tooltip("A bounce at each hop as it runs (user, 2026-12-23: \"add a bouncing sound when they jumping around\"). " +
+                 "Empty: silent hops.")]
+        [SerializeField] private AudioClip hopSound;
+        [Range(0f, 1f)]
+        [SerializeField] private float hopVolume = 0.35f;
+        [Tooltip("Each bounce at a pitch picked between these two, so the hops don't all sound the same.")]
+        [SerializeField] private Vector2 hopPitch = new(0.9f, 1.2f);
 
         [Header("Reward (user, 2026-11-05)")]
         [Tooltip("What makes one more candy (Random_Breakable_Candy), for Extra Candies on top of its drop's own two.")]
@@ -321,6 +328,8 @@ namespace Game.PlayGround
         private AudioSource voice;
         private readonly List<AudioClip> laughs = new();
         private AudioClip lastLaugh;
+        // Its own source for the hop bounce, so the bounce's pitch never touches the laugh or the yelps.
+        private AudioSource hopVoice;
         private float laughGap = 8f;
         private float hiddenFor;
         private float laughAfter = 3.5f;
@@ -680,6 +689,7 @@ namespace Game.PlayGround
                 if (hasTarget && targetBlends) speed = Mathf.Clamp(Flat(target - body.position).magnitude * 2f, 0.6f, hopSpeed);
                 body.linearVelocity = NextStep() * speed + Vector3.up * hopUp;
                 nextHop = Time.time + 0.2f;
+                Bounce();
                 // Each hop a little faster or slower, now and then the other way round.
                 float turn = Mathf.Sign(spin) * spinWhileRunning * Random.Range(0.75f, 1.25f);
                 spin = Random.value < 0.3f ? -turn : turn;
@@ -720,6 +730,34 @@ namespace Game.PlayGround
                 seen = Vector3.Angle(head.forward, to) <= viewAngle && !Hidden(head.position, body.position);
             }
             return fleeRange * (seen ? seenRangeTimes : unseenRangeTimes);
+        }
+
+        // The bounce of a hop: on its own Audio Source (added the first time, set like the pumpkin's own sound so it
+        // sits in the same mixer group), at a slightly different pitch each hop.
+        private void Bounce()
+        {
+            if (hopSound == null || hopVolume <= 0f) return;
+            if (hopVoice == null)
+            {
+                var like = GetComponent<AudioSource>();
+                hopVoice = gameObject.AddComponent<AudioSource>();
+                hopVoice.playOnAwake = false;
+                hopVoice.spatialBlend = 1f;
+                if (like != null)
+                {
+                    hopVoice.outputAudioMixerGroup = like.outputAudioMixerGroup;
+                    hopVoice.rolloffMode = like.rolloffMode;
+                    hopVoice.minDistance = like.minDistance;
+                    hopVoice.maxDistance = like.maxDistance;
+                }
+                else
+                {
+                    hopVoice.minDistance = 1f;
+                    hopVoice.maxDistance = 15f;
+                }
+            }
+            hopVoice.pitch = Random.Range(hopPitch.x, hopPitch.y);
+            hopVoice.PlayOneShot(hopSound, hopVolume);
         }
 
         // Running, but it hasn't got anywhere since the last look (hopping against a wall or into a corner).

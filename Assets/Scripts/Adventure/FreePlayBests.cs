@@ -99,6 +99,19 @@ namespace Game.Adventure
             return medal.Length > 0 ? medal + "  " + line : line;
         }
 
+        /// <summary>A number kept beside a game's best (the back road's metres): the most before this one (0: none), and the
+        /// new most is kept. Key: not one that starts like a game's own.</summary>
+        public static int Most(string key, int value)
+        {
+            var e = Find(key);
+            int was = e?.best ?? 0;
+            if (value <= was) return was;
+            if (e == null) Now.list.Add(e = new Entry { slot = SaveManager.CurrentSlot, key = key });
+            e.best = value;
+            Write();
+            return was;
+        }
+
         /// <summary>What a card says of a game's best, whatever its difficulty ("BEST 42 POINTS"), or "".</summary>
         public static string BestLine(AdventureSettings.Activity a) => BestOf(a) is int best ? "BEST " + Say(a, best) : "";
 

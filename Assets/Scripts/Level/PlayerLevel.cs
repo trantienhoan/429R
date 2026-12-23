@@ -978,6 +978,145 @@ namespace Game.Leveling
             }
         }
 
+        /// <summary>
+        /// One short line for the Level Up menu: what the stat's next point gives as things are now (its real, rounded
+        /// numbers, the run's points and limits counted) and what it unlocks next, with the gloves' part told apart, e.g.
+        /// "1 + 3 gloves. Next: +3% throw speed. Explosive Throws 3 at 7". Unlocks go by the same rules as the real ones
+        /// (Unlocked By): Boxing's moves aren't promised again, one the gloves only help to is "this run", one they lend
+        /// that the point makes the player's own is "for good". Full: only the gloves' part. In a special stage too: how it
+        /// is once it's over.
+        /// </summary>
+        public string DescribeNext(Stat stat)
+        {
+            describing = true;
+            int own = points[(int)stat];
+            try
+            {
+                float gloves = Gloves.PointsFor(stat);
+                string have = gloves > 0f ? $"{own} + {gloves:0} gloves. " : "";
+                if (own >= MaxPoints(stat)) return have.TrimEnd();
+                var before = NextNumbers.Of(this, stat);
+                points[(int)stat]++;
+                var after = NextNumbers.Of(this, stat);
+                points[(int)stat]--;
+                return have + "Next: " + NextGives(stat, own, before, after);
+            }
+            finally
+            {
+                points[(int)stat] = own;
+                describing = false;
+            }
+        }
+
+        // What the menu compares: a stat's numbers and unlocks with the points it has, and with one more.
+        private struct NextNumbers
+        {
+            public float cap, heal, damageShare, shield, wear, jabSize, throwing, pull, speed, blockShare;
+            public int weapon, jab, punch, thrown, held;
+            // Unlocked now (the gloves' help counted), and by the player's own points alone.
+            public HashSet<string> now, own;
+
+            public static NextNumbers Of(PlayerLevel p, Stat stat)
+            {
+                var glove = Gloves.Worn != null ? Gloves.Worn.unlocks : GloveUnlocks.None;
+                return new NextNumbers
+                {
+                    cap = p.LevelHealth,
+                    heal = CandyHealScale,
+                    damageShare = DamageShare,
+                    shield = GuardShield.StrengthNow,
+                    wear = WeaponWearShare,
+                    jabSize = PunchSizeBonus,
+                    throwing = ThrowScale,
+                    pull = PullScale,
+                    speed = SpeedScale,
+                    blockShare = WeaponMasterBlockShare,
+                    weapon = WeaponDamageBonus,
+                    jab = FlyingJabBonus,
+                    punch = PunchDamageBonus,
+                    thrown = ThrowDamageBonus,
+                    held = WeaponMasterBonus,
+                    now = p.UnlockedBy(p.UnlockPoints(Stat.FistSize), p.UnlockPoints(Stat.ThrowPower), p.UnlockPoints(Stat.WeaponEfficiency), glove),
+                    own = p.UnlockedBy(p.OwnWorth(Stat.FistSize), p.OwnWorth(Stat.ThrowPower), p.OwnWorth(Stat.WeaponEfficiency), GloveUnlocks.None),
+                };
+            }
+        }
+
+        // A hit to show Toughness on (a heavy one does 40 to 50): on a small one the rounding often hides a point.
+        private const float SampleHit = 50f;
+
+        private string NextGives(Stat stat, int own, NextNumbers a, NextNumbers b)
+        {
+            switch (stat)
+            {
+                case Stat.MaxHealth:
+                    return $"+{b.cap - a.cap:0} HP, +{Percent(b.heal - a.heal)} candy healing";
+                case Stat.Toughness:
+                    return $"a {SampleHit:0} hit does {Mathf.Max(1f, Mathf.Round(SampleHit * a.damageShare)):0} > " +
+                           $"{Mathf.Max(1f, Mathf.Round(SampleHit * b.damageShare)):0}, guard {a.shield:0} > {b.shield:0}";
+                case Stat.WeaponEfficiency:
+                    return NextUnlock(stat, a, b) ??
+                           Join(b.weapon > a.weapon ? $"+{b.weapon - a.weapon} weapon damage" : "", a.wear > b.wear ? $"-{Percent(a.wear - b.wear)} wear" : "") + NextAt(stat, a);
+                case Stat.FistSize:
+                {
+                    // No gloves, no punching: nothing here is usable yet.
+                    string needs = Gloves.CanPunch ? "" : " (needs gloves)";
+                    return (NextUnlock(stat, a, b) ??
+                            Join(b.punch > a.punch ? $"+{b.punch - a.punch} punch damage" : b.jab > a.jab ? $"+{b.jab - a.jab} jab damage" : "",
+                                $"+{Percent(b.jabSize - a.jabSize)} size") + NextAt(stat, a)) + needs;
+                }
+                case Stat.ThrowPower:
+                    return NextUnlock(stat, a, b) ??
+                           Join(b.thrown > a.thrown ? $"+{b.thrown - a.thrown} throw damage" : "", b.throwing > a.throwing + 0.001f ? $"+{Percent(b.throwing - a.throwing)} throw speed"
+                               : $"+{Percent(b.pull - a.pull)} pull") + NextAt(stat, a);
+                case Stat.MoveSpeed:
+                {
+                    float walk = NormalWalk;
+                    return walk > 0f ? $"walk {walk * a.speed:0.00} > {walk * b.speed:0.00} m/s" : $"+{Percent(b.speed - a.speed)} walking speed";
+                }
+                case Stat.BonusFistSize:
+                {
+                    string blast = own == 0 ? "punches explode" : $"{own + 1}x blast";
+                    var fist = Fist.All.Count > 0 ? Fist.All[0] : null;
+                    return fist != null ? $"{blast}, a flying punch every {fist.FlyWait(own):0.00} > {fist.FlyWait(own + 1):0.00} s" : blast + ", quicker flying punches";
+                }
+                case Stat.BonusPower:
+                    return Join(b.held > a.held ? $"+{b.held - a.held} held weapon damage" : "same damage", $"block wear -{Percent(1f - a.blockShare)} > -{Percent(1f - b.blockShare)}");
+                default:
+                    return $"+1 lucky coin every run, +{b.cap - a.cap:0} HP";
+            }
+        }
+
+        // What the next point unlocks right away: null when nothing.
+        private string NextUnlock(Stat stat, NextNumbers a, NextNumbers b)
+        {
+            string kept = null;
+            foreach (var (name, id, _) in Unlocks(stat))
+            {
+                if (b.now.Contains(id) && !a.now.Contains(id)) return b.own.Contains(id) ? name : name + " this run";
+                if (b.own.Contains(id) && !a.own.Contains(id)) kept = name + " for good";
+            }
+            return kept;
+        }
+
+        // What it unlocks after that, and at how many points: ". Explosive Throws 3 at 7"; "" once all is unlocked.
+        private string NextAt(Stat stat, NextNumbers now)
+        {
+            foreach (var (name, id, at) in Unlocks(stat))
+                if (!now.now.Contains(id)) return $". {name} at {at}";
+            return "";
+        }
+
+        // The walking speed with no Move Speed points (m/s; a boong's change counted), 0 when it isn't known.
+        private float NormalWalk
+        {
+            get
+            {
+                foreach (float speed in normalSpeeds.Values) return speed * PlayerBuffs.SpeedScale;
+                return 0f;
+            }
+        }
+
         private static string Percent(float share) => Mathf.RoundToInt(share * 100f) + "%";
 
         private static string Join(string a, string b) => string.IsNullOrEmpty(a) ? b : string.IsNullOrEmpty(b) ? a : a + ", " + b;
@@ -999,7 +1138,7 @@ namespace Game.Leveling
             float have = UnlockPoints(stat);
             int next = int.MaxValue;
             string what = "";
-            foreach (var (name, at) in Unlocks(stat))
+            foreach (var (name, _, at) in Unlocks(stat))
             {
                 if (at > have && at < next)
                 {
@@ -1010,28 +1149,28 @@ namespace Game.Leveling
             return next == int.MaxValue ? "" : $", {what} at {next}";
         }
 
-        // A stat's unlocks with their points, for the menu.
-        private IEnumerable<(string name, int at)> Unlocks(Stat stat)
+        // A stat's unlocks for the menu, the fewest points first: what it's called there, its name in All Unlocks, its points.
+        private IEnumerable<(string name, string id, int at)> Unlocks(Stat stat)
         {
             if (stat == Stat.FistSize)
             {
-                yield return ("Jab", jabAtFistSize);
-                yield return ("Swing", swingAtFistSize);
-                yield return ("Uppercut", uppercutUnlockPoints);
-                yield return ("Swollen Hand", swollenHandAtFistSize);
-                yield return ("Double Punch", triplePunchAtFistSize);
+                yield return ("Jab", Jab, jabAtFistSize);
+                yield return ("Swing", Swing, swingAtFistSize);
+                yield return ("Uppercut", Uppercut, uppercutUnlockPoints);
+                yield return ("Swollen Hand", Swollen, swollenHandAtFistSize);
+                yield return ("Double Punch", Triple, triplePunchAtFistSize);
             }
             else if (stat == Stat.ThrowPower)
             {
                 for (int i = 0; explosiveAtThrowPower != null && i < explosiveAtThrowPower.Length; i++)
-                    yield return (i == 0 ? "Explosive Throws" : $"Explosive Throws {i + 1}", explosiveAtThrowPower[i]);
-                yield return ("Bomber Man", bomberManAtThrowPower);
+                    yield return (i == 0 ? "Explosive Throws" : $"Explosive Throws {i + 1}", "Explosive" + (i + 1), explosiveAtThrowPower[i]);
+                yield return ("Bomber Man", BomberManName, bomberManAtThrowPower);
             }
             else if (stat == Stat.WeaponEfficiency)
             {
                 for (int i = 0; impactAtWeaponEfficiency != null && i < impactAtWeaponEfficiency.Length; i++)
-                    yield return (i == 0 ? "Impact" : $"Impact {i + 1}", impactAtWeaponEfficiency[i]);
-                yield return ("Weapon Master", weaponMasterAtWeaponEfficiency);
+                    yield return (i == 0 ? "Impact" : $"Impact {i + 1}", "Impact" + (i + 1), impactAtWeaponEfficiency[i]);
+                yield return ("Weapon Master", WeaponMasterName, weaponMasterAtWeaponEfficiency);
             }
         }
 
@@ -1056,24 +1195,7 @@ namespace Game.Leveling
         private void ApplyUnlocks(bool announce, List<string> keep = null)
         {
             var glove = !StatsDown && Gloves.Worn != null ? Gloves.Worn.unlocks : GloveUnlocks.None;
-            var now = new HashSet<string>();
-            float fist = UnlockPoints(Stat.FistSize);
-            bool moves = (glove & GloveUnlocks.FlyingPunches) != 0;
-            if (fist >= jabAtFistSize || moves) now.Add(Jab);
-            if (fist >= swingAtFistSize || moves) now.Add(Swing);
-            if (fist >= uppercutUnlockPoints || moves) now.Add(Uppercut);
-            if (fist >= swollenHandAtFistSize) now.Add(Swollen);
-            if (fist >= triplePunchAtFistSize) now.Add(Triple);
-            float throwing = UnlockPoints(Stat.ThrowPower);
-            int explosive = Steps(throwing, explosiveAtThrowPower);
-            if ((glove & GloveUnlocks.ExplosiveObjects) != 0) explosive = Mathf.Max(explosive, 1);
-            for (int i = 1; i <= Mathf.Min(explosive, 3); i++) now.Add("Explosive" + i);
-            if (throwing >= bomberManAtThrowPower) now.Add(BomberManName);
-            float weapons = UnlockPoints(Stat.WeaponEfficiency);
-            int impact = Steps(weapons, impactAtWeaponEfficiency);
-            if ((glove & GloveUnlocks.Impact) != 0) impact = Mathf.Max(impact, 1);
-            for (int i = 1; i <= Mathf.Min(impact, 3); i++) now.Add("Impact" + i);
-            if (weapons >= weaponMasterAtWeaponEfficiency) now.Add(WeaponMasterName);
+            var now = UnlockedBy(UnlockPoints(Stat.FistSize), UnlockPoints(Stat.ThrowPower), UnlockPoints(Stat.WeaponEfficiency), glove);
 
             var unlocked = new List<string>();
             foreach (var name in AllUnlocks)
@@ -1098,6 +1220,27 @@ namespace Game.Leveling
                     PunchUnlocked?.Invoke(name);
                 }
             }
+        }
+
+        // What these points in the three stats unlock, with what this kind of gloves gives by itself (names of All Unlocks).
+        private HashSet<string> UnlockedBy(float fist, float throwing, float weapons, GloveUnlocks glove)
+        {
+            var now = new HashSet<string>();
+            bool moves = (glove & GloveUnlocks.FlyingPunches) != 0;
+            if (fist >= jabAtFistSize || moves) now.Add(Jab);
+            if (fist >= swingAtFistSize || moves) now.Add(Swing);
+            if (fist >= uppercutUnlockPoints || moves) now.Add(Uppercut);
+            if (fist >= swollenHandAtFistSize) now.Add(Swollen);
+            if (fist >= triplePunchAtFistSize) now.Add(Triple);
+            int explosive = Steps(throwing, explosiveAtThrowPower);
+            if ((glove & GloveUnlocks.ExplosiveObjects) != 0) explosive = Mathf.Max(explosive, 1);
+            for (int i = 1; i <= Mathf.Min(explosive, 3); i++) now.Add("Explosive" + i);
+            if (throwing >= bomberManAtThrowPower) now.Add(BomberManName);
+            int impact = Steps(weapons, impactAtWeaponEfficiency);
+            if ((glove & GloveUnlocks.Impact) != 0) impact = Mathf.Max(impact, 1);
+            for (int i = 1; i <= Mathf.Min(impact, 3); i++) now.Add("Impact" + i);
+            if (weapons >= weaponMasterAtWeaponEfficiency) now.Add(WeaponMasterName);
+            return now;
         }
 
         // How many of these steps the points have reached (e.g. 1, 4, 7: 5 points = 2).
@@ -1372,10 +1515,13 @@ namespace Game.Leveling
         // The health cap from Max Health (eaten candies' points included) and Extra Revive. Heal: a raised cap heals too.
         private void ApplyHealth(bool heal)
         {
-            // A whole number: candy points come in halves and tenths, which made caps like 127.5 (play test 2026-11-10).
-            float bonus = Worth(Stat.MaxHealth) * healthPerPoint + EffectPoints(Stat.ExtraRevive) * reviveHealthPerPoint;
-            PlayerBoosts.SetLevelHealthBonus(Mathf.Floor(bonus + 0.5f), heal);
+            PlayerBoosts.SetLevelHealthBonus(LevelHealth, heal);
         }
+
+        // What the stats add to the health cap. A whole number: candy points come in halves and tenths, which made caps like
+        // 127.5 (play test 2026-11-10).
+        private float LevelHealth =>
+            Mathf.Floor(Worth(Stat.MaxHealth) * healthPerPoint + EffectPoints(Stat.ExtraRevive) * reviveHealthPerPoint + 0.5f);
 
         private void ApplySpeed()
         {

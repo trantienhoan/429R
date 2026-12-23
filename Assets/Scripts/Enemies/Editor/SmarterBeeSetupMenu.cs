@@ -328,6 +328,13 @@ namespace Game.EditorTools
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BeePath), scene);
                 var s = new SerializedObject(instance.GetComponent<SpiderBrain>());
                 s.FindProperty("size").enumValueIndex = (int)sizeClass;
+                // A new Bee_Boss gets the mini boss stun cap and guard (Bosses And White Bugs' values), not the Smarter
+                // bee's none.
+                if (sizeClass == SpiderBrain.SizeClass.Boss)
+                {
+                    s.FindProperty("stunGuardSeconds").floatValue = BossAndWhiteBugSetupMenu.WhiteBossStunGuard;
+                    s.FindProperty("maxStunSeconds").floatValue = BossAndWhiteBugSetupMenu.MiniBossStunCap;
+                }
                 s.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(instance, path);
                 return true;
@@ -408,6 +415,9 @@ namespace Game.EditorTools
                 var list = s.FindProperty("setOnDeath");
                 list.arraySize = 0;
                 SetFlag(list, StagesObject, StagesObject, PumpkinButtBool);
+                // Its own, longer stun guard (the cap as on Bee_Boss).
+                s.FindProperty("stunGuardSeconds").floatValue = BossAndWhiteBugSetupMenu.PumpkinButtStunGuard;
+                s.FindProperty("maxStunSeconds").floatValue = BossAndWhiteBugSetupMenu.MiniBossStunCap;
                 s.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.RecordPrefabInstancePropertyModifications(brain);
                 CopyToughness(oldBoss, instance, PumpkinButtToughness);

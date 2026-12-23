@@ -3,7 +3,7 @@ using Game.Adventure;
 namespace HutongGames.PlayMaker.Actions
 {
     [ActionCategory("Story")]
-    [Tooltip("The quiet stop on the rooftop: the seed on its pedestal, GET A REST and PLANT THE SEED. Finishes once it's " +
+    [Tooltip("The quiet stop on the rooftop: the seed on its pedestal, PLANT THE SEED and the run's HEAL. Finishes once it's " +
              "planted. (Adventure Flow puts it in GAMESTAGES' Rooftop Rest state as the game runs.)")]
     public class RooftopRestStop : FsmStateAction
     {
@@ -24,7 +24,8 @@ namespace HutongGames.PlayMaker.Actions
     }
 
     [ActionCategory("Story")]
-    [Tooltip("The quiet stop after the Bedroom, with no clock: heal once a run, get a rest, or go on. (Adventure Flow.)")]
+    [Tooltip("The FIGHT ON stop after the Bedroom, with no clock: hurt with the run's heal left, HEAL or FIGHT ON; else it " +
+             "goes on at once. (Adventure Flow; the state keeps its old name, Rest Stop.)")]
     public class RestStop : FsmStateAction
     {
         private RestBoard rest;

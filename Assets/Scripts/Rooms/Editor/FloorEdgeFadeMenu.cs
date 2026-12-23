@@ -61,6 +61,16 @@ namespace Game.EditorTools
                 {
                     var t = root.transform.Find(ChildName);
                     if (t == null) continue;
+                    // The sea of clouds hangs under it: keep both, only the black goes (2026-12-23, it took the clouds along).
+                    if (t.GetComponentInChildren<CloudSea429>(true) != null)
+                    {
+                        var so = new SerializedObject(t.GetComponent<FloorEdgeFade>());
+                        so.FindProperty("darkEdge").boolValue = false;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                        PrefabUtility.SaveAsPrefabAsset(root, path);
+                        notes.Add(System.IO.Path.GetFileNameWithoutExtension(path) + ": black edge off, sea of clouds kept");
+                        continue;
+                    }
                     Object.DestroyImmediate(t.gameObject);
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                     notes.Add(System.IO.Path.GetFileNameWithoutExtension(path) + ": taken away");

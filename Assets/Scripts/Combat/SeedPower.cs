@@ -1,4 +1,5 @@
 using Game.Inventory;
+using Game.Saving;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,7 +10,8 @@ namespace Game.Combat
     /// drawn thing that hit by punch also. That damage will be kept until the Player dies or the game be restarted", then
     /// "a death only count when heehee show up"): the pieces of the seed picked up since the last HEE HEE (the game over
     /// picture; a revive never shows it, so a revive keeps the power). Spending pieces at the rooftop seal doesn't lower
-    /// it. It isn't saved: quitting, Re-Dream or Reset (they reload the scene) start again at 0.
+    /// it. A slot goes on with what it had at its checkpoint (user, 2026-12-24; Run Seed Pieces keeps it in the save, the
+    /// shorter Adventure on), given back quietly; a new run, a game over, Re-Dream and Reset start again at 0.
     /// - Level = Pieces up to Fairy Hands Settings' Seed Power Cap; FairyBeam (reach, width, seconds, damage) and
     ///   FairyShape (damage) read it, FairyBeamGlow shows one gold ring per piece round the charging ball.
     /// - Losing it (user: "make the seed loss at heehee flashier too"): the lost pieces' rings shatter (Seed Loss) on the
@@ -75,6 +77,7 @@ namespace Game.Combat
             Game.Menus.GameOverHold.Shown += HeeHee;
             Game.Menus.GameOverHold.Blacked += Blacked;
             SceneManager.sceneLoaded += Loaded;
+            Checkpoints.Resumed += GoesOn;
         }
 
         private void OnDisable()
@@ -82,6 +85,7 @@ namespace Game.Combat
             Game.Menus.GameOverHold.Shown -= HeeHee;
             Game.Menus.GameOverHold.Blacked -= Blacked;
             SceneManager.sceneLoaded -= Loaded;
+            Checkpoints.Resumed -= GoesOn;
             Watch(null);
         }
 
@@ -127,12 +131,19 @@ namespace Game.Combat
             if (lost > 0 && Time.unscaledTime - lostAt < 20f) SeedLoss.Play(FairyHandsSettings.Instance.SeedLoss, lost);
         }
 
-        // Re-Dream and Reset reload the scene: the game starts over.
+        // The scene loads again (Re-Dream, Reset, Get a Rest, another slot): nothing until a slot goes on.
         private static void Loaded(Scene scene, LoadSceneMode mode)
         {
             if (mode != LoadSceneMode.Single) return;
             Lose();
             lostLevel = 0;
+        }
+
+        // The slot goes on from its checkpoint: the Seed Power it had there, with no flash (nothing was picked up). At the very
+        // start it's 0.
+        private static void GoesOn()
+        {
+            if (Game.Adventure.AdventureSettings.On) pieces = RunSeedPieces.Power;
         }
 
         // Both palms flash with a sparkle: the power has gone up ('fresh' = how many rings are new; 0 past the cap).

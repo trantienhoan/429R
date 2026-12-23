@@ -25,6 +25,8 @@ namespace Game.PlayGround.Editor
         private const string Folder = "Assets/Prefabs/Items/Breakable/";
         private const string HitSettingsPath = "Assets/Data/Combat/Hit Settings.asset";
         private const string TreePumpkinPath = Folder + "Pumpkin_On_Tree.prefab";
+        // The bounce at each hop (user, 2026-12-23), the game's own spring boing.
+        private const string HopSoundPath = "Assets/Dreamland/Sounds/Spring_Boing.wav";
 
         // Name, stamina, and whether it turns its back to the player after a run (Turn Away After Run).
         private static readonly (string name, float stamina, bool turnAway)[] Runners =
@@ -63,6 +65,8 @@ namespace Game.PlayGround.Editor
                     so.FindProperty("stamina").floatValue = stamina;
                     so.FindProperty("turnAwayAfterRun").boolValue = turnAway;
                     if (hitSettings != null) so.FindProperty("hitSettings").objectReferenceValue = hitSettings;
+                    var hop = so.FindProperty("hopSound");
+                    if (hop.objectReferenceValue == null) hop.objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(HopSoundPath);
                     so.ApplyModifiedPropertiesWithoutUndo();
                     SetUpBoom(root);
                     PrefabUtility.SaveAsPrefabAsset(root, path);

@@ -14,7 +14,8 @@ namespace Game.Adventure
     /// The quiet stop on the rooftop before the tree (docs/429-Adventure-and-Gates.md P0): what Prepare_Whack_6 to Whack 7 did
     /// that the finale needs, without their fights. It raises the four gates, lets the rooftop's weapons, candies and lamps
     /// come (the barrels stay away: no bees, no clocks), and stands the last seed on a pedestal with the pieces round it and a
-    /// board: the tree's strength, GET A REST, PLANT THE SEED. Nothing starts by itself.
+    /// board: the tree's strength, PLANT THE SEED and, while the run's one heal is left, a small HEAL. Nothing starts by itself:
+    /// only a press on the plant card plants (2026-12-23, 429-Fight-On: no rest or quit offer, no SURE?).
     /// Planting eats the final seed just as the second barrel fight's chest gave it (Seed_Whack: The_Seed, the heal, one piece
     /// item, "Damage" to the lid), then the state goes on to Damage The Lid, the tree and the boss, as before. A gate that gave
     /// The_Seed already gets no second one: the seed it gave is planted (it counts as one piece, as it did).
@@ -27,6 +28,7 @@ namespace Game.Adventure
         private const string TheSeed = "The_Seed";
         private const string SeedWaits = "Rotate and Wait";
         private const string SeedEaten = "next";
+        private const string PlantId = "plant";
 
         public static RooftopRest Current { get; private set; }
 
@@ -220,31 +222,31 @@ namespace Game.Adventure
         private void Ask()
         {
             var anchor = transform.position + transform.forward * 0.28f + Vector3.up * (set.pedestalHeight + 0.72f);
-            board = ChoiceBoard.Open("THE LAST SEED", Line(), new[]
+            var choices = new List<ChoiceBoard.Choice>
             {
-                new ChoiceBoard.Choice
+                new()
                 {
-                    id = "plant", title = "PLANT THE SEED", line = "The tree grows. Guard it, then the boss comes.",
-                    tag = "NO REST AFTER THIS", model = set.seedLook, sure = "SURE?", colour = new Color(0.13f, 0.36f, 0.16f),
+                    id = PlantId, title = "PLANT THE SEED", line = "The tree grows. Guard it, then the boss comes.",
+                    model = set.seedLook, colour = new Color(0.13f, 0.36f, 0.16f),
                 },
-                new ChoiceBoard.Choice
-                {
-                    id = "rest", title = "GET A REST", line = "Save and quit. You come back right here.",
-                    tag = "NOTHING IS LOST", model = AdventureSettings.I.rest.restLook,
-                },
-            }, Picked, anchor);
+            };
+            // The run's one heal, if the Bedroom didn't take it: it stays on the board (dimmed once used), so the plant card
+            // never moves under the hand.
+            if (RestBoard.CanHeal()) RestBoard.AddHeal(choices);
+            board = ChoiceBoard.Open("THE LAST SEED", Line(), choices, Picked, anchor);
             Ready = true;
         }
 
-        private string Line() => $"{Pieces} seed pieces. The tree will have {Health} health ({Percent}%).\nPick your weapons. Take your time.";
+        private string Line() => $"{Pieces} seed pieces - Tree HP {Health} ({Percent}%)\nPlant to start the defense.";
 
         private bool Picked(string id)
         {
             if (planting) return true;
-            if (id == "rest")
+            if (RestBoard.Do(id, board)) return false;
+            // Only the plant card plants, once (a held trigger's next press is the board's to ignore).
+            if (id != PlantId || !Ready)
             {
-                var menu = FindAnyObjectByType<Game.Menus.PauseMenu>();
-                if (menu != null) menu.GetARest();
+                Debug.LogWarning($"[Adventure] The seed board ignored '{id}'.");
                 return false;
             }
             planting = true;

@@ -12397,6 +12397,7 @@ GameObject:
   m_Component:
   - component: {fileID: 114325989}
   - component: {fileID: 114325990}
+  - component: {fileID: 114325991}
   m_Layer: 5
   m_Name: Save Notice
   m_TagString: Untagged
@@ -12435,6 +12436,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Menus.SaveNotice
   loading: {fileID: 190545307}
   loadingIcon: {fileID: 1391685845}
+  loadingText: {fileID: 0}
+  dotSeconds: 0.4
   saved: {fileID: 11818554}
   savedIcon: {fileID: 1393790407}
   savedSeconds: 2
@@ -12444,6 +12447,24 @@ MonoBehaviour:
   savedScaleAtOneMetre: 0.0009
   pulseSeconds: 2
   fadeTime: 0.25
+  iconLeast: 0.3
+--- !u!114 &114325991
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114325988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 671b628b74fb80743827eaa841d90846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Clover429.CloverNoticeSkin
+  showClover: 1
+  kind: 2
+  bodyFont: {fileID: 0}
+  rim: 12
+  bevel: 30
 --- !u!1 &118369847
 GameObject:
   m_ObjectHideFlags: 0
@@ -20879,6 +20900,104 @@ MonoBehaviour:
     handleAnimatorIK: 0
   fsmTemplate: {fileID: 0}
   eventHandlerComponentsAdded: 0
+--- !u!1 &215397902
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 215397903}
+  - component: {fileID: 215397904}
+  m_Layer: 5
+  m_Name: Clover Knight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &215397903
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 215397902}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2053875452}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &215397904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 215397902}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b90fee9c73635740becd7baaf754d8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Clover429.CloverKnight
+  model: {fileID: 919132149155446097, guid: 9d3ae1cff0e05d746bcf376fe0b372ec, type: 3}
+  bareModel: {fileID: 919132149155446097, guid: d6bde1be30ce5494ea1651e4b07692ba,
+    type: 3}
+  idle: {fileID: 3331118459284028587, guid: 9d3ae1cff0e05d746bcf376fe0b372ec, type: 3}
+  flourish: {fileID: -8634132933382567605, guid: 9d3ae1cff0e05d746bcf376fe0b372ec,
+    type: 3}
+  leaveOut:
+  - Cay_boong
+  armor:
+  - id: Helmet
+    model: {fileID: 919132149155446097, guid: 331951a8e792c2d4591a9e7968297bb5, type: 3}
+    bone: mixamorig:Head
+    grow: 1.02
+    cuffs: []
+    along: 0
+  - id: Chest
+    model: {fileID: 919132149155446097, guid: 99ddd8b65dfbe174e8deab0f57cbf86c, type: 3}
+    bone: mixamorig:Spine2
+    grow: 1.02
+    cuffs: []
+    along: 0
+  - id: Bracers
+    model: {fileID: 919132149155446097, guid: 517ac7b4c2156fb45bb518f876d3bb62, type: 3}
+    bone: 
+    grow: 1.02
+    cuffs:
+    - {fileID: 4300000, guid: efde99ba24ddaff4984df944ff91eb59, type: 2}
+    - {fileID: 5168630685835079074, guid: efde99ba24ddaff4984df944ff91eb59, type: 2}
+    along: 0
+  - id: Boots
+    model: {fileID: 919132149155446097, guid: a262bd2dcade5eb48b77ea451acbb6de, type: 3}
+    bone: 
+    grow: 1.02
+    cuffs: []
+    along: 0
+  swordBone: mixamorig:*Hand
+  swordAt: {x: 0.04, y: 0, z: 0.1}
+  swordPoints: {x: 0.45, y: 1, z: 0.45}
+  swordSize: 0.5
+  shieldBone: mixamorig:*ForeArm
+  shieldAt: {x: 0.08, y: 0, z: 0.05}
+  shieldFaces: {x: 0.55, y: 0, z: 0.85}
+  shieldSize: 0.42
+  height: 290
+  facing: 158
+  standOut: 6
+  turnPerUnit: 0.45
+  swayAfter: 6
+  swayDegrees: 14
+  nodDegrees: 16
 --- !u!1 &217857675
 GameObject:
   m_ObjectHideFlags: 0
@@ -161267,6 +161386,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1470947844}
   - component: {fileID: 1470947843}
+  - component: {fileID: 1470947845}
   m_Layer: 0
   m_Name: Health Warning
   m_TagString: Untagged
@@ -161337,6 +161457,10 @@ MonoBehaviour:
   panelOffset: {x: 0, y: 0, z: 1.5}
   followAngle: 35
   fadeTime: 0.6
+  warningFirst: 1
+  fitToText: 1
+  bodyText: {fileID: 0}
+  footerRoom: 98
 --- !u!4 &1470947844
 Transform:
   m_ObjectHideFlags: 0
@@ -161353,6 +161477,23 @@ Transform:
   - {fileID: 381679391}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1470947845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1470947842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 671b628b74fb80743827eaa841d90846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Clover429.CloverNoticeSkin
+  showClover: 1
+  kind: 0
+  bodyFont: {fileID: 11400000, guid: 0ad1bae864c47c848b03c7ea50875cef, type: 2}
+  rim: 12
+  bevel: 30
 --- !u!1 &1471317091
 GameObject:
   m_ObjectHideFlags: 0
@@ -201574,6 +201715,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1755262486}
   - component: {fileID: 1755262485}
+  - component: {fileID: 1755262487}
   m_Layer: 0
   m_Name: Save Slot Menu
   m_TagString: Untagged
@@ -201675,6 +201817,23 @@ Transform:
   - {fileID: 877936280}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1755262487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1755262484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 671b628b74fb80743827eaa841d90846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Clover429.CloverNoticeSkin
+  showClover: 1
+  kind: 3
+  bodyFont: {fileID: 11400000, guid: 0ad1bae864c47c848b03c7ea50875cef, type: 2}
+  rim: 12
+  bevel: 30
 --- !u!1 &1755822926
 GameObject:
   m_ObjectHideFlags: 0
@@ -243210,16 +243369,15 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: WORKING SITE
+          value: BONUS ZONE!
         - useVariable: 0
           name: 
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: 'You can play around here, but I can''t guarantee the fun.
+          value: 'Extra hard. Extra weird.
 
-            Love
-            u! I''ll finish it soon, so soon.'
+            Good luck! Love u!'
         - useVariable: 0
           name: 
           tooltip: 
@@ -247339,16 +247497,15 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: WORKING SITE
+          value: BONUS ZONE!
         - useVariable: 0
           name: 
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: 'You can play around here, but I can''t guarantee the fun.
+          value: 'Extra hard. Extra weird.
 
-            Love
-            u! I''ll finish it soon, so soon.'
+            Good luck! Love u!'
         - useVariable: 0
           name: 
           tooltip: 
@@ -249200,16 +249357,15 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: WORKING SITE
+          value: BONUS ZONE!
         - useVariable: 0
           name: 
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: 'You can play around here, but I can''t guarantee the fun.
+          value: 'Extra hard. Extra weird.
 
-            Love
-            u! I''ll finish it soon, so soon.'
+            Good luck! Love u!'
         - useVariable: 0
           name: 
           tooltip: 
@@ -255713,6 +255869,7 @@ GameObject:
   - component: {fileID: 2053875455}
   - component: {fileID: 2053875454}
   - component: {fileID: 2053875453}
+  - component: {fileID: 2053875456}
   m_Layer: 5
   m_Name: Pause Menu Panel
   m_TagString: Untagged
@@ -255739,6 +255896,7 @@ RectTransform:
   - {fileID: 1642930972}
   - {fileID: 2749464}
   - {fileID: 1212605994}
+  - {fileID: 215397903}
   m_Father: {fileID: 762649384}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -255811,6 +255969,65 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &2053875456
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053875451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e166b625a6e5e5478d7cf04303bbf91, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Clover429.CloverPause
+  showClover: 1
+  head: {fileID: 4462489268565898971}
+  front: {fileID: 2800000, guid: ab06544728fccd6488874d25bc2e5f13, type: 3}
+  back: {fileID: 2800000, guid: 6666ac975aef74348a7b94bf0ac596c4, type: 3}
+  font: {fileID: 11400000, guid: cb4516ac98eb5854ea4d7a8f558eb4da, type: 2}
+  bodyFont: {fileID: 11400000, guid: 0ad1bae864c47c848b03c7ea50875cef, type: 2}
+  miniature: {fileID: 215397904}
+  resume: {fileID: 1080428299}
+  quit: {fileID: 1927153243}
+  quitPanel: {fileID: 1212605993}
+  resetPanel: {fileID: 2749463}
+  redream: {fileID: 226412766}
+  rest: {fileID: 997631393}
+  menu: {fileID: 762649383}
+  tip: {fileID: 270370253}
+  original:
+  - {fileID: 1053285322}
+  - {fileID: 1005472698}
+  - {fileID: 270370251}
+  - {fileID: 152846130}
+  - {fileID: 1642930972}
+  actions:
+  - {fileID: 45946811}
+  - {fileID: 576109517}
+  - {fileID: 1086396290}
+  - {fileID: 1588715499}
+  - {fileID: 291431011}
+  - {fileID: 559567790}
+  - {fileID: 1146558758}
+  - {fileID: 1820933008}
+  - {fileID: 1738923739}
+  - {fileID: 1376027157}
+  labels:
+  - {fileID: 1355122563}
+  - {fileID: 547335522}
+  - {fileID: 1974548876}
+  - {fileID: 164718014}
+  - {fileID: 1156320802}
+  - {fileID: 1797523948}
+  - {fileID: 863207118}
+  - {fileID: 1824092131}
+  pressSound: {fileID: 8300000, guid: c6dd68b4c268b8b48bb866311bf7ede6, type: 3}
+  pressVolume: 0.6
+  offset: {x: 0, y: -0.04, z: 0.85}
+  near: 0
+  nearDistance: 0.55
+  confirmHoldSeconds: 2
 --- !u!1 &2055918695
 GameObject:
   m_ObjectHideFlags: 0
@@ -257456,6 +257673,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2083182417}
   - component: {fileID: 2083182416}
+  - component: {fileID: 2083182418}
   m_Layer: 0
   m_Name: Tutorial Notice
   m_TagString: Untagged
@@ -257494,6 +257712,9 @@ MonoBehaviour:
   bodyTopTall: 542
   bodyTopShort: 104
   titleSecondLine: 56
+  fitToText: 1
+  footerRoom: 80
+  bodyMostHeight: 330
   readingTime: 1.5
   pageSeconds: 90
   continueButton:
@@ -257570,6 +257791,23 @@ Transform:
   - {fileID: 167377085}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2083182418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2083182415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 671b628b74fb80743827eaa841d90846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Clover429.CloverNoticeSkin
+  showClover: 1
+  kind: 1
+  bodyFont: {fileID: 11400000, guid: 0ad1bae864c47c848b03c7ea50875cef, type: 2}
+  rim: 12
+  bevel: 30
 --- !u!1 &2083283631
 GameObject:
   m_ObjectHideFlags: 0
@@ -280979,6 +281217,13 @@ MonoBehaviour:
   middleWidth: 0.2
   frontReach: {x: 0.1, y: 0.65}
   belowEyes: {x: 0.05, y: 0.75}
+  secondApart: 0.2
+  secondTouchGap: 0.06
+  secondAimShare: 0.25
+  secondSideAngle: 60
+  secondMiddleWidth: 0.3
+  secondFrontReach: {x: 0.05, y: 0.8}
+  secondBelowEyes: {x: 0, y: 0.9}
   bumpEffect: {fileID: 1724621668683746779, guid: bd335f61ec5adac42bc0527c36a87e3a,
     type: 3}
   bumpEffectSize: 1

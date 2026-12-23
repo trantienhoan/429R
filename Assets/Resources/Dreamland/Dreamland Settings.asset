@@ -12,12 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c2aa601a056b66049abc85b50ac681ff, type: 3}
   m_Name: Dreamland Settings
   m_EditorClassIdentifier: Assembly-CSharp::Game.Dreamland.DreamSettings
-  availability: 1
+  availability: 2
   idleStates:
   - Stage 1 - The Start
   entranceAt: {x: -3.7, y: 0, z: -12.4}
   entranceYaw: -80
   idleSeconds: 1.5
+  fairyCard: 1
   enemyRange: 25
   islandAt: {x: 300, y: 0, z: 20}
   fadeOutSeconds: 0.5
@@ -26,6 +27,14 @@ MonoBehaviour:
   recoverBelow: 1.2
   effectsVolume: 1
   quietEffects: 0.35
+  paints:
+  - {r: 1, g: 0.22, b: 0.24, a: 1}
+  - {r: 1, g: 0.55, b: 0.12, a: 1}
+  - {r: 1, g: 0.87, b: 0.2, a: 1}
+  - {r: 0.35, g: 0.85, b: 0.3, a: 1}
+  - {r: 0.25, g: 0.6, b: 1, a: 1}
+  - {r: 0.72, g: 0.35, b: 1, a: 1}
+  handPaintSeconds: 90
   awakeProps: 24
   activeFriends: 6
   rocketsAtOnce: 3

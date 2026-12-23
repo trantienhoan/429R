@@ -13,10 +13,12 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 namespace Clover429
 {
     /// <summary>
-    /// The Knight on the pause screen's plinth: a copy of the game's own Knight model (Knight.fbx), for looking at only.
+    /// The Knight on the pause screen's plinth ("You"): a copy of the Knight's bare body (Pie_Knight.fbx, the user
+    /// 2026-12-23: naked at first, we are looking for the gear), for looking at only, sized as the full Knight (Knight.fbx).
     /// It has no scripts, physics, lights, sounds or camera, and it is drawn straight in the menu (no second camera).
-    /// It wears the armor pieces found this run (Knight Armor) and holds a copy of the sword or shield (Legendary Gear:
-    /// the legendary and the wooden ones) the player holds, in the same hand. Clover badges sit over the model's leaf emblem (user 2026-12-23: keep the clover).
+    /// It wears only the armor pieces found this run (Knight Armor: all gone on a new run, a game over or Reset Progress)
+    /// and holds a copy of the sword or shield (Legendary Gear: the legendary and the wooden ones) the player holds, in
+    /// the same hand. No clover badges on it (user 2026-12-23).
     /// It stands in its Idle clip on unscaled time (the menu stops the game) and only while the menu shows. Drag across
     /// it to turn it; tap the helmet for a nod, the sword arm for a flourish; left alone a while it sways gently.
     /// Nothing here spends, resets, leaves or starts anything. Reduced Motion: it stands still (turning still works).
@@ -25,19 +27,6 @@ namespace Clover429
     [DisallowMultipleComponent]
     public sealed class CloverKnight : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerClickHandler
     {
-        [Serializable]
-        public sealed class Badge
-        {
-            [Tooltip("The bone it moves with.")]
-            public string bone = "mixamorig:Head";
-            [Tooltip("Where it sits on the model in its rest pose (model space, metres).")]
-            public Vector3 at;
-            [Tooltip("The surface's outward direction there (model space).")]
-            public Vector3 normal = Vector3.forward;
-            [Tooltip("Its width, metres on the model.")]
-            [Min(0.01f)] public float size = 0.1f;
-        }
-
         // How a held copy sits: on its bone, turned from its own space to the model's, its grip point and size.
         private sealed class Grip
         {
@@ -66,7 +55,11 @@ namespace Clover429
             [Range(0f, 1f)] public float along = 0.6f;
         }
 
+        [Tooltip("The full Knight (Knight.fbx): only its size is used, so the bare body stands as big as he always did.")]
         [SerializeField] private GameObject model;
+        [Tooltip("The Knight's bare body, no armor (Models/Knight_Armors/Pie_Knight.fbx, the pieces' own space): what " +
+                 "stands on the plinth. Empty: the full Knight stands there.")]
+        [SerializeField] private GameObject bareModel;
         [SerializeField] private AnimationClip idle;
         [SerializeField] private AnimationClip flourish;
         [Tooltip("Parts of the model left out (the opening's pipe).")]
@@ -88,16 +81,6 @@ namespace Clover429
         [Tooltip("Where its face looks, in the model's space (x: out to his side, z forward).")]
         [SerializeField] private Vector3 shieldFaces = new(0.55f, 0f, 0.85f);
         [SerializeField] private float shieldSize = 0.42f;
-
-        [Header("Clover badges over the leaf emblem")]
-        [SerializeField] private Badge[] badges =
-        {
-            // From the leaf's place on Knight_Diffuse.png, found on the mesh (Blender, 2026-12-23).
-            new() { bone = "mixamorig:Head", at = new Vector3(0.004f, 0.779f, 0.324f), normal = new Vector3(0.1f, 0.07f, 0.99f), size = 0.15f },
-            new() { bone = "mixamorig:Head", at = new Vector3(0.014f, 0.831f, 0.212f), normal = new Vector3(0.08f, 0.4f, 0.91f), size = 0.27f },
-            new() { bone = "mixamorig:RightShoulder", at = new Vector3(0.181f, 0.398f, -0.002f), normal = new Vector3(0.33f, 0.84f, 0.44f), size = 0.11f },
-            new() { bone = "mixamorig:LeftShoulder", at = new Vector3(-0.182f, 0.392f, -0.016f), normal = new Vector3(-0.48f, 0.75f, -0.45f), size = 0.13f },
-        };
 
         [Header("Look and feel")]
         [Tooltip("Its height on the screen (screen units, 0.001 m each).")]
@@ -139,7 +122,7 @@ namespace Clover429
         public bool Ready => built;
 
         /// <summary>Builds the model under this object (the stage on the plinth). False if anything is missing.</summary>
-        public bool Build(Func<Transform, float, RectTransform> makeClover)
+        public bool Build()
         {
             if (built) return true;
             if (model == null || idle == null) return false;
@@ -147,7 +130,19 @@ namespace Clover429
             try
             {
                 var holder = (RectTransform)transform;
-                var copy = Instantiate(model, holder, false);
+                // The full Knight, measured (without the parts left out) for the size and reach, then gone.
+                Bounds bounds;
+                {
+                    var full = Instantiate(model, holder, false);
+                    foreach (var name in leaveOut)
+                    {
+                        var part = Find(full.transform, name);
+                        if (part != null) part.gameObject.SetActive(false);
+                    }
+                    bounds = MeshBounds(full.transform);
+                    DestroyImmediate(full);
+                }
+                var copy = Instantiate(bareModel != null ? bareModel : model, holder, false);
                 copy.name = "Knight Model";
                 root = copy.transform;
                 Strip(copy);
@@ -157,9 +152,8 @@ namespace Clover429
                     if (part != null) part.gameObject.SetActive(false);
                 }
 
-                // Size: the model's own height to the screen's (from its meshes: the menu is still hidden here, and a
+                // Size: the full Knight's height to the screen's (from its meshes: the menu is still hidden here, and a
                 // hidden renderer has no bounds).
-                var bounds = MeshBounds(root);
                 float tall = bounds.size.y > 0.01f ? bounds.size.y : 1f;
                 modelScale = height / Mathf.Max(0.01f, tall);
                 root.localScale = Vector3.one * modelScale;
@@ -181,7 +175,7 @@ namespace Clover429
                 headBone = Find(root, "mixamorig:Head");
                 swordHand = Find(root, swordBone.Replace("*", "Right"));
 
-                // In its rest pose now: the badges and armor go on where they belong, then follow their bones.
+                // In its rest pose now: the armor goes on where they belong, then follow their bones.
                 foreach (var piece in armor)
                 {
                     if (piece == null || piece.model == null) continue;
@@ -199,7 +193,6 @@ namespace Clover429
                     made.SetActive(false);
                     worn.Add((piece.id, made));
                 }
-                foreach (var badge in badges) MakeBadge(badge, makeClover);
 
                 SetLayer(root, gameObject.layer);
                 MakeGraph(copy);
@@ -459,26 +452,6 @@ namespace Clover429
             graph.Connect(actPlay, 0, mixer, 1);
             mixer.SetInputWeight(0, 1f);
             output.SetSourcePlayable(mixer);
-        }
-
-        private void MakeBadge(Badge badge, Func<Transform, float, RectTransform> makeClover)
-        {
-            if (badge == null || makeClover == null) return;
-            var n = badge.normal.sqrMagnitude > 1e-6f ? badge.normal.normalized : Vector3.forward;
-            var where = new GameObject("Clover Badge", typeof(RectTransform));
-            var t = (RectTransform)where.transform;
-            t.SetParent(root, false);
-            t.sizeDelta = new Vector2(100f, 100f);
-            var up = Vector3.ProjectOnPlane(Vector3.up, n);
-            if (up.sqrMagnitude < 1e-4f) up = Vector3.ProjectOnPlane(Vector3.forward, n);
-            // A UI shape shows its face to -Z: point it into the surface. Lifted off it by a little more for a bigger
-            // badge (a flat badge on a round helmet); 100 badge units = its width on the model.
-            var pose = Matrix4x4.TRS(badge.at + n * (0.006f + badge.size * 0.06f), Quaternion.LookRotation(-n, up.normalized), Vector3.one * (badge.size / 100f));
-            OnBone(t, Find(root, badge.bone), pose);
-            // Its own little canvas: the model moving rebuilds only the badge, not the whole menu.
-            var canvas = where.AddComponent<Canvas>();
-            canvas.overrideSorting = false;
-            makeClover(t, 100f);
         }
 
         // Puts a part made in the model's rest-pose space (pose: its place there) on a bone, so it follows the bone.

@@ -1315,6 +1315,13 @@ namespace Game.EditorTools
         private const float CapRingAbove = 1.9f;   // tops above this (above the eyes) get an underside round the rim
         private const float CapCornerSoft = 0.016f; // how much a cap's corner is rounded off (a smooth min, m; 0.012 looked sharp)
         private const float CapDrape = 0.008f;     // how far the snow stays above stone standing up through its rim
+        // 2026-12-23 (docs/429-Snow-Fix.md: "white shelves under coping stones, patches between stacked blocks"): a cap
+        // cell with stone standing over it, higher than the snow would lie (a block stacked on the ledge, a coping stone
+        // hanging over it), gets no snow, and its lip there goes too (a blocked edge). Stone lower than this over the
+        // top's plane (a bump, a cap stone's raised middle) stays buried, as before.
+        private const float CapCoverTol = 0.005f;  // stone at least this much over the top's plane...
+        private const float CapCoverBuried = 0.6f; // ...and over this much of the snow's thickness covers the cell
+        private const float CapCoverStep = 0.01f;  // where a cell is split at a covering stone's edge (m)
         private const float SnowSwatchU = 0.5f / 32f;   // the palette's SNOW swatch (xmas_models.py SW, 32 swatches)
 
         // One flat top: its triangles (world, the rooftop come) and the rectangle a cap covers.
@@ -1359,9 +1366,11 @@ namespace Game.EditorTools
                 // every triangle (for what stands round a top) and the wall stone's ones on the armature (the caps' tops)
                 var all = new List<Vector3[]>();
                 var stone = new List<(Transform part, Vector3[] t)>();
+                // (2026-12-23: only what shows when the rooftop has come: the gates' arches, off until a gate opens,
+                // would take the snow off the walls under them)
                 foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    if (mr.GetComponent<ThemeDecor>() != null || !mr.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) continue;
+                    if (!mr.gameObject.activeInHierarchy || mr.GetComponentInParent<ThemeDecor>(true) != null || !mr.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) continue;
                     var m = mf.sharedMesh;
                     var v = m.vertices;
                     var mats = mr.sharedMaterials;
@@ -1379,7 +1388,7 @@ namespace Game.EditorTools
                 }
                 foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
-                    if (smr.sharedMesh == null) continue;
+                    if (!smr.gameObject.activeInHierarchy || smr.GetComponentInParent<ThemeDecor>(true) != null || smr.sharedMesh == null) continue;
                     var baked = new Mesh();
                     smr.BakeMesh(baked, true);
                     var v = baked.vertices;
@@ -1655,6 +1664,11 @@ namespace Game.EditorTools
                 var U = new Vector3(top.axis.x, 0f, top.axis.y);
                 var V = new Vector3(top.Across.x, 0f, top.Across.y);
                 var C = new Vector3(top.centre.x, 0f, top.centre.y);
+                if (ground != null)
+                {
+                    CoverBreaks(top, us, top.hu, top.hv, false, ground, thick);
+                    CoverBreaks(top, vs, top.hv, top.hu, true, ground, thick);
+                }
                 int start = verts.Count;
                 var droops = new float[us.Count, vs.Count];
                 for (int j = 0; j < vs.Count; j++)
@@ -1700,6 +1714,7 @@ namespace Game.EditorTools
                 for (int j = 0; j + 1 < vs.Count; j++)
                     for (int i = 0; i + 1 < nu; i++)
                     {
+                        if (ground != null && CapCovered(top, (us[i] + us[i + 1]) * 0.5f, (vs[j] + vs[j + 1]) * 0.5f, ground, thick)) continue;
                         int a = start + j * nu + i, b = a + 1, c = a + nu + 1, d = a + nu;
                         Tri(a, b, c, true);
                         Tri(a, c, d, true);
@@ -1723,11 +1738,25 @@ namespace Game.EditorTools
                 for (int k = 0; k < ring.Count; k++)
                 {
                     int k2 = (k + 1) % ring.Count;
+                    if (ground != null && CapCovered(top, (us[ring[k].i] + us[ring[k2].i]) * 0.5f, (vs[ring[k].j] + vs[ring[k2].j]) * 0.5f, ground, thick)) continue;
                     int o1 = start + ring[k].j * nu + ring[k].i, o2 = start + ring[k2].j * nu + ring[k2].i;
                     Tri(o1, o2, inner + k2, false);
                     Tri(o1, inner + k2, inner + k, false);
                 }
             }
+            // the corners only covered cells used go
+            var used = new int[verts.Count];
+            for (int k = 0; k < used.Length; k++) used[k] = -1;
+            var keptVerts = new List<Vector3>();
+            var keptUvs = new List<Vector2>();
+            for (int k = 0; k < tris.Count; k++)
+            {
+                int o = tris[k];
+                if (used[o] < 0) { used[o] = keptVerts.Count; keptVerts.Add(verts[o]); keptUvs.Add(uvs[o]); }
+                tris[k] = used[o];
+            }
+            verts = keptVerts;
+            uvs = keptUvs;
             for (int k = 0; k < verts.Count; k++) verts[k] = part.InverseTransformPoint(verts[k]);
             if (mirrored)
                 for (int k = 0; k < tris.Count; k += 3) (tris[k + 1], tris[k + 2]) = (tris[k + 2], tris[k + 1]);
@@ -1739,6 +1768,48 @@ namespace Game.EditorTools
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>
+        /// Whether stone stands over a cap's top at (u, v) (its rectangle's axes; a point out on the rim is tested just in
+        /// from the top's edge, so a lip under a block stacked flush on that edge goes with the cell): stone higher than
+        /// the top's plane by CapCoverTol and by CapCoverBuried of the snow's thickness.
+        /// </summary>
+        private static bool CapCovered(CapTop top, float u, float v, HeightField ground, float thick)
+        {
+            u = Mathf.Clamp(u, -top.hu + 0.01f, top.hu - 0.01f);
+            v = Mathf.Clamp(v, -top.hv + 0.01f, top.hv - 0.01f);
+            var p = top.centre + top.axis * u + top.Across * v;
+            float plane = top.Y(p.x, p.y);
+            return ground.Top(p.x, p.y) > plane + Mathf.Max(CapCoverTol, CapCoverBuried * thick);
+        }
+
+        /// <summary>
+        /// Adds to a cap's grid along one axis (half: its half size there; other: the half size across) a row wherever a
+        /// covering stone begins or ends, found at CapCoverStep along that axis on rows across it, so each cell is either
+        /// open or covered.
+        /// </summary>
+        private static void CoverBreaks(CapTop top, List<float> axis, float half, float other, bool alongV, HeightField ground, float thick)
+        {
+            const int Rows = 9;
+            var add = new List<float>();
+            for (int r = 0; r < Rows; r++)
+            {
+                float across = (other - 0.02f) * ((r + 0.5f) / Rows * 2f - 1f);
+                bool was = false;
+                for (float x = -half; x <= half + 1e-4f; x += CapCoverStep)
+                {
+                    bool now = alongV ? CapCovered(top, across, x, ground, thick) : CapCovered(top, x, across, ground, thick);
+                    if (x > -half && now != was) add.Add(x - CapCoverStep * 0.5f);
+                    was = now;
+                }
+            }
+            foreach (float x in add)
+            {
+                if (axis.Any(a => Mathf.Abs(a - x) < CapCoverStep * 0.8f)) continue;
+                axis.Add(x);
+            }
+            axis.Sort();
         }
 
         /// <summary>Saves a part's caps (the mesh into its asset, kept in place so the prefab's link holds) and their prefab.</summary>
@@ -2060,7 +2131,7 @@ namespace Game.EditorTools
         // place), all of it. Otherwise the part takes the weights of the old pumpkin corners nearest to it (corners counted
         // by the bone that moves them most): each corner blends its nearest old ones (Vertex: it bends as the old pumpkin
         // did), each loose piece moves as one (Piece: a coal stays a coal) or the whole part does (Part). The head is a ball
-        // round HeadTop's pivot, so the face and hat (on HeadTop, as the old face's upper half) turn over it and stay on it.
+        // round HeadTop's pivot; the face rides Head with the ball, the hat HeadTop (as the old face's upper half).
         // The parts' names are the meshes' in Snowman_Boss_Parts.fbx (xmas_models.py).
         private enum Follow { Bone, Vertex, Piece, Part }
         private static readonly string[] BossChest = { "Chest", "Spine" };
@@ -2081,11 +2152,12 @@ namespace Game.EditorTools
             ("Snowman_Fist.R", new[] { "Hand.R" }, Follow.Vertex),
             ("Snowman_Head", new[] { "Head" }, Follow.Bone),
             // The coal eyes stay on the face with the brows (user 2026-12-09): on the old eye bones the idle lifted them
-            // onto the hat.
-            ("Snowman_Eyes", new[] { "HeadTop" }, Follow.Bone),
-            ("Snowman_Brows", new[] { "HeadTop" }, Follow.Bone),
-            ("Snowman_Nose", new[] { "HeadTop" }, Follow.Bone),
-            ("Snowman_Mouth", new[] { "HeadTop" }, Follow.Bone),
+            // onto the hat. The face rides Head, as the ball does (user 2026-12-23: the face shook; on HeadTop it slid
+            // 5-60 cm over the ball and floated up to 15 cm off it); only the hat stays on HeadTop.
+            ("Snowman_Eyes", new[] { "Head" }, Follow.Bone),
+            ("Snowman_Brows", new[] { "Head" }, Follow.Bone),
+            ("Snowman_Nose", new[] { "Head" }, Follow.Bone),
+            ("Snowman_Mouth", new[] { "Head" }, Follow.Bone),
             ("Snowman_Hat", new[] { "HeadTop" }, Follow.Bone),
             ("Snowman_Scarf", BossChest, Follow.Part),
         };

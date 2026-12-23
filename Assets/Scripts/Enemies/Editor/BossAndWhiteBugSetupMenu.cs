@@ -48,14 +48,22 @@ namespace Game.EditorTools
             ("Cockroach_Boss", 0f), ("Cockroach_Boss_PumpkinButt", 0f),
         };
 
+        // Boss stun plan (2026-12-23, first playtest values): one hit stops a mini boss 1 s at most, then nothing stops it
+        // for 4 s (white bosses) or 6 s (Pumpkin Butt bosses) from when it's back on its feet. Smarter Bee's recipe uses
+        // these too.
+        internal const float MiniBossStunCap = 1f;
+        internal const float WhiteBossStunGuard = 4f;
+        internal const float PumpkinButtStunGuard = 6f;
+
         private class Boss
         {
             public string name;
             public string minion;
             public bool walks;
-            // Spider and cockroach bosses only: health (min, max), toughness and stun guard; 0,0 = leave as it is.
+            // Spider and cockroach bosses only: health (min, max) and toughness; 0,0 = leave as it is.
             public Vector2Int health;
             public float toughness;
+            // Every mini boss (the bees too): its Stun Guard, with the Stun Cap.
             public float stunGuard;
             // Size > Boss > Speed (walking, running and fleeing); 0 = leave it (the Pumpkin Butt variants inherit theirs).
             public float speed;
@@ -65,16 +73,17 @@ namespace Game.EditorTools
 
         private static readonly Boss[] Bosses =
         {
-            // Stun guard (user, 2026-10-27): white bosses 0.5 s, Pumpkin Butt bosses 2 s. Health as on the prefabs: halved
+            // Stun guard (boss stun plan, 2026-12-23): white bosses 4 s, Pumpkin Butt bosses 6 s, each stop capped at 1 s
+            // (were 0.5 s and 2 s, user 2026-10-27). Health as on the prefabs: halved
             // for whole-number damage (2026-10-27), then the white bosses raised on the other PC (f4ad1289, 2026-11-05).
             // Speed (user, 2026-11-10): the spider and cockroach bosses +30% (0.9 -> 1.17, 0.95 -> 1.235); their Pumpkin
             // Butt variants inherit it. Health x1.5 (user, 2026-11-22: "increase mini boss health too"; the bees on their prefabs).
-            new() { name = "Spider_Boss", minion = "Spider_Small", walks = true, health = new Vector2Int(100, 126), toughness = 3f, stunGuard = 0.5f, speed = 1.17f, minionShare = 0.5f },
-            new() { name = "Spider_Boss_PumpkinButt", minion = "Spider_Small", walks = true, health = new Vector2Int(130, 142), toughness = 2.5f, stunGuard = 2f },
-            new() { name = "Cockroach_Boss", minion = "Cockroach_Small", walks = true, health = new Vector2Int(116, 129), toughness = 2.5f, stunGuard = 0.5f, speed = 1.235f, minionShare = 0.5f },
-            new() { name = "Cockroach_Boss_PumpkinButt", minion = "Cockroach_Small", walks = true, health = new Vector2Int(198, 220), toughness = 2.5f, stunGuard = 2f },
-            new() { name = "Bee_Boss", minion = "Bee_Small", minionShare = 0.5f },
-            new() { name = "Bee_Boss_PumpkinButt", minion = "Bee_Small" },
+            new() { name = "Spider_Boss", minion = "Spider_Small", walks = true, health = new Vector2Int(100, 126), toughness = 3f, stunGuard = WhiteBossStunGuard, speed = 1.17f, minionShare = 0.5f },
+            new() { name = "Spider_Boss_PumpkinButt", minion = "Spider_Small", walks = true, health = new Vector2Int(130, 142), toughness = 2.5f, stunGuard = PumpkinButtStunGuard },
+            new() { name = "Cockroach_Boss", minion = "Cockroach_Small", walks = true, health = new Vector2Int(116, 129), toughness = 2.5f, stunGuard = WhiteBossStunGuard, speed = 1.235f, minionShare = 0.5f },
+            new() { name = "Cockroach_Boss_PumpkinButt", minion = "Cockroach_Small", walks = true, health = new Vector2Int(198, 220), toughness = 2.5f, stunGuard = PumpkinButtStunGuard },
+            new() { name = "Bee_Boss", minion = "Bee_Small", stunGuard = WhiteBossStunGuard, minionShare = 0.5f },
+            new() { name = "Bee_Boss_PumpkinButt", minion = "Bee_Small", stunGuard = PumpkinButtStunGuard },
         };
 
         // Mini bosses wind up from this far (metres), so their leaps reach the player from further away.
@@ -141,21 +150,22 @@ namespace Game.EditorTools
             brain.FindProperty("callWhenFleeing").boolValue = true;
             brain.FindProperty("minionGap").vector2Value = new Vector2(0.15f, 0.35f);
             brain.FindProperty("aggressiveBoss").boolValue = true;
-            string extra = "";
+            brain.FindProperty("stunGuardSeconds").floatValue = boss.stunGuard;
+            brain.FindProperty("maxStunSeconds").floatValue = MiniBossStunCap;
+            string extra = $", stun cap {MiniBossStunCap}, stun guard {boss.stunGuard}";
             if (boss.walks)
             {
                 // They call as they run away (both at the same share of health).
                 brain.FindProperty("callBelowHealth").floatValue = brain.FindProperty("fleeBelowHealth").floatValue;
                 brain.FindProperty("boss").FindPropertyRelative("health").vector2IntValue = boss.health;
                 if (boss.speed > 0f) brain.FindProperty("boss").FindPropertyRelative("speed").floatValue = boss.speed;
-                brain.FindProperty("stunGuardSeconds").floatValue = boss.stunGuard;
                 brain.FindProperty("attackRange").floatValue = BossAttackRange;
                 extra = boss.name.StartsWith("Spider") ? Pounce(brain.FindProperty("attacks")) : LongerFaceLeap(brain.FindProperty("attacks"));
 
                 var hits = new SerializedObject(root.GetComponent<Game.Combat.EnemyHitDamage>());
                 hits.FindProperty("toughness").floatValue = boss.toughness;
                 hits.ApplyModifiedPropertiesWithoutUndo();
-                extra = $", health {boss.health}, toughness {boss.toughness}, stun guard {boss.stunGuard}" +
+                extra = $", health {boss.health}, toughness {boss.toughness}, stun cap {MiniBossStunCap}, stun guard {boss.stunGuard}" +
                         (boss.speed > 0f ? $", speed {boss.speed}" : "") + $", {extra}";
             }
             brain.ApplyModifiedPropertiesWithoutUndo();

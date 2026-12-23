@@ -222,6 +222,19 @@ MonoBehaviour:
   mouth: {fileID: 1912163633386652479}
   waddle: {x: 9, y: 0.04}
   waddlePerSecond: 2.2
+  spillChance: 0.4
+  spillBooks:
+  - {fileID: 8350737783577158643, guid: fc2cf2a927eec0643bf00958c748cc98, type: 3}
+  - {fileID: 8350737783577158643, guid: 8c2e2b336822dfd4ba89169017626509, type: 3}
+  - {fileID: 8350737783577158643, guid: 3233d42616aa492489bda9a03d72aef2, type: 3}
+  - {fileID: 8350737783577158643, guid: d0ef91f4dbef0814b8ac1c8ee238ea4e, type: 3}
+  spillBoxes:
+  - {fileID: 936478556243301555, guid: 253a601c1505b47459b484f46ab69527, type: 3}
+  - {fileID: 936478556243301555, guid: 6b4505ef96fbdb14e80642006716ec55, type: 3}
+  - {fileID: 936478556243301555, guid: ca5e683eb456911458feecc6c0365434, type: 3}
+  springStep: {fileID: 8300000, guid: 2a18fe194d3cee849aae362ae1a150f4, type: 3}
+  springVolume: 0.24
+  extraBounce: 0.065
   breakOutEffects:
   - {fileID: 4774269423018728791, guid: 3c4f55c5d9be4b346857052d93e47c57, type: 3}
   - {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}

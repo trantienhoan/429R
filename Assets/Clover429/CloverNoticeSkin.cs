@@ -8,13 +8,15 @@ namespace Clover429
 {
     /// <summary>
     /// Dresses one of the game's notices in the Clover Knight look while the game runs: the health and safety warning,
-    /// the tutorial notice (pages in front of the player and boards floating above something alike), or the save notice
-    /// (the loading screen and the small Saved sign). A bevelled gold rim round deep green enamel takes the place of the
+    /// the tutorial notice (pages in front of the player and boards floating above something alike), the save notice
+    /// (the loading screen and the small Saved sign), or the save-slot menu (user 2026-12-23: its old purple look). A bevelled gold rim round deep green enamel takes the place of the
     /// old dark (or wooden) background, a small raised clover sits on the top edge, titles and footers are gold, texts
     /// ivory, and long texts in the readable body font. While a page can't be closed yet (its reading time), a gold bar
     /// fills where the "Pull a trigger" line comes, so an early press isn't a mystery.
     /// It never deletes or moves anything of the notice: the old backgrounds are only made see-through, and the owner
-    /// (HealthWarning, TutorialNotice, SaveNotice) still lays out, shows, hides and closes it. Show Clover off brings the
+    /// (HealthWarning, TutorialNotice, SaveNotice, SaveSlotMenu) still lays out, shows, hides and closes it. On the slot menu
+    /// the keys' pointed-at and pressed tints go to their Clover faces, the selected slot gets the bright gold edge and
+    /// the hold to start fills gold (not red). Show Clover off brings the
     /// old look back at once. Tools > 429 Game > Clover Knight > Install Notice Skins adds it; it never saves the scene.
     /// </summary>
     [AddComponentMenu("429 Game/Clover Notice Skin")]
@@ -25,6 +27,7 @@ namespace Clover429
             HealthWarning,
             TutorialNotice,
             SaveNotice,
+            SaveSlotMenu,
         }
 
         [Tooltip("Off = the notice's old look (switch it in Play too).")]
@@ -50,6 +53,32 @@ namespace Clover429
         private static readonly Color Leaf = Hex(0x5CC93B);
         private static readonly Color LeafDark = Hex(0x174F14);
         private static readonly Color LeafLight = Hex(0x9BE878);
+        private static readonly Color Emerald = Hex(0x0D664C);
+        private static readonly Color EmeraldLight = Hex(0x14805F);
+        private static readonly Color Danger = Hex(0xA8322A);
+        private static readonly Color DangerDark = Hex(0x55140F);
+
+        // One save slot's Clover card: its gold edge (bright when selected), green face and gold hold fill, over the old
+        // background (see-through), selection mark (the outline, see-through) and red hold fill (see-through).
+        private sealed class SlotCard
+        {
+            public Image Background;
+            public Behaviour Mark;
+            public RectTransform OldFill;
+            public Graphic OldFillLook;
+            public CloverPlate Edge;
+            public CloverPlate Face;
+            public RectTransform Track;
+            public RectTransform Fill;
+        }
+
+        private readonly List<SlotCard> cards = new();
+        private readonly List<(Button button, Graphic target, ColorBlock colours)> keys = new();
+        private readonly List<(Shadow outline, Color colour)> outlines = new();
+        private RectTransform slotPanel;
+        private SaveSlotMenu slotMenu;
+        // Delete Save's key: green, not red, while it's the way back after Switch Slot.
+        private CloverPlate deleteFace, deleteEdge;
 
         // A bevelled face: its plates, each inset from the panel's edge, and the size its outlines were made for.
         private sealed class Face
@@ -176,6 +205,41 @@ namespace Clover429
                     }
                     break;
                 }
+                case Kind.SaveSlotMenu:
+                {
+                    slotPanel = Child(transform, "Save Slot Panel");
+                    if (slotPanel == null) return;
+                    Hide(slotPanel, "Background");
+                    // The clover sits a little higher here: the title is right under the top edge.
+                    MakeFace(slotPanel, null, true, 1f, 34f);
+                    Tint(slotPanel, "Title", Gold);
+                    for (int i = 1; i <= 3; i++)
+                    {
+                        var slot = Child(slotPanel, "Slot " + i);
+                        if (slot != null) MakeCard(slot);
+                    }
+                    MakeKey(Child(slotPanel, "Start Game"), Gold, GoldDark, DeepGreen);
+                    var delete = Child(slotPanel, "Delete Save");
+                    MakeKey(delete, Danger, DangerDark, Ivory);
+                    slotMenu = GetComponent<SaveSlotMenu>();
+                    var key = delete != null ? delete.Find("Clover Key") : null;
+                    if (key != null)
+                    {
+                        deleteFace = key.Find("Face").GetComponent<CloverPlate>();
+                        deleteEdge = key.Find("Edge").GetComponent<CloverPlate>();
+                    }
+                    var confirm = Child(slotPanel, "Confirm Delete");
+                    if (confirm != null)
+                    {
+                        HideOwn(confirm.GetComponent<Graphic>());
+                        MakeFace(confirm, null, false);
+                        Tint(confirm, "Heading", Gold);
+                        Tint(confirm, "Message", new Color(Ivory.r, Ivory.g, Ivory.b, 0.8f), true);
+                        MakeKey(Child(confirm, "Cancel"), Emerald, EmeraldDark, Ivory);
+                        MakeKey(Child(confirm, "Delete"), Danger, DangerDark, Ivory);
+                    }
+                    break;
+                }
             }
         }
 
@@ -198,6 +262,28 @@ namespace Clover429
                 text.font = on ? bodyFont : font;
                 if (!on) text.fontSharedMaterial = material;
             }
+            // The keys' tints go to their Clover faces (and back).
+            foreach (var (button, target, colours) in keys)
+            {
+                if (button == null) continue;
+                if (on)
+                {
+                    var face = Child(button.transform, "Clover Key")?.Find("Face")?.GetComponent<Graphic>();
+                    if (face == null) continue;
+                    button.targetGraphic = face;
+                    button.colors = CloverTints(colours);
+                }
+                else
+                {
+                    button.targetGraphic = target;
+                    button.colors = colours;
+                }
+            }
+            foreach (var (outline, colour) in outlines)
+            {
+                if (outline != null) outline.effectColor = on ? Color.clear : colour;
+            }
+            if (on) UpdateCards();
         }
 
         // The Clover colour the skin gave it (kept beside the old one).
@@ -219,6 +305,37 @@ namespace Clover429
             UpdateReadBar();
         }
 
+        // After the slot menu's own Update and the holds' (both recolour what this skin keeps see-through).
+        private void LateUpdate()
+        {
+            if (shown && slotPanel != null && slotPanel.gameObject.activeInHierarchy) UpdateCards();
+        }
+
+        // The selected slot's bright edge (the menu's own mark says which), and the hold's gold fill as far as its red one.
+        private void UpdateCards()
+        {
+            if (deleteFace != null && slotMenu != null)
+            {
+                deleteFace.color = slotMenu.IsSwitching ? Emerald : Danger;
+                deleteEdge.color = slotMenu.IsSwitching ? EmeraldDark : DangerDark;
+            }
+            foreach (var card in cards)
+            {
+                if (card.Background != null) card.Background.color = Color.clear;
+                bool selected = card.Mark != null && card.Mark.enabled;
+                card.Edge.color = selected ? Gold : GoldDark;
+                card.Face.color = selected ? EmeraldLight : Emerald;
+                if (card.OldFillLook != null) card.OldFillLook.color = Color.clear;
+                bool holding = card.OldFill != null && card.OldFill.gameObject.activeSelf;
+                if (card.Track.gameObject.activeSelf != holding) card.Track.gameObject.SetActive(holding);
+                if (holding)
+                {
+                    var most = new Vector2(Mathf.Max(0.04f, card.OldFill.anchorMax.x), 1f);
+                    if (card.Fill.anchorMax != most) card.Fill.anchorMax = most;
+                }
+            }
+        }
+
         // The gold bar under the text while the page can't be closed yet: it fills over the reading time, then gives way
         // to the "Pull a trigger" line.
         private void UpdateReadBar()
@@ -234,7 +351,7 @@ namespace Clover429
 
         // Shadow, rim (light top edge, dark bottom edge), inner rim and enamel, behind everything else on the panel, and
         // the clover on the top edge. Plates follow the panel's size (the owners resize their panels per page).
-        private void MakeFace(RectTransform panel, Material material, bool clover, float scale = 1f)
+        private void MakeFace(RectTransform panel, Material material, bool clover, float scale = 1f, float cloverAt = 22f)
         {
             var root = new GameObject("Clover Face", typeof(RectTransform));
             root.layer = panel.gameObject.layer;
@@ -255,7 +372,93 @@ namespace Clover429
             AddPlate(face, box, "Rim Inner", GoldDark, 0.25f, r * 0.85f, b * 0.75f, material);
             AddPlate(face, box, "Enamel", Enamel, 0.35f, r, b * 0.7f, material);
             faces.Add(face);
-            if (clover) MakeClover(panel);
+            if (clover) MakeClover(panel, cloverAt);
+        }
+
+        // A save slot: a gold-edged green card behind its texts, with a gold fill for the hold to start.
+        private void MakeCard(RectTransform slot)
+        {
+            var root = new GameObject("Clover Card", typeof(RectTransform));
+            root.layer = slot.gameObject.layer;
+            var box = (RectTransform)root.transform;
+            box.SetParent(slot, false);
+            box.SetAsFirstSibling();
+            Stretch(box, 0f);
+            made.Add(root);
+
+            var card = new SlotCard
+            {
+                Background = slot.GetComponent<Image>(),
+                Mark = slot.GetComponent<Outline>(),
+                OldFill = Child(slot, "Hold Fill"),
+            };
+            card.OldFillLook = card.OldFill != null ? card.OldFill.GetComponent<Graphic>() : null;
+            if (card.Background != null) HideOwn(card.Background);
+            if (card.OldFillLook != null) HideOwn(card.OldFillLook);
+            if (card.Mark is Shadow outline) outlines.Add((outline, outline.effectColor));
+
+            card.Edge = Plate(box, "Edge", CloverPlate.Shape.Key, GoldDark, 0.2f, null);
+            Stretch(card.Edge.rectTransform, 0f);
+            card.Edge.rectTransform.offsetMin = new Vector2(-4f, -7f);
+            card.Edge.rectTransform.offsetMax = new Vector2(4f, 3f);
+            card.Face = Plate(box, "Face", CloverPlate.Shape.Key, Emerald, 0.3f, null);
+            Stretch(card.Face.rectTransform, 0f);
+            // The hold to start: a gold bar filling along the card's bottom edge, under the texts (not over them).
+            var track = Plate(box, "Hold", CloverPlate.Shape.Key, EmeraldDark, 0.1f, null);
+            card.Track = track.rectTransform;
+            card.Track.anchorMin = Vector2.zero;
+            card.Track.anchorMax = new Vector2(1f, 0f);
+            card.Track.pivot = new Vector2(0.5f, 0f);
+            card.Track.offsetMin = new Vector2(18f, 7f);
+            card.Track.offsetMax = new Vector2(-18f, 21f);
+            var fill = Plate(card.Track, "Fill", CloverPlate.Shape.Key, Gold, 0.3f, null);
+            card.Fill = fill.rectTransform;
+            Stretch(card.Fill, 2f);
+            card.Fill.anchorMax = new Vector2(0.04f, 1f);
+            track.gameObject.SetActive(false);
+            cards.Add(card);
+
+            var button = slot.GetComponent<Button>();
+            if (button != null) keys.Add((button, button.targetGraphic, button.colors));
+            Tint(slot, "Title", Gold);
+            Body(slot, "Info");
+            Body(slot, "Date");
+        }
+
+        // A key of the menu (Start Game, Delete...): its old box see-through, a Clover key (edge and face) behind its label.
+        private void MakeKey(RectTransform key, Color face, Color edge, Color ink)
+        {
+            if (key == null) return;
+            var root = new GameObject("Clover Key", typeof(RectTransform));
+            root.layer = key.gameObject.layer;
+            var box = (RectTransform)root.transform;
+            box.SetParent(key, false);
+            box.SetAsFirstSibling();
+            Stretch(box, 0f);
+            made.Add(root);
+            var back = Plate(box, "Edge", CloverPlate.Shape.Key, edge, 0.2f, null);
+            Stretch(back.rectTransform, 0f);
+            back.rectTransform.offsetMin = new Vector2(-4f, -7f);
+            back.rectTransform.offsetMax = new Vector2(4f, 3f);
+            Stretch(Plate(box, "Face", CloverPlate.Shape.Key, face, 0.3f, null).rectTransform, 0f);
+            HideOwn(key.GetComponent<Graphic>());
+            Tint(key, "Label", ink);
+            var button = key.GetComponent<Button>();
+            if (button != null) keys.Add((button, button.targetGraphic, button.colors));
+        }
+
+        // As the pause screen's keys: a clear lift when pointed at, darker when pressed, faded when it can't be pressed.
+        private static ColorBlock CloverTints(ColorBlock old)
+        {
+            var colours = old;
+            colours.normalColor = new Color(0.92f, 0.92f, 0.92f, 1f);
+            colours.highlightedColor = Color.white;
+            colours.selectedColor = colours.normalColor;
+            colours.pressedColor = new Color(0.74f, 0.8f, 0.76f, 1f);
+            colours.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.55f);
+            colours.colorMultiplier = 1f;
+            colours.fadeDuration = 0.06f;
+            return colours;
         }
 
         private static void AddPlate(Face face, RectTransform parent, string name, Color c, float shade, float inset, float cut,
@@ -269,7 +472,7 @@ namespace Clover429
 
         // A small raised clover on a round gold-ringed badge, centred on the top edge, mostly above it (the titles sit
         // just under the edge).
-        private void MakeClover(RectTransform panel)
+        private void MakeClover(RectTransform panel, float at = 22f)
         {
             var badge = new GameObject("Clover Badge", typeof(RectTransform));
             badge.layer = panel.gameObject.layer;
@@ -278,7 +481,7 @@ namespace Clover429
             box.anchorMin = box.anchorMax = new Vector2(0.5f, 1f);
             box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(76f, 76f);
-            box.anchoredPosition = new Vector2(0f, 22f);
+            box.anchoredPosition = new Vector2(0f, at);
             made.Add(badge);
 
             Disc(box, "Shadow", new Color(0f, 0.04f, 0.02f, 0.45f), 80f, 0f, -5f);
@@ -356,6 +559,21 @@ namespace Clover429
             if (graphic == null) return;
             colours.Add((graphic, graphic.color));
             hidden.Add(graphic);
+        }
+
+        // A graphic of the owner's own made see-through (its colour kept for the old look).
+        private void HideOwn(Graphic graphic)
+        {
+            if (graphic == null || hidden.Contains(graphic)) return;
+            colours.Add((graphic, graphic.color));
+            hidden.Add(graphic);
+        }
+
+        // A text in the body font, its colour left to the owner.
+        private void Body(RectTransform panel, string name)
+        {
+            if (bodyFont == null || !(Child(panel, name)?.GetComponent<TMP_Text>() is { } text) || text.font == bodyFont) return;
+            fonts.Add((text, text.font, text.fontSharedMaterial));
         }
 
         private void Tint(RectTransform panel, string name, Color c, bool body = false)

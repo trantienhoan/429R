@@ -27,6 +27,34 @@ namespace Game.Enemies
         /// <summary>True while sliding back or standing stunned afterwards.</summary>
         public bool IsKnockedBack => pushing;
 
+        /// <summary>When the push running now ends (Time.time): its hold, slide and stand; now if none runs.</summary>
+        public float EndsAt => pushing ? Mathf.Max(Time.time, heldUntil) + Mathf.Max(0f, duration + stunTime - elapsed) : Time.time;
+
+        /// <summary>How far the push running now still has to go (metres), and how long it stands after it; 0 if none runs.</summary>
+        public float DistanceLeft => pushing ? Mathf.Max(0f, distance - moved) : 0f;
+        public float StandLeft => pushing ? Mathf.Max(0f, stunTime - Mathf.Max(0f, elapsed - duration)) : 0f;
+
+        /// <summary>
+        /// Makes the push running now end by then (Time.time; a mini boss's stun cap): its stand is cut first, then the
+        /// hold before it; the slide itself only if it alone is longer (never stopped midair).
+        /// </summary>
+        public void FitWithin(float endBy)
+        {
+            if (!pushing || float.IsInfinity(endBy)) return;
+            float over = EndsAt - endBy;
+            if (over <= 0f) return;
+            float cut = Mathf.Min(stunTime, over);
+            stunTime -= cut;
+            over -= cut;
+            if (over > 0f && heldUntil > Time.time)
+            {
+                cut = Mathf.Min(heldUntil - Time.time, over);
+                heldUntil -= cut;
+                over -= cut;
+            }
+            if (over > 0f) duration = Mathf.Max(0.05f, duration - over);
+        }
+
         /// <summary>
         /// The push waits until then (Time.time), the enemy standing still: a hit freeze (Hit Freeze), so it stops dead
         /// first and then flies. Earlier than now: no wait.

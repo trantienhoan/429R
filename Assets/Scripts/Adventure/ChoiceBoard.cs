@@ -28,6 +28,8 @@ namespace Game.Adventure
             // What it gives or whether it counts ("Campaign rewards", "Practice: nothing counts").
             public string tag = "";
             public GameObject model;
+            // A small white sign in the card's corner, next to the model.
+            public Sprite sign;
             // Asks this and wants a second press ("SURE?"). Null: one press.
             public string sure;
             // A plain button under the cards instead of a card.
@@ -306,6 +308,12 @@ namespace Game.Adventure
                 // A little out of the card, towards the eyes.
                 rect.anchoredPosition3D = new Vector3(0f, -PictureHeight * 0.5f - 2f, -0.055f / look.scale);
                 ModelLook.Make(c.model, holder.transform, PictureHeight * 0.86f * look.scale, card: true);
+                if (c.sign != null)
+                {
+                    var sign = WorldUI.CreateImage("Sign", face.transform, Color.white);
+                    sign.sprite = c.sign;
+                    WorldUI.Place(sign, 8f, 8f, 46f, 46f);
+                }
             }
             Note(c, face, label);
         }

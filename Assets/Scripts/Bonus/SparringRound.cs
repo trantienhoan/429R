@@ -19,8 +19,8 @@ namespace Game.Bonus
     /// - "FISTS UP!" over its head: the first bell rings when the player puts the guard up (both fists in front of the
     ///   face) or punches it, or after Start After.
     /// - Rounds (3 x 28 s, 3 s rests; each round it's quicker and trickier): the board over its head shows the round, the
-    ///   time, the candies and its stamina (a bar for each punch it has left; white while it's winded); ticks in the last
-    ///   seconds; a bell at each start and end. The song (the jigsaw's 90 s songs) ends with the last bell.
+    ///   time, the candies, its STAMINA (a bar for each punch it has left; white while it's winded) and its KO meter (fills
+    ///   to the next knockdown); ticks in the last seconds; a bell at each start and end. The song (the jigsaw's 90 s songs) ends with the last bell.
     /// - After the last bell: the board shows HITS and KNOCKDOWNS, the man bows and pops away, the candies won pour out
     ///   where its head was and the Candy Helmet feeds them to the player; then the round is over (Finished).
     /// Its landed punches take candies and health (user 2026-12-15; never the last of it: no dying in here). Inside it the
@@ -77,6 +77,9 @@ namespace Game.Bonus
         [Tooltip("A sound with the K.O. (e.g. a cheer). Empty: the bells only.")]
         [SerializeField] private AudioClip koSound;
         [Range(0f, 1f)] [SerializeField] private float koVolume = 1f;
+        [Tooltip("How much of what the picked level adds to his daze counts here (Pumpkin Boxer's Daze By Pick: Easy 1, Hard " +
+                 "1.4, Expert 1.8; Free Play too). 1 = all; less if a K.O. in one round is out of reach.")]
+        [Range(0f, 1f)] [SerializeField] private float pickShare = 1f;
 
         [Header("His punches hurt (user 2026-12-15: \"the expert snowman ... I can't feel no damage he did\")")]
         [Tooltip("His landed punches take health as well as candies, as the Boxing Gate's do (the PlayerHealth FSM's " +
@@ -148,10 +151,6 @@ namespace Game.Bonus
         private Vector3 chestAt;
         private TextMeshPro board;
         private string boardText;
-        // The stamina line, as last made (see Bar).
-        private string barText = "";
-        private int barAll = -1, barLeft = -1, barLevel = -1;
-        private bool barWhite;
         private Transform head;
         private AudioSource song;
         private float nextHush;
@@ -333,6 +332,7 @@ namespace Game.Bonus
             var facing = eyes != null ? Flat(eyes.position - spot) : -Flat(transform.forward);
             man = Instantiate(boxer, spot, Quaternion.identity, SpawnedStuff());
             man.Difficulty = Level;
+            man.DazeTimes = man.DazeTimesFor(Level, pickShare);
             if (bout != null) man.Mood = bout.mood;
             var trial = StageTrials.I.sparring;
             man.Teach = trial;
@@ -582,25 +582,9 @@ namespace Game.Bonus
             return whole / 60 + ":" + (whole % 60).ToString("00");
         }
 
-        // His stamina, a line under the board: a bar for each punch he has left in his level's colour, the used ones dim;
-        // white while he's winded, coming back bar by bar. (Made again only when it changes.)
-        private string Bar()
-        {
-            int all = man != null ? man.StaminaMax : 0;
-            if (all <= 0) return "";
-            int left = Mathf.Clamp(Mathf.FloorToInt(man.Stamina + 0.01f), 0, all);
-            bool white = man.Winded;
-            int level = (int)Level;
-            if (all == barAll && left == barLeft && white == barWhite && level == barLevel) return barText;
-            barAll = all;
-            barLeft = left;
-            barWhite = white;
-            barLevel = level;
-            var lit = white ? "FFFFFF" : ColorUtility.ToHtmlStringRGB(LevelColours[Mathf.Clamp(level, 0, LevelColours.Length - 1)]);
-            barText = "\n<cspace=0.12em><color=#" + lit + ">" + new string('|', left) + "</color><color=#FFFFFF18>" +
-                      new string('|', all - left) + "</color></cspace>";
-            return barText;
-        }
+        // Under the board: his stamina and how near he is to going down (Pumpkin Boxer's Meters), and this round's
+        // knockdowns when enough of them are a K.O.
+        private string Bar() => man == null ? "" : man.Meters(LevelColours[Mathf.Clamp((int)Level, 0, LevelColours.Length - 1)], DownsThisRound, koKnockdowns);
 
         // Ticks over a round's last Warn Seconds.
         private void Tick()

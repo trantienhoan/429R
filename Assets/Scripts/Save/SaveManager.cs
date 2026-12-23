@@ -108,6 +108,8 @@ namespace Game.Saving
 
         // The slot whose save was last read this session (the unlocks start empty when another one is read).
         private static int lastReadSlot;
+        // Switch Slot: the rest health kept before it (put back if the scene doesn't load after all).
+        private static float restBefore = -1f;
 
         public static SaveManager Instance { get; private set; }
 
@@ -122,6 +124,12 @@ namespace Game.Saving
         /// when the scene reloads (Re-Dream).
         /// </summary>
         public static int CurrentSlot { get; private set; }
+
+        /// <summary>
+        /// The save slot just left with Switch Slot (the pause menu), until one is picked again; else 0. The start menu
+        /// marks its card "Last played" and always asks then. Only a note: no file is read or written for it.
+        /// </summary>
+        public static int LastPlayedSlot { get; private set; }
 
         /// <summary>Whether the picked slot's save has been read in this scene (the game only saves after that).</summary>
         public static bool IsLoaded => Instance != null && Instance.loaded;
@@ -156,6 +164,8 @@ namespace Game.Saving
             Profile = DefaultProfile;
             CurrentSlot = 0;
             lastReadSlot = 0;
+            LastPlayedSlot = 0;
+            restBefore = -1f;
             SlotChosen = null;
             CheckpointSaved = null;
         }
@@ -232,6 +242,7 @@ namespace Game.Saving
 
             // No Save Manager in the scene: nothing to read, but the choice still counts.
             CurrentSlot = slot;
+            LastPlayedSlot = 0;
             SlotChosen?.Invoke(slot);
             return true;
         }
@@ -366,11 +377,15 @@ namespace Game.Saving
             // No start menu in the scene: slot 1, so the game doesn't wait for a choice nobody can make.
             if (FindAnyObjectByType<SaveSlotMenu>() == null)
             {
-                Debug.LogWarning("[SaveManager] There's no Save Slot Menu in the scene, so save slot 1 is used. " +
+                int slot = FallbackSlot;
+                Debug.LogWarning($"[SaveManager] There's no Save Slot Menu in the scene, so save slot {slot} is used. " +
                                  "Run Tools > 429 Game > Menu > Set Up Save Slot Menu.", this);
-                ReadSlot(1);
+                ReadSlot(slot);
             }
         }
+
+        /// <summary>The slot played when nobody can be asked: the one Switch Slot just left, else slot 1.</summary>
+        public static int FallbackSlot => IsValidSlot(LastPlayedSlot) ? LastPlayedSlot : 1;
 
         private void OnDestroy()
         {
@@ -385,6 +400,8 @@ namespace Game.Saving
                 PlayerLevel.Changed -= MarkChanged;
                 Checkpoints.Changed -= MarkChanged;
                 Checkpoints.Reached -= OnCheckpointReached;
+                BonusScores.Changed -= MarkChanged;
+                WhackScores.Changed -= MarkChanged;
                 ShowOnce.Changed -= MarkChanged;
                 PicturePuzzle.PlaysChanged -= MarkChanged;
                 Game.Adventure.AdventureRun.Changed -= MarkChanged;
@@ -435,20 +452,7 @@ namespace Game.Saving
         /// </summary>
         public void ResetProgress()
         {
-            if (inventory != null)
-            {
-                inventory.LoadSaveData(null);
-                inventory.LoadStatsSaveData(null);
-            }
-            if (shop != null) shop.LoadSaveData(null);
-            Unlocks.Reset();
-            PlayerBoosts.Reset();
-            PlayerLevel.Load(null);
-            Checkpoints.Reset();
-            BonusScores.Reset();
-            WhackScores.Reset();
-            PicturePuzzle.LoadPlays(0);
-            Game.Adventure.AdventureRun.LoadSaveData(null, "");
+            EmptyMemory();
 
             int slot = CurrentSlot;
             if (slot > 0)
@@ -467,6 +471,84 @@ namespace Game.Saving
             loaded = false;
             dirty = false;
             ForgetSlot();
+        }
+
+        // Everything a save slot holds, as with no save: only in memory, no file is touched.
+        private void EmptyMemory()
+        {
+            if (inventory != null)
+            {
+                inventory.LoadSaveData(null);
+                inventory.LoadStatsSaveData(null);
+            }
+            if (shop != null) shop.LoadSaveData(null);
+            Unlocks.Reset();
+            PlayerBoosts.Reset();
+            PlayerLevel.Load(null);
+            Checkpoints.Reset();
+            BonusScores.Reset();
+            WhackScores.Reset();
+            PicturePuzzle.LoadPlays(0);
+            Game.Adventure.AdventureRun.LoadSaveData(null, "");
+        }
+
+        /// <summary>
+        /// Switch Slot (the pause menu), step 1: writes the slot being played, with this health for when it's picked
+        /// again (0 or less: none), and only then lets go of it, so the start menu asks for a slot once the scene has
+        /// loaded again. All or nothing: false if it couldn't be written, and then the slot, the health kept before and
+        /// the next automatic save are as they were. No other slot's file is touched.
+        /// </summary>
+        public bool SaveAndLetGo(float health)
+        {
+            if (!loaded || inventory == null || !IsValidSlot(CurrentSlot) || Game.Bonus.Practice.HoldsSaves) return false;
+
+            float before = Checkpoints.RestHealth;
+            bool saved = false;
+            try
+            {
+                if (health > 0f) Checkpoints.Rest(health);
+                saved = SaveNow();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SaveManager] Couldn't save slot {CurrentSlot} to leave it ({e.Message}).", this);
+            }
+            if (!saved)
+            {
+                Checkpoints.Rest(before);
+                dirty = true;
+                saveAt = Time.unscaledTime + RetryDelay;
+                return false;
+            }
+
+            restBefore = before;
+            int slot = CurrentSlot;
+            // From here nothing is written any more: not by a change, losing focus, or the scene closing.
+            loaded = false;
+            dirty = false;
+            ForgetSlot();
+            LastPlayedSlot = slot;
+            Debug.Log($"[SaveManager] Save slot {slot} is saved and let go of (Switch Slot).", this);
+            return true;
+        }
+
+        /// <summary>Switch Slot, step 2, the scene is loading again: what the old slot holds is out of memory, so none of it
+        /// reaches the slot picked next.</summary>
+        public void ForgetProgress()
+        {
+            if (loaded || CurrentSlot > 0) return;
+            EmptyMemory();
+            HutongGames.PlayMaker.Actions.SeedsIntoSoil.SetPieces(0, 0);
+        }
+
+        /// <summary>Switch Slot, instead of step 2, the scene couldn't load: the slot let go of is being played again.</summary>
+        public void TakeBack()
+        {
+            if (loaded || CurrentSlot > 0 || !IsValidSlot(LastPlayedSlot)) return;
+            CurrentSlot = lastReadSlot = LastPlayedSlot;
+            LastPlayedSlot = 0;
+            loaded = true;
+            Checkpoints.Rest(restBefore);
         }
 
         /// <summary>Writes the save slot now. Returns false if it couldn't (no slot read yet, or the reason is logged).</summary>
@@ -543,6 +625,7 @@ namespace Game.Saving
 
             FindParts();
             CurrentSlot = slot;
+            LastPlayedSlot = 0;
             Load();
             Subscribe();
             SlotChosen?.Invoke(slot);

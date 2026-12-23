@@ -479,6 +479,18 @@ namespace Game.Enemies
         private Vector3 modelHome;
         private float bornAt;
         private float shownGrowth = 1f;
+        [Header("Christmas fat snowman")]
+        [SerializeField, Range(0f, 1f)] private float spillChance = 0.4f;
+        [SerializeField] private GameObject[] spillBooks, spillBoxes;
+        [SerializeField] private AudioClip springStep;
+        [SerializeField, Range(0f, 1f)] private float springVolume = 0.24f;
+        [SerializeField, Range(0f, 0.15f)] private float extraBounce = 0.065f;
+        private const int SpillLimit = 16;
+        private static readonly List<GameObject> spilled = new();
+        private static readonly int WalkState = Animator.StringToHash("Walk");
+        private bool winter;
+        private int lastStep = -1;
+        private float bounceOffset;
         private float waddleClock;
         private float nextLook;
         private float nextLaugh;
@@ -543,6 +555,7 @@ namespace Game.Enemies
         {
             Alive = 0;
             everyone.Clear();
+            spilled.Clear();
             Broke = null;
         }
 
@@ -554,12 +567,14 @@ namespace Game.Enemies
 
         private void OnDisable()
         {
+            RemoveBounce();
             Alive--;
             everyone.Remove(this);
         }
 
         private void Start()
         {
+            winter = Themes.ThemeState.Is(Themes.ThemeState.Christmas);
             agent = GetComponent<NavMeshAgent>();
             agent.updateRotation = false;
             if (agent.isOnNavMesh) agent.isStopped = true;
@@ -614,6 +629,7 @@ namespace Game.Enemies
 
         private void Update()
         {
+            RemoveBounce();
             if (phase == Phase.Gone || beingEaten) return;
             FlySwallows();
             Grow();
@@ -1432,6 +1448,7 @@ namespace Game.Enemies
                 if (effect != null) EffectPool.Play(effect, transform.position + Vector3.up * 0.1f, stompEffectSize * Size * weight);
             }
             if (stompSound != null && speaker != null) speaker.PlayOneShot(stompSound, hop ? 0.7f : 1f);
+            if (winter && hop && springStep != null && speaker != null) speaker.PlayOneShot(springStep, springVolume);
             if (jiggle != null) jiggle.Hit(HitWobble);
             if (!hop) StompBlast();
             var feet = PlayerFeet();
@@ -1733,9 +1750,56 @@ namespace Game.Enemies
             var stuff = SpawnedStuff();
             var parts = BurstInto(stuff);
             if (!popped) DropCandies(stuff, parts);
+            if (winter && !popped && !noReward && stuff != null && Random.value < spillChance)
+                SpillProps(stuff, parts);
             if (exp > 0 && !noReward) Game.Leveling.PlayerLevel.AddExp(exp);
             Broke?.Invoke(this);
             Destroy(gameObject);
+        }
+
+        // Use the room's normal cleanup parent. Never evict a prop that a player might be holding.
+        private void SpillProps(Transform stuff, Collider[] piecesInAir)
+        {
+            if (spillBooks == null || spillBooks.Length == 0 || spillBoxes == null || spillBoxes.Length == 0) return;
+            spilled.RemoveAll(item => item == null || !item.activeInHierarchy);
+            int count = Mathf.Min(Random.Range(6, 9), SpillLimit - spilled.Count);
+            if (count <= 0) return;
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            if (!NavMesh.SamplePosition(transform.position, out var floor, 1.5f, filter)) return;
+            float start = Random.Range(0f, 360f);
+            float ring = Mathf.Clamp(radius * Size + 0.65f, 1.05f, 1.8f);
+            int made = 0;
+            // Try the gaps between the first set of spokes if furniture blocked a spot.
+            for (int i = 0; i < 16 && made < count; i++)
+            {
+                float angle = start + 45f * (i % 8) + (i >= 8 ? 22.5f : 0f);
+                var dir = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                var landing = floor.position + dir * ring;
+                if (NavMesh.Raycast(floor.position, landing + dir * 0.35f, out _, filter)) continue;
+                if (head != null && Vector3.ProjectOnPlane(head.position - landing, Vector3.up).sqrMagnitude < 1f) continue;
+                var at = landing + Vector3.up * 0.38f;
+                if (Physics.CheckSphere(at, 0.31f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                bool book = made % 2 == 0;
+                var choices = book ? spillBooks : spillBoxes;
+                var prefab = choices[Random.Range(0, choices.Length)];
+                if (prefab == null) continue;
+                var rotation = Quaternion.Euler(0f, angle, 0f) * Quaternion.Euler(book ? 90f : 0f, 0f, 0f);
+                var item = Instantiate(prefab, at, rotation, stuff);
+                // Both enemy components read the per-instance roll in Start.
+                if (item.TryGetComponent<BoxBomb>(out var bomb)) bomb.Rolled = BoxKind.Normal;
+                if (item.TryGetComponent<SpitterBox>(out var spitter)) spitter.Rolled = BoxKind.Normal;
+                foreach (var col in item.GetComponentsInChildren<Collider>())
+                    foreach (var piece in piecesInAir)
+                        if (piece != null && piece.enabled && piece.gameObject.activeInHierarchy)
+                            Physics.IgnoreCollision(col, piece);
+                if (item.TryGetComponent<Rigidbody>(out var body) && !body.isKinematic)
+                {
+                    body.linearVelocity = dir * 0.35f + Vector3.up * Random.Range(1.25f, 2.1f);
+                    body.angularVelocity = Vector3.up * Random.Range(-3f, 3f);
+                }
+                spilled.Add(item);
+                made++;
+            }
         }
 
         private Collider[] BurstInto(Transform stuff)
@@ -1784,6 +1848,35 @@ namespace Game.Enemies
         }
 
         // Rocks from side to side round its foot as it walks, a little hop at each step. An animation does that instead.
+        private void RemoveBounce()
+        {
+            if (bounceOffset != 0f && model != null) model.localPosition -= Vector3.up * bounceOffset;
+            bounceOffset = 0f;
+        }
+
+        // The animated walk has two contacts per cycle. Only move the visual child, never the agent.
+        private void LateUpdate()
+        {
+            if (!winter || animator == null || model == null || beingEaten || phase == Phase.Gone ||
+                !animator.isActiveAndEnabled || agent == null || !agent.isOnNavMesh || agent.velocity.sqrMagnitude < 0.01f ||
+                (knockback != null && knockback.IsKnockedBack) ||
+                (phase == Phase.Giant && (hopping || stomp != StompStep.Coming)))
+            {
+                lastStep = -1;
+                return;
+            }
+            var state = animator.GetCurrentAnimatorStateInfo(0);
+            if (state.shortNameHash != WalkState || animator.IsInTransition(0)) { lastStep = -1; return; }
+            float step = state.normalizedTime * 2f;
+            int contact = Mathf.FloorToInt(step);
+            if (lastStep >= 0 && contact > lastStep && phase != Phase.Giant && speaker != null && springStep != null)
+                speaker.PlayOneShot(springStep, springVolume);
+            lastStep = contact;
+            float t = step - contact;
+            bounceOffset = extraBounce * 4f * t * (1f - t) / Size;
+            model.localPosition += Vector3.up * bounceOffset;
+        }
+
         private void Waddle(float speed)
         {
             if (model == null || animator != null) return;

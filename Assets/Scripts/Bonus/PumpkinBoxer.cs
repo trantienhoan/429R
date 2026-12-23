@@ -672,6 +672,11 @@ namespace Game.Bonus
         [Tooltip("It looks tired from this share of the daze that knocks it down.")]
         [Range(0f, 1f)] [SerializeField] private float tiredAtDaze = 0.65f;
 
+        [Header("Tougher by the level the player picked (user plan 429-UI-Slots-Boxing, 2026-12-23)")]
+        [Tooltip("Times the daze that knocks it down, by the level the PLAYER picked, not its own: x Easy, y Hard, z Expert. " +
+                 "The Boxing Gate and the Sparring Round set it once as it comes (Daze Times For); anything else keeps 1.")]
+        [SerializeField] private Vector3 dazeByPick = new(1f, 1.4f, 1.8f);
+
         [Header("Its defence (its level says how often)")]
         [Tooltip("A fist this fast (m/s) coming at its head within Notice Distance of it is a punch it sees.")]
         [Min(0.5f)] [SerializeField] private float noticeSpeed = 1f;
@@ -978,6 +983,10 @@ namespace Game.Bonus
         private Vector3 sideOff;
         private float sideUntil, nextSideAt;
         private bool dashing;
+        // The meters' words, and what they were made from (see Meters).
+        private string meters = "";
+        private (int all, int left, int ko, int downs, int of, bool white, Color lit) metersFrom = (-1, 0, 0, 0, 0, false, default);
+        private const int KoBars = 10;
         // The Boxing Gate's knobs (see Size Times, Knock Share, Daze Times, Glow Colour).
         private float sizeTimes = 1f, knockShare = 1f, dazeTimes = 1f;
         private Color glowColour = Color.clear;
@@ -1366,6 +1375,14 @@ namespace Game.Bonus
             set => dazeTimes = Mathf.Max(0.2f, value);
         }
 
+        /// <summary>The Daze Times for the level the player picked (Daze By Pick). Share: how much of what it adds (1 = all;
+        /// 0.5 of Expert's 1.8 = 1.4). Works on the prefab too.</summary>
+        public float DazeTimesFor(Level picked, float share = 1f)
+        {
+            float times = picked == Level.Devil ? dazeByPick.z : picked == Level.Hard ? dazeByPick.y : dazeByPick.x;
+            return 1f + (times - 1f) * share;
+        }
+
         /// <summary>Its gloves glow this colour instead of its level's (alpha 0 = its level's).</summary>
         public Color GlowColour
         {
@@ -1379,6 +1396,32 @@ namespace Game.Bonus
 
         /// <summary>The daze that knocks it down now (its level and round, times Daze Times): for the gate's meter.</summary>
         public float KnockdownDaze => style != null ? Pick(style.knockdownAt, round - 1, 8f) * dazeTimes : 8f;
+
+        /// <summary>
+        /// Two lines for the board over it: STAMINA, a bar for each punch it has left (the used ones dim; white while it's
+        /// winded), and KO, filling up to its next knockdown (Daze of Knockdown Daze; empty again once it's down), with
+        /// the knockdowns beside it when more than one counts ("DOWN 1/3"). Made again only when something in it changes.
+        /// </summary>
+        public string Meters(Color lit, int downs, int downsToEnd)
+        {
+            int all = StaminaMax;
+            int left = Mathf.Clamp(Mathf.FloorToInt(breath + 0.01f), 0, all);
+            float share = Mathf.Clamp01(daze / Mathf.Max(0.01f, KnockdownDaze));
+            // (A first hit shows; full only as it goes down.)
+            int ko = share <= 0f ? 0 : Mathf.Clamp(Mathf.FloorToInt(share * KoBars + 0.01f), 1, KoBars);
+            var from = (all, left, ko, downs, downsToEnd, winded, lit);
+            if (from.Equals(metersFrom)) return meters;
+            metersFrom = from;
+            string line = "";
+            if (all > 0) line = "\n" + BarLine("STAMINA", ColorUtility.ToHtmlStringRGB(winded ? Color.white : lit), left, all);
+            line += "\n" + BarLine("KO", "FFD240", ko, KoBars);
+            if (downsToEnd > 1) line += "  <size=70%>DOWN " + downs + "/" + downsToEnd + "</size>";
+            return meters = line;
+        }
+
+        private static string BarLine(string label, string lit, int on, int all) =>
+            "<size=70%>" + label + "</size> <cspace=0.12em><color=#" + lit + ">" + new string('|', on) + "</color><color=#FFFFFF18>" +
+            new string('|', all - on) + "</color></cspace>";
 
         /// <summary>For tests (right-click in Play too): knocked down now, as if its daze ran out (built and standing only).</summary>
         [ContextMenu("Test: Knock It Down")]
@@ -3720,11 +3763,13 @@ namespace Game.Bonus
             Touched++;
             if (building || mode == Mode.Down || mode == Mode.Gone) return;
             // One punch counts once per hand (a fist can touch two pumpkins, or bounce off one); a shoulder it clips on the
-            // way passes it on (a hook brushing the shoulder still lands on the jaw).
+            // way passes it on (a hook brushing the shoulder still lands on the jaw). The same stroke never counts again,
+            // however long it is (a push leant in); a fist with no stroke is the end of its last punch still moving (the
+            // glove arriving behind its flying fist as the player steps in): not a new one for a moment.
             if (p.By != null)
             {
                 if (lastBy.TryGetValue(p.By, out var last) &&
-                    ((p.Stroke != 0 && p.Stroke == last.stroke && Time.time - last.at < 0.35f) || Time.time - last.at < 0.12f))
+                    ((p.Stroke != 0 && p.Stroke == last.stroke) || Time.time - last.at < (p.Stroke == 0 ? 0.35f : 0.12f)))
                     return;
                 if (hit.shoulder == null) lastBy[p.By] = (p.Stroke, Time.time);
             }
@@ -4417,7 +4462,7 @@ namespace Game.Bonus
             if (t < crazyUntil) return Face.Crazy;
             if (mode == Mode.Open || t < flinchUntil || (Broken(gloves[0]) && Broken(gloves[1]))) return Face.Scared;
             if (mode == Mode.LowGuard || (mode == Mode.Waiting && fought)) return Face.Tired;
-            if (fighting && daze >= Pick(style.knockdownAt, round - 1, 8f) * tiredAtDaze) return Face.Tired;
+            if (fighting && daze >= KnockdownDaze * tiredAtDaze) return Face.Tired;
             return Face.Fight;
         }
 

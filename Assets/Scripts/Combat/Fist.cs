@@ -1800,8 +1800,10 @@ namespace Game.Combat
         }
 
         // The time between two flying punches from this hand now: Fly Cooldown, shorter with each Explosive Fist point.
-        private float FlyCooldownNow =>
-            Mathf.Max(MinFlyCooldown, FlyCooldown * (1f - explosiveFistFaster * Game.Leveling.PlayerLevel.ExplosiveFist));
+        private float FlyCooldownNow => FlyWait(Game.Leveling.PlayerLevel.ExplosiveFist);
+
+        /// <summary>The seconds between two flying punches of this hand with this many Explosive Fist points (for the Level Up menu).</summary>
+        public float FlyWait(int explosiveFist) => Mathf.Max(MinFlyCooldown, FlyCooldown * (1f - explosiveFistFaster * explosiveFist));
 
         private Vector3 InPlayArea(Vector3 point)
         {

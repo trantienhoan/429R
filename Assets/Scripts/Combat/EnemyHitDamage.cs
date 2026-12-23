@@ -131,6 +131,8 @@ namespace Game.Combat
         private Knockback knockback;
         private NavMeshAgent agent;
         private SpiderBrain brain;
+        // The pumpkin boss's brain, if this is it: within its Stun Guard its hits don't freeze it.
+        private PumpkinBossBrain giant;
         // When each fist or thing may hurt it again (Hit Cooldown).
         private readonly Dictionary<UnityEngine.Object, float> nextHitBy = new();
         // The hit freeze: its own, and until when the one running now holds it (a knock-back waits for it).
@@ -323,6 +325,7 @@ namespace Game.Combat
         private void Awake()
         {
             TryGetComponent(out brain);
+            TryGetComponent(out giant);
         }
 
         private void OnEnable()
@@ -581,6 +584,10 @@ namespace Game.Combat
         {
             float seconds = Settings.FreezeSeconds(hit, killed);
             if (seconds <= 0f) return;
+            // A mini boss stopped or guarded by an earlier hit isn't frozen again (its attack goes on); a killing blow is.
+            if (!killed && !dead && brain != null && brain.StunProtected) return;
+            // The pumpkin boss within its Stun Guard: its moves keep their timing.
+            if (!killed && !dead && giant != null && giant.StunProtected) return;
             if (freezer == null && !TryGetComponent(out freezer)) freezer = gameObject.AddComponent<HitFreeze>();
             if (freezer.Freeze(seconds, Settings.FreezeRest, killed)) frozenUntil = freezer.FrozenUntil;
         }
@@ -766,7 +773,9 @@ namespace Game.Combat
             if (knockback == null && !TryGetComponent(out knockback)) knockback = gameObject.AddComponent<Knockback>();
             knockback.Push(center, knockBackDistance * knock.x, knockBackTime, knockBackHop * knock.y, Mathf.Max(knockBackStun, knock.z));
             knockback.Hold(frozenUntil);
-            if (!dead && brain != null && brain.IsBoss) ShowStunned(knockBackTime + knock.z);
+            // A mini boss's Stun Cap: the whole stop (freeze, flight and stand) fits in it, and so do its stars.
+            if (!dead && brain != null) knockback.FitWithin(brain.StunEndBy);
+            if (!dead && brain != null && brain.IsBoss) ShowStunned(Mathf.Min(knockBackTime + knock.z, knockback.EndsAt - Time.time));
         }
 
         // How far its body is from a point (0 inside it).
@@ -1086,8 +1095,10 @@ namespace Game.Combat
                 knockBackHop * (scaled ? scaledHop : 1f), stun);
             // A hit freeze running now: it stops dead first, then flies.
             knockback.Hold(frozenUntil);
+            // A mini boss's Stun Cap: the whole stop (freeze, flight and stand) fits in it, and so do its stars.
+            if (!dead && brain != null) knockback.FitWithin(brain.StunEndBy);
             // A mini boss knocked back and stunned sees stars until it's back on its feet.
-            if (!dead && brain != null && brain.IsBoss) ShowStunned(knockBackTime + stun);
+            if (!dead && brain != null && brain.IsBoss) ShowStunned(Mathf.Min(knockBackTime + stun, knockback.EndsAt - Time.time));
         }
 
         /// <summary>

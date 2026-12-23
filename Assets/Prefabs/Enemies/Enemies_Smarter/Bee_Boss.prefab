@@ -234,7 +234,12 @@ PrefabInstance:
     - target: {fileID: 1902382962154646887, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
       propertyPath: stunGuardSeconds
-      value: 0.5
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1902382962154646887, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: maxStunSeconds
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1902382962154646887, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}

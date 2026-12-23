@@ -198,6 +198,9 @@ namespace Game.Story
             {
                 floorBox = floor.GetComponent<BoxCollider>();
                 if (floorBox != null) FallEdge.AddSafeWalk(floorBox);
+                // With Fairy Dust the dust is the path (user 2026-12-23: "there is a black path, can we remove it"): the
+                // dark slab isn't drawn, its box still carries the player.
+                if (fairyDust && floor.TryGetComponent<Renderer>(out var slab)) slab.enabled = false;
                 // An unseen wall across the far end (user 2026-11-28: the portal may wait for the next room, so nobody
                 // walks off the end meanwhile), on the floor's layer so the body bumps into it.
                 var cap = new GameObject("End Cap");

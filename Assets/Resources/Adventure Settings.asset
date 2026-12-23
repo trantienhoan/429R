@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48f8b5c4ff6d9034bb1082e2d7a6ece8, type: 3}
   m_Name: Adventure Settings
   m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.AdventureSettings
-  where: 1
+  where: 2
   rooftop:
     quiet: 1
     finalSeed: {fileID: 3101255149643869238, guid: b11377abc2f6b544d909f8db5fa2c1cc,
@@ -74,8 +74,8 @@ MonoBehaviour:
     sparringHealthShare: 1
   rest:
     on: 1
-    title: REST STOP
-    line: Nothing hunts you here. Lower your arms.
+    title: FIGHT ON
+    line: Nothing hunts you here. Heal once, or fight on.
     restLook: {fileID: 4253646714288135865, guid: ba3a065fc13eee949b49a1676deb0de1,
       type: 3}
     healEffect: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
@@ -346,7 +346,7 @@ MonoBehaviour:
       at: {x: 0, y: 0, z: 400}
       unit: POINTS
       lowerIsBetter: 0
-      medals: {x: 150, y: 300, z: 600}
+      medals: {x: 300, y: 800, z: 1800}
     - on: 1
       id: archery
       gate: 1
@@ -1045,45 +1045,46 @@ MonoBehaviour:
     - id: chain
       on: 1
       title: CHAIN ZAP
-      line: Your hits jump to a second bug.
+      line: Spark hits one nearby bug.
       model: {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696,
         type: 3}
-      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+      colour: {r: 0.4, g: 0.29, b: 0.03, a: 1}
     - id: freeze
       on: 1
       title: DEEP FREEZE
-      line: Three quick hits freeze a bug.
+      line: Hit a bug 3 times quickly to freeze it.
       model: {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2,
         type: 3}
-      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+      colour: {r: 0.07, g: 0.32, b: 0.58, a: 1}
     - id: push
       on: 1
       title: BIG SHOVE
-      line: Bugs fly further.
+      line: Knock small bugs farther away.
       model: {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307,
         type: 3}
-      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+      colour: {r: 0.56, g: 0.2, b: 0.05, a: 1}
     - id: bubble
       on: 1
       title: BUBBLE
-      line: Blocks one hit, then grows back.
+      line: Blocks a hit. Recharges in 25s.
       model: {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40,
         type: 3}
-      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+      colour: {r: 0.03, g: 0.38, b: 0.34, a: 1}
     - id: magnet
       on: 1
       title: CANDY MAGNET
-      line: Candies fly into your mouth.
+      line: Pull nearby sweets to you.
       model: {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba,
         type: 3}
-      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+      colour: {r: 0.38, g: 0.14, b: 0.52, a: 1}
     - id: heal
       on: 1
       title: SWEET HEART
-      line: Candies heal more.
+      line: Candy heals 50% more.
       model: {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f,
         type: 3}
-      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+      colour: {r: 0.58, g: 0.1, b: 0.28, a: 1}
+    mixOffers: 1
     taken: {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0, type: 3}
     takenSound: {fileID: 8300000, guid: e099ffdff64cfea48992357c5acf46a2, type: 3}
     chainReach: 3

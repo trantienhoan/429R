@@ -44,6 +44,8 @@ namespace Game.Adventure
             public List<string> pieces = new();
             public int gatePieces;
             public int bonusPieces;
+            // The Seed Power at the checkpoint (older saves: 0, as it was then).
+            public int seedPower;
         }
 
         private const int CurrentVersion = 1;
@@ -55,6 +57,8 @@ namespace Game.Adventure
         public static event Action Changed;
         /// <summary>It's another run now, or another one's data was read: whatever shows it looks again.</summary>
         public static event Action Reloaded;
+        /// <summary>A magic candy was just taken (its ID): the same run goes on, nothing it has is set back.</summary>
+        public static event Action<string> PowerAdded;
 
         public static string Id => now.id;
         public static string Route => now.route;
@@ -74,6 +78,7 @@ namespace Game.Adventure
             now = new Saved();
             Changed = null;
             Reloaded = null;
+            PowerAdded = null;
             Checkpoints.RunStarted -= OnRunStarted;
             Checkpoints.RunStarted += OnRunStarted;
         }
@@ -86,6 +91,7 @@ namespace Game.Adventure
             {
                 now.powers.Clear();
                 now.pending = "";
+                RunSeedPieces.LosePower();
                 Tell();
                 Reloaded?.Invoke();
             }
@@ -181,7 +187,7 @@ namespace Game.Adventure
             if (string.IsNullOrEmpty(id) || now.powers.Contains(id) || Refused("power")) return false;
             now.powers.Add(id);
             Tell();
-            Reloaded?.Invoke();
+            PowerAdded?.Invoke(id);
             return true;
         }
 

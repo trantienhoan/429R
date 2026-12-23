@@ -9,6 +9,7 @@ namespace Game.Combat
     /// Hot hands, the red hands (user, 2026-10-31; reworked 2026-12-04: "make the condition for red hand to appear be
     /// something like hitting anything fast and strong in a short time, like 7 punches in less than 3 seconds, red hand
     /// will increase damage and fist size for 3 seconds, that duration can be reset when Player keep on punching"):
+    /// (Trial 2026-12-23, power plan: 5 in 3.5 s, was 7 in 3 s; the hands warm up on the way there, Warm Glow.)
     /// Punches Needed strong punches (landing at Strong Speed or faster on anything: enemies, furniture, walls, props;
     /// the fist's own and flying ones) within Within Seconds overheat the hands, so they glow bright red with embers
     /// coming off them. With Both Hands on, the two hands' punches count together and both go red together (off: each
@@ -22,13 +23,13 @@ namespace Game.Combat
     public class HotHands : MonoBehaviour
     {
         [Header("The combo")]
-        [Tooltip("Strong punches it takes (landing on anything at Strong Speed or faster; user 2026-12-04: 7, was 17 hits " +
-                 "by one hand)...")]
+        [Tooltip("Strong punches it takes (landing on anything at Strong Speed or faster; trial 2026-12-23: 5, was 7 in 3 s; " +
+                 "always on? Try 6)...")]
         [Min(1)]
-        [SerializeField] private int punchesNeeded = 7;
+        [SerializeField] private int punchesNeeded = 5;
         [Tooltip("...within this many seconds, to make the hands red.")]
         [Min(0.1f)]
-        [SerializeField] private float withinSeconds = 3f;
+        [SerializeField] private float withinSeconds = 3.5f;
         [Tooltip("Only punches landing at least this fast count towards it (metres per second; a flying punch counts its " +
                  "hit speed). A jab is 2.6.")]
         [Min(0f)]
@@ -57,6 +58,10 @@ namespace Game.Combat
         [SerializeField] private Color glow = new(4f, 0.32f, 0.1f);
         [Tooltip("Its colour while hot (multiplies the armour's own).")]
         [SerializeField] private Color tint = new(1f, 0.42f, 0.35f);
+        [Tooltip("On the way to red, the hands glow this share of it by the last punch still missing (a step a strong punch; " +
+                 "only the glow: not bigger, no more damage). 0 = nothing shows before they're red.")]
+        [Range(0f, 0.6f)]
+        [SerializeField] private float warmGlow = 0.35f;
         [Tooltip("Seconds to heat up, and to cool down.")]
         [Min(0.01f)]
         [SerializeField] private float heatUpSeconds = 0.2f;
@@ -80,6 +85,8 @@ namespace Game.Combat
             public bool hot;
             public float until;
             public float heat;
+            // The glow on the way there (Warm Glow): only looks.
+            public float warm;
             public ParticleSystem embers;
         }
 
@@ -161,6 +168,7 @@ namespace Game.Combat
             {
                 hand.hot = false;
                 hand.heat = 0f;
+                hand.warm = 0f;
                 Untint(hand);
                 if (hand.embers != null) hand.embers.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
@@ -283,14 +291,24 @@ namespace Game.Combat
 
         private void Update()
         {
+            DropOld(bothHits);
             foreach (var hand in hands.Values)
             {
                 if (hand.fist == null) continue;
                 if (hand.hot && Time.time >= hand.until) CoolDown(hand);
                 hand.heat = Mathf.MoveTowards(hand.heat, hand.hot ? 1f : 0f, Time.deltaTime / (hand.hot ? heatUpSeconds : coolDownSeconds));
-                if (hand.heat > 0f) Tint(hand);
+                DropOld(hand.hits);
+                float warm = hand.hot ? 0f : warmGlow * Mathf.Clamp01((bothHands ? bothHits : hand.hits).Count / Mathf.Max(1f, punchesNeeded - 1f));
+                hand.warm = Mathf.MoveTowards(hand.warm, warm, Time.deltaTime / (warm > hand.warm ? heatUpSeconds : coolDownSeconds));
+                if (hand.heat > 0f || hand.warm > 0f) Tint(hand);
                 else if (hand.painted.Count > 0) Untint(hand);
             }
+        }
+
+        // The punches too long ago to count.
+        private void DropOld(Queue<float> hits)
+        {
+            while (hits.Count > 0 && Time.time - hits.Peek() > withinSeconds) hits.Dequeue();
         }
 
         // The hand (and its flying punches' echoes) glows, flickering in the last second.
@@ -299,6 +317,7 @@ namespace Game.Combat
             block ??= new MaterialPropertyBlock();
             renderers.Clear();
             hand.fist.CollectHandRenderers(renderers);
+            float heat = Mathf.Max(hand.heat, hand.warm);
             float left = hand.until - Time.time;
             float flicker = hand.hot && left < 1f ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 18f)) : 0.88f + 0.12f * Mathf.Sin(Time.time * 9f);
             foreach (var part in renderers)
@@ -312,8 +331,8 @@ namespace Game.Combat
                     plain[part] = colours;
                 }
                 part.GetPropertyBlock(block);
-                block.SetColor(EmissionColor, Color.Lerp(colours.emission, glow * flicker, hand.heat));
-                block.SetColor(BaseColor, Color.Lerp(colours.colour, colours.colour * tint, hand.heat));
+                block.SetColor(EmissionColor, Color.Lerp(colours.emission, glow * flicker, heat));
+                block.SetColor(BaseColor, Color.Lerp(colours.colour, colours.colour * tint, heat));
                 part.SetPropertyBlock(block);
                 hand.painted.Add(part);
             }

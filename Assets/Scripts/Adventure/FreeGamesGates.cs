@@ -121,6 +121,7 @@ namespace Game.Adventure
     {
         private BackRoadRunner runner;
         private int score, metres, candies;
+        private string line;
 
         protected override string Start()
         {
@@ -147,7 +148,19 @@ namespace Game.Adventure
         public override float ResultsAfter => 2.2f;
         public override bool Over => runner == null || runner.Now == BackRoadRunner.Phase.Caught;
         public override int Score => score;
-        public override string Line => $"{metres} METRES   {candies} CANDIES\nSCORE {score}";
+        // Its results: how far, the furthest before (here or on the board), and what comes further on.
+        public override string Line
+        {
+            get
+            {
+                if (line != null) return line;
+                int best = Mathf.Max(FreePlayBests.Most("metres of " + A.id, metres), RunnerScores.BestMetres());
+                string next = RunnerExtras.NextScenery(metres);
+                line = $"{metres} METRES   {(metres > best ? "FURTHEST YET!" : "BEST " + best)}\nSCORE {score}   {candies} CANDIES";
+                if (next.Length > 0) line += "\nNEXT: " + next;
+                return line;
+            }
+        }
     }
 
     /// <summary>

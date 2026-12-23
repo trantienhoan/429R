@@ -16,8 +16,8 @@ namespace Clover429.EditorTools
     /// one), so it is also the step to run after the original Set Up Pause Menu rebuilds the panel. Remove takes it off.
     /// None of them builds anything in the scene or saves it: save the scene yourself once it's been tried. Install also
     /// gives the two Knight pictures their import settings.
-    /// Install Notice Skins puts CloverNoticeSkin on the health warning, the tutorial notice and the save notice (the
-    /// loading screen and Saved sign), once each; Remove Notice Skins takes them off. They only dress the notices while the
+    /// Install Notice Skins puts CloverNoticeSkin on the health warning, the tutorial notice, the save notice (the
+    /// loading screen and Saved sign) and the save-slot menu, once each; Remove Notice Skins takes them off. They only dress the notices while the
     /// game runs.
     /// </summary>
     public static class CloverInstaller
@@ -25,6 +25,8 @@ namespace Clover429.EditorTools
         private const string Menu = "Tools/429 Game/Clover Knight/";
         private const string Folder = "Assets/Clover429/";
         private const string KnightModel = "Assets/Models/Knight.fbx";
+        // His bare body (no armor, the armor pieces' own space): he stands on the plinth naked until he finds his gear.
+        private const string BareModel = "Assets/Models/Knight_Armors/Pie_Knight.fbx";
         private const string BodyFont = "Assets/Fonts/roboto/Roboto-Medium SDF.asset";
         private const string MiniatureName = "Clover Knight";
         // The bracer's two cuffs, each centred on itself (made from Pie_Knight_Bracer's mesh; the model itself is untouched).
@@ -104,6 +106,7 @@ namespace Clover429.EditorTools
             (typeof(HealthWarning), "Health Warning Panel", CloverNoticeSkin.Kind.HealthWarning),
             (typeof(TutorialNotice), "Tutorial Notice Panel", CloverNoticeSkin.Kind.TutorialNotice),
             (typeof(SaveNotice), "Loading Screen", CloverNoticeSkin.Kind.SaveNotice),
+            (typeof(SaveSlotMenu), "Save Slot Panel", CloverNoticeSkin.Kind.SaveSlotMenu),
         };
 
         /// <summary>For tests and batch runs: one skin on each notice in the open scenes (bound again if it's there).</summary>
@@ -265,6 +268,7 @@ namespace Clover429.EditorTools
             var knight = go.GetComponent<CloverKnight>() ?? Undo.AddComponent<CloverKnight>(go);
             var so = new SerializedObject(knight);
             so.FindProperty("model").objectReferenceValue = model;
+            so.FindProperty("bareModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(BareModel);
             so.FindProperty("idle").objectReferenceValue = idle;
             so.FindProperty("flourish").objectReferenceValue = flourish;
             var armor = so.FindProperty("armor");

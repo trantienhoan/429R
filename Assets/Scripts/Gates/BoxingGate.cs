@@ -110,8 +110,11 @@ namespace Game.Gates
         [Min(1f)] [SerializeField] private float superSize = 1.15f;
         [Tooltip("The share of every knock he takes (0.5: he's moved half as far, heavy).")]
         [Range(0.1f, 1f)] [SerializeField] private float superKnockShare = 0.5f;
-        [Tooltip("Times his level's daze to knock him down (more head hits each time).")]
+        [Tooltip("Times his level's daze to knock him down (more head hits each time), on top of the pick's (Pumpkin Boxer's " +
+                 "Daze By Pick: Easy 1, Hard 1.4, Expert 1.8).")]
         [Min(1f)] [SerializeField] private float superDaze = 1.5f;
+        [Tooltip("How much of what the pick adds he gets (1 = all; if he drags on, try 0.5).")]
+        [Range(0f, 1f)] [SerializeField] private float superPickShare = 1f;
         [Tooltip("Times his level's glove guard health (more blocked punches to break a glove's guard).")]
         [Min(1f)] [SerializeField] private float superGuard = 1.3f;
         [Min(1)] [SerializeField] private int superKnockdowns = 3;
@@ -192,6 +195,8 @@ namespace Game.Gates
         private Vector3 lastHead;
         private TextMeshPro board;
         private string boardText;
+        // The man's name and meters over him, as last made (see Fight Words).
+        private string fightWords, fightMeters;
         private Vector3 boardAt;
         private AudioSource song;
         private float nextHush;
@@ -481,11 +486,14 @@ namespace Game.Gates
                 man.name = super ? "Pumpkin Super Man" : "Pumpkin Man " + ManNumber;
                 man.Difficulty = spec.level;
                 man.KnockdownsToBeat = super ? superKnockdowns : 1;
+                // Tougher by the pick, whatever his own level (the first men of HARD are easy ones).
+                var picked = (PumpkinBoxer.Level)Mathf.Clamp(Picked, 0, 2);
+                man.DazeTimes = super ? man.DazeTimesFor(picked, superPickShare) * superDaze : man.DazeTimesFor(picked);
+                fightMeters = null;
                 if (super)
                 {
                     man.SizeTimes = superSize;
                     man.KnockShare = superKnockShare;
-                    man.DazeTimes = superDaze;
                     man.GuardTimes = superGuard;
                     man.GlowColour = superGlow;
                 }
@@ -527,7 +535,7 @@ namespace Game.Gates
                     if (song != null && Time.unscaledTime >= nextHush) Hush();
                     if (man.Beaten) ShowBoard(super ? "SUPER KO!" : "KO!", Gold);
                     else if (man.IsDown) ShowBoard("DOWN! " + man.Knockdowns + "/" + man.KnockdownsToBeat, Gold);
-                    else ShowBoard(Title() + Bar(), super ? superGlow : LevelColours[(int)spec.level]);
+                    else ShowBoard(FightWords(), super ? superGlow : LevelColours[(int)spec.level]);
                     yield return null;
                 }
                 if (!knockedOut)
@@ -716,16 +724,14 @@ namespace Game.Gates
             return "MAN " + ManNumber + "/" + men + "  " + (level == 2 ? "EXPERT" : level == 1 ? "HARD" : "EASY");
         }
 
-        // The man's stamina: a bar for each punch he has left, the used ones dim; white while he's winded.
-        private string Bar()
+        // His name, his stamina and how near he is to going down (Pumpkin Boxer's Meters); the Super Man's knockdowns.
+        // Made again only when the meters change.
+        private string FightWords()
         {
-            int all = man != null ? man.StaminaMax : 0;
-            if (all <= 0) return "";
-            int left = Mathf.Clamp(Mathf.FloorToInt(man.Stamina + 0.01f), 0, all);
-            string lit = man.Winded ? "FFFFFF" : IsSuperMan ? ColorUtility.ToHtmlStringRGB(superGlow) : ColorUtility.ToHtmlStringRGB(LevelColours[Mathf.Clamp((int)man.Difficulty, 0, 2)]);
-            string ko = IsSuperMan ? "\nKO " + man.Knockdowns + "/" + man.KnockdownsToBeat : "";
-            return ko + "\n<cspace=0.12em><color=#" + lit + ">" + new string('|', left) + "</color><color=#FFFFFF18>" +
-                   new string('|', all - left) + "</color></cspace>";
+            string now = man.Meters(IsSuperMan ? superGlow : LevelColours[Mathf.Clamp((int)man.Difficulty, 0, 2)], man.Knockdowns, man.KnockdownsToBeat);
+            if (ReferenceEquals(now, fightMeters)) return fightWords;
+            fightMeters = now;
+            return fightWords = Title() + now;
         }
 
         private void MakeBoard()

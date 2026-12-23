@@ -238,7 +238,10 @@ namespace Game.Menus
             if (!showing && sound != null && showSound != null) sound.PlayOneShot(showSound, showVolume);
             closeLine = string.IsNullOrEmpty(lastLine) ? lastPageLine : lastLine;
             pages.Clear();
-            pages.AddRange(newPages);
+            // In the theme's words and pictures (Christmas: snowballs, not pumpkins).
+            foreach (var p in newPages)
+                pages.Add(new Page(Game.Themes.ThemeWords.Text(p.Title), Game.Themes.ThemeWords.Text(p.Body),
+                                   Game.Themes.ThemeWords.Picture(p.Picture), p.Above));
             page = 0;
             seen.Clear();
             ShowPage();

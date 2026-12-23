@@ -8,7 +8,10 @@ namespace Game.Runner
     /// jiggle but no brain of its own: the Runner_Giant prefab made by Tools > 429 Game > Runner > Set Up Back Road
     /// Runner. Back Road Runner starts it.
     /// - It drops from the sky on the Fairy's spot, lands with a thud and roars.
-    /// - Then it hops after the player: squash down, leap, thud. Its speed is Start Speed + Speed Gain a second, never
+    /// - By distance (Runner Pacing, 2026-12-24): it lands a set way behind the player, can't catch anyone for the first
+    ///   250 m, then roars and closes in (Runner Chase). Its speed never grows with time.
+    /// - The old pacing (Nobody Outruns It, below): it hops after the player: squash down, leap, thud. Its speed is Start
+    ///   Speed + Speed Gain a second, never
     ///   less than Follow Share of the player's own speed, and quicker still while it is more than Far Gap behind.
     ///   So nobody outruns it ("no matter how far Player run, they can't outrun that giant pumpkin").
     /// - Barrels under its hop get eaten (user: "it can feel like it stops a bit to eat candies"): it stops for Eat Pause,
@@ -96,7 +99,7 @@ namespace Game.Runner
         [SerializeField] private float shortestHop = 2f;
         [SerializeField] private float longestHop = 16f;
 
-        [Header("Nobody outruns it")]
+        [Header("Nobody outruns it (the old pacing only; by distance: Back Road Pacing)")]
         [Tooltip("Metres a second as the chase starts.")]
         [SerializeField] private float startSpeed = 2.4f;
         [Tooltip("Metres a second it gets faster every second of the chase.")]
@@ -129,6 +132,8 @@ namespace Game.Runner
         private BackRoadRunner runner;
         private Vector3 from, to, spot;
         private float stepStart, stepSeconds, chaseStart = -1f, hopLength;
+        // The last stop after a landing (Recover, or a meal), and evened out.
+        private float stopped, stops;
         private Vector3 modelScale = Vector3.one;
         private bool hasEat, hasLaugh, hasWalking;
 
@@ -168,6 +173,7 @@ namespace Game.Runner
         public void Begin(BackRoadRunner owner, Vector3 dropSpot, Vector3 faceTowards)
         {
             runner = owner;
+            stopped = stops = recover;
             spot = dropSpot;
             var face = faceTowards - dropSpot;
             face.y = 0f;
@@ -215,7 +221,9 @@ namespace Game.Runner
                 {
                     float k = u * u;
                     Shape(new Vector3(Mathf.Lerp(1f, 1.18f, k), Mathf.Lerp(1f, 0.74f, k), Mathf.Lerp(1f, 1.18f, k)));
-                    Face(to - from, 10f);
+                    // (A hop back, or on the spot: it keeps its eyes on the player.)
+                    if (runner.Pacing != null) FacePlayer(10f);
+                    else Face(to - from, 10f);
                     if (u >= 1f) TakeOff();
                     break;
                 }
@@ -252,6 +260,11 @@ namespace Game.Runner
         private void WindUp()
         {
             from = Feet;
+            if (runner.Pacing != null)
+            {
+                PacedHop();
+                return;
+            }
             float speed = SpeedWanted();
             SpeedNow = speed;
             // A hop as long as the speed asks for in one hop's time (a longer hop flies a little longer).
@@ -271,6 +284,37 @@ namespace Game.Runner
             to = runner.KeepOnTheWay(to, radius);
             hopLength = Vector3.Distance(from, to);
             Go(Step.WindingUp, windUp);
+        }
+
+        // The hop by distance (Runner Chase): a set way behind the player, or down on them once it can catch.
+        private void PacedHop()
+        {
+            var point = runner.Pace;
+            float keep = runner.KeepOff(radius + catchReach);
+            SpeedNow = RunnerChase.Speed(point, runner.Progress, runner.Gap, stopped, runner.CanCatch);
+            float length = RunnerChase.HopLength(SpeedNow, windUp, flight, stops, longestHop);
+            var feet = runner.PlayerFeet;
+            var ahead = feet + runner.PlayerVelocity * ((windUp + FlightFor(length)) * lead);
+            to = RunnerChase.Landing(from, feet, ahead, length, radius, keep);
+            to = runner.KeepOnTheWay(new Vector3(to.x, spot.y, to.z), radius);
+            to = RunnerChase.BackOff(to, feet, runner.BackAlong(from), keep);
+            hopLength = Vector3.Distance(from, to);
+            Go(Step.WindingUp, windUp);
+        }
+
+        /// <summary>The chase turns real: it roars (Back Road Runner, at the end of the safe metres).</summary>
+        public void Warn()
+        {
+            if (voice != null && roar != null) voice.PlayOneShot(roar, roarVolume);
+            if (hasLaugh) animator.SetTrigger(LaughTrigger);
+        }
+
+        /// <summary>It gives up (the player went back to the rooftop): a puff, and it's gone.</summary>
+        public void Leave()
+        {
+            foreach (var effect in landEffects)
+                if (effect != null) EffectPool.Play(effect, Feet + Vector3.up * 0.8f, landEffectSize * dropEffectTimes);
+            Destroy(gameObject);
         }
 
         private float FlightFor(float length) => flight * (1f + 0.5f * Mathf.Clamp01(length / Mathf.Max(1f, longestHop)));
@@ -302,8 +346,8 @@ namespace Game.Runner
                 Go(Step.Roaring, roarSeconds);
                 return;
             }
-            // On the player: caught.
-            if (runner.PlayerWithin(Feet, radius + catchReach))
+            // On the player: caught (by distance: not while it's safe).
+            if (runner.CanCatch && runner.PlayerWithin(Feet, radius + catchReach))
             {
                 if (hasLaugh) animator.SetTrigger(LaughTrigger);
                 Go(Step.Caught, 0.6f);
@@ -321,10 +365,17 @@ namespace Game.Runner
                 var at = mouth != null ? mouth.position : transform.position + Vector3.up * radius;
                 foreach (var effect in eatEffects)
                     if (effect != null) EffectPool.Play(effect, at, eatEffectSize);
-                Go(Step.Eating, Mathf.Min(mostEatPause, eatPause + eatPauseEach * (eaten - 1)));
+                Stop(Step.Eating, Mathf.Min(mostEatPause, eatPause + eatPauseEach * (eaten - 1)));
                 return;
             }
-            Go(Step.Landing, recover);
+            Stop(Step.Landing, recover);
+        }
+
+        private void Stop(Step step, float seconds)
+        {
+            stopped = seconds;
+            stops = RunnerChase.Stops(stops, seconds);
+            Go(step, seconds);
         }
 
         private Vector3 Drop(Vector3 p) => new(p.x, spot.y, p.z);

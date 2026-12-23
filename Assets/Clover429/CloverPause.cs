@@ -8,13 +8,16 @@ using Game.Saving;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Clover429
 {
     /// <summary>
-    /// The Clover Knight pause screen: a green-and-gold shield with the Knight on a plinth, Resume, Settings and Rest &amp;
+    /// The Clover Knight pause screen: a green-and-gold shield with the Knight on a plinth, Resume, the save slot being
+    /// played with Switch Slot under it (PauseMenu.SwitchSlot: saves, then the start menu asks for a slot again; greyed
+    /// out with the reason while it can't be), Settings and Rest &amp;
     /// Exit, drawn over the original pause menu's panel (this component sits on that panel, Pause Menu Panel). The
     /// original PauseMenu still owns everything: opening and closing, time and sound, the options and both ways out. Each
     /// key here only presses the original control it stands for (its own onClick, only while that control is
@@ -36,6 +39,7 @@ namespace Clover429
             Leave,
             Saves,
             Confirm,
+            Switch,
         }
 
         private enum Style
@@ -142,6 +146,16 @@ namespace Clover429
         private RectTransform leave;
         private RectTransform saves;
         private RectTransform confirm;
+        private RectTransform change;
+        private TMP_Text slotText;
+        private Button switchKey;
+        private CanvasGroup switchLook;
+        private TMP_Text switchTitle;
+        private TMP_Text switchText;
+        private TMP_Text stayLabel;
+        private TMP_Text goLabel;
+        private GameObject stayKey;
+        private float nextSlotLook;
         private TMP_Text leaveText;
         private Button restKey;
         private Button redreamKey;
@@ -231,6 +245,8 @@ namespace Clover429
                 page.gameObject.SetActive(!dialog);
             }
             SyncExtras();
+            // (What keeps the slot from being switched can pass while it's paused, e.g. a fade.)
+            if (home.gameObject.activeInHierarchy && Time.unscaledTime >= nextSlotLook) DescribeSlot();
 
             // The figure is placed for where the eyes are, every frame: leaning while paused, he stays on his plinth.
             if (page.gameObject.activeSelf && stage.gameObject.activeSelf && miniature != null && miniature.Ready)
@@ -251,7 +267,9 @@ namespace Clover429
             if (which == Page.MyKnight) Describe();
             if (which == Page.Leave) DescribeLeave();
             if (which == Page.Saves) DescribeSaves();
+            if (which == Page.Home) DescribeSlot();
             home.gameObject.SetActive(which == Page.Home);
+            change.gameObject.SetActive(which == Page.Switch);
             if (leave != null) leave.gameObject.SetActive(which == Page.Leave);
             saves.gameObject.SetActive(which == Page.Saves);
             confirm.gameObject.SetActive(which == Page.Confirm);
@@ -343,7 +361,7 @@ namespace Clover429
             var level = PlayerLevel.Instance;
             if (level == null)
             {
-                powersText.text = "Start a run to see his powers.";
+                powersText.text = "Start a run to see your powers.";
                 return;
             }
             var powers = new System.Text.StringBuilder();
@@ -357,6 +375,67 @@ namespace Clover429
             }
             if (powers.Length < 24) powers.Append("\nNo points spent yet.");
             powersText.text = powers.ToString();
+        }
+
+        // -------------------------------------------------------------------------------------------------- Switch Slot
+
+        // "Slot 2 - Level 8" and the checkpoint it's saved at; while it can't be switched, why.
+        private void DescribeSlot()
+        {
+            nextSlotLook = Time.unscaledTime + 0.5f;
+            string why = PauseMenu.WhyNoSwitch();
+            int slot = SaveManager.CurrentSlot;
+            string words;
+            if (!SaveManager.IsValidSlot(slot)) words = why;
+            else
+            {
+                words = "Slot " + slot;
+                if (PlayerLevel.Instance != null) words += " - Level " + PlayerLevel.Instance.Level;
+                string room = Room(Checkpoints.Current);
+                words += why == null ? "\n<size=82%>" + room + "</size>" : " - " + room + "\n<size=82%><color=#FFD34D>" + why + "</color></size>";
+            }
+            if (slotText.text != words) slotText.text = words;
+            if (switchKey.interactable != (why == null)) switchKey.interactable = why == null;
+            switchLook.alpha = why == null ? 1f : 0.5f;
+        }
+
+        private void AskSwitch()
+        {
+            Press();
+            if (PauseMenu.WhyNoSwitch() != null)
+            {
+                DescribeSlot();
+                return;
+            }
+            ShowSwitch(false);
+        }
+
+        // Failed: it couldn't be saved just now, and nothing changed.
+        private void ShowSwitch(bool failed)
+        {
+            int slot = SaveManager.CurrentSlot;
+            string to = Checkpoints.GoesOnFrom(Checkpoints.Current);
+            switchTitle.text = failed ? "Couldn't save Slot " + slot + "." : "Save Slot " + slot + " and choose another game?";
+            switchText.text = failed ? "You're still here."
+                : "You'll return to the " + (to == "" ? "start" : Room(to)) + " when you load this slot.\nProgress since that checkpoint may be lost.";
+            stayLabel.text = failed ? "Back" : "Stay Here";
+            goLabel.text = failed ? "Retry" : "Save & Choose";
+            Show(Page.Switch);
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(stayKey);
+        }
+
+        private void SwitchNow()
+        {
+            Press();
+            // (Looked at again: something may have changed since the question.)
+            if (PauseMenu.WhyNoSwitch() != null)
+            {
+                Show(Page.Home);
+                return;
+            }
+            if (menu == null) menu = FindFirstObjectByType<PauseMenu>(FindObjectsInactive.Include);
+            if (menu != null && menu.SwitchSlot()) return;
+            ShowSwitch(true);
         }
 
         // ---------------------------------------------------------------------------------------- Rest & Exit, Save Slot
@@ -692,42 +771,50 @@ namespace Clover429
             }
         }
 
-        // Resume, Settings and Rest & Exit down the right side, and under them any keys for added buttons: with more
-        // keys they get closer and smaller, and each one is kept inside the shield as it narrows.
+        // Down the right side: Resume (the biggest), the slot being played with Switch Slot right under it, Settings, and a
+        // little apart Rest & Exit and any keys for added buttons. With more keys they get closer and smaller, and each one
+        // is kept inside the shield as it narrows. An added button means a game outside the campaign (Dreamland, Free Play,
+        // the Face Workshop), where the slot can't be switched: that key makes room.
         private void LayOutColumn()
         {
-            int count = 0;
-            foreach (var key in column)
-                if (key.gameObject.activeSelf) count++;
+            int added = 0;
             foreach (var extra in extras)
-                if (extra.key != null && extra.key.gameObject.activeSelf) count++;
+                if (extra.key != null && extra.key.gameObject.activeSelf) added++;
+            switchKey.gameObject.SetActive(added == 0);
 
-            bool crowded = count > 3;
-            float top = crowded ? 80f : 61f;
-            float bottom = -185f;
-            float first = crowded ? 52f : 61f;
-            float other = crowded ? 46f : 58f;
-            float step = crowded ? (top - bottom - first / 2f - other / 2f) / (count - 1) : 76f;
-            title.anchoredPosition = new Vector2(ColumnX, crowded ? 128f : 108f);
+            int others = added;
+            for (int i = 1; i < column.Count; i++)
+                if (column[i].gameObject.activeSelf) others++;
+            bool crowded = others > 3;
+            const float top = 98f;
+            float bottom = crowded ? -188f : -174f;
+            const float words = 42f;
+            // Rest & Exit starts this many gaps under Settings.
+            const float apart = 1.7f;
+            float first = crowded ? 46f : 57f;
+            float other = crowded ? 36f : 42f;
+            float gap = Mathf.Clamp((top - bottom - first - words - others * other) / (others + apart), 3f, 14f);
 
-            int n = 0;
-            float y = top - first / 2f;
-            void Put(RectTransform key, float wanted)
+            float y = top;
+            void Put(RectTransform key, float wanted, float h)
             {
-                float h = n == 0 ? first : other;
-                float right = RightEdge(y - h / 2f) - RimInset;
+                // (Its bottom corners are cut off, so it can come a little closer than its lower edge would.)
+                float right = RightEdge(y - h * 0.75f) - RimInset;
                 float w = Mathf.Min(wanted, 2f * (right - ColumnX));
-                key.anchoredPosition = new Vector2(ColumnX, y);
+                key.anchoredPosition = new Vector2(ColumnX, y - h / 2f);
                 key.sizeDelta = new Vector2(w, h);
-                n++;
-                y -= step;
+                y -= h + gap;
             }
 
-            float[] widths = { 302f, 293f, 284f };
             for (int i = 0; i < column.Count; i++)
-                if (column[i].gameObject.activeSelf) Put(column[i], widths[Mathf.Min(i, widths.Length - 1)]);
+            {
+                if (!column[i].gameObject.activeSelf) continue;
+                if (i == column.Count - 1) y -= gap * (apart - 1f);
+                Put(column[i], i == 0 ? 302f : 280f, i == 0 ? first : other);
+                if (i == 0) Put(slotText.rectTransform, 300f, words);
+            }
             foreach (var extra in extras)
-                if (extra.key != null && extra.key.gameObject.activeSelf) Put(extra.key, 280f);
+                if (extra.key != null && extra.key.gameObject.activeSelf) Put(extra.key, 280f, other);
         }
 
         // The shield's right edge (page units) at a height (page units), from its outline.
@@ -817,6 +904,7 @@ namespace Clover429
             if (redream != null && rest != null) leave = Box(page, "Rest & Exit", 0f, 0f, Width, Height);
             saves = Box(page, "Save Slot", 0f, 0f, Width, Height);
             confirm = Box(page, "Confirm", 0f, 0f, Width, Height);
+            change = Box(page, "Switch Slot", 0f, 0f, Width, Height);
             stage = Box(page, "Stage", 0f, 0f, Width, Height);
             stage.SetSiblingIndex(home.GetSiblingIndex());
             MakeStage();
@@ -827,6 +915,7 @@ namespace Clover429
             if (leave != null) MakeLeave();
             MakeSaves();
             MakeConfirm();
+            MakeSwitch();
             MakeEmblem();
             LayOutColumn();
         }
@@ -871,7 +960,7 @@ namespace Clover429
                 area.color = new Color(0f, 0f, 0f, 0f);
                 area.raycastTarget = true;
                 miniature.gameObject.SetActive(true);
-                if (miniature.Build(Clover)) knight.gameObject.SetActive(false);
+                if (miniature.Build()) knight.gameObject.SetActive(false);
                 else miniature.gameObject.SetActive(false);
             }
             if (knight.gameObject.activeSelf)
@@ -885,7 +974,7 @@ namespace Clover429
         private void MakeHome()
         {
             // His gold nameplate under the plinth: opens his page.
-            var plate = Key(home, "My Knight", "My Knight", -150f, -172f, 196f, 42f, Style.Primary, () =>
+            var plate = Key(home, "My Knight", "You", -150f, -172f, 196f, 42f, Style.Primary, () =>
             {
                 Press();
                 Show(Page.MyKnight);
@@ -894,23 +983,31 @@ namespace Clover429
             Chevron(plate.transform, 74f, DeepGreen, false);
 
             // Paused, with a dark drop shadow (a second text: no extra material).
-            title = Box(home, "Title", ColumnX, 108f, 340f, 96f);
-            Text(title, "Shadow", "Paused", 3f, -5f, 340f, 96f, 86f, new Color(0.01f, 0.08f, 0.05f, 0.85f));
+            title = Box(home, "Title", ColumnX, 134f, 340f, 74f);
+            Text(title, "Shadow", "Paused", 3f, -4f, 340f, 74f, 66f, new Color(0.01f, 0.08f, 0.05f, 0.85f));
             // (The original title's hidden 7 s Reset Progress hold is not here: Settings > Save Slot does it in the open.)
-            Text(title, "Words", "Paused", 0f, 0f, 340f, 96f, 86f, Ivory);
+            Text(title, "Words", "Paused", 0f, 0f, 340f, 74f, 66f, Ivory);
 
-            var resumeKey = Key(home, "Resume", "Resume", ColumnX, 30f, 302f, 61f, Style.Primary, () => Forward(resume));
+            // (Placed and sized by Lay Out Column.)
+            var resumeKey = Key(home, "Resume", "Resume", ColumnX, 70f, 302f, 58f, Style.Primary, () => Forward(resume));
             Play(resumeKey.transform, DeepGreen);
-            var settingsKey = Key(home, "Settings", "Settings", ColumnX, -45f, 293f, 58f, Style.Secondary, () =>
+            slotText = Text(home, "Slot", "", ColumnX, 5f, 300f, 44f, 22f, Ivory, true, 14f);
+            slotText.font = Body;
+            switchKey = Key(home, "Switch Slot", "Switch Slot", ColumnX, -50f, 280f, 43f, Style.Secondary, AskSwitch);
+            Book(switchKey.transform, Ivory);
+            switchLook = switchKey.transform.Find("Look").gameObject.AddComponent<CanvasGroup>();
+            switchLook.blocksRaycasts = false;
+            var settingsKey = Key(home, "Settings", "Settings", ColumnX, -110f, 280f, 43f, Style.Secondary, () =>
             {
                 Press();
                 Show(Page.Settings);
             });
             Gear(settingsKey.transform, Ivory);
-            var exitKey = Key(home, "Rest & Exit", "Rest & Exit", ColumnX, -122f, 284f, 58f, Style.Secondary, OpenExit);
+            var exitKey = Key(home, "Rest & Exit", "Rest & Exit", ColumnX, -165f, 280f, 43f, Style.Secondary, OpenExit);
             Moon(exitKey.transform, Ivory);
             exitLabel = exitKey.GetComponentInChildren<TMP_Text>(true);
             column.Add((RectTransform)resumeKey.transform);
+            column.Add((RectTransform)switchKey.transform);
             column.Add((RectTransform)settingsKey.transform);
             column.Add((RectTransform)exitKey.transform);
 
@@ -983,7 +1080,7 @@ namespace Clover429
         // wears and holds, and what his points do. Nothing here changes anything.
         private void MakeMyKnight()
         {
-            Text(myKnight, "Title", "My Knight", ColumnX, 132f, 330f, 70f, 56f, Ivory);
+            Text(myKnight, "Title", "You", ColumnX, 132f, 330f, 70f, 56f, Ivory);
             Plate(myKnight, "Card", CloverPlate.Shape.Key, Hex(0x093F2B), 0.15f, ColumnX - 4f, -12f, 330f, 214f);
             gearText = Text(myKnight, "Gear", "", ColumnX - 4f, 52f, 300f, 80f, 21f, Ivory, true, 15f);
             gearText.font = Body;
@@ -993,7 +1090,7 @@ namespace Clover429
             powersText.font = Body;
             powersText.alignment = TextAlignmentOptions.TopLeft;
             powersText.lineSpacing = 4f;
-            Text(myKnight, "Hint", "Drag him to turn. Tap his helmet or sword arm.", -160f, -200f, 300f, 26f, 15f, new Color(1f, 0.95f, 0.83f, 0.7f)).font = Body;
+            Text(myKnight, "Hint", "Drag to turn. Tap the head or sword arm.", -160f, -200f, 300f, 26f, 15f, new Color(1f, 0.95f, 0.83f, 0.7f)).font = Body;
             Key(myKnight, "Back", "Back", ColumnX, -165f, 200f, 52f, Style.Primary, () =>
             {
                 Press();
@@ -1081,16 +1178,25 @@ namespace Clover429
             hold.Held += Confirmed;
         }
 
-        // A clover for the Knight's badges, in a box of the given size.
-        private static RectTransform Clover(Transform parent, float size)
+        // Switch Slot asks once: staying is the gold key, and nothing is lost but what's since the checkpoint. The same page
+        // says so when the save fails.
+        private void MakeSwitch()
         {
-            var clover = Box(parent, "Clover", 0f, -size * 0.1f, 0f, 0f);
-            float leaf = size * 0.48f;
-            float[] angles = { 90f, 205f, 335f };
-            foreach (float angle in angles) MakeLeaf(clover, angle, leaf, LeafDark, 1.2f);
-            foreach (float angle in angles) MakeLeaf(clover, angle, leaf, Leaf, 1f);
-            foreach (float angle in angles) MakeLeaf(clover, angle, leaf, LeafLight, 0.42f, 0.18f);
-            return clover;
+            switchTitle = Text(change, "Title", "", 0f, 100f, 600f, 50f, 36f, Ivory, false, 22f);
+            // (Each line stays on one line: a long room name makes them smaller.)
+            switchText = Text(change, "Words", "", 0f, 14f, 640f, 96f, 25f, Ivory, false, 16f);
+            switchText.font = Body;
+            switchText.lineSpacing = 8f;
+            var stay = Key(change, "Stay", "Stay Here", -136f, -95f, 240f, 60f, Style.Primary, () =>
+            {
+                Press();
+                Show(Page.Home);
+            });
+            stayKey = stay.gameObject;
+            stayLabel = stay.GetComponentInChildren<TMP_Text>(true);
+            var go = Key(change, "Save & Choose", "Save & Choose", 142f, -95f, 290f, 60f, Style.Secondary, SwitchNow);
+            Book(go.transform, Ivory);
+            goLabel = go.GetComponentInChildren<TMP_Text>(true);
         }
 
         private TMP_FontAsset Body => bodyFont != null ? bodyFont : font;
@@ -1234,11 +1340,11 @@ namespace Clover429
             return grown;
         }
 
-        // An icon on a key's left, the label moved over to make room.
+        // An icon on a key's left; the label takes the rest (smaller if it must), so they never run into each other.
         private static RectTransform Icon(Transform key, string name, float size)
         {
             var label = key.GetComponentInChildren<TMP_Text>(true);
-            if (label != null) Shift(label.rectTransform, 22f);
+            if (label != null) label.rectTransform.offsetMin = new Vector2(44f + size / 2f + 3f, label.rectTransform.offsetMin.y);
             var look = key.Find("Look");
             var icon = Box(look != null ? look : key, name, 0f, 0f, size, size);
             icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
@@ -1266,6 +1372,16 @@ namespace Clover429
             }
             var ring = Plate(icon, "Ring", CloverPlate.Shape.Ring, c, 0f, 0f, 0f, 27f, 27f);
             ring.Hole = 0.42f;
+        }
+
+        // An open book: save slots.
+        private static void Book(Transform key, Color c)
+        {
+            var icon = Icon(key, "Book", 30f);
+            var left = Plate(icon, "Left Page", CloverPlate.Shape.Custom, c, 0f, -8.5f, 0f, 15f, 25f);
+            left.Points = new[] { new Vector2(0f, 0.2f), new Vector2(1f, 0f), new Vector2(1f, 0.82f), new Vector2(0f, 1f) };
+            var right = Plate(icon, "Right Page", CloverPlate.Shape.Custom, c, 0f, 8.5f, 0f, 15f, 25f);
+            right.Points = new[] { new Vector2(0f, 0f), new Vector2(1f, 0.2f), new Vector2(1f, 1f), new Vector2(0f, 0.82f) };
         }
 
         private static void Moon(Transform key, Color c)

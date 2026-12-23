@@ -84,6 +84,11 @@ namespace Game.Runner
             public float dodgeSeconds = 1.5f;
             public float farJumpSeconds = 2.4f;
             public float topSpeed = 5.3f;
+            // The pacing by distance (Runner Pacing, 2026-12-24): rows, candies and blasts come from its table (Runner Rows).
+            // Null: the numbers here, as before.
+            public RunnerPacing pacing;
+            // The road test's own clock (now, seconds a tick): Unity's stands still in the Editor. Null: the game's.
+            public Func<(float now, float step)> clock;
             // Barrel blasts (user 2026-12-09: "sometime them barrels can be exploded from afar and bugs come out and run
             // toward Player's direction, stay on its lane" ... "the bugs would spawn on the path which Player will have
             // to choose to safe travel, and make it so they can barely dodge them bugs, Player can still make a fist and
@@ -140,6 +145,8 @@ namespace Game.Runner
             // The row it shuts and its lane in it (-1: none).
             public Row row;
             public int lane = -1;
+            // A wobble (bumped, or about to blow up): from then, for so long, tipping this far. Yaw: how it stands.
+            public float yaw, wobbleAt, wobbleFor, wobbleBy;
         }
 
         // A row of barrels across the road: where (along its piece) and which lanes it shuts (bits 0-2).
@@ -212,6 +219,14 @@ namespace Game.Runner
         private readonly Stack<Barrel> spareBarrels = new();
         private readonly Stack<Piece> spareCandies = new();
         private readonly List<Flyer> flyers = new();
+        // The planned rows and candies (null: the old way, piece by piece), and the barrels wobbling now.
+        private RunnerRows plan;
+        private readonly List<Barrel> wobbling = new();
+        // The blast that has been told (its barrels shake): where, which lane, when it goes.
+        private Tile warnedTile;
+        private Row warnedRow;
+        private int warnedLane;
+        private float warnedAt;
         private Mesh floorMesh, lightsMesh, postsMesh, glowMesh;
         private Material lightsMaterial;
         private BoxCollider floorBox, leftWall, rightWall;
@@ -316,6 +331,34 @@ namespace Game.Runner
             return true;
         }
 
+        /// <summary>A barrel the player ran into and is still behind (road space): which way round it, -1 or 1 across the road,
+        /// to the nearest lane open in its row. 0: nothing in the way (a barrel not hit yet is the player's to dodge).</summary>
+        public float WayRound(Vector3 local)
+        {
+            float reach = setup.barrelRadius + setup.bodyRadius;
+            foreach (var tile in tiles)
+            {
+                if (local.z < tile.start - 2f || local.z > tile.start + setup.tileLength) continue;
+                foreach (var barrel in tile.barrels)
+                {
+                    if (!barrel.bumped) continue;
+                    var p = tile.root.localPosition + barrel.t.localPosition;
+                    float dz = p.z - local.z, dx = local.x - p.x;
+                    if (dz < 0f || dz > reach + 0.15f || Mathf.Abs(dx) >= reach) continue;
+                    float best = dx, bestD = float.MaxValue;
+                    for (int lane = 0; lane < 3 && barrel.row != null; lane++)
+                    {
+                        float d = Mathf.Abs(Lanes[lane] - local.x);
+                        if ((barrel.row.shut & (1 << lane)) != 0 || d >= bestD) continue;
+                        bestD = d;
+                        best = Lanes[lane] - local.x;
+                    }
+                    return best < 0f ? -1f : 1f;
+                }
+            }
+            return 0f;
+        }
+
         /// <summary>Half the road's width.</summary>
         public float HalfWidth => setup.width * 0.5f;
 
@@ -335,6 +378,8 @@ namespace Game.Runner
 
         private void Build()
         {
+            if (setup.pacing != null)
+                plan = new RunnerRows(setup.pacing, random.Next(), setup.quietTiles * setup.tileLength, setup.dodgeSeconds, setup.farJumpSeconds);
             floorMesh = FloorMesh(setup.width, setup.tileLength);
             lightsMesh = LightsMesh(setup.width, setup.tileLength);
             if (setup.lampPairs > 0 && setup.lampPost != null && setup.lampGlow != null)
@@ -346,6 +391,7 @@ namespace Game.Runner
             if (lightsMaterial != null) lightsMaterial.name = setup.lights.name + " (Back Road)";
             SetColour(0f);
             TopSpeed = setup.topSpeed;
+            if (setup.pacing != null && setup.pacing.bumpPuff != null && Application.isPlaying) EffectPool.Warm(setup.pacing.bumpPuff);
             if (setup.bugLook != null)
             {
                 // The bugs are made now (the road opening is a calm moment), so a blast makes nothing new.
@@ -379,7 +425,7 @@ namespace Game.Runner
             for (int i = 0; i < count; i++)
             {
                 var tile = NewTile(i * setup.tileLength);
-                tile.shownAt = Time.time + i * 0.12f;
+                tile.shownAt = Now + i * 0.12f;
                 tiles.Add(tile);
             }
             FormedTo = count * setup.tileLength;
@@ -438,14 +484,14 @@ namespace Game.Runner
                     Fill(tile);
                 }
                 else tile = NewTile(FormedTo);
-                tile.shownAt = Time.time;
+                tile.shownAt = Now;
                 tile.root.localScale = new Vector3(1f, 1f, 0.001f);
                 tiles.Add(tile);
                 FormedTo += tileLength;
             }
             FitColliders(playerS, false);
 
-            float now = Time.time;
+            float now = Now;
             foreach (var tile in tiles)
             {
                 // Unrolling: grows out along the road.
@@ -460,7 +506,7 @@ namespace Game.Runner
                 if (!Mathf.Approximately(p.y, y)) tile.root.localPosition = new Vector3(p.x, y, p.z);
                 foreach (var candy in tile.candies)
                 {
-                    candy.spin += 120f * Time.deltaTime;
+                    candy.spin += 120f * Step;
                     candy.t.localRotation = Quaternion.Euler(0f, candy.spin, 0f);
                     var cp = candy.t.localPosition;
                     cp.y = candy.y + 0.05f * Mathf.Sin(now * 2.5f + candy.spin * 0.01f);
@@ -480,6 +526,7 @@ namespace Game.Runner
                 }
             }
             Fly(now);
+            Wobble(now);
             if (Blasts && setup.bugLook != null) TryBlast(playerS, now);
             MoveBugs(playerS, now);
         }
@@ -598,6 +645,9 @@ namespace Game.Runner
 
         private float Rand => (float)random.NextDouble();
 
+        private float Now => setup.clock != null ? setup.clock().now : Time.time;
+        private float Step => setup.clock != null ? setup.clock().step : Time.deltaTime;
+
         private static readonly float[] Lanes = { -1.6f, 0f, 1.6f };
 
         // New barrels and candies on a piece (user: obstacles that can't be walked through, candies on the road). The rows
@@ -605,6 +655,11 @@ namespace Game.Runner
         private void Fill(Tile tile)
         {
             Scenery(tile);
+            if (plan != null)
+            {
+                FillPlanned(tile);
+                return;
+            }
             float d = Mathf.Clamp01(Difficulty);
             float length = setup.tileLength;
             float quietTo = setup.quietTiles * length;
@@ -630,6 +685,19 @@ namespace Game.Runner
             }
         }
 
+        // The planned rows and candies that lie on this piece.
+        private void FillPlanned(Tile tile)
+        {
+            float end = tile.start + setup.tileLength;
+            plan.PlanTo(end, TopSpeed);
+            while (plan.TakeRow(end, out var planned))
+            {
+                Count(planned.gap);
+                Shut(tile, new Row { z = planned.s - tile.start }, planned.shut);
+            }
+            while (plan.TakeCandy(end, out var candy)) PlaceCandy(tile, new Vector3(candy.x, setup.candyHeight, candy.s - tile.start));
+        }
+
         // Metres to the next row after one at road metre z: shorter further on, never under Dodge Seconds at Top Speed.
         private float RowGap(float z)
         {
@@ -644,12 +712,7 @@ namespace Game.Runner
 
         private void PlaceRow(Tile tile, float z, float d)
         {
-            Rows++;
-            if (gapBefore < float.MaxValue)
-            {
-                LastGap = gapBefore;
-                ShortestGap = Mathf.Min(ShortestGap, gapBefore);
-            }
+            Count(gapBefore);
             // The free lane: anywhere, and harder further on (it jumps from side to side) ... but when this row comes
             // soon after the last (under Far Jump Seconds at Top Speed), only a lane one step from every lane that was
             // free there: nobody has to cross the whole road in no time.
@@ -677,17 +740,33 @@ namespace Game.Runner
             for (int lane = 0; lane < 3; lane++) if (lane != free) shutLanes.Add(lane);
             while (shutLanes.Count > shut) shutLanes.RemoveAt(random.Next(0, shutLanes.Count));
             var row = new Row { z = z };
-            foreach (int lane in shutLanes)
-            {
-                row.shut |= 1 << lane;
-                // Two barrels side by side shut a lane.
-                PlaceBarrel(tile, Lanes[lane] - setup.barrelRadius, z, row, lane);
-                PlaceBarrel(tile, Lanes[lane] + setup.barrelRadius, z, row, lane);
-            }
-            tile.rows.Add(row);
+            int lanes = 0;
+            foreach (int lane in shutLanes) lanes |= 1 << lane;
+            Shut(tile, row, lanes);
             lastFreeMask = 7 & ~row.shut;
             // Candies down the free lane, through the gap.
             CandyLine(tile, free, z - 2.4f, z + 2.4f, 1.2f);
+        }
+
+        private void Count(float gap)
+        {
+            Rows++;
+            if (gap >= float.MaxValue) return;
+            LastGap = gap;
+            ShortestGap = Mathf.Min(ShortestGap, gap);
+        }
+
+        // The row's barrels: two side by side shut a lane.
+        private void Shut(Tile tile, Row row, int lanes)
+        {
+            row.shut = lanes;
+            for (int lane = 0; lane < 3; lane++)
+            {
+                if ((lanes & (1 << lane)) == 0) continue;
+                PlaceBarrel(tile, Lanes[lane] - setup.barrelRadius, row.z, row, lane);
+                PlaceBarrel(tile, Lanes[lane] + setup.barrelRadius, row.z, row, lane);
+            }
+            tile.rows.Add(row);
         }
 
         private void CandyLine(Tile tile, int lane, float fromZ, float toZ, float step, bool avoidBarrels = false)
@@ -696,12 +775,17 @@ namespace Game.Runner
             {
                 var at = new Vector3(Lanes[lane], setup.candyHeight, z);
                 if (avoidBarrels && NearBarrel(tile, at, setup.barrelRadius + 0.5f)) continue;
-                var candy = TakeCandy(tile.root);
-                candy.t.localPosition = at;
-                candy.y = at.y;
-                candy.t.localScale = Vector3.one * setup.candyScale;
-                tile.candies.Add(candy);
+                PlaceCandy(tile, at);
             }
+        }
+
+        private void PlaceCandy(Tile tile, Vector3 at)
+        {
+            var candy = TakeCandy(tile.root);
+            candy.t.localPosition = at;
+            candy.y = at.y;
+            candy.t.localScale = Vector3.one * setup.candyScale;
+            tile.candies.Add(candy);
         }
 
         private static bool NearBarrel(Tile tile, Vector3 at, float within)
@@ -744,7 +828,8 @@ namespace Game.Runner
             barrel.go.SetActive(true);
             barrel.t.SetParent(tile.root, false);
             barrel.t.localPosition = new Vector3(x, 0f, z);
-            barrel.t.localRotation = Quaternion.Euler(0f, Rand * 360f, 0f);
+            barrel.yaw = Rand * 360f;
+            barrel.t.localRotation = Quaternion.Euler(0f, barrel.yaw, 0f);
             barrel.t.localScale = Vector3.one;
             barrel.bumped = false;
             barrel.row = row;
@@ -804,6 +889,7 @@ namespace Game.Runner
         {
             barrel.row = null;
             barrel.lane = -1;
+            wobbling.Remove(barrel);
             barrel.go.SetActive(false);
             barrel.t.SetParent(transform, false);
             spareBarrels.Push(barrel);
@@ -818,11 +904,21 @@ namespace Game.Runner
         //   t = (zb - zm) / sb   =>   blow Rb up when it is D = (zb - zm) * (v + sb) / sb ahead of the player.
         // Rb is asked once, when it comes into D (Blast Chance); it must shut the path lane (a barrel there to blow).
         // Too short a gap (zm past Rb) = no blast at that row.
+        // By distance (Runner Pacing): only from Blast From on, one blast at a time; a lane next to the path must have been
+        // open there already (the way round the bug), the row after must be within reach from both, and the barrels shake
+        // for a moment before they go.
         private void TryBlast(float playerS, float now)
         {
+            if (warnedRow != null)
+            {
+                if (now < warnedAt) return;
+                Blast(warnedTile, warnedRow, warnedLane);
+                warnedRow = null;
+                return;
+            }
             if (now < nextBlastAt) return;
             Tile t1 = null, tb = null;
-            Row r1 = null, rb = null;
+            Row r1 = null, rb = null, rc = null;
             foreach (var tile in tiles)
             {
                 foreach (var row in tile.rows)
@@ -830,14 +926,22 @@ namespace Game.Runner
                     float z = tile.start + row.z;
                     if (z <= playerS + 0.3f) continue;
                     if (r1 == null) { r1 = row; t1 = tile; }
-                    else { rb = row; tb = tile; break; }
+                    else if (rb == null) { rb = row; tb = tile; }
+                    else { rc = row; break; }
                 }
-                if (rb != null) break;
+                if (rc != null) break;
             }
             if (rb == null || rb.asked) return;
+            var pacing = setup.pacing;
+            var here = default(RunnerPacing.Point);
+            if (pacing != null)
+            {
+                if (tb.start + rb.z < pacing.blastFrom || BugsOut > 0) return;
+                here = pacing.At(tb.start + rb.z);
+            }
             float v = Mathf.Max(1f, PlayerSpeed), sb = Mathf.Max(0.5f, setup.bugSpeed);
             float z1 = t1.start + r1.z, zb = tb.start + rb.z;
-            float zm = z1 + v * Mathf.Max(0f, setup.bugDodgeSeconds);
+            float zm = z1 + v * Mathf.Max(0f, pacing != null ? here.bugDodge : setup.bugDodgeSeconds);
             if (zm > zb - 0.5f)
             {
                 rb.asked = true;   // the rows are too close for this speed: no bugs here
@@ -845,12 +949,32 @@ namespace Game.Runner
             }
             float d = Mathf.Min(setup.blastMostAhead, (zb - zm) * (v + sb) / sb);
             float ahead = zb - playerS;
-            if (ahead > d) return;
+            // (The shaking comes first: it starts that much earlier.)
+            float warn = pacing != null ? pacing.blastWarn : 0f;
+            if (ahead > d + v * warn) return;
             rb.asked = true;
             if (ahead < d - 2.5f) return;   // came in late (a stumble, a jump in speed): skip this row
-            if (Rand >= setup.blastChance) return;
+            if (pacing == null && Rand >= setup.blastChance) return;
             int path = PathLane(r1);
             if (path < 0 || (rb.shut & (1 << path)) == 0) return;   // the path is open at Rb too: nothing there to blow
+            if (pacing != null)
+            {
+                int escape = RunnerRows.Escape(rb.shut, path);
+                if (escape < 0 || (rc != null && (!RunnerRows.OpenNear(rc.shut, escape) || !RunnerRows.OpenNear(rc.shut, path)))) return;
+                if (Rand >= here.blastChance) return;
+                warnedTile = tb;
+                warnedRow = rb;
+                warnedLane = path;
+                // (Come in a little late: a shorter shake, never none.)
+                float shake = Mathf.Clamp((ahead - d) / v, warn * 0.5f, warn);
+                warnedAt = now + shake;
+                foreach (var b in tb.barrels)
+                    if (b.row == rb && b.lane == path) Shaking(b, now, shake + 0.1f, 7f);
+                LastBlastLane = path;
+                LastMeetZ = zm;
+                nextBlastAt = now + here.blastEvery;
+                return;
+            }
             if (Blast(tb, rb, path))
             {
                 LastBlastLane = path;
@@ -887,7 +1011,7 @@ namespace Game.Runner
                 any = true;
             }
             if (!any) return false;
-            float now = Time.time;
+            float now = Now;
             row.shut &= ~(1 << at);
             float z = tile.start + row.z;
             var world = transform.TransformPoint(new Vector3(Lanes[at], 0f, z));
@@ -900,7 +1024,9 @@ namespace Game.Runner
                 blastSource.pitch = 0.9f + Rand * 0.2f;
                 blastSource.PlayOneShot(setup.blastSound, setup.blastVolume);
             }
-            int count = random.Next(Mathf.Max(1, setup.bugsMin), Mathf.Max(setup.bugsMin, setup.bugsMax) + 1);
+            int count = setup.pacing != null
+                ? Mathf.Clamp(Mathf.FloorToInt(setup.pacing.At(z).bugs + 0.001f), 1, BugsMost)
+                : random.Next(Mathf.Max(1, setup.bugsMin), Mathf.Max(setup.bugsMin, setup.bugsMax) + 1);
             // The first right where the barrels were (it runs at once), the rest behind it.
             for (int k = 0; k < count; k++) SpawnBug(Lanes[at], z + k * setup.bugGap, now + k * 0.12f);
             BlastCount++;
@@ -981,7 +1107,7 @@ namespace Game.Runner
         // The bugs run down their lanes at Bug Speed, hop over barrels in the way, and go once well behind the player.
         private void MoveBugs(float playerS, float now)
         {
-            float dt = Time.deltaTime;
+            float dt = Step;
             foreach (var bug in bugs)
             {
                 if (!bug.live) continue;
@@ -1180,7 +1306,7 @@ namespace Game.Runner
             float reach = setup.bugRadius + setup.bodyRadius;
             foreach (var bug in bugs)
             {
-                if (!bug.live || bug.mode != 0 || Time.time < bug.born) continue;
+                if (!bug.live || bug.mode != 0 || Now < bug.born) continue;
                 if (Mathf.Abs(bug.x - local.x) > reach || Mathf.Abs(bug.z - local.z) > reach) continue;
                 var at = bug.t.position;
                 var cam = Camera.main;
@@ -1190,7 +1316,7 @@ namespace Game.Runner
                     onFace = bug;
                     faceHead = cam.transform;
                     bug.mode = 1;
-                    bug.modeAt = Time.time;
+                    bug.modeAt = Now;
                     bug.from = at;
                     bug.fromTurn = bug.t.rotation;
                     bug.lastAt = Vector3.zero;
@@ -1215,7 +1341,7 @@ namespace Game.Runner
         public int Shower(float fromS, int count, float spread = 6f, float height = 3.5f)
         {
             int fell = 0;
-            float now = Time.time;
+            float now = Now;
             for (int i = 0; i < count * 3 && fell < count; i++)
             {
                 float s = fromS + Rand * Mathf.Max(0.5f, spread);
@@ -1247,6 +1373,27 @@ namespace Game.Runner
         public bool PopBugs { get; set; }
 
         private Barrel lastBumped;
+
+        private void Shaking(Barrel barrel, float now, float seconds, float degrees)
+        {
+            barrel.wobbleAt = now;
+            barrel.wobbleFor = Mathf.Max(0.05f, seconds);
+            barrel.wobbleBy = degrees;
+            if (!wobbling.Contains(barrel)) wobbling.Add(barrel);
+        }
+
+        // The barrels wobbling: tipping to and fro, less and less.
+        private void Wobble(float now)
+        {
+            for (int i = wobbling.Count - 1; i >= 0; i--)
+            {
+                var b = wobbling[i];
+                float u = (now - b.wobbleAt) / b.wobbleFor;
+                float tip = u >= 1f ? 0f : b.wobbleBy * (1f - u) * Mathf.Sin((now - b.wobbleAt) * 24f);
+                b.t.localRotation = Quaternion.Euler(tip * 0.4f, 0f, tip) * Quaternion.Euler(0f, b.yaw, 0f);
+                if (u >= 1f) wobbling.RemoveAt(i);
+            }
+        }
 
         /// <summary>The barrel bumped last goes (the shield smashed it): its lane is open.</summary>
         public void BreakBumped()
@@ -1280,7 +1427,7 @@ namespace Game.Runner
                         // The magnet: it comes flying, and is picked once, when it's here.
                         if (Magnet > 0f && dx * dx + dz * dz < Magnet * Magnet)
                             candy.t.localPosition = Vector3.MoveTowards(candy.t.localPosition,
-                                new Vector3(local.x, candy.t.localPosition.y, local.z - tile.root.localPosition.z), MagnetSpeed * Time.deltaTime);
+                                new Vector3(local.x, candy.t.localPosition.y, local.z - tile.root.localPosition.z), MagnetSpeed * Step);
                         continue;
                     }
                     tile.candies.RemoveAt(i);
@@ -1291,8 +1438,11 @@ namespace Game.Runner
             return picked;
         }
 
-        /// <summary>A barrel the player just ran into (touching it, once a barrel): its spot (world), or null.</summary>
-        public Vector3? Bumped(Vector3 local)
+        /// <summary>
+        /// A barrel the player just ran into (touching it, once a barrel): its spot (world), or null. Whole Row: the rest of its
+        /// row doesn't count again (sliding along it is one bump), and the barrel wobbles.
+        /// </summary>
+        public Vector3? Bumped(Vector3 local, bool wholeRow = false)
         {
             lastBumped = null;
             float reach = setup.barrelRadius + setup.bodyRadius + 0.08f;
@@ -1307,6 +1457,11 @@ namespace Game.Runner
                     if (dx * dx + dz * dz > reach * reach) continue;
                     barrel.bumped = true;
                     lastBumped = barrel;
+                    if (wholeRow)
+                    {
+                        foreach (var other in tile.barrels) if (other.row == barrel.row) other.bumped = true;
+                        if (setup.pacing != null) Shaking(barrel, Now, setup.pacing.wobbleSeconds, setup.pacing.wobbleDegrees);
+                    }
                     return barrel.t.position;
                 }
             }
@@ -1339,7 +1494,7 @@ namespace Game.Runner
                         piece.renderer.sharedMaterials = top.renderer.sharedMaterials;
                         piece.t.position = top.t.position;
                         piece.t.localScale = top.t.lossyScale;
-                        flyers.Add(new Flyer { piece = piece, from = top.t.position, to = mouth, start = Time.time + UnityEngine.Random.value * 0.12f });
+                        flyers.Add(new Flyer { piece = piece, from = top.t.position, to = mouth, start = Now + UnityEngine.Random.value * 0.12f });
                     }
                     PutAway(barrel);
                     eaten++;
@@ -1385,7 +1540,7 @@ namespace Game.Runner
             foreach (var tile in tiles)
             {
                 float d = Mathf.Abs(tile.start + setup.tileLength * 0.5f - at);
-                tile.shakeAt = Time.time + d / Mathf.Max(1f, setup.shakeWaveSpeed);
+                tile.shakeAt = Now + d / Mathf.Max(1f, setup.shakeWaveSpeed);
                 tile.shake = setup.shakeHeight * strength / (1f + d / 25f);
             }
         }

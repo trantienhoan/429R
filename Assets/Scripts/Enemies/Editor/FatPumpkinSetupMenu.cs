@@ -122,6 +122,14 @@ namespace Game.EditorTools
                 so.FindProperty("jiggle").objectReferenceValue = jiggle;
                 so.FindProperty("radius").floatValue = bodyRadius;
                 so.FindProperty("hitSettings").objectReferenceValue = FindHitSettings();
+                const string props = "Assets/Prefabs/Items/Breakable/";
+                BowlingPumpkinSetupMenu.SetList(so.FindProperty("spillBooks"), new[] {
+                    props + "Bedroom_Book_1.prefab", props + "Bedroom_Book_4.prefab",
+                    props + "Bedroom_Book_7.prefab", props + "Bedroom_Book_10.prefab" });
+                BowlingPumpkinSetupMenu.SetList(so.FindProperty("spillBoxes"), new[] {
+                    props + "Paper_Box_1.prefab", props + "Paper_Box_2.prefab", props + "Paper_Box_3.prefab" });
+                so.FindProperty("springStep").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Dreamland/Sounds/Spring_Boing.wav");
                 string[] blast = { Lana + "Confetti/Hit_Blast.prefab", "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Small_Puff.prefab" };
                 BowlingPumpkinSetupMenu.SetList(so.FindProperty("breakOutEffects"), blast);
                 BowlingPumpkinSetupMenu.SetList(so.FindProperty("burstEffects"), blast);

@@ -21,7 +21,8 @@ namespace Game.Menus
     /// start the game over like a new install (tutorials and options back to the start too, and the start menu asks for a
     /// slot again). Quit asks how: Re-Dream (start a new run from the very beginning in the same slot, keeping candies,
     /// items and level) or Get a Rest (save and close the game; next time, picking the slot goes on from its last
-    /// checkpoint with the health the player has now). While something blocks it (BlockOpening, e.g. the loading screen)
+    /// checkpoint with the health the player has now). Switch Slot (its key is on the Clover pause screen) saves and asks
+    /// for a slot again without closing the game. While something blocks it (BlockOpening, e.g. the loading screen)
     /// the menu button does nothing.
     /// </summary>
     public class PauseMenu : MonoBehaviour
@@ -453,6 +454,77 @@ namespace Game.Menus
 #else
             Application.Quit();
 #endif
+        }
+
+        // GAMESTAGES' states once a run is won or lost: the slot is about to become a new run.
+        private static readonly string[] RunEnds =
+        {
+            "wait", "fairy reward", "Thank For Playing", "clean all", "recreate", "Restart Loop", "Recreate", "Checkpoint?",
+            "Game Over",
+        };
+
+        // The start menu that asks for a slot, in this scene (the pause screen looks twice a second).
+        private static SaveSlotMenu picker;
+
+        // Loads the scene again (a test puts something else here: no scene loads outside Play).
+        private static Action<int> loadScene = SceneManager.LoadScene;
+
+        /// <summary>
+        /// Why the save slot can't be switched right now, in a few words for the player; null when it can. Pausing and
+        /// quitting never ask this.
+        /// </summary>
+        public static string WhyNoSwitch()
+        {
+            if (!SaveManager.IsLoaded || !SaveManager.IsValidSlot(SaveManager.CurrentSlot)) return "No save slot is open yet";
+            if (!Checkpoints.HasResumed || OpeningCutscene.IsPlaying || HealthWarning.IsShowing) return "The game is still starting";
+            // (A game outside the campaign: lent gloves, topped-up health, and nothing is being saved.)
+            if (Game.Bonus.Practice.On || Game.Adventure.FreePlay.On || Game.FaceWorkshop.FaceBout.Running != null)
+                return "Leave this game to switch slots";
+            if (Game.Bonus.Practice.HoldsSaves) return "Nothing can be saved right now";
+            if (Game.Dreamland.DreamSession.IsAway) return "Leave Dreamland to switch slots";
+            if (DeathWithoutLoss.On || Array.IndexOf(RunEnds, GameStages.ActiveState()) >= 0) return "Wait for the new run to start";
+            var revive = PlayerRevive.Instance;
+            var coins = ReviveCoins.Instance;
+            if (Checkpoints.IsDying || (revive != null && revive.IsReviving) || (coins != null && coins.IsFlipping) ||
+                Game.Enemies.BoxBomb.IsPlayerDown) return "Get back up to switch slots";
+            if (Checkpoints.AtBoss) return "Finish this fight to switch slots";
+            // (The stats, and so the health, are the stage's own until it ends.)
+            if (Game.Leveling.PlayerLevel.InSpecialStage) return "Finish this stage to switch slots";
+            var fade = HeadsetFade.Find();
+            if (Game.Gates.GateExit.Running || (fade != null && (fade.IsFading || fade.Alpha > 0.01f))) return "Wait a moment to switch slots";
+            // Checked before anything is saved: the scene can load again, and it has the menu that asks.
+            if (picker == null) picker = FindAnyObjectByType<SaveSlotMenu>(FindObjectsInactive.Include);
+            int scene = SceneManager.GetActiveScene().buildIndex;
+            if (picker == null || !picker.CanAsk || scene < 0 || !Application.CanStreamedLevelBeLoaded(scene)) return "Slots can't be switched here";
+            return null;
+        }
+
+        /// <summary>
+        /// Switch Slot: saves the slot being played (its checkpoint, and the health the player has now, as Get a Rest
+        /// keeps it), then loads the scene again, where the start menu asks which slot to play. The game doesn't close and
+        /// the run isn't touched. False: it couldn't be saved (or it can't be switched now), and everything is as it was,
+        /// still paused.
+        /// </summary>
+        public bool SwitchSlot()
+        {
+            if (!IsPaused || WhyNoSwitch() != null) return false;
+
+            var saves = SaveManager.Instance;
+            if (!saves.SaveAndLetGo(PlayerBoosts.TryGetHealth(out float health) ? health : 0f)) return false;
+            try
+            {
+                Resume();
+                loadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e, this);
+                saves.TakeBack();
+                Pause();
+                return false;
+            }
+            saves.ForgetProgress();
+            return true;
         }
 
         private void NextArmSwingMode()

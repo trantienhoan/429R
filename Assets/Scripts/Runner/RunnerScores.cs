@@ -64,6 +64,15 @@ namespace Game.Runner
         /// <summary>The best score so far (0: no run yet).</summary>
         public static int BestScore => Best.Count > 0 ? best[0].score : 0;
 
+        /// <summary>The furthest run on the board, or of the runs with pick-ups (0: none yet).</summary>
+        public static int BestMetres(bool helped = false)
+        {
+            IReadOnlyList<Entry> runs = helped ? Load(Path.Combine(SaveManager.SaveFolder, HelpedFileName)) : Best;
+            int most = 0;
+            foreach (var run in runs) most = Mathf.Max(most, run.metres);
+            return most;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
