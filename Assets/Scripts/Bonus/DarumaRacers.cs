@@ -115,6 +115,9 @@ namespace Game.Bonus
             public bool onPlayer;
             public int fallsAtRide;
             public Vector3 party;
+            // Standing on its head (0-1), and off to do it (Stage Trials > Bridge > Show Off).
+            public float pose;
+            public bool showOff;
         }
 
         private DarumaStage stage;
@@ -243,12 +246,59 @@ namespace Game.Bonus
             if (stage == null || list.Count == 0) return;
             bool singing = stage.Singing && stage.Started && !stage.Over;
             bool looking = stage.Looking;
-            if (singing && !wasSinging) foreach (var r in list) Plan(r);
+            if (singing && !wasSinging)
+            {
+                foreach (var r in list) Plan(r);
+                PickShowOff();
+            }
             if (looking && !wasLooking) CatchMoving();
             wasSinging = singing;
             wasLooking = looking;
             float dt = Time.deltaTime;
-            foreach (var r in list) Step(r, dt);
+            foreach (var r in list)
+            {
+                Step(r, dt);
+                Pose(r, dt);
+            }
+        }
+
+        /// <summary>Times a slime passed the player to show off (tests).</summary>
+        public int ShowOffs { get; private set; }
+
+        // Now and then a quick one just behind the player hops past them (round them, as ever) and stops well before the
+        // song ends, standing on its head: only while he sings, never in the way (no colliders), and down again with the
+        // next song.
+        private void PickShowOff()
+        {
+            foreach (var r in list) r.showOff = false;
+            var trial = StageTrials.I.bridge;
+            if (!trial.showOff || stage.SongEndsAt - Time.time < 1.8f || Random.value >= trial.showOffChance || !PlayerLocal(out var player)) return;
+            Racer best = null;
+            float nearest = float.MaxValue;
+            foreach (var r in list)
+            {
+                if (r.state != State.Stop || r.kind == Kind.Careful || r.kind == Kind.Clinger) continue;
+                float behind = player.z - r.pos.z;
+                if (behind < -0.3f || behind > 2.5f || behind >= nearest) continue;
+                nearest = behind;
+                best = r;
+            }
+            if (best == null) return;
+            best.showOff = true;
+            best.goAt = Time.time;
+            best.stopAt = stage.SongEndsAt - 0.5f;
+        }
+
+        // Onto its head (and off it); perfectly still once there, as every racer while he looks.
+        private void Pose(Racer r, float dt)
+        {
+            bool up = r.showOff && r.state == State.Stop && r.settle >= 1f && !stage.Won;
+            if (!up && r.pose <= 0f) return;
+            float to = up ? 1f : 0f;
+            if (!(up && stage.Looking)) r.pose = Mathf.MoveTowards(r.pose, to, dt / 0.3f);
+            float k = Mathf.SmoothStep(0f, 1f, r.pose);
+            r.model.localRotation = Quaternion.Euler(0f, 0f, 180f * k);
+            r.model.localPosition = Vector3.up * (height * k + 0.25f * Mathf.Sin(k * Mathf.PI));
         }
 
         // A new song: when each one sets off and stops (a caught one stops only after he's looking).
@@ -372,6 +422,19 @@ namespace Game.Bonus
         {
             var p = r.pos;
             float speed = r.speed;
+            if (r.showOff && PlayerLocal(out var passed))
+            {
+                // Past the player and a little on: there it stops.
+                speed *= 1.7f;
+                if (r.pos.z > passed.z + 1.5f)
+                {
+                    r.stopAt = Time.time;
+                    ShowOffs++;
+                    LastEvent = $"{r.root.name} shows off";
+                    Sound(giggleSound, r.root.position, 0.6f, Random.Range(1.2f, 1.35f));
+                    return;
+                }
+            }
             float endZ = Local(stage.PathEnd, 25.5f);
             float startZ = Local(stage.PathStart, 1.5f);
             if (p.z >= endZ - 0.2f)

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05bcf62dd5eb364479db12bb4486eba9, type: 3}
+  m_Name: Dream Recipes
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Dreamland.DreamRecipes
+  dishes:
+  - name: Giggling Pudding
+    needs:
+    - pumpkin
+    - candy
+    colours: 1
+    colour: {r: 1, g: 0.62, b: 0.2, a: 1}
+    rainbow: 0
+    look: 0
+    sounds:
+    - {fileID: 8300000, guid: f81c01b366ac0de49ade00d023caa213, type: 3}
+    - {fileID: 8300000, guid: 64c902c22be75c84c9d3f1b2fd5b7d76, type: 3}
+  - name: Pink Puff Cake
+    needs:
+    - berries
+    - marshmallow
+    colours: 1
+    colour: {r: 1, g: 0.55, b: 0.78, a: 1}
+    rainbow: 0
+    look: 1
+    sounds: []
+  - name: Rainbow Soup
+    needs:
+    - candy
+    colours: 2
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    rainbow: 1
+    look: 2
+    sounds: []
+  mystery:
+    name: Mystery Stew
+    needs: []
+    colours: 1
+    colour: {r: 0.5, g: 0.6, b: 0.3, a: 1}
+    rainbow: 0
+    look: 3
+    sounds:
+    - {fileID: 8300000, guid: c1831387509cd724bb872a791abc6ea8, type: 3}

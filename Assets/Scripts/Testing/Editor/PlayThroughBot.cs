@@ -32,6 +32,10 @@ namespace Game.EditorTools.Testing
     /// rooftop's whack starts; a gate's own test buttons are used only after a stall, and said in the report.
     /// PICTURES: from the player's eyes (a copy of the main camera), 2.5 s into every stage and every 40 s in a long one
     /// (6 a stage at most), into Exports/Tests/PlayThroughBot_[date]/. The bot turns to face what it walks to.
+    /// THE SHORTER ADVENTURE (2026-12-23, docs/429-Adventure-and-Gates.md): it answers the choice boards (bonus rounds played or
+    /// skipped, PLANT THE SEED...). ACCEPTANCE RUN: no shortcut at all in the main game and from the rooftop on; stuck for
+    /// Strict Stall Seconds in one state = the run FAILED there. Its gates go on to the tree, the boss and the ending (a
+    /// gate's own test buttons are still used inside the gate, and said).
     /// Report: Exports/Tests/PlayThroughBot_[date].md (+ _log.txt). Stop: Tools > 429 Game > Test > Play-Through Bot > Stop
     /// (or leave Play). Editor only; nothing of it goes in a build.
     /// </summary>
@@ -42,6 +46,9 @@ namespace Game.EditorTools.Testing
         private const string PrefRan = "429.PlayThroughBot.Ran";
         private const string PrefGatesOnly = "429.PlayThroughBot.GatesOnly";
         private const string PrefMainOnly = "429.PlayThroughBot.MainOnly";
+        private const string PrefStrict = "429.PlayThroughBot.Strict";
+        private const string PrefBoards = "429.PlayThroughBot.Boards";
+        private const float StrictStallSeconds = 720f;
         private const string ReportFolder = "Exports/Tests";
         private const float WalkSpeed = 1.6f;
         private const float PunchEvery = 0.35f;
@@ -85,6 +92,24 @@ namespace Game.EditorTools.Testing
         public static void StartMainOnly()
         {
             SessionState.SetBool(PrefMainOnly, true);
+            StartBot();
+        }
+
+        [MenuItem("Tools/429 Game/Test/Play-Through Bot/Acceptance: Main Game, Bonuses Skipped")]
+        public static void AcceptSkipped() => Accept("take", true, false);
+
+        [MenuItem("Tools/429 Game/Test/Play-Through Bot/Acceptance: Main Game, Bonuses Played")]
+        public static void AcceptPlayed() => Accept("play", true, false);
+
+        [MenuItem("Tools/429 Game/Test/Play-Through Bot/Acceptance: The Three Gates To The Ending")]
+        public static void AcceptGates() => Accept("take", false, true);
+
+        private static void Accept(string boards, bool main, bool gates)
+        {
+            SessionState.SetBool(PrefStrict, true);
+            SessionState.SetString(PrefBoards, boards);
+            SessionState.SetBool(PrefMainOnly, main);
+            SessionState.SetBool(PrefGatesOnly, gates);
             StartBot();
         }
 
@@ -135,7 +160,9 @@ namespace Game.EditorTools.Testing
             bool mainOnly = SessionState.GetBool(PrefMainOnly, false);
             SessionState.SetBool(PrefGatesOnly, false);
             SessionState.SetBool(PrefMainOnly, false);
-            runner = new Runner(gatesOnly, mainOnly);
+            runner = new Runner(gatesOnly, mainOnly, SessionState.GetBool(PrefStrict, false), SessionState.GetString(PrefBoards, "play"));
+            SessionState.SetBool(PrefStrict, false);
+            SessionState.SetString(PrefBoards, "play");
             EditorApplication.update += runner.Tick;
         }
 
@@ -231,8 +258,19 @@ namespace Game.EditorTools.Testing
             private readonly Dictionary<string, float> hurtIn = new();
             private readonly List<string> downsAt = new();
 
-            public Runner(bool gatesOnly, bool mainOnly)
+            // An acceptance run: no shortcuts; how it answers the bonus offers.
+            private readonly bool strict;
+            private readonly string boards;
+            // In an acceptance run a gate goes on past the rooftop to the ending.
+            private bool onRooftop;
+            private float enteredAt;
+            private float nextAnswer;
+            private readonly List<string> answers = new();
+
+            public Runner(bool gatesOnly, bool mainOnly, bool strict, string boards)
             {
+                this.strict = strict;
+                this.boards = boards;
                 this.gatesOnly = gatesOnly;
                 this.mainOnly = mainOnly;
                 Application.logMessageReceived += OnLog;
@@ -291,6 +329,18 @@ namespace Game.EditorTools.Testing
                 }
             }
 
+            // A new game in the bot's own save folder.
+            private static void SkipOpening()
+            {
+                var cut = Object.FindAnyObjectByType<Game.Menus.OpeningCutscene>();
+                var skip = typeof(Game.Menus.OpeningCutscene).GetField("skipping", Any);
+                if (cut == null || skip == null || (bool)skip.GetValue(cut)) return;
+                skip.SetValue(cut, true);
+                cut.StopAllCoroutines();
+                var skipOut = typeof(Game.Menus.OpeningCutscene).GetMethod("SkipOut", Any);
+                if (skipOut != null) cut.StartCoroutine((System.Collections.IEnumerator)skipOut.Invoke(cut, null));
+            }
+
             // A new game in the bot's own save folder.
             private void Boot(float now)
             {
@@ -305,20 +355,14 @@ namespace Game.EditorTools.Testing
                         break;
                     case 1:
                     {
-                        var cut = Object.FindAnyObjectByType<Game.Menus.OpeningCutscene>();
-                        var skip = typeof(Game.Menus.OpeningCutscene).GetField("skipping", Any);
-                        if (cut != null && skip != null && !(bool)skip.GetValue(cut))
-                        {
-                            skip.SetValue(cut, true);
-                            cut.StopAllCoroutines();
-                            var skipOut = typeof(Game.Menus.OpeningCutscene).GetMethod("SkipOut", Any);
-                            if (skipOut != null) cut.StartCoroutine((System.Collections.IEnumerator)skipOut.Invoke(cut, null));
-                        }
+                        SkipOpening();
                         if (!Game.Menus.OpeningCutscene.IsPlaying && now - bootAt > 1f) { boot = 2; bootAt = now; }
                         break;
                     }
                     case 2:
                     {
+                        // (The opening waits for the health warning, so it may only come now.)
+                        SkipOpening();
                         foreach (var hw in Object.FindObjectsByType<Game.Menus.HealthWarning>(FindObjectsSortMode.None))
                         {
                             if (!hw.enabled) continue;
@@ -436,6 +480,23 @@ namespace Game.EditorTools.Testing
                     lv.Close();
                     Note("closed a level-up card");
                 }
+                AnswerBoards();
+            }
+
+            // The shorter Adventure's boards: read for a moment, then one press, as a player's (SURE? gets its second).
+            private void AnswerBoards()
+            {
+                var board = Game.Adventure.ChoiceBoard.Current;
+                if (board == null) { nextAnswer = 0f; return; }
+                if (nextAnswer == 0f) { nextAnswer = Time.time + 2f; Snap("board_" + board.Title); }
+                if (Time.time < nextAnswer) return;
+                var ids = board.Ids;
+                string pick = ids.Contains(boards) ? boards : ids.Contains("go") ? "go" : ids.Contains("plant") ? "plant" : ids.Contains("tree") ? "tree" : ids[0];
+                nextAnswer = Time.time + 1f;
+                string said = $"board '{board.Title}' ({board.Line.Replace("\n", " ")}): {string.Join("/", ids)} -> {pick}";
+                if (!board.Press(pick)) return;
+                if (answers.Count == 0 || answers[answers.Count - 1] != said) { answers.Add(said); Note(said); }
+                Did("answered " + pick);
             }
 
             // ---------- stages ----------
@@ -445,14 +506,17 @@ namespace Game.EditorTools.Testing
                 string now = gs.ActiveStateName;
                 if (now == state)
                 {
+                    if (gate == 2) BoxTheMen();
                     if (Time.time - stateSince > StallLimit()) Unstick();
                     return;
                 }
+                float took0 = Time.time - enteredAt;
+                enteredAt = Time.time;
                 if (state != null)
                 {
                     if (movedBy == null && lastAction != null && Time.time - lastActionAt < 3f) movedBy = "bot: " + lastAction;
-                    stages.Add((state, Time.time - stateSince, movedBy ?? "the game"));
-                    Note($"stage '{state}' -> '{now}' after {Time.time - stateSince:F1} s ({movedBy ?? "the game"})");
+                    stages.Add((state, took0, movedBy ?? "the game"));
+                    Note($"stage '{state}' -> '{now}' after {took0:F1} s ({movedBy ?? "the game"})");
                 }
                 // A clean-up stage just finished: what its room made and still lies about is a leftover.
                 if (cleaning != null && state == cleaning)
@@ -495,7 +559,18 @@ namespace Game.EditorTools.Testing
                     NextGate();
                     return;
                 }
-                if (gate > 0 && gatePending == 0 && (now == "Prepare_Whack_6" || now == "Rooftop_ON PG" || now == "Whack 6"))
+                // An acceptance run plays each gate on to the ending; the next one starts in the fresh run after it.
+                if (strict && gate > 0 && onRooftop && sawEnding && (now == "Walk Tuttorial" || now == "Stage 1 - The Start" || now == "Move to Fairy"))
+                {
+                    gateResults.Add($"- **Gate {gate}, on to the ending:** tree, boss, Thank For Playing and back at the start, {(Time.realtimeSinceStartup - gateStartReal) / 60f:F1} min in all.");
+                    onRooftop = false;
+                    sawEnding = false;
+                    if (gate >= 3) { Finish("gates 1-3 played to the ending"); return; }
+                    gate++;
+                    JumpToGate();
+                    return;
+                }
+                if (gate > 0 && gatePending == 0 && !onRooftop && (now == "Prepare_Whack_6" || now == "Rooftop_ON PG" || now == "Whack 6"))
                 {
                     float took = Time.realtimeSinceStartup - gateStartReal;
                     gateResults.Add(took < 20f
@@ -504,7 +579,8 @@ namespace Game.EditorTools.Testing
                     gateShortcuts = 0;
                     Note($"GATE {gate} DONE: reached '{now}'");
                     Snap("gate" + gate + "_rooftop");
-                    NextGate();
+                    if (strict) onRooftop = true;
+                    else NextGate();
                 }
             }
 
@@ -540,6 +616,25 @@ namespace Game.EditorTools.Testing
                 Note($"GATE {gate}: jumping to 'Clean for Path {gate}'");
                 gs.Fsm.SetState("Clean for Path " + gate);
             }
+
+            // Gate 2 is the Boxing Gate since 2026-12-07: its men aren't enemies the bot knows how to punch (2026-12-22 run:
+            // stuck at MAN 1/5). Every few seconds the man in the ring goes down as if punched (his own test button).
+            private void BoxTheMen()
+            {
+                if (Time.time < nextBox) return;
+                nextBox = Time.time + 4f;
+                var men = Object.FindObjectsByType<Game.Bonus.PumpkinBoxer>(FindObjectsSortMode.None);
+                foreach (var man in men)
+                {
+                    if (!man.Ready || man.IsDown) continue;
+                    if (boxed++ == 0) Note("SHORTCUT (gate 2): the men are knocked down by their test button, every 4 s");
+                    man.TestKnockDown();
+                    stateSince = Time.time;
+                }
+            }
+
+            private float nextBox;
+            private int boxed;
 
             // A gate stage that doesn't move on: the gate's own test buttons, one more each stall, said out loud.
             private bool GateShortcut()
@@ -645,6 +740,13 @@ namespace Game.EditorTools.Testing
             private void Unstick()
             {
                 float limit = StallLimit();
+                if (strict && (gate == 0 || onRooftop))
+                {
+                    Note($"STALL in '{state}' ({limit:F0} s): enemies alive {string.Join(", ", AliveEnemies(true).Select(e => Clean(e.name)).Take(12))}; goal {goalWhat ?? "none"}");
+                    Snap("STUCK_" + state);
+                    Finish($"FAILED: stuck in '{state}' for {limit:F0} s, no shortcut used");
+                    return;
+                }
                 stateSince = Time.time - limit * 0.5f;
                 shortcuts++;
                 var flags = string.Join(",", gs.FsmVariables.BoolVariables.Where(b => b.Value).Select(b => b.Name));
@@ -707,7 +809,7 @@ namespace Game.EditorTools.Testing
             private bool valleyHere;
             private readonly HashSet<int> brokenThisStage = new();
 
-            private float StallLimit() => valleyHere ? ValleyStallSeconds : StallSeconds;
+            private float StallLimit() => valleyHere ? ValleyStallSeconds : strict && (gate == 0 || onRooftop) ? StrictStallSeconds : StallSeconds;
 
             // ---------- rooms and leftovers ----------
 
@@ -798,6 +900,7 @@ namespace Game.EditorTools.Testing
                 giveUp = null;   // each goal says what to forget if it can't be reached
                 // What the stage wants, in a player's order: what's right on them first, then the stage's own thing,
                 // then the rest of the fight.
+                if (state == "BOSS" && inState > 2f && TryBoss(dt)) return;
                 if (inState > 2f && TryFight(dt, 2.5f)) return;
                 if (TryStageThing(dt, inState)) return;
                 if (inState > 2f && TryFight(dt, 14f)) return;
@@ -840,6 +943,19 @@ namespace Game.EditorTools.Testing
                 return true;
             }
 
+            // The boss first, as a player does: one hit in four goes to a bug that's right on them. (2026-12-23: with the bugs
+            // first it lost 78 of 1,090 health in 90 s, since its punches keep making new ones.)
+            private bool TryBoss(float dt)
+            {
+                EnemyHitDamage boss = null;
+                foreach (var e in Object.FindObjectsByType<EnemyHitDamage>(FindObjectsSortMode.None))
+                    if (!e.IsDead && Clean(e.name).StartsWith("pumpkin_boss_Z")) { boss = e; break; }
+                if (boss == null) return false;
+                if (punches % 4 == 3 && TryFight(dt, 1.6f)) return true;
+                if (WalkTo(boss.BodyCenter, ReachOf(boss), dt, "the boss")) { HammerBoss(boss); Did("punched the boss"); }
+                return true;
+            }
+
             private bool TryStageThing(float dt, float inState)
             {
                 // The green light path (2026-11-27): walk along it into its teleport zone, then wait for the jump.
@@ -854,6 +970,7 @@ namespace Game.EditorTools.Testing
                     }
                     return true;
                 }
+                if (inState > 2.5f && TryEncounter(dt)) return true;
                 // The Fairy (the first meeting, after the boss).
                 if ((state == "Move to Fairy" || state == "wait") && inState > 2f)
                 {
@@ -902,9 +1019,10 @@ namespace Game.EditorTools.Testing
                 // Magic tables: lift a hat, then walk into a skull.
                 if (state.Contains("Magic") || state == "Pumpkin_7")
                 {
-                    foreach (var name in new[] { "Skull_Chaos", "Skull_Stuffs" }.OrderBy(_ => room % 2 == 0 ? 0 : 1))
+                    foreach (var name in new[] { "Skull_Chaos", "Skull_Stuffs", "Skull_Pumpkin" }.OrderBy(_ => room % 2 == 0 ? 0 : 1))
                     {
                         var skull = Global(name);
+                        if (skull == null || !skull.activeInHierarchy) skull = GameObject.Find(name + "(Clone)");
                         if (skull != null && skull.activeInHierarchy && inState > 4f) { WalkInto(skull, dt, "the skull " + name); return true; }
                     }
                     foreach (var name in new[] { "Hat_Green", "Hat_Black", "Hat_Blue" })
@@ -947,7 +1065,11 @@ namespace Game.EditorTools.Testing
                     {
                         string n = Clean(e.name);
                         if (e.IsDead || !(n.StartsWith("pumpkin_boss_Z") || n.StartsWith("Pumpkin_Tree") || n.StartsWith("PumpkinTree"))) continue;
-                        if (WalkTo(e.BodyCenter, ReachOf(e), dt, "punch " + n)) { Punch(e); Did("punched " + n); }
+                        if (WalkTo(e.BodyCenter, ReachOf(e), dt, "punch " + n))
+                        {
+                            if (n.StartsWith("pumpkin_boss_Z")) HammerBoss(e); else Punch(e);
+                            Did("punched " + n);
+                        }
                         return true;
                     }
                 }
@@ -968,6 +1090,70 @@ namespace Game.EditorTools.Testing
                     return true;
                 }
                 return false;
+            }
+
+            // An Adventure room variant's own encounter, played as told: what it puts up is hit (a thing at a time), a paint
+            // slime with a fist of its colour. The room's pumpkin, once out, is punched as always.
+            private bool TryEncounter(float dt)
+            {
+                var enc = Game.Adventure.Encounter.Current;
+                if (enc == null) return false;
+                string kind = enc.GetType().Name;
+                if (saidEncounter != enc) { saidEncounter = enc; Note($"encounter {kind}: goal {enc.Goal}; {Game.Adventure.AdventureRun.Dump()}"); Snap("encounter_" + kind); }
+                if (enc.Won || enc.GaveUp)
+                {
+                    if (wonEncounter != enc) { wonEncounter = enc; Note($"encounter {kind}: {(enc.Won ? "won" : "gave up")} after {Time.time - stateSince:F0} s"); }
+                    return false;
+                }
+                if (enc is Game.Adventure.PaintPanic paint)
+                {
+                    if (paint.Hands == null || !paint.Next(out var slime, out int colour)) return false;
+                    if (WalkTo(slime.Middle, 1.3f, dt, "a slime") && Time.time >= nextPunch)
+                    {
+                        nextPunch = Time.time + 1.2f;   // (a dip and a punch)
+                        paint.Hands.Hands[0].colour = colour;
+                        Touch(slime, paint.Hands.Hands[0].fist);
+                    }
+                    return true;
+                }
+                if (enc is Game.Adventure.BoxMountain)
+                {
+                    EnemyHitDamage box = null;
+                    float near = float.MaxValue;
+                    foreach (var b in enc.GetComponentsInChildren<EnemyHitDamage>())
+                    {
+                        float d = Flat(b.BodyCenter - Head());
+                        if (b.name.StartsWith("Paper_Box") && !b.IsDead && d < near) { near = d; box = b; }
+                    }
+                    if (box == null) return false;
+                    if (WalkTo(box.BodyCenter, ReachOf(box), dt, "dig")) { Punch(box); Did("dug at " + Clean(box.name)); }
+                    return true;
+                }
+                Game.Adventure.HitTarget best = null;
+                float bestD = float.MaxValue;
+                foreach (var t in Game.Adventure.HitTarget.All)
+                {
+                    if (t == null || !t.isActiveAndEnabled) continue;
+                    float d = Flat(t.Middle - Head());
+                    if (d < bestD) { bestD = d; best = t; }
+                }
+                if (best == null) return false;
+                // (Pillows are thrown from where one stands.)
+                if (WalkTo(best.Middle, enc is Game.Adventure.PillowFight ? 4f : 1.2f, dt, "hit " + Clean(best.name)) && Time.time >= nextPunch)
+                {
+                    nextPunch = Time.time + (enc is Game.Adventure.PillowFight ? 1.6f : PunchEvery);
+                    Touch(best, null);
+                }
+                return true;
+            }
+
+            private Game.Adventure.Encounter saidEncounter, wonEncounter;
+
+            private void Touch(Game.Adventure.HitTarget t, Fist by)
+            {
+                punches++;
+                t.Tell(new Game.Adventure.HitTarget.Hit { at = t.Middle, speed = 3f, worth = 1, fist = by, way = Vector3.ProjectOnPlane(t.Middle - Head(), Vector3.up).normalized * 3f });
+                Did("hit " + Clean(t.name));
             }
 
             private bool TryPickups(float dt)
@@ -1218,6 +1404,33 @@ namespace Game.EditorTools.Testing
                 punches++;
             }
 
+            // The boss: a wooden hammer's hits (2, every third one a hard 4), on the part of it nearest the player, as anyone
+            // hits what's in front of them. (At its middle they all landed on the pumpkin butt, whose Hit Zone lets a fifth
+            // through: 2026-12-23, 720 s and it still stood.)
+            private void HammerBoss(EnemyHitDamage e)
+            {
+                if (Time.time < nextPunch) return;
+                nextPunch = Time.time + PunchEvery;
+                var head = Head();
+                var at = e.BodyCenter;
+                float best = float.MaxValue;
+                foreach (var c in e.GetComponentsInChildren<Collider>())
+                {
+                    if (!c.enabled || c.isTrigger || HitZone.ShareOf(c) < 0.99f) continue;
+                    var near = c.bounds.ClosestPoint(head);
+                    float d = (near - head).sqrMagnitude;
+                    if (d < best) { best = d; at = c.bounds.center; }
+                }
+                e.TakeBlast(e.Toughness * (++punchNo % 3 == 0 ? 4f : 2f), at, 0.5f, true);
+                punches++;
+                if (Time.time < bossNote) return;
+                bossNote = Time.time + 30f;
+                var h = HealthOf(e.gameObject);
+                Note($"the boss has {(h != null ? h.Value : -1f):F0} health left");
+            }
+
+            private float bossNote;
+
             // A blast's damage is divided by the Toughness and made whole: times the Toughness, it lands as 1 or 2.
             private float PunchOn(EnemyHitDamage e) =>
                 HumanPunches ? e.Toughness * (++punchNo % 3 == 0 ? 2f : 1f) : PunchDamage;
@@ -1401,6 +1614,9 @@ namespace Game.EditorTools.Testing
                 sb.AppendLine();
                 if (gateResults.Count == 0) sb.AppendLine("- (nothing finished)");
                 foreach (var g in gateResults) sb.AppendLine(g);
+                if (strict) sb.AppendLine($"- Acceptance run: no shortcuts outside a gate's own yard; bonus offers: {boards}. A FAILED result above = stuck there.");
+                foreach (var a in answers) sb.AppendLine("- " + a);
+                foreach (var old in new[] { "Prepare_Whack_6", "Whack 6", "Whack 7" }) if (seen.Contains(old)) sb.AppendLine($"- The barrel fight's state `{old}` ran.");
                 if (gate > 0 && !gateResults.Any(g => g.StartsWith($"- **Gate {gate}:"))) sb.AppendLine($"- **Gate {gate}:** not finished ({why}).");
                 sb.AppendLine();
                 sb.AppendLine($"Pictures: {shotNo} in `{picDir}` (numbered in order, named by stage).");

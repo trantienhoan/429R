@@ -171,7 +171,7 @@ namespace Game.Leveling
         /// <summary>Opens the menu in front of the player. Not while the game is paused, or with no Player Level.</summary>
         public void Open()
         {
-            if (panel == null || IsOpen || PauseMenu.IsPaused || PauseMenu.IsHeld || PlayerLevel.Instance == null) return;
+            if (panel == null || IsOpen || PauseMenu.IsPaused || PauseMenu.IsHeld || PlayerLevel.Instance == null || Dreamland.DreamSession.IsAway || Bonus.Practice.On) return;
             if (head == null && Camera.main != null) head = Camera.main.transform;
             if (head == null) return;
 

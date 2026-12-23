@@ -18,7 +18,9 @@ namespace Game.Story
     ///   it); locked gates are not in the choices. She is a teleporter: taking one starts the gate at once (its Gate_N
     ///   bool on), with no 3 s wait on the portal. Standing in the portal still works. The gates still being made show a
     ///   "???" picture (user: "just do some stupid image ??? ??? ???").
-    /// - Only The Path (no gate bought): no arrows; under the card a stone's picture and one short line on how to unlock
+    /// - Dreamland (user's plan, docs/429-Dreamland.md): one more card while the way there is open. She stays: nothing is
+    ///   picked, no run starts; the player comes back to the same rooftop. Off: Dreamland Settings > Fairy Card.
+    /// - Only The Path (no gate bought): no arrows (but for Dreamland's card); under the card a stone's picture and one short line on how to unlock
     ///   a gate. With gates: small dots under the card show which choice of how many is up.
     /// The pictures are in Resources/FairyBoard (made by Exports/Story/make_fairy_board_pictures.py): Path, Gate_1-3,
     /// Stone, Arrow. Swap a PNG to change a card. Added by Story Start (Dress) when she is made free.
@@ -71,8 +73,9 @@ namespace Game.Story
 
         // The user's words: the title, the choices' names (The Path first), the hint.
         private const string Title = "Choose your path";
-        private static readonly string[] Names = { "The Path", "Gate 1", "Gate 2", "Gate 3" };
-        private static readonly string[] Pictures = { "FairyBoard/Path", "FairyBoard/Gate_1", "FairyBoard/Gate_2", "FairyBoard/Gate_3" };
+        private static readonly string[] Names = { "The Path", "Gate 1", "Gate 2", "Gate 3", "Dreamland" };
+        private static readonly string[] Pictures = { "FairyBoard/Path", "FairyBoard/Gate_1", "FairyBoard/Gate_2", "FairyBoard/Gate_3", "FairyBoard/Dreamland" };
+        private const int DreamlandCard = 4;
         private const string StonePicture = "FairyBoard/Stone";
         private const string ArrowPicture = "FairyBoard/Arrow";
         private const string Hint = "Hit a stone\nto unlock a gate";
@@ -85,7 +88,7 @@ namespace Game.Story
         private RectTransform dots;
         private readonly List<Image> dotImages = new List<Image>();
         private RectTransform hint;
-        private readonly Texture2D[] textures = new Texture2D[4];
+        private readonly Texture2D[] textures = new Texture2D[Pictures.Length];
         private readonly List<int> choices = new List<int>();
         private int showing;
         private Transform head;
@@ -109,7 +112,8 @@ namespace Game.Story
             if (head == null && Camera.main != null) head = Camera.main.transform;
             if (head == null) return;
             if (hands == null) hands = FindHands();
-            if (acts.Gone || picked)
+            // (Down while the Gate Picker asks, or while a Free Play game is on.)
+            if (acts.Gone || picked || Adventure.GatePicker.IsOpen || Adventure.FreePlay.On)
             {
                 if (board != null) board.gameObject.SetActive(false);
                 if (touchTarget != null) touchTarget.gameObject.SetActive(false);
@@ -234,6 +238,7 @@ namespace Game.Story
             int mask = 1;
             for (int gate = 1; gate <= 3; gate++)
                 if (GameStages.GetBool("Cube_" + gate)) mask |= 1 << gate;
+            if (Dreamland.DreamSession.HasFairyCard) mask |= 1 << DreamlandCard;
             if (mask == shownMask) return;
             shownMask = mask;
 
@@ -242,11 +247,11 @@ namespace Game.Story
                 if ((mask & (1 << i)) != 0) choices.Add(i);
             if (!choices.Contains(showing)) showing = 0;
 
-            bool more = choices.Count > 1;
+            bool more = choices.Count > 1, noGate = (mask & 0b1110) == 0;
             leftArrow.SetActive(more);
             rightArrow.SetActive(more);
             dots.gameObject.SetActive(more);
-            hint.gameObject.SetActive(!more);
+            hint.gameObject.SetActive(noGate);
 
             float y = CardTop + CardHeight + Gap;
             if (more)
@@ -262,7 +267,7 @@ namespace Game.Story
                 Place(dots, 0f, y, BoardWidth, DotSize * 1.5f);
                 y += DotSize * 1.5f;
             }
-            else
+            if (noGate)
             {
                 Place(hint, CardLeft, y, CardWidth, HintHeight);
                 y += HintHeight;
@@ -302,11 +307,31 @@ namespace Game.Story
                 acts.LeaveWithLine(() => GiveSeed(spot));
                 return;
             }
+            if (index == DreamlandCard)
+            {
+                // Only a visit: she stays, the seed stays hers, no gate starts.
+                var dream = Dreamland.DreamSession.Instance;
+                if (dream != null && dream.TryEnter()) Hide();
+                return;
+            }
             // The teleport: the gate starts as soon as she has said her line, as if the player had stood on its portal
             // for its 3 seconds.
             if (!GameStages.GetBool("Cube_" + index)) return;
+            if (Adventure.GatePicker.Asks(index))
+            {
+                // The same question as on its circle; she only leaves for the Challenge.
+                Hide();
+                var here = new Vector3(head.position.x, transform.position.y, head.position.z);
+                Adventure.GatePicker.Open(this, index, () => Leave(index), here, head.eulerAngles.y);
+                return;
+            }
+            Leave(index);
+        }
+
+        private void Leave(int gate)
+        {
             picked = true;
-            acts.LeaveWithLine(() => GameStages.SetBool("Gate_" + index, true, this));
+            acts.LeaveWithLine(() => GameStages.SetBool("Gate_" + gate, true, this));
         }
 
         // In front of her, toward the player, at hand height.

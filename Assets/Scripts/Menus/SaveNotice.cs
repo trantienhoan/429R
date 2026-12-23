@@ -1,4 +1,5 @@
 using Game.Saving;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,6 +21,12 @@ namespace Game.Menus
         [SerializeField] private CanvasGroup loading;
         [Tooltip("The save icon: slowly shows up and disappears, again and again, while the loading screen shows.")]
         [SerializeField] private Graphic loadingIcon;
+        [Tooltip("\"Loading\": dots count up after it while it shows, so the wait can be seen. Empty = the loading " +
+                 "screen's child called Loading.")]
+        [SerializeField] private TMP_Text loadingText;
+        [Tooltip("Seconds per dot after \"Loading\" (0 = no dots, as written).")]
+        [Min(0f)]
+        [SerializeField] private float dotSeconds = 0.4f;
 
         [Header("Saved sign")]
         [SerializeField] private CanvasGroup saved;
@@ -49,11 +56,18 @@ namespace Game.Menus
         [Tooltip("Seconds to fade in and out.")]
         [Min(0f)]
         [SerializeField] private float fadeTime = 0.25f;
+        [Tooltip("The save icon never fades below this (0 = to nothing, as before 2026-12-23: for a moment only the words " +
+                 "showed).")]
+        [Range(0f, 1f)]
+        [SerializeField] private float iconLeast = 0.3f;
 
         private bool loadingShown;
         private float loadingSince;
         private float savedUntil = -1f;
         private float savedSince;
+        // "Loading" with 0..3 dots, made once (no new string while it shows), and how many show now.
+        private string[] loadingWords;
+        private int dotsShown = -1;
 
         /// <summary>Whether the loading screen is up (or still fading out).</summary>
         public bool IsLoadingShown => loadingShown || (loading != null && loading.gameObject.activeSelf && loading.alpha > 0f);
@@ -63,6 +77,7 @@ namespace Game.Menus
 
         private void Awake()
         {
+            FitLoadingText();
             PlaceSavedSign();
             Hide(loading);
             Hide(saved);
@@ -75,6 +90,26 @@ namespace Game.Menus
             if (placeSaved) UnityEditor.EditorApplication.delayCall += () => { if (this != null) PlaceSavedSign(); };
         }
 #endif
+
+        // "Loading..." was never drawn (2026-12-23 audit): its line needs a little more than its box's height and its
+        // overflow cut it to nothing. It may now run past its box (it has room round it), and its dots count up.
+        private void FitLoadingText()
+        {
+            if (loadingText == null && loading != null)
+            {
+                var found = loading.transform.Find("Loading");
+                if (found != null) loadingText = found.GetComponent<TMP_Text>();
+            }
+            if (loadingText == null) return;
+            loadingText.overflowMode = TextOverflowModes.Overflow;
+            loadingText.textWrappingMode = TextWrappingModes.NoWrap;
+            string word = loadingText.text.TrimEnd('.', ' ');
+            if (string.IsNullOrEmpty(word)) word = "Loading";
+            // Each the same width (the missing dots are see-through), so the word doesn't slide as they count.
+            loadingWords = new string[4];
+            for (int i = 0; i < 4; i++) loadingWords[i] = word + new string('.', i) + "<alpha=#00>" + new string('.', 3 - i) + "<alpha=#FF>";
+            dotsShown = -1;
+        }
 
         /// <summary>Moves the Saved sign to its Distance and Angles in front of the eyes (the setup menu calls it too).</summary>
         public void PlaceSavedSign()
@@ -123,6 +158,7 @@ namespace Game.Menus
             float dt = Time.unscaledDeltaTime;
             float step = fadeTime > 0f ? dt / fadeTime : 1f;
             Fade(loading, loadingIcon, loadingShown, loadingSince, step);
+            CountDots();
             // The Saved sign waits behind the loading screen.
             Fade(saved, savedIcon, Time.unscaledTime < savedUntil && !loadingShown, savedSince, step);
         }
@@ -133,16 +169,26 @@ namespace Game.Menus
             group.alpha = Mathf.MoveTowards(group.alpha, show ? 1f : 0f, step);
             // The cauldron: from nothing to full and back to nothing, smoothly, every Pulse Seconds.
             float phase = (Time.unscaledTime - since) / pulseSeconds;
-            if (icon != null) icon.canvasRenderer.SetAlpha(0.5f - 0.5f * Mathf.Cos(phase * 2f * Mathf.PI));
+            if (icon != null) icon.canvasRenderer.SetAlpha(Mathf.Lerp(iconLeast, 1f, 0.5f - 0.5f * Mathf.Cos(phase * 2f * Mathf.PI)));
             // Gone: not drawn at all.
             if (!show && group.alpha <= 0f) group.gameObject.SetActive(false);
         }
 
-        // The cauldron starts from nothing each time its notice comes up.
-        private static void StartPulse(Graphic icon, out float since)
+        // The dots after "Loading" count up while the loading screen shows: the game hasn't stopped.
+        private void CountDots()
+        {
+            if (loadingWords == null || loadingText == null || loading == null || !loading.gameObject.activeSelf) return;
+            int dots = dotSeconds > 0f ? Mathf.FloorToInt((Time.unscaledTime - loadingSince) / dotSeconds) % 4 : 3;
+            if (dots == dotsShown) return;
+            dotsShown = dots;
+            loadingText.text = loadingWords[dots];
+        }
+
+        // The cauldron starts from its faintest each time its notice comes up.
+        private void StartPulse(Graphic icon, out float since)
         {
             since = Time.unscaledTime;
-            if (icon != null) icon.canvasRenderer.SetAlpha(0f);
+            if (icon != null) icon.canvasRenderer.SetAlpha(iconLeast);
         }
 
         private static void Hide(CanvasGroup group)

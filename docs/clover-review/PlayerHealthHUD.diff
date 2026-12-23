@@ -1,0 +1,25 @@
+diff --git a/Assets/Scripts/Combat/PlayerHealthHUD.cs b/Assets/Scripts/Combat/PlayerHealthHUD.cs
+index 01b5a1cd..8088908c 100644
+--- a/Assets/Scripts/Combat/PlayerHealthHUD.cs
++++ b/Assets/Scripts/Combat/PlayerHealthHUD.cs
+@@ -547,13 +547,17 @@ namespace Game.Combat
+             wasNoTeleport = noTeleport;
+ 
+             float shown = time - changedAt;
+-            group.alpha = !Shown ? 0f : alwaysShow || low || buffed || webbed || poisoned || noTeleport ? 1f : 1f - Mathf.Clamp01((shown - showSeconds) / fadeSeconds);
++            // Hidden while the pause menu is open: the heart is fixed in the view and drawn over everything, so it would
++            // sit on the menu. It comes back on Resume as it was (the player's choice, low health, buffs).
++            bool visible = Shown && !Game.Menus.PauseMenu.IsPaused;
++            group.alpha = !visible ? 0f : alwaysShow || low || buffed || webbed || poisoned || noTeleport ? 1f : 1f - Mathf.Clamp01((shown - showSeconds) / fadeSeconds);
+             Sparkle(bonus && group.alpha > 0.01f, group.alpha);
+             Smoke(buffed && group.alpha > 0.01f, group.alpha);
+             UpdateTimers(buffed, webbedNow, noTeleport);
+-            if (effectsShown != Shown)
++            // Its particles too (a CanvasGroup doesn't reach them): a hit flash caught by the pause would stay frozen on it.
++            if (effectsShown != visible)
+             {
+-                effectsShown = Shown;
++                effectsShown = visible;
+                 foreach (var effect in effects)
+                     if (effect != null) effect.enabled = effectsShown;
+             }

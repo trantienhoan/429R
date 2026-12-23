@@ -85,6 +85,17 @@ namespace Game.Bonus
             }
         }
 
+        /// <summary>The middle of one of its looks as it is now (up or down), in the world.</summary>
+        public Vector3 MiddleOf(Kind kind)
+        {
+            int i = (int)kind;
+            var r = looks != null && i < looks.Length && looks[i] != null ? looks[i].GetComponentInChildren<Renderer>(true) : null;
+            return r != null ? r.transform.TransformPoint(r.localBounds.center) : Top;
+        }
+
+        /// <summary>What moves up and down (its looks hang on it).</summary>
+        public Transform Body => body;
+
         /// <summary>
         /// Just whacked and broken into pieces (see WhackPieces): its look goes at once, instead of squashing. It still
         /// drops back into its hole, unseen, before it can pop again.

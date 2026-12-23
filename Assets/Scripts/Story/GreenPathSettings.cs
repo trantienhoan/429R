@@ -217,8 +217,12 @@ namespace Game.Story
         public bool RandomExit => randomExit;
         public float MinExitDistance => minExitDistance;
         public StartExit[] StartExits => startExits;
-        public float HallwayMin => hallwayMin;
-        public float HallwayMax => Mathf.Max(hallwayMin, hallwayMax);
+        // The Adventure's own switch (off: the user's full walk every run): from the second run on, a short way out.
+        private const float DirectHallway = 10f;
+        private static bool Direct => Game.Adventure.AdventureSettings.On && Game.Adventure.AdventureSettings.I.directGreenPath &&
+                                      !Game.Adventure.AdventureRun.FirstRun;
+        public float HallwayMin => Direct ? Mathf.Min(DirectHallway, hallwayMin) : hallwayMin;
+        public float HallwayMax => Direct ? HallwayMin : Mathf.Max(hallwayMin, hallwayMax);
         public Color Colour => colour;
         public float BandBrightness => bandBrightness;
         public float Step => step;
@@ -227,7 +231,7 @@ namespace Game.Story
         public float PulseSpeed => pulseSpeed;
         public float PulseLength => pulseLength;
         public float PulseSpacing => pulseSpacing;
-        public float MinWalk => minWalk;
+        public float MinWalk => Direct ? 0f : minWalk;
         public float RerouteFrom => rerouteFrom;
         public float RerouteAfter => rerouteAfter;
         public float LeadStopShort => leadStopShort;

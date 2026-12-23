@@ -7,8 +7,8 @@ namespace HutongGames.PlayMaker.Actions
     [Tooltip("The player just died. With Revive Coins on the XR Origin: the revives left this run are lucky coins; " +
              "it flips them and waits. A clover sends Revive (one coin used up, the health the clovers won); all skulls, " +
              "or no coin left, sends Game Over. Without Revive Coins: with a revive left it uses one up and sends " +
-             "Revive; otherwise Game Over, and the game over goes on as before. A Game Over with no revive left ends " +
-             "the run in the save at once (a new run from the start). Every death takes the boongs' leftover buffs.")]
+             "Revive; otherwise Game Over, and the game over goes on as before. A Game Over with no revive left is " +
+             "saved at once: back to the last checkpoint with all revives (or the start). Every death takes the boongs' leftover buffs.")]
     public class TryRevive : FsmStateAction
     {
         [RequiredField]
@@ -52,8 +52,7 @@ namespace HutongGames.PlayMaker.Actions
                     // coins away.
                     PlayerRevive.Instance.GoDown();
                     // A coin is spent as they're thrown, before anyone can see how they land (quitting during the show
-                    // can't dodge the cost), and until they land the save says the run is over (quitting can't keep
-                    // the checkpoint either).
+                    // can't dodge the cost), and until they land the save says the game is over.
                     Checkpoints.UseRevive();
                     Checkpoints.StartDying();
                     flipping = true;
@@ -69,11 +68,11 @@ namespace HutongGames.PlayMaker.Actions
             else GameOver();
         }
 
-        // The game is over. With no revive left the run is over too, saved at once as a new run, so quitting during the
-        // game over can't keep the checkpoint either.
+        // The game is over. With no revive left it's settled and saved at once (back to the last checkpoint, without what
+        // the run carried), so quitting during the game over can't dodge it either.
         private void GameOver()
         {
-            if (Checkpoints.RevivesLeft <= 0) Checkpoints.EndRun();
+            if (Checkpoints.RevivesLeft <= 0) Checkpoints.GameOver();
             Fsm.Event(gameOver);
         }
 
@@ -94,7 +93,7 @@ namespace HutongGames.PlayMaker.Actions
             }
             else
             {
-                // Out of luck: the run's revives are gone, so the game over starts a new run.
+                // Out of luck: the revives are gone, so it's a game over (back to the last checkpoint).
                 Checkpoints.UseAllRevives();
                 GameOver();
             }

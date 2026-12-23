@@ -9,6 +9,8 @@ namespace Game.Themes
     /// patch on the snowball's front with their UVs on another cell of the face atlas (Snow_Faces.png), so every face
     /// shares one material and batches. Set up by Tools > 429 Game > Theme > Christmas Setup > 22 Snowball Faces; the
     /// part is off on Halloween.
+    /// The player's own drawings (the Face Workshop) are decided here too, first: with its choice on The Game's Own (the
+    /// default) nothing changes; Game Faces Only keeps this one out of it (a face that tells the player something).
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(MeshFilter))]
@@ -16,10 +18,13 @@ namespace Game.Themes
     {
         [Tooltip("The faces to pick from (the same patch, each on another atlas cell).")]
         public Mesh[] faces = System.Array.Empty<Mesh>();
+        [Tooltip("Never one of the player's own drawings: this face, or what's round it, tells the player something.")]
+        public bool gameFacesOnly;
 
         // The last face picked by any snowball: the next one picks another.
         private static int last = -1;
         private MeshFilter filter;
+        private FaceWorkshop.WornFace worn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => last = -1;
@@ -28,11 +33,14 @@ namespace Game.Themes
         {
             if (faces == null || faces.Length == 0) return;
             if (filter == null) filter = GetComponent<MeshFilter>();
+            if (!gameFacesOnly && FaceWorkshop.FaceLooks.Dress(filter, faces[0], ref worn)) return;
             int n = faces.Length;
             int pick = Random.Range(0, n);
             if (n > 1 && pick == last) pick = (last + 1 + Random.Range(0, n - 1)) % n;
             last = pick;
             if (faces[pick] != null) filter.sharedMesh = faces[pick];
         }
+
+        private void OnDestroy() => worn?.Forget();
     }
 }

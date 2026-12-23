@@ -347,6 +347,20 @@ namespace Game.Bonus
         // Heads up now as a frenzy's gold (worth Frenzy Candies, no miss, no new frenzy).
         private readonly HashSet<WhackHead> frenzyGold = new();
 
+        // Stage Trials > Whack (docs/429-Special-Stages.md, 2026-12-22): the last whack (for a pair), and the gold finale.
+        private StageTrials.WhackTrial trial;
+        private WhackHead lastHead;
+        private WhackHammer lastMallet;
+        private float lastAt = -1f, lastAtReal = -1f;
+        private Vector3 lastTop;
+        private float withoutMallet;
+
+        /// <summary>Two heads whacked together, and the candies that gave.</summary>
+        public int Pairs { get; private set; }
+
+        /// <summary>The gold finale is on (once a round).</summary>
+        public bool Finale { get; private set; }
+
         /// <summary>A gold frenzy is on: every head that pops is gold.</summary>
         public bool Frenzy => playing && Time.time < frenzyUntil;
 
@@ -375,6 +389,9 @@ namespace Game.Bonus
             if (made != null) Destroy(made.gameObject);
             if (madeChest != null) Destroy(madeChest);
         }
+
+        /// <summary>No chest first: the machine rises at once (Free Play). Before its first frame.</summary>
+        public void WithoutChest() => chest = null;
 
         /// <summary>The chest broke open here (see WhackChestSeed).</summary>
         public void ChestOpened(Vector3 at)
@@ -417,6 +434,8 @@ namespace Game.Bonus
                 h.Whacked += OnWhacked;
                 h.WentDown += OnWentDown;
             }
+            trial = StageTrials.I.whack;
+            if (trial.skullRim) RimSkulls();
             Puff(spot + Vector3.up * 0.6f, puffSize * 2f);
             Play(riseSound, spot, 1f);
             ShakeView("ShakeMed");
@@ -434,6 +453,7 @@ namespace Game.Bonus
                 var h = Instantiate(hammer, post.position, post.rotation, SpawnedStuff());
                 h.SetHome(post.position, post.rotation);
                 hammers.Add(h);
+                if (trial.postLight) LightPost(h);
                 Puff(post.position, puffSize * 0.5f);
             }
             made.ShowRing(true);
@@ -448,6 +468,7 @@ namespace Game.Bonus
             timeLeft = seconds;
             playedFor = 0f;
             playing = true;
+            StageLog.Begin(this, "Whack-a-Pumpkin");
             nextPop = Time.time + 0.5f;
             KeepStill(true);
             StartMusic();
@@ -465,6 +486,8 @@ namespace Game.Bonus
                     messageUntil = -1f;
                 }
                 KeepStill(false);
+                if (trial.goldFinale && !Finale && timeLeft <= trial.finaleSeconds) StartFinale();
+                if (!BothHeld()) withoutMallet += Time.deltaTime;
                 if (Time.time >= nextPop && UpNow() < AtOnce() && PopOne())
                     nextPop = Time.time + PopEvery() * Random.Range(0.85f, 1.15f);
                 yield return null;
@@ -488,6 +511,14 @@ namespace Game.Bonus
             // still get a lot of reward candies").
             Payout = PayoutFor(Candies, Whacked, Misses);
             int place = Game.Saving.WhackScores.Add(Payout, Whacked, BestCombo);
+            StageLog.Count("whacked", Whacked);
+            StageLog.Count("missed", Misses);
+            StageLog.Count("best combo", BestCombo);
+            StageLog.Count("pairs", Pairs);
+            StageLog.Count("candies won", Candies);
+            StageLog.Count("candies paid", Payout);
+            StageLog.Note("without a mallet", withoutMallet.ToString("0.0") + " s");
+            StageLog.End(Finale ? "time up, gold finale" : "time up");
             yield return new WaitForSeconds(1f);
             made.ShowCombo(BestCombo);
             if (BestCombo >= 2) made.ShowCombo(0);
@@ -641,7 +672,10 @@ namespace Game.Bonus
             bool burst = Shatter(whacked, top);
             if (whacked.Current == WhackHead.Kind.Skull)
             {
-                int lost = Mathf.Min(skullCost, Candies);
+                // (No pair with one; without its price it only ends the row and knocks the mallet away.)
+                lastHead = null;
+                StageLog.Count("skulls");
+                int lost = trial.skullCostsCandies ? Mathf.Min(skullCost, Candies) : 0;
                 Candies -= lost;
                 Combo = 0;
                 Play(skullSound, top, 1f);
@@ -654,6 +688,7 @@ namespace Game.Bonus
             }
             Whacked++;
             Combo++;
+            bool frenzyHead = frenzyGold.Contains(whacked);
             BestCombo = Mathf.Max(BestCombo, Combo);
             if (whackSounds.Length > 0) Play(whackSounds[Random.Range(0, whackSounds.Length)], top, 1f);
             switch (whacked.Current)
@@ -694,6 +729,7 @@ namespace Game.Bonus
                     ShowPopup(top, "+" + normalCandies, Pale, 1f);
                     break;
             }
+            CheckPair(whacked, by, top, frenzyHead);
             if (!burst) Puff(top, puffSize * 0.35f);
             if (Combo % comboEvery == 0)
             {
@@ -709,12 +745,84 @@ namespace Game.Bonus
             made.ShowCombo(Combo);
         }
 
+        // Two heads by the two mallets within Pair Seconds: one double chime, a star burst on both, Pair Candies more. Each
+        // whack is in one pair at most; never one of a frenzy's own heads (nor a skull), nor across a pause.
+        private void CheckPair(WhackHead whacked, WhackHammer by, Vector3 top, bool frenzyHead)
+        {
+            if (!trial.pairs || by == null || frenzyHead)
+            {
+                lastHead = null;
+                return;
+            }
+            bool pair = lastHead != null && lastHead != whacked && lastMallet != null && lastMallet != by &&
+                        Time.time - lastAt <= trial.pairSeconds && Time.unscaledTime - lastAtReal <= trial.pairSeconds + 0.25f;
+            if (!pair)
+            {
+                lastHead = whacked;
+                lastMallet = by;
+                lastAt = Time.time;
+                lastAtReal = Time.unscaledTime;
+                lastTop = top;
+                return;
+            }
+            lastHead = null;
+            Pairs++;
+            Candies += trial.pairCandies;
+            var middle = (top + lastTop) * 0.5f;
+            TrialSound.Play(trial.pairSound, middle, trial.pairVolume, 1f);
+            TrialSound.Play(trial.pairSound, middle, trial.pairVolume, 1.26f, 0.09f);
+            EffectPool.Play(trial.pairEffect, top, trial.pairEffectSize);
+            EffectPool.Play(trial.pairEffect, lastTop, trial.pairEffectSize);
+            ShowPopup(middle + Vector3.up * 0.16f, trial.pairCandies > 0 ? "PAIR! +" + trial.pairCandies : "PAIR!", Gold, 1.5f);
+        }
+
+        // The last Finale Seconds: gold only, as a frenzy, once. What could take from it or make it longer goes down first
+        // (time heads, skulls); a real gold head still up gives its candies but starts nothing new.
+        private void StartFinale()
+        {
+            Finale = true;
+            foreach (var h in made.Heads)
+                if (h != null && h.Whackable && (h.Current == WhackHead.Kind.Clock || h.Current == WhackHead.Kind.Skull)) h.Hide();
+            frenzyUntil = Mathf.Max(frenzyUntil, Time.time + timeLeft + 1f);
+            nextPop = Mathf.Min(nextPop, Time.time + 0.05f);
+            made.ShowMessage("GOLDEN FINISH!", Gold);
+            messageUntil = frenzyUntil;
+            Play(frenzySound, made.transform.position, 1f);
+        }
+
+        // A jagged bright rim round every skull while it's up: it can't be taken for a dark hole.
+        private void RimSkulls()
+        {
+            foreach (var h in made.Heads)
+            {
+                if (h == null || h.Body == null) continue;
+                var it = h;
+                var rim = TrialCard.Make("Skull Rim", h.Body, h.MiddleOf(WhackHead.Kind.Skull),
+                                         trial.rimMaterial, trial.rimColour, 0.3f * made.transform.lossyScale.y);
+                if (rim == null) return;
+                rim.Pulse = 0.08f;
+                rim.Beat = 2.5f;
+                rim.Shown = () => it.Whackable && it.Current == WhackHead.Kind.Skull;
+            }
+        }
+
+        // The post of a mallet that isn't in a hand shines (from the moment they're out till the round is over).
+        private void LightPost(WhackHammer h)
+        {
+            var light = TrialCard.Make("Mallet Post Light", made.transform, h.Home, trial.postMaterial, trial.postColour, 0.5f);
+            if (light == null) return;
+            light.Pulse = 0.12f;
+            light.Nearer = -0.05f;
+            light.Shown = () => h != null && !h.Held;
+        }
+
         // A real gold head whacked: Frenzy Seconds of nothing but gold heads, coming faster and more at once; the first
         // comes at once. The board says so and the bell rings (not again when a frenzy is started over).
         private void StartFrenzy()
         {
             if (frenzySeconds <= 0f || !playing) return;
             bool already = Frenzy;
+            if (Finale) return;
             frenzyUntil = Time.time + frenzySeconds;
             nextPop = Mathf.Min(nextPop, Time.time + 0.05f);
             made.ShowMessage("GOLD FRENZY!", Gold);
@@ -726,7 +834,7 @@ namespace Game.Bonus
         private void OnWentDown(WhackHead head)
         {
             // A frenzy's gold head missed costs nothing.
-            if (frenzyGold.Remove(head)) return;
+            if (frenzyGold.Remove(head) || Finale) return;
             if (!playing || head.Current == WhackHead.Kind.Skull) return;
             Misses++;
             Combo = 0;

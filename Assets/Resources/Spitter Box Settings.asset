@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 947eb6baa6f422d409f1451090980411, type: 3}
+  m_Name: Spitter Box Settings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SpitterBoxSettings
+  shots:
+  - prefab: {fileID: 8350737783577158643, guid: fc2cf2a927eec0643bf00958c748cc98,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: 2438eb5a37a756549b707c39cbcff180,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: b2aadf9adfe1b294a94ffdc10fa01f8e,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: 8c2e2b336822dfd4ba89169017626509,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: 069b2b0911806984ab7d38faf3a118a1,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: ecdebbaa35fd55348bc17b70b669028a,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: 3233d42616aa492489bda9a03d72aef2,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: 58e2a88621b356a449772ef849f13177,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: d38e51a876d3c86408e48adee664547b,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: d0ef91f4dbef0814b8ac1c8ee238ea4e,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: d25c2dde36e2c524fa911b0c496f2541,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: dfc0118967ac7534fa1cd0526c446b77,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8350737783577158643, guid: 62c81c8c4f3e6fd4b93c8da124d88095,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8690403555129543112, guid: 69528a045d53d6c4cb461876e1e31a8d,
+      type: 3}
+    weight: 1
+  - prefab: {fileID: 8690403555129543112, guid: e9835864546dcc24dbdb9017ecc37298,
+      type: 3}
+    weight: 1
+  spawnGrace: 3
+  stillSeconds: 1
+  stillSpeed: 0.2
+  activationRange: 5
+  activationHeight: 2.5
+  minFiringDistance: 1.5
+  disengageRange: 7
+  maxTilt: 40
+  roomAbove: 0.35
+  clearWidth: 0.28
+  muzzleForward: 0.1
+  maxAttacking: 1
+  restSeconds: 7
+  checkEvery: 0.2
+  awakeningSeconds: 0.8
+  preparingSeconds: 0.6
+  spittingSeconds: 0.15
+  recoverySeconds: 0.5
+  reloadSeconds: {x: 2, y: 3}
+  maxShots: 3
+  exhaustedSeconds: 1.1
+  waitSeconds: 6
+  maxShotsAbout: 3
+  aimBelowEyes: 0.35
+  flightSeconds: {x: 0.8, y: 1.2}
+  arc: 0.35
+  spin: 7
+  flightMass: 2
+  hitRadius: 0.25
+  bodyLength: 0.75
+  cleanUpSeconds: 10
+  playerEvent: Damage
+  damageShare: 1
+  swatSpeed: 1
+  deflectSpeed: 1.5
+  deflectFlySpeed: 7
+  deflectHelp: 50
+  returnSpeed: 1
+  glowColour: {r: 0.85, g: 0.18, b: 3.2, a: 1}
+  glowPulse: 2.5
+  squash: 0.72
+  stretch: 1.25
+  wakeHop: 0.05
+  recoil: 0.07
+  lidAngle: 48
+  eyeMaterial: {fileID: 2100000, guid: 688df00e111dc8241ae68846ea02c8e8, type: 2}
+  eyeGlow: {r: 1.9, g: 1.7, b: 0.5, a: 1}
+  pupilColour: {r: 0.05, g: 0.02, b: 0.06, a: 1}
+  eyeSize: 0.055
+  spitPuff: {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0,
+    type: 3}
+  spitPuffSize: 0.4
+  hitPuff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+  hitPuffSize: 0.3
+  returnEffects:
+  - {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0, type: 3}
+  - {fileID: 8680598818964007281, guid: dcd90c4976197424b9958a7c54b6bb8c, type: 3}
+  returnEffectSize: 0.8
+  giggles:
+  - {fileID: 8300000, guid: f81c01b366ac0de49ade00d023caa213, type: 3}
+  - {fileID: 8300000, guid: 64c902c22be75c84c9d3f1b2fd5b7d76, type: 3}
+  giggleVolume: 0.9
+  gigglePitch: {x: 1.25, y: 1.45}
+  muffle: 1600
+  spits:
+  - {fileID: 8300000, guid: 88909dae6e6d990428b177b9a9066a4f, type: 3}
+  spitVolume: 0.6
+  spitPitch: {x: 1.5, y: 1.75}
+  pops:
+  - {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+  popVolume: 0.9
+  popPitch: {x: 0.7, y: 0.85}
+  coughs:
+  - {fileID: 8300000, guid: 64c902c22be75c84c9d3f1b2fd5b7d76, type: 3}
+  coughVolume: 0.8
+  coughPitch: {x: 0.62, y: 0.72}
+  thuds:
+  - {fileID: 8300000, guid: 956e17fac0656824b963ccb842b10876, type: 3}
+  thudVolume: 0.8
+  thudPitch: {x: 0.9, y: 1.1}

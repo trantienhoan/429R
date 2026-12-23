@@ -1,0 +1,75 @@
+using Game.Saving; using System; using System.Collections; using System.Collections.Generic; using System.Linq;
+using Game.Bonus; using Game.Adventure; using Game.Combat; using Game.Gates; using Game.Paths; using Game.Menus; using UnityEngine; using Object = UnityEngine.Object;
+// TEMPORARY (Claude, 2026-12-23): the gate picker's and Free Play's tests; deleted after them.
+public static partial class DreamBatchTest
+{
+    static PathGate Circle(int n) => Object.FindObjectsByType<PathGate>(FindObjectsSortMode.None).FirstOrDefault(g => g.GameStagesBool == "Gate_" + n);
+    static FreePlay FP => FreePlay.Instance;
+    static string BoardWords => Board == null ? "-" : Board.Title + " / " + Board.Line.Replace("\n", " | ") + " / " + string.Join(",", Board.Ids);
+    // A save that has beaten the boss once and bought all three gates: the Fairy is free, the road waits in "Stage 1 - The Start".
+    static IEnumerator Returning()
+    {
+        yield return 1f; foreach (var u in new[] { Game.Story.StoryStart.MetFairy, Game.Story.StoryStart.BossBeaten, "Cube_1", "Cube_2", "Cube_3" }) if (!Unlocks.Has(u)) Unlocks.Add(u);
+        yield return Again("a returning player"); yield return Until(() => Stage == "Stage 1 - The Start", 20f, "Stage 1 - The Start"); yield return 3f; Body(eye); Fists(false);
+        for (int i = 1; i < 4; i++) { var c = Circle(i); Log($"   circle {i}: {(c != null ? c.transform.position.ToString("F2") : "none")}"); }
+        Log("   free play: " + (FreePlay.WhyNot() ?? "can start"));
+    }
+    // What stands where, by name: what a session took away or left.
+    static Dictionary<string, int> Tree() { var d = new Dictionary<string, int>(); foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { var p = t; while (p.parent != null && p.parent.parent != null) p = p.parent; string k = (p.parent != null ? p.parent.name + "/" : "") + p.name; d[k] = d.GetValueOrDefault(k) + 1; } return d; }
+    static void Trees(string what, Dictionary<string, int> a) { var b = Tree(); foreach (var k in a.Keys.Union(b.Keys).OrderByDescending(k => Mathf.Abs(b.GetValueOrDefault(k) - a.GetValueOrDefault(k))).Take(14)) if (a.GetValueOrDefault(k) != b.GetValueOrDefault(k)) Log($"   {what}: {k} {a.GetValueOrDefault(k)} -> {b.GetValueOrDefault(k)}"); }
+    static IEnumerator OpenPicker(int gate)
+    {
+        var c = Circle(gate); var p = c.transform.position; Stand(p + Flat3(Vector3.zero - p) * 2.2f, p); yield return .4f; Check(!GatePicker.IsOpen, "no board off the circle"); Stand(p, p + Flat3(p) * 2f); float t = Time.time;
+        yield return Until(() => GatePicker.IsOpen, 8f, "gate " + gate + " asks"); Log($"   after {Time.time - t:F1} s: {BoardWords}"); Check(!Flag("Gate_" + gate), "the gate itself hasn't started"); yield return .8f;
+    }
+    static IEnumerator Take(string id) { yield return .7f; var b = Board; bool ok = b != null && b.Press(id); Check(ok, "press " + id + (ok ? "" : " on " + BoardWords)); yield return .1f; }
+    static IEnumerator Playing(string id, float most = 25f) { yield return Until(() => FP != null && FP.Now == FreePlay.Phase.Playing && FP.Which.id == id, most, id + " is on"); Body(eye); }
+    static IEnumerator Outside(string what, Dictionary<string, string> was)
+    {
+        yield return Until(() => !FreePlay.On, 25f, what + ": home"); yield return 1f; Body(eye); var l = FreePlay.LastSeen; Log("   " + l.result); Check(l.difference == "" && Practice.Broken == null, what + ": the campaign as it was " + l.difference + Practice.Broken);
+        if (was != null) Diff(what, was, Snap()); Check(Time.timeScale == 1, "time runs"); Check(!GatePicker.IsOpen && Board == null, "no board left: " + BoardWords);
+    }
+    static IEnumerator PickLevel(int l) { yield return Until(() => SparringRound.Running != null && SparringRound.Running.Picking, 12f, "the level heads are up"); yield return 1.4f; Get<BoxerPick>(SparringRound.Running, "pick").TestPunch(l); }
+    // Fights till the K.O. (knockdowns by the test's hook, as many as it takes), or lets the clock run.
+    static IEnumerator Box(bool ko, string pic = null)
+    {
+        yield return Until(() => SparringRound.Running != null && SparringRound.Running.Man != null && SparringRound.Running.Man.Ready, 15f, "he is in"); var r = SparringRound.Running; yield return .5f; if (pic != null) Cam(pic + "offer", Head.position, r.Man.HeadPoint, 75); Fists(true); Pose(true);
+        yield return Until(() => r == null || r.Fighting, 14f, "the bell"); Pose(false); float t = Time.time; bool shot = false; int hand = 0;
+        while (r != null && !r.FightOver && Time.time - t < 60)
+        {
+            var m = r.Man; if (m == null) { yield return 0f; continue; }
+            if (!shot && Time.time > t + 3f) { shot = true; if (pic != null) Cam(pic + "fight", Head.position, m.HeadPoint, 80); for (int k = 0; k < 3; k++) { yield return Punch(hand ^= 1, m.HeadPoint, 6f, .1f); } Pose(false); }
+            if (ko && Time.time > t + 4f && m.Ready && !m.IsDown) { m.TestKnockDown(); yield return .4f; }
+            yield return 0f;
+        }
+        Log($"   fight {Time.time - t:F1} s: hits {(r != null ? r.Hits : -1)}, downs {(r != null ? r.Downs : -1)}, K.O. {(r != null && r.KnockedOut)}"); Fists(false);
+    }
+    static IEnumerator Free1()
+    {
+        yield return Returning(); var was = Snap(); int objs = Objects(); Log("   objects " + objs);
+        var fairy = Game.Story.StoryStart.FindFairy(); Log("   fairy " + (fairy != null ? fairy.transform.position.ToString("F1") : "-"));
+        yield return OpenPicker(2); Cam("a_first", Head.position, Head.position + Head.forward, 85); yield return 4f; Check(Stage == "Stage 1 - The Start", "4 s later nothing started");
+        Stand(Circle(2).transform.position + Vector3.forward * 1.8f, Circle(2).transform.position); yield return 1f; Check(!GatePicker.IsOpen, "walked off: the board goes");
+        yield return OpenPicker(2); yield return Take("no"); yield return 5f; Check(!GatePicker.IsOpen && !Flag("Gate_2"), "not now: it doesn't ask again while standing there");
+        yield return OpenPicker(2); yield return Take("free"); yield return .8f; Log("   " + BoardWords); Cam("b_games", Head.position, Head.position + Head.forward, 85); yield return Take("back"); yield return .5f; Check(Board.Ids.Contains("challenge"), "back to the first board"); yield return Take("free"); yield return Take("quick");
+        yield return Playing("quick"); Log($"   at {Head.position:F1}, health {Hp.Value}"); Cam("c_ring", Head.position, Head.position + Head.forward + Vector3.down * .1f, 85); yield return PickLevel(0); yield return Box(true, "d_");
+        yield return Until(() => Board != null, 10f, "results"); yield return .8f; Log("   " + BoardWords); Cam("e_results", Head.position, Head.position + Head.forward, 85);
+        // Ten rematches and exits, by every way out.
+        for (int i = 0; i < 10; i++)
+        {
+            string way = i switch { 0 or 1 or 4 or 7 => "again", 2 => "extra", 3 => "home", 5 => "menu", 6 => "other", 8 => "quitring", _ => "home" };
+            Log($"-- {i + 1}: {way}"); float t0 = Time.realtimeSinceStartup;
+            if (way == "menu" || way == "quitring") { yield return Take("again"); yield return Playing("quick"); if (way == "menu") yield return 4f; else { yield return Until(() => SparringRound.Running != null && SparringRound.Running.Fighting, 14f, "the bell"); yield return 1f; } FP.Leave(); yield return Outside(way, was); }
+            else if (way == "home") { yield return Take("home"); yield return Outside(way, was); }
+            else if (way == "other") { yield return Take("other"); yield return .8f; Log("   " + BoardWords); yield return Take("quick"); yield return Playing("quick"); }
+            else { yield return Take(way); yield return Until(() => FP.Now != FreePlay.Phase.Results, 3f, null); yield return Playing("quick"); }
+            if (!FreePlay.On) { yield return OpenPicker(2); Check(Board.Ids.Contains("last"), "the last game has its own card"); yield return Take(i % 2 == 0 ? "last" : "free"); if (i % 2 != 0) { yield return .5f; yield return Take("quick"); } yield return Playing("quick"); }
+            if (way == "extra") yield return PickLevel(1); else Check(SparringRound.Running != null, "a round is on");
+            Time.timeScale = 2; yield return Box(i % 3 != 2); Time.timeScale = 1; yield return Until(() => Board != null && FP != null && FP.Now == FreePlay.Phase.Results, 14f, "results"); Log($"   {BoardWords} ({Time.realtimeSinceStartup - t0:F0} s)");
+        }
+        yield return Take("home"); yield return Outside("after ten", was); Log($"   objects {objs} -> {Objects()}"); Cam("f_home", Head.position, Head.position + Head.forward, 85);
+        foreach (var s in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(q => q.isPlaying && q.loop && q.volume > .01f && !q.mute)) Log("   loop " + s.name + " " + s.volume);
+        // Straight after it the gate's own challenge.
+        yield return OpenPicker(2); yield return Take("challenge"); yield return Until(() => Object.FindAnyObjectByType<BoxingGate>() != null, 25f, "the Challenge starts"); yield return 6f; State("challenge"); Check(SaveManager.Instance.Snapshot().Length > 10 && !Practice.On, "practice is off in the Challenge"); Log($"   gate {BoxingGate.Running}, player {Head.position:F1}"); Cam("g_challenge", Head.position, Head.position + Head.forward, 85);
+    }
+}

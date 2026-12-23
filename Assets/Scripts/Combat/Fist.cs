@@ -632,7 +632,7 @@ namespace Game.Combat
         private float GloveWorldScale => Mathf.Abs(gloveScale.x) * GloveGrowth * Mathf.Abs(transform.lossyScale.x);
 
         // Which hand this is: its interactor's (Left or Right), else by the controller's name ("Left Controller").
-        private bool IsLeftHand
+        public bool IsLeftHand
         {
             get
             {
@@ -699,6 +699,19 @@ namespace Game.Combat
         {
             thing = BodyOf(thing);
             return thing != null && thing.TryGetComponent<Punch>(out var punch) ? punch.owner : null;
+        }
+
+        /// <summary>
+        /// The punch this fist ball or flying fist is part of now (the same number for the ball and all its flying fists;
+        /// see PunchLanded.Stroke); 0 for a weapon, or a fist that isn't punching.
+        /// </summary>
+        public static int StrokeOf(Component thing)
+        {
+            thing = BodyOf(thing);
+            if (thing == null) return 0;
+            if (thing.TryGetComponent<FlyingFist>(out var flyer)) return flyer.Stroke;
+            var owner = OwnerOf(thing);
+            return owner != null && (owner.stroking || Time.time < owner.strokeMoveUntil) ? owner.strokeId : 0;
         }
 
         /// <summary>

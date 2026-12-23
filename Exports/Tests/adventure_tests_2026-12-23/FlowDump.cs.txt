@@ -1,0 +1,115 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using HutongGames.PlayMaker;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>Temporary: writes every FSM (states, actions with values, transitions) to text files. Changes nothing.</summary>
+public static class FlowDump
+{
+    const string Out = "C:/Users/Admin/AppData/Local/Temp/claude/s/530733893845/scratchpad/flow/";
+
+    public static void Run()
+    {
+        Directory.CreateDirectory(Out);
+        try
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/2 Game Scene.unity");
+            var sb = new StringBuilder();
+            var idx = new StringBuilder();
+            foreach (var f in Resources.FindObjectsOfTypeAll<PlayMakerFSM>().Where(f => f.gameObject.scene.IsValid()).OrderBy(f => Path_(f.transform)))
+            {
+                idx.AppendLine($"{Path_(f.transform)} [{f.FsmName}] states {f.FsmStates.Length} active {f.gameObject.activeInHierarchy}");
+                if (f.gameObject.name == "-GAMESTAGES") { var g = new StringBuilder(); One(g, f); File.WriteAllText(Out + "GAMESTAGES_" + f.FsmName + ".txt", g.ToString()); }
+                else One(sb, f);
+            }
+            File.WriteAllText(Out + "scene_index.txt", idx.ToString());
+            File.WriteAllText(Out + "scene_fsms.txt", sb.ToString());
+            var h = new StringBuilder();
+            foreach (var r in EditorSceneManager.GetActiveScene().GetRootGameObjects()) Tree(h, r.transform, 0, 4);
+            File.WriteAllText(Out + "scene_tree.txt", h.ToString());
+            var gv = new StringBuilder();
+            foreach (var v in FsmVariables.GlobalVariables.GetAllNamedVariables()) gv.AppendLine(v.GetType().Name + " " + v.Name + " = " + v);
+            File.WriteAllText(Out + "globals.txt", gv.ToString());
+
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" }))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(guid);
+                var root = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                if (root == null) continue;
+                var fs = root.GetComponentsInChildren<PlayMakerFSM>(true);
+                if (fs.Length == 0) continue;
+                var b = new StringBuilder("# " + p + "\n");
+                Tree(b, root.transform, 0, 3);
+                foreach (var f in fs) One(b, f);
+                File.WriteAllText(Out + "P_" + p.Substring("Assets/Prefabs/".Length).Replace('/', '~').Replace(".prefab", "") + ".txt", b.ToString());
+            }
+        }
+        catch (Exception e) { File.WriteAllText(Out + "ERROR.txt", e.ToString()); }
+        EditorApplication.Exit(0);
+    }
+
+    static string Path_(Transform t) { var s = t.name; while (t.parent != null) { t = t.parent; s = t.name + "/" + s; } return s; }
+
+    static void Tree(StringBuilder b, Transform t, int d, int max)
+    {
+        b.AppendLine(new string(' ', d * 2) + t.name + (t.gameObject.activeSelf ? "" : " (off)") + " @" + t.localPosition.ToString("F2") + " {" + string.Join(",", t.GetComponents<Component>().Where(c => c != null && !(c is Transform)).Select(c => c.GetType().Name)) + "}");
+        if (d < max) foreach (Transform c in t) Tree(b, c, d + 1, max);
+    }
+
+    static void One(StringBuilder b, PlayMakerFSM f)
+    {
+        b.AppendLine("=== " + Path_(f.transform) + " [" + f.FsmName + "] start " + f.Fsm.StartState + (f.FsmTemplate != null ? " TEMPLATE " + f.FsmTemplate.name : ""));
+        try { f.Fsm.Init(f); } catch { }
+        foreach (var v in f.FsmVariables.GetAllNamedVariables()) b.AppendLine("  var " + v.GetType().Name + " " + v.Name + " = " + V(v, true));
+        foreach (var t in f.FsmGlobalTransitions) b.AppendLine("  GLOBAL " + t.EventName + " -> " + t.ToState);
+        foreach (var s in f.FsmStates)
+        {
+            b.AppendLine("  [" + s.Name + "]  " + string.Join(" ; ", s.Transitions.Select(t => t.EventName + ">" + t.ToState)));
+            FsmStateAction[] acts;
+            try { s.LoadActions(); acts = s.Actions; } catch (Exception e) { b.AppendLine("     ? " + e.Message); continue; }
+            foreach (var a in acts)
+            {
+                if (a == null) continue;
+                b.Append("     " + (a.Enabled ? "" : "(off) ") + a.GetType().Name + ": ");
+                foreach (var fi in a.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    if (fi.DeclaringType == typeof(FsmStateAction)) continue;
+                    object o = null; try { o = fi.GetValue(a); } catch { }
+                    var str = V(o, false);
+                    if (!string.IsNullOrEmpty(str) && str != "False" && str != "None") b.Append(fi.Name + "=" + str + "; ");
+                }
+                b.AppendLine();
+            }
+        }
+    }
+
+    static string V(object o, bool raw)
+    {
+        if (o == null) return "";
+        if (o is FsmEvent e) return "!" + e.Name;
+        if (o is FsmOwnerDefault od) return od.OwnerOption == OwnerDefaultOption.UseOwner ? "Owner" : V(od.GameObject, false);
+        if (o is FsmEventTarget et) return "T(" + et.target + " " + V(et.gameObject, false) + " " + V(et.fsmName, false) + ")";
+        if (o is NamedVariable nv)
+        {
+            string val;
+            object rv = nv.RawValue;
+            if (rv is UnityEngine.Object uo) val = uo == null ? "null" : uo is GameObject g ? Path_(g.transform) + (g.scene.IsValid() ? "" : "*") : uo.name;
+            else if (rv is Array arr) val = "[" + string.Join(",", arr.Cast<object>().Select(x => x is UnityEngine.Object ox && ox != null ? ox.name : x?.ToString())) + "]";
+            else val = rv == null ? "null" : rv.ToString();
+            if (raw) return val;
+            if (nv.IsNone) return "None";
+            return nv.UseVariable && !string.IsNullOrEmpty(nv.Name) ? "$" + nv.Name + "(" + val + ")" : val;
+        }
+        if (o is UnityEngine.Object u) return u == null ? "" : u is GameObject gg ? Path_(gg.transform) : u.name;
+        if (o is Array ar) return "[" + string.Join(", ", ar.Cast<object>().Select(x => V(x, false))) + "]";
+        if (o is string || o.GetType().IsPrimitive || o.GetType().IsEnum || o is Vector3) return o.ToString();
+        return "";
+    }
+}

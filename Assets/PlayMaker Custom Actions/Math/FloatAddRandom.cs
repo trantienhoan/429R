@@ -84,7 +84,7 @@ namespace HutongGames.PlayMaker.Actions
     {
         public static float Scale(float amount, bool wholeNumbers)
         {
-            amount *= Game.Leveling.PlayerLevel.CandyHealScale * Game.Leveling.PlayerBuffs.HealScale;
+            amount *= Game.Leveling.PlayerLevel.CandyHealScale * Game.Leveling.PlayerBuffs.HealScale * Game.Adventure.RunPowers.HealTimes;
             // Rounded up or down at random by how far it is to the next whole number, so even +5% counts: a 4 at +5%
             // (4.2) heals 5 one time in five.
             return wholeNumbers ? Mathf.Floor(amount + Random.value) : amount;

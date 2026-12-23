@@ -60,6 +60,9 @@ namespace Game.Story
             LastPiecesAt = -1f;
         }
 
+        /// <summary>The pieces the tree grows from: this run's, or all the player carries when that's more (a secret room's).</summary>
+        public static int PiecesFor(int count, int carried) => StorySeedSettings.Instance.SpendPieces ? Mathf.Max(count, carried) : count;
+
         /// <summary>
         /// Plays the flight to Soil over Seconds: Count pieces (the seeds taken this run); the inventory's pieces are spent.
         /// </summary>
@@ -82,7 +85,7 @@ namespace Game.Story
                 int collected = inventory != null ? inventory.GetCount(settings.PieceItem) : 0;
                 if (collected > 0 && inventory.TryRemove(settings.PieceItem, collected)) LastSpent = collected;
             }
-            LastPieces = Mathf.Max(count, LastSpent);
+            LastPieces = PiecesFor(count, LastSpent);
             LastPiecesAt = Time.time;
             new GameObject("Story_Seeds_Into_Soil").AddComponent<StorySeedsFlight>()
                 .Begin(head, soil, piece, puff, shown, seconds, settings);

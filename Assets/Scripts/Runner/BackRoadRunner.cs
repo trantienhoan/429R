@@ -288,6 +288,8 @@ namespace Game.Runner
 
         private bool spawnedOk;
         private Phase phase = Phase.Waiting;
+        // A practice run just ended, the player still out here: no opening before they were back on the rooftop.
+        private bool practised;
         private float phaseAt;
         private RunnerRoad road;
         private RunnerGiant giant;
@@ -333,6 +335,10 @@ namespace Game.Runner
         // Arm swinging, switched on here.
         private ArmSwingMoveProvider swing;
         private bool swingWasEnabled;
+
+        // The pick-ups and the stumble gag (Stage Trials > Runner; null: neither).
+        private RunnerExtras extras;
+        public RunnerExtras Extras => extras;
 
         // The open sky and the night fog during the chase (Back Road Look; user 2026-12-09).
         private readonly RunnerSky sky = new();
@@ -425,7 +431,8 @@ namespace Game.Runner
             switch (phase)
             {
                 case Phase.Waiting:
-                    if (Available() && local.z < openAtZ && Mathf.Abs(local.x) < armHalfWidth) Open();
+                    if (local.z >= openAtZ) practised = false;
+                    if (!practised && !Game.Bonus.Practice.On && Available() && local.z < openAtZ && Mathf.Abs(local.x) < armHalfWidth) Open();
                     break;
                 case Phase.Opening:
                     Sink();
@@ -558,6 +565,7 @@ namespace Game.Runner
             }
             // The Christmas roadside (snow field, bulbs, candy canes, trees, gifts): only when the theme gives one.
             if (look != null && look.Roadside != null) setup.roadside = look.Roadside.pieces;
+            if (Game.Bonus.StageTrials.I.runner.scenery) setup.scenery = RunnerExtras.SceneryFor(setup.roadside != null && setup.roadside.Length > 0);
             road = RunnerRoad.Make(transform, start, outward, setup, Random.Range(1, int.MaxValue));
             if (sinkSound != null) AudioSource.PlayClipAtPoint(sinkSound, transform.TransformPoint(roadStart) + Vector3.up, sinkVolume);
             Debug.Log("[Back Road] Open: the end wall sinks, the road rolls out.");
@@ -769,6 +777,8 @@ namespace Game.Runner
             seenBites = 0;
             Go(Phase.Chasing);
             MakeHud();
+            extras = RunnerExtras.Begin(this, road);
+            Game.Bonus.StageLog.Begin(this, "Back Road Runner");
             // Sparkles, fireworks and the 100 m milestones (user picks R1 + R2, 2026-12-15): on the road, gone with it.
             RunnerShow.Begin(this, road, new RunnerShow.Setup
             {
@@ -813,6 +823,8 @@ namespace Game.Runner
             road.Tick(s, RoadS(giant.Feet));
             if (dt <= 0f) return;
             var local = road.transform.InverseTransformPoint(head);
+            bool shielded = extras != null && extras.Shielded;
+            road.PopBugs = shielded;
             int n = road.Pick(local);
             if (n > 0)
             {
@@ -832,13 +844,20 @@ namespace Game.Runner
             if (road.Bites != seenBites)
             {
                 seenBites = road.Bites;
+                Game.Bonus.StageLog.Count("bites");
                 stumbleUntil = Time.time + stumbleSeconds;
                 PlayerSlow.Apply(stumbleShare, stumbleSeconds);
             }
             // A barrel, or a bug out of a blown-up barrel (it leaps on the face): the same stumble.
             var bumped = road.Bumped(local) ?? road.BugHit(local);
-            if (bumped.HasValue)
+            if (bumped.HasValue && shielded)
             {
+                extras.Took(bumped.Value);
+                road.BreakBumped();
+            }
+            else if (bumped.HasValue)
+            {
+                Game.Bonus.StageLog.Count("bumps");
                 stumbleUntil = Time.time + stumbleSeconds;
                 PlayerSlow.Apply(stumbleShare, stumbleSeconds);
                 if (bumpSound != null) AudioSource.PlayClipAtPoint(bumpSound, bumped.Value + Vector3.up * 0.5f, bumpVolume);
@@ -934,12 +953,22 @@ namespace Game.Runner
             SetCarrying(false);
             finalScore = Metres + picked * candyPoints;
             int seconds = Mathf.RoundToInt(Time.time - chaseStart);
-            finalPlace = RunnerScores.Add(finalScore, Metres, picked, seconds);
+            // (A run that took a pick-up has its own best list: the board stays fair.)
+            bool helped = extras != null && extras.Taken > 0;
+            finalPlace = RunnerScores.Add(finalScore, Metres, picked, seconds, helped);
+            Game.Bonus.StageLog.Count("metres", Metres);
+            Game.Bonus.StageLog.Count("candies", picked);
+            Game.Bonus.StageLog.Count("score", finalScore);
+            Game.Bonus.StageLog.Count("pick-ups", extras != null ? extras.Taken : 0);
+            Game.Bonus.StageLog.End("caught");
+            if (extras != null) extras.Stop();
             int exp = Mathf.Min(mostExp, Mathf.RoundToInt(Metres * expPerMetre + picked * expPerCandy));
-            pendingExp += Mathf.Max(0, exp);
+            if (!Game.Bonus.Practice.On) pendingExp += Mathf.Max(0, exp);
             RefreshBoard();
             if (rumbleSource != null) rumbleSource.volume = rumbleVolume;
             Debug.Log($"[Back Road] CAUGHT after {seconds} s: {Metres} m, {picked} candies, score {finalScore}, board place {finalPlace + 1}, +{exp} EXP next start.");
+            // Practice: no death, no new run (Stage Practice takes the player back).
+            if (Game.Bonus.Practice.On) return;
             DeathWithoutLoss.Begin("Back Road");
             // User 2026-12-09: the frozen view cracks like glass after the HEE HEE and falls away as the new run starts.
             DeathGlass.Next("Back Road");
@@ -1201,6 +1230,7 @@ namespace Game.Runner
             if (phase == Phase.Caught)
             {
                 string place = finalPlace == 0 ? "NEW BEST!" : finalPlace > 0 ? $"#{finalPlace + 1} on the board" : "";
+                if (extras != null && extras.Taken > 0) place = finalPlace == 0 ? "BEST WITH PICK-UPS!" : "with pick-ups";
                 hud.text = $"CAUGHT!\n<size=80%>{finalScore}  {place}</size>";
             }
             else if (phase == Phase.Chasing)
@@ -1208,7 +1238,8 @@ namespace Game.Runner
                 bool start = Time.time - chaseStart < 2.5f;
                 shownSpeed = Mathf.Lerp(shownSpeed, PlayerSpeed, 1f - Mathf.Exp(-Time.unscaledDeltaTime / 0.3f));
                 string speed = hudSpeed ? $"\nSPEED {shownSpeed:0.0} m/s" : "";
-                hud.text = start ? "RUN!" : $"{Score}\n<size=60%>{Metres} m   {picked} candies{speed}</size>";
+                string help = extras != null ? extras.Line : "";
+                hud.text = start ? "RUN!" : $"{Score}\n<size=60%>{Metres} m   {picked} candies{speed}{help}</size>";
             }
             if (heartHud != null)
             {
@@ -1295,6 +1326,42 @@ namespace Game.Runner
             quad.triangles = new[] { 0, 1, 2, 0, 2, 3 };
             quad.RecalculateBounds();
             return quad;
+        }
+
+        // ---------- practice ----------
+
+        /// <summary>The gap the road starts at, and which way it goes.</summary>
+        public void StartOfTheRoad(out Vector3 at, out Vector3 outward)
+        {
+            at = transform.TransformPoint(roadStart);
+            outward = Vector3.ProjectOnPlane(transform.TransformDirection(roadOutward), Vector3.up).normalized;
+        }
+
+        /// <summary>The player has a run on the road now, wherever the campaign stands (Stage Practice): false if it can't.</summary>
+        public bool StartPractice()
+        {
+            if (!Game.Bonus.Practice.On || !spawnedOk || phase != Phase.Waiting) return false;
+            finalScore = finalPlace = -1;
+            Open();
+            Drop();
+            return phase == Phase.Chasing;
+        }
+
+        /// <summary>The practice run is over (caught, or called off): the giant and the road go, the wall stands again.</summary>
+        public void EndPractice()
+        {
+            if (phase == Phase.Waiting) return;
+            StopAllCoroutines();
+            if (road != null) road.DropFace();
+            if (giant != null) Destroy(giant.gameObject);
+            giant = null;
+            Close();
+            finalScore = finalPlace = -1;
+            sky.Tick(false, 100f);
+            spawnedOk = true;
+            practised = true;
+            // (The catch leaves the rumble on for the view to break; no new start follows here.)
+            if (rumbleSource != null) rumbleSource.volume = 0f;
         }
 
         // ---------- tests ----------

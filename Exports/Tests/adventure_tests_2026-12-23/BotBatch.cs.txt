@@ -1,0 +1,31 @@
+using UnityEditor;
+using UnityEngine;
+// Temporary (the hidden regression run): starts the play-through bot, leaves when it's done.
+public static class BotBatch
+{
+    public static void Main() { UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/2 Game Scene.unity"); SessionState.SetInt("BotBatch", 1); EditorApplication.ExecuteMenuItem("Tools/429 Game/Test/Play-Through Bot/Start (Main Game Only)"); }
+    public static void Gates() { UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/2 Game Scene.unity"); SessionState.SetInt("BotBatch", 1); EditorApplication.ExecuteMenuItem("Tools/429 Game/Test/Play-Through Bot/Start (Gates Only)"); }
+    static void Go(string item) { UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/2 Game Scene.unity"); SessionState.SetInt("BotBatch", 1); EditorApplication.ExecuteMenuItem("Tools/429 Game/Test/Play-Through Bot/" + item); }
+    public static void Skipped() => Go("Acceptance: Main Game, Bonuses Skipped");
+    public static void Played() => Go("Acceptance: Main Game, Bonuses Played");
+    // A player's second run: the rooms' new encounters are in the draw.
+    public static void Skipped2() { SessionState.SetBool("BotSecond", true); Skipped(); }
+    public static void Played2() { SessionState.SetBool("BotSecond", true); Played(); }
+    public static void GatesEnd() => Go("Acceptance: The Three Gates To The Ending");
+    [InitializeOnLoadMethod]
+    static void Hook() { EditorApplication.update += Tick; }
+    static double done;
+    static void Tick()
+    {
+        int s = SessionState.GetInt("BotBatch", 0); if (s == 0) return;
+        if (EditorApplication.isPlaying && SessionState.GetBool("BotSecond", false) && Game.Adventure.AdventureRun.Runs == 1)
+        {
+            var f = typeof(Game.Adventure.AdventureRun).GetField("now", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var o = f.GetValue(null);
+            o.GetType().GetField("runs").SetValue(o, 2); ((System.Collections.Generic.List<string>)o.GetType().GetField("recent").GetValue(o)).AddRange(new[] { "storage=storage.classic", "bedroom=bedroom.stuffs", "living=living.stuffs", "playroom=playroom.jenga" }); Debug.Log("[BotBatch] as a second run: " + Game.Adventure.AdventureRun.Runs);
+        }
+        bool on = Game.EditorTools.Testing.PlayThroughBot.Running;
+        if (s == 1 && on) SessionState.SetInt("BotBatch", 2);
+        if (s == 2 && !on) { SessionState.SetInt("BotBatch", 3); if (EditorApplication.isPlaying) EditorApplication.isPlaying = false; }
+        if (s == 3 && !EditorApplication.isPlaying) { if (done == 0) done = EditorApplication.timeSinceStartup; else if (EditorApplication.timeSinceStartup > done + 3) EditorApplication.Exit(0); }
+    }
+}

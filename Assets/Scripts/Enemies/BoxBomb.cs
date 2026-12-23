@@ -21,6 +21,8 @@ namespace Game.Enemies
     /// Boxes anywhere can wake, also behind the player (they shake longer then). It never changes Is Kinematic or Use
     /// Gravity (XRI saves and restores those on a grab). Tools > 429 Game > Enemies > Set Up Box Bombs puts it on
     /// Paper_Box_1-5 (not on Paper_Box_0 or the shop's Candy_Box: those are paid for).
+    /// The roll is one for the whole box (Box Roll, user 2026-12-22): a bomb, a Spitter Box or a plain box, never two of
+    /// them. The awake slot and the rest after an attack are shared with the Spitter Boxes too.
     /// </summary>
     [DisallowMultipleComponent]
     public class BoxBomb : MonoBehaviour
@@ -241,6 +243,30 @@ namespace Game.Enemies
         /// <summary>Test only (Box Bombs: Arm Every New Box): every box that appears from now on is armed.</summary>
         public static bool ForceArm { get; set; }
 
+        /// <summary>The chance it is a bomb (Box Roll uses it).</summary>
+        public float Chance => chance;
+
+        /// <summary>What Box Roll decided for this box (null: not rolled yet).</summary>
+        internal BoxKind? Rolled { get; set; }
+
+        // ---- the one attack slot and the rest, shared with the Spitter Boxes (user, 2026-12-22)
+
+        /// <summary>Whether another box may start an attack now: fewer than Most awake (bombs and spitters), rest over.</summary>
+        internal static bool CanStartAttack(int most) => awakeCount < most && Time.time >= restUntil;
+
+        /// <summary>Another kind of box woke up: it takes an awake slot. Give it back with Attack Over.</summary>
+        internal static void AttackStarted() => awakeCount++;
+
+        /// <summary>That box's attack ended: its slot is free, and no box wakes for this many seconds.</summary>
+        internal static void AttackOver(float rest)
+        {
+            awakeCount = Mathf.Max(0, awakeCount - 1);
+            restUntil = Mathf.Max(restUntil, Time.time + rest);
+        }
+
+        /// <summary>The player is down, dying or getting back up.</summary>
+        internal static bool IsPlayerDown => PlayerDown();
+
         /// <summary>How many armed boxes there are now (sleeping or awake).</summary>
         public static int ArmedCount => armed.Count;
 
@@ -302,7 +328,7 @@ namespace Game.Enemies
         {
             rolled = true;
             TryGetComponent(out body);
-            if ((!ForceArm && Random.value >= chance) || body == null)
+            if (BoxRoll.KindOf(gameObject) != BoxKind.Bomb || body == null)
             {
                 // Removed, not switched off: Unity still sends collisions to switched-off scripts.
                 Destroy(this);

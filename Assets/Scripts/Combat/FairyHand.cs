@@ -28,6 +28,10 @@ namespace Game.Combat
         /// <summary>The fairy hands now (enabled ones).</summary>
         public static IReadOnlyList<FairyHand> All => hands;
 
+        /// <summary>The hands are busy with something else (painting at the Face Workshop's board): no fingertip light, no
+        /// palm charge and no two-hand beam meanwhile.</summary>
+        public static bool Quiet { get; set; }
+
         /// <summary>This hand is empty in the trigger-only pose right now (whether or not the beam is using it).</summary>
         public bool PalmPose { get; private set; }
 
@@ -175,6 +179,7 @@ namespace Game.Combat
         {
             lit.Clear();
             hands.Clear();
+            Quiet = false;
             stored = 0f;
             storedUntil = -1f;
             storedBy = null;
@@ -226,7 +231,7 @@ namespace Game.Combat
             // Paused (a menu or a notice up): the trigger is clicking buttons, so nothing charges or lights (2026-12-03:
             // the palm light stayed on through menus, and a kept charge's clock stands still while paused).
             bool paused = Time.timeScale <= 0f;
-            bool empty = working && !fist.IsHolding && !paused;
+            bool empty = working && !fist.IsHolding && !paused && !Quiet;
             bool pointing = empty && settings.FingerLight && grip >= settings.Squeeze && trigger <= settings.Loose;
             PalmPose = empty && trigger >= settings.Squeeze && grip <= settings.Loose;
             IsOpen = empty && trigger <= settings.Loose && grip <= settings.Loose;
@@ -298,7 +303,9 @@ namespace Game.Combat
             inkSpent = true;
         }
 
-        // The tip of the index finger (a little past its last joint), or the controller.
+        /// <summary>The tip of the index finger (a little past its last joint), or the controller.</summary>
+        public Vector3 Tip => FingerTip;
+
         private Vector3 FingerTip
         {
             get

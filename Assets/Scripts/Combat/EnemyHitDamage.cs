@@ -218,6 +218,10 @@ namespace Game.Combat
         /// boss killed too fast, Spider Brain; it may have turned chaos with full health meanwhile).</summary>
         public Func<EnemyHitDamage, bool> SpareKillingBlow;
 
+        /// <summary>Asked just before a hit that hurts takes its health (the hit, what hit it, whether it's the player's):
+        /// gives the hit back, stronger on a soft spot (the Totem Tower's, Tower Weak Spot). Null: the hit as it is.</summary>
+        public Func<EnemyHitDamage, HitResult, Collision, bool, HitResult> Precise;
+
         private void MaybeSpare(bool wasAlive)
         {
             if (wasAlive && health.Value <= 0f && SpareKillingBlow != null && SpareKillingBlow(this)) health.Value = Mathf.Max(health.Value, 1f);
@@ -465,6 +469,7 @@ namespace Game.Combat
             // A part that takes only a share (Hit Zone): Part Hit gets the full hit, the health loses the share. Under a
             // whole point so far, it landed but took nothing off yet: it waits out its cooldown like any hit and counts as a
             // light knock (no pop, no number).
+            if (Precise != null) hit = Precise(this, hit, collision, byPlayer);
             hit = Zoned(hit, part);
             LastHit = hit;
             if (hit.Damage <= 0f)

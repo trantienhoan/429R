@@ -51,6 +51,8 @@ namespace HutongGames.PlayMaker.Actions
                 amount *= Game.Leveling.PlayerLevel.DamageShare * Game.Leveling.PlayerBuffs.DamageTakenScale * Game.Combat.PlayerDamageShare.Take();
                 if (wholeNumbers.Value) amount = UnityEngine.Mathf.Round(amount);
                 amount = UnityEngine.Mathf.Max(amount, 1f);
+                // A run's Bubble (Adventure's magic candies) takes one hit whole.
+                amount = Game.Adventure.RunPowers.Take(amount);
                 // The guard shield takes the hit first (Guard Shield), then the Knight's armor found this run; health
                 // only what they can't (Knight Armor).
                 amount = Game.Combat.GuardShield.Absorb(amount);

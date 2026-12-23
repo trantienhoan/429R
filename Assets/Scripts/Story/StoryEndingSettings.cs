@@ -73,6 +73,15 @@ namespace Game.Story
         [Tooltip("Seconds to fade to black (as the banner flies up) and back (once the new run has begun).")]
         [Min(0.1f)] public float fadeSeconds = 1.2f;
 
+        [Header("The secret early win (a room's grown laughing pumpkin beaten before the real fight; Early Win)")]
+        [Tooltip("The card's title, as the boss bursts. Empty title and text: no card.")]
+        public string earlyWinTitle = "SECRET WIN!";
+        [TextArea(2, 4)]
+        [Tooltip("The words under it.")]
+        public string earlyWinText = "<size=180%>YOU BEAT THE\nPUMPKIN KING EARLY!</size>";
+        [Tooltip("Seconds the card stays (a hit breaks it sooner).")]
+        [Min(1f)] public float earlyWinSeconds = 7f;
+
         private static StoryEndingSettings instance;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

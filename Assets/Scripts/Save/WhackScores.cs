@@ -48,6 +48,7 @@ namespace Game.Saving
         /// </summary>
         public static int Add(int candies, int whacked, int bestCombo)
         {
+            if (Game.Bonus.Practice.Refuse("score")) return -1;
             var entry = new Entry
             {
                 candies = candies,

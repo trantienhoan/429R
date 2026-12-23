@@ -61,6 +61,12 @@ namespace Game.Bonus
         /// <summary>How good a boxer it is (picked before the fight).</summary>
         public enum Level { Easy, Hard, Devil }
 
+        /// <summary>How he fights in Free Play: as his level does, never a punch, fewer, or more of them.</summary>
+        public enum Temper { Normal, Passive, Defensive, Aggressive }
+
+        /// <summary>His temper (Normal: the game's own).</summary>
+        public Temper Mood { get; set; }
+
         private enum GuardKind { High, Closed, Low }
 
         /// <summary>Its faces, in the order Set Up Pumpkin Sparring makes them.</summary>
@@ -1069,6 +1075,51 @@ namespace Game.Bonus
             public float hold;
         }
 
+        private static readonly Step[] SlowJab = Read(new[] { "RJ" })[0];
+
+        /// <summary>
+        /// Set by the Sparring Round (Stage Trials > Sparring; docs/429-Special-Stages.md, 2026-12-22): what makes a parry's
+        /// opening plain, and one slow jab first on Easy. Nothing here changes an opening's length or a punch's damage.
+        /// None (the Boxing Gate): it boxes as ever.
+        /// </summary>
+        public StageTrials.SparringTrial Teach { get; set; }
+
+        /// <summary>Counters landed in the opening a parry made (for the log).</summary>
+        public int ParryCounters { get; private set; }
+
+        // Open from a parry until then; setting its head straight until then (back up after a knockdown).
+        private float parryOpenUntil, straightenUntil;
+
+        /// <summary>Waiting for the bell with one glove held out for the player's (Sparring Round).</summary>
+        public bool OfferGlove { get; set; }
+
+        private Glove Offered => gloves[1];
+
+        // Out in front of its chest, an easy reach (about 0.6 m) from the player.
+        private Vector3 OfferPoint() =>
+            RestHeadPoint() + transform.rotation * (new Vector3(0.1f, -0.36f, 0f) * scale) + transform.forward * Mathf.Clamp(Distance - 0.62f, 0.3f, 1.2f);
+
+        /// <summary>One of the player's fists is on the glove it holds out: it claps back.</summary>
+        public bool TouchedOffer()
+        {
+            var g = Offered;
+            if (!OfferGlove || g?.t == null || mode != Mode.Waiting) return false;
+            float reach = gloveRadius * scale + 0.09f;
+            foreach (var fist in Fist.All)
+            {
+                if (fist == null || !fist.isActiveAndEnabled || (fist.Knuckles - g.pos).sqrMagnitude > reach * reach) continue;
+                Play(gloveSounds, g.pos, volume * 0.7f);
+                g.vel -= transform.forward * 1.5f;
+                if (g.jiggle != null) g.jiggle.Hit(0.7f);
+                return true;
+            }
+            return false;
+        }
+
+        // Both gloves at the sides of its head.
+        private Vector3 StraightenPoint(Glove g) =>
+            RestHeadPoint() + transform.rotation * (new Vector3(g.side * (gloveRadius + 0.16f + 0.03f * Mathf.Sin(Time.time * 18f)), 0.06f, 0.05f) * scale);
+
         /// <summary>The man now (the last one made).</summary>
         public static PumpkinBoxer Running { get; private set; }
 
@@ -1252,6 +1303,26 @@ namespace Game.Bonus
 
         /// <summary>Each punch of its own as it ends: the move and what came of it.</summary>
         public event Action<Move, Outcome> PunchEnded;
+
+        /// <summary>A punch that landed on its head: which way, where, and how strong (0 to 1).</summary>
+        public readonly struct HeadPunch
+        {
+            public readonly Vector3 Direction, At;
+            public readonly float Strength;
+            public readonly bool Counter;
+
+            public HeadPunch(Vector3 direction, Vector3 at, float strength, bool counter)
+            {
+                Direction = direction;
+                At = at;
+                Strength = strength;
+                Counter = counter;
+            }
+        }
+
+        /// <summary>Each punch on its head, once (after one stroke's second touch was sorted out; not the grazes). Only for
+        /// looks: the Face Workshop's drawn face squashes with it.</summary>
+        public event Action<HeadPunch> HeadPunched;
 
         /// <summary>Candies won or lost and why ("head", "counter", "body", "knockdown", "hit").</summary>
         public event Action<string, int> Scored;
@@ -2665,6 +2736,11 @@ namespace Game.Bonus
         // A glove jumps at the player and back: no glow, so not a punch (it keeps them reading the glow).
         private void Feint(Transform e)
         {
+            if (Mood == Temper.Passive)
+            {
+                nextFeintAt = Time.time + 2f;
+                return;
+            }
             // (A shell held up: it feints sooner, to work it open; 2026-12-16.)
             nextFeintAt = Time.time + Every(style.feintEvery) * (GuardShield.Up ? style.shellFeints : 1f);
             if (e == null || Time.time > nextActionAt - 0.4f) return;
@@ -2714,6 +2790,13 @@ namespace Game.Bonus
         private void Act(Transform e)
         {
             if (e == null) return;
+            if (Mood == Temper.Passive)
+            {
+                quickNext = false;
+                forcedNext = null;
+                nextActionAt = Time.time + 1f;
+                return;
+            }
             // Out of reach (the player walked off): it just follows.
             if (Flat(e.position - HeadPoint).magnitude > Distance + style.stayOut + 0.6f)
             {
@@ -2803,6 +2886,11 @@ namespace Game.Bonus
             bool over = !counter && !side && forced == null && Random.value < Pick(style.overCommit, round - 1, 0f) &&
                         Biggest(steps) >= 0;
             if (over) OverCommits++;
+            if (Teach != null && Teach.slowFirstJab && Punches == 0 && level == Level.Easy)
+            {
+                steps = SlowJab;
+                side = over = false;
+            }
             LastCombo = Words(steps);
             pressOn = false;
             routine = StartCoroutine(Attack(steps, counter, side, over));
@@ -2966,6 +3054,8 @@ namespace Game.Bonus
                 var between = Pick(style.gap, r, new Vector2(1f, 2f));
                 // Broke the player's guard: it presses on at once.
                 float wait = pressed ? 0.35f : Random.Range(between.x, Mathf.Max(between.x, between.y)) * quick;
+                if (Mood == Temper.Defensive) wait *= 2f;
+                else if (Mood == Temper.Aggressive) wait *= 0.6f;
                 nextActionAt = Mathf.Max(nextActionAt, Time.time + wait);
                 // Off the line after punching: it steps round to the other side.
                 if (style.pivot) Turn(true);
@@ -3199,6 +3289,8 @@ namespace Game.Bonus
         // One punch: the wind-up (the tell), the throw at the face, what came of it, the glove back on its spring.
         private IEnumerator Punch(Move move, Glove g, float wind, bool over, bool snap = false, bool power = false)
         {
+            // (Its very first one on Easy: slow, to show what a guard is for.)
+            if (Teach != null && Teach.slowFirstJab && Punches == 0 && level == Level.Easy) wind *= Teach.slowTimes;
             attacking = g;
             overPunch = over;
             powerPunch = power;
@@ -3218,6 +3310,7 @@ namespace Game.Bonus
             mode = Mode.WindUp;
             ThrowAt = Time.time + wind;
             Punches++;
+            StageLog.Count("his punches");
             if (move == Move.Haymaker) lastHaymakerAt = Time.time;
             // (A haymaker or an over-committed punch: it laughs as it pulls back, mad for it.)
             if (move == Move.Haymaker || over) Play(laughSounds, HeadPoint, volume);
@@ -3400,6 +3493,13 @@ namespace Game.Bonus
                     // stops it (its combination goes on).
                     if (outcome == Outcome.Parried || punchStopped || caughtMet)
                         openFor = outcome == Outcome.Parried ? openSeconds.y : openSeconds.z;
+                    if (outcome == Outcome.Parried && Teach != null && Teach.counterCue)
+                    {
+                        // Parried: a sharp sound and a spark on its glove, and its face jumps (scared while it's open).
+                        Play(Teach.parrySound, g.pos, Teach.parryVolume);
+                        EffectPool.Play(Teach.sparkEffect, g.pos, Teach.sparkSize * scale);
+                        if (headJiggle != null) headJiggle.Hit(1f);
+                    }
                     break;
                 case Outcome.Dodged:
                     Dodges++;
@@ -3421,6 +3521,7 @@ namespace Game.Bonus
             if (openFor > 0f)
             {
                 Open(openFor, stars);
+                if (outcome == Outcome.Parried) parryOpenUntil = modeUntil;
                 if (spun) Spin(-g.side);
                 else if (stumbled)
                 {
@@ -3700,6 +3801,7 @@ namespace Game.Bonus
                                    mode == Mode.Recover || stepping ||
                                    (mode == Mode.LowGuard && (!winded || Time.time < counterUntil));
                     KnockHead(direction, at, s, scoring && counter ? counterHarder : 1f);
+                    HeadPunched?.Invoke(new HeadPunch(direction, at, s, scoring && counter));
                     if (hit.jiggle != null) hit.jiggle.Hit(Mathf.Lerp(1f, 1.8f, s), by);
                     hurtUntil = Mathf.Max(hurtUntil, Time.time + Mathf.Lerp(hurtFaceSeconds.x, hurtFaceSeconds.y, scoring && counter ? 1f : s));
                     if (hitEffect != null) EffectPool.Play(hitEffect, at, hitEffectSize * scale * Mathf.Lerp(0.7f, 1.2f, s));
@@ -3733,6 +3835,7 @@ namespace Game.Bonus
                     }
                     HeadHits++;
                     if (counter) Counters++;
+                    if (counter && Time.time < parryOpenUntil) ParryCounters++;
                     // Two clean ones in its guard within its Escape Window: it may get out (2026-12-16).
                     if (!counter && (mode == Mode.Guard || mode == Mode.Recover))
                     {
@@ -3988,6 +4091,12 @@ namespace Game.Bonus
             routine = null;
             mode = fighting ? Mode.Guard : Mode.Waiting;
             nextActionAt = Time.time + 0.8f;
+            // Its head on straight first (it has no hat to straighten: user 2026-12-06).
+            if (Teach != null && Teach.straightenHat)
+            {
+                straightenUntil = Time.time + 0.65f;
+                if (headJiggle != null) headJiggle.Hit(0.5f);
+            }
             // Back up and angrier: crazy for a while.
             crazyUntil = Time.time + crazyAfterKnockdown;
         }
@@ -4327,6 +4436,8 @@ namespace Game.Bonus
 
         private Vector3 GloveTarget(Glove g) =>
             Time.time < g.blockUntil ? transform.TransformPoint(g.blockLocal) :
+            OfferGlove && mode == Mode.Waiting && g == Offered ? OfferPoint() :
+            Time.time < straightenUntil && (mode == Mode.Guard || mode == Mode.Waiting) && !g.broken ? StraightenPoint(g) :
             Faking(g) ? WindUpPoint(g.fakeMove, g) : GuardPoint(g);
 
         // Pulled back in a fake wind-up now (never a broken glove's, never out of the fight or open).

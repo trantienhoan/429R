@@ -56,6 +56,9 @@ namespace Game.Saving
             public bool tutorialsKept;
             // How many times the jigsaw mini game was played (see PicturePuzzle: each play makes the next one harder).
             public int puzzlePlays;
+            // What this run decided: route, variants, powers, offers, rewards paid, seed pieces (see AdventureRun). Older
+            // saves: version 0.
+            public Game.Adventure.AdventureRun.Saved run = new();
         }
 
         /// <summary>What the start menu shows about a save slot.</summary>
@@ -384,6 +387,7 @@ namespace Game.Saving
                 Checkpoints.Reached -= OnCheckpointReached;
                 ShowOnce.Changed -= MarkChanged;
                 PicturePuzzle.PlaysChanged -= MarkChanged;
+                Game.Adventure.AdventureRun.Changed -= MarkChanged;
                 PauseMenu.PauseChanged -= OnPauseChanged;
             }
             Instance = null;
@@ -444,6 +448,7 @@ namespace Game.Saving
             BonusScores.Reset();
             WhackScores.Reset();
             PicturePuzzle.LoadPlays(0);
+            Game.Adventure.AdventureRun.LoadSaveData(null, "");
 
             int slot = CurrentSlot;
             if (slot > 0)
@@ -469,24 +474,10 @@ namespace Game.Saving
         {
             // Never overwrite a save that hasn't been read yet.
             if (!loaded || inventory == null || !IsValidSlot(CurrentSlot)) return false;
+            // A stage being practised outside the campaign: nothing is written until it's over (and found clean).
+            if (Game.Bonus.Practice.HoldsSaves) return false;
 
-            var data = new SaveData
-            {
-                version = CurrentVersion,
-                savedAtUtc = DateTime.UtcNow.ToString("o"),
-                inventory = inventory.ToSaveData(),
-                itemStats = inventory.StatsToSaveData(),
-                shopPurchases = shop != null ? shop.ToSaveData() : new List<Shop.SavedPurchase>(),
-                unlocks = Unlocks.ToSaveData(),
-                healthCapBonus = PlayerBoosts.HealthCapBonus,
-                level = PlayerLevel.Save(),
-                checkpoint = Checkpoints.ToSaveData(),
-                bonusScores = BonusScores.ToSaveData(),
-                whackScores = WhackScores.ToSaveData(),
-                tutorialsSeen = ShowOnce.SlotToSaveData(),
-                tutorialsKept = true,
-                puzzlePlays = PicturePuzzle.Plays,
-            };
+            var data = Gather();
 
             string path = SlotPath(CurrentSlot);
             try
@@ -503,6 +494,37 @@ namespace Game.Saving
 
             dirty = false;
             return true;
+        }
+
+        /// <summary>The progress as it would be saved now, without the time (to compare: Stage Practice).</summary>
+        public string Snapshot()
+        {
+            if (!loaded || inventory == null) return "";
+            var data = Gather();
+            data.savedAtUtc = "";
+            return JsonUtility.ToJson(data, true);
+        }
+
+        private SaveData Gather()
+        {
+            return new SaveData
+            {
+                version = CurrentVersion,
+                savedAtUtc = DateTime.UtcNow.ToString("o"),
+                inventory = inventory.ToSaveData(),
+                itemStats = inventory.StatsToSaveData(),
+                shopPurchases = shop != null ? shop.ToSaveData() : new List<Shop.SavedPurchase>(),
+                unlocks = Unlocks.ToSaveData(),
+                healthCapBonus = PlayerBoosts.HealthCapBonus,
+                level = PlayerLevel.Save(),
+                checkpoint = Checkpoints.ToSaveData(),
+                bonusScores = BonusScores.ToSaveData(),
+                whackScores = WhackScores.ToSaveData(),
+                tutorialsSeen = ShowOnce.SlotToSaveData(),
+                tutorialsKept = true,
+                puzzlePlays = PicturePuzzle.Plays,
+                run = Game.Adventure.AdventureRun.ToSaveData(),
+            };
         }
 
         private void FindParts()
@@ -545,6 +567,7 @@ namespace Game.Saving
             WhackScores.Changed += MarkChanged;
             ShowOnce.Changed += MarkChanged;
             PicturePuzzle.PlaysChanged += MarkChanged;
+            Game.Adventure.AdventureRun.Changed += MarkChanged;
             PauseMenu.PauseChanged += OnPauseChanged;
         }
 
@@ -590,6 +613,8 @@ namespace Game.Saving
             PlayerLevel.Load(data?.level);
             // Before anything else reads it: GAMESTAGES' Go To Checkpoint is waiting for it to know where to go on from.
             Checkpoints.LoadSaveData(data?.checkpoint);
+            // This run's choices and seed pieces, in the same moment: before the checkpoint's own actions.
+            Game.Adventure.AdventureRun.LoadSaveData(data?.run, Checkpoints.Current);
             // Also with no save, so whatever waits for the unlocks knows they're read.
             Unlocks.LoadSaveData(data?.unlocks);
             PlayerBoosts.LoadSaveData(data != null ? data.healthCapBonus : 0f);

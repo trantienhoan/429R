@@ -1,0 +1,457 @@
+using Game.Runner;
+using System; using System.Collections; using System.Collections.Generic; using System.Linq;
+using Game.Weapons; using Game.Enemies; using Game.Bonus; using Game.Combat; using Game.Dreamland; using Game.Saving;
+using UnityEngine; using UnityEngine.InputSystem.XR; using Object = UnityEngine.Object;
+// TEMPORARY (Claude, 2026-12-22): deleted after the test.
+public static partial class DreamBatchTest
+{
+    static IEnumerator Flat(IEnumerator top)
+    {
+        var stack = new Stack<IEnumerator>(); stack.Push(top);
+        while (stack.Count > 0) { var it = stack.Peek(); if (!it.MoveNext()) { stack.Pop(); continue; } if (it.Current is IEnumerator sub) { stack.Push(sub); continue; } yield return it.Current; }
+    }
+    static IEnumerator Until(Func<bool> ok, float most, string what) { float a = Time.realtimeSinceStartup; while (!ok() && Time.realtimeSinceStartup < a + most) yield return 0f; if (what != null) Check(ok(), $"{what} ({Time.realtimeSinceStartup - a:F1} s)"); }
+    static T Get<T>(object o, string f) => (T)o.GetType().GetField(f, Any).GetValue(o);
+    static void Set(object o, string f, object v) => o.GetType().GetField(f, Any).SetValue(o, v);
+    static object Call(object o, string m, params object[] a) => o.GetType().GetMethod(m, Any).Invoke(o, a);
+
+    // ---- the player's body, without a headset
+    static float eye = 1.6f; static Vector3[] rest = new Vector3[2];
+    static Transform Hand(int i) => Fist.All.OrderBy(f => f.name).ToArray()[i].transform;
+    static Fist F(int i) => Fist.All.OrderBy(f => f.name).ToArray()[i];
+    static void Body(float eyes = 1.6f)
+    {
+        eye = eyes; if (Game.Locomotion.PcControls.Active != null) Game.Locomotion.PcControls.Active.enabled = false;
+        foreach (var t in Object.FindObjectsByType<TrackedPoseDriver>(FindObjectsSortMode.None)) t.enabled = false;
+        var rig = Rig(); var h = Head; h.position = new Vector3(h.position.x, rig.transform.position.y + eye, h.position.z); h.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(h.forward, Vector3.up));
+        for (int i = 0; i < 2; i++) Hand(i).position = Guard(i);
+    }
+    static Vector3 Flat3(Vector3 v) { v.y = 0; return v.normalized; }
+    static Vector3 Guard(int i) => Head.position + Head.right * (i == 0 ? -.2f : .2f) + Flat3(Head.forward) * .3f + Vector3.down * .4f;
+    static void Face(Vector3 at) { var rig = Rig(); var d = Flat3(at - Head.position); rig.RotateAroundCameraUsingOriginUp(Mathf.DeltaAngle(DreamTravel.Yaw(Head), Quaternion.LookRotation(d).eulerAngles.y)); Head.rotation = Quaternion.LookRotation(d); }
+    static void Stand(Vector3 floor, Vector3 look) { var rig = Rig(); DreamTravel.Place(rig, floor, null); Face(look); for (int i = 0; i < 2; i++) Hand(i).position = Guard(i); }
+    static void Fists(bool on) { for (int i = 0; i < 2; i++) { Set(F(i), "manualGrip", on ? 1f : -1f); Set(F(i), "manualTrigger", on ? 1f : -1f); } }
+    static IEnumerator Move(int i, Vector3 to, float speed) { var h = Hand(i); while ((h.position - to).sqrMagnitude > 1e-6f) { h.position = Vector3.MoveTowards(h.position, to, speed * Mathf.Max(Time.deltaTime, 1e-4f)); yield return 0f; } }
+    // One punch: from the guard to a hand's width past the spot, and back.
+    static IEnumerator Punch(int i, Vector3 at, float speed = 5f, float past = .06f)
+    {
+        var h = Hand(i); at -= F(i).Knuckles - h.position; var from = at + (Guard(i) - at).normalized * .45f; h.position = from; h.rotation = Quaternion.LookRotation(at - from);
+        yield return Move(i, at + (at - from).normalized * past, speed); yield return Move(i, from, 6f);
+    }
+    static StageTrials Use(Action<StageTrials> set)
+    {
+        var made = Object.Instantiate(Resources.Load<StageTrials>(StageTrials.ResourceName)); set(made);
+        typeof(StageTrials).GetField("shared", Any).SetValue(null, made); return made;
+    }
+    static StagePractice Pr => StagePractice.Find();
+    static IEnumerator Begin(StagePractice.Stage s, float most = 15f) { yield return Until(() => StagePractice.WhyNot() == null, 8f, null); Check(Pr.Go(s), "practice " + s + " starts (" + StagePractice.WhyNot() + ")"); yield return Until(() => Pr.Now == StagePractice.Phase.Playing, most, null); yield return .6f; Body(eye); yield return .1f; }
+    static IEnumerator Finish(bool leave) { if (leave) Pr.Leave(); yield return Until(() => Pr.Now == StagePractice.Phase.Outside, 45f, "back outside"); Log("   " + Pr.LastResult); Check(Pr.LastDifference == "", "campaign the same " + Pr.LastDifference); Log("   " + StageLog.LastLine); yield return .5f; }
+
+    // ------------------------------------------------------------------------------------------------ 1 tower
+    static object spied; static List<string> seen = new();
+    static void Spy(TowerWeakSpot spot)
+    {
+        if (spot == null || !spot.Shown || ReferenceEquals(spied, spot.On)) return; spied = spot.On;
+        var hits = Get<EnemyHitDamage>(spot, "hits"); var was = hits.Precise;
+        hits.Precise = (e, h, c, p) => { float near = 9; Vector3 q = default; for (int i = 0; i < c.contactCount; i++) { var d = c.GetContact(i).point; if ((d - spot.Middle).magnitude < near) { near = (d - spot.Middle).magnitude; q = d - spot.Middle; } }
+            var r = was(e, h, c, p); if (seen.Count < 30) seen.Add($"{near:F2}{(Vector3)q:F2} {(c.rigidbody != null ? c.rigidbody.name : "-")} s{Fist.StrokeOf(c.rigidbody)} {h.Damage}>{r.Damage} n{c.contactCount}"); return r; };
+    }
+    static IEnumerator Tower1() { yield return 3f; Body(); yield return OneTower("plain", t => t.Recommended(), false, 1.6f, null); seen.Clear(); yield return OneTower("aimed", t => t.Recommended(), true, 1.6f, "t1_"); foreach (var s in seen) Log("  " + s); }
+    static IEnumerator Tower()
+    {
+        yield return 3f; Body();
+        Log("where " + Game.GameStages.ActiveState() + " why " + StagePractice.WhyNot());
+        yield return OneTower("original, plain punches", t => t.Original(), false, 1.6f, "t0_");
+        yield return OneTower("weak spot, plain punches (same places)", t => t.Recommended(), false, 1.6f, null);
+        yield return OneTower("weak spot, aimed", t => t.Recommended(), true, 1.6f, "t1_");
+        yield return OneTower("weak spot, aimed, seated", t => t.Recommended(), true, 1.15f, "t2_");
+    }
+    static IEnumerator OneTower(string name, Action<StageTrials> set, bool aim, float eyes, string pic)
+    {
+        Use(set); eye = eyes; UnityEngine.Random.InitState(5); yield return Begin(StagePractice.Stage.TotemTower);
+        var round = BonusRound.Running; if (round == null) { Check(false, "no round"); yield return Finish(true); yield break; }
+        var chest = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(t => t.name.StartsWith("Treasure_Chest"));
+        Log($"-- {name}: chest {(chest != null ? chest.name + " " + chest.position : "none")}, me {Head.position}");
+        Fists(true); yield return .4f; int n = 0; int hand = 0;
+        if (pic != null) Cam(pic + "chest", Head.position + Vector3.back * 1.2f + Vector3.up * .3f, round.transform.position + Vector3.up * .8f, 70);
+        while (Get<NestingPumpkin>(round, "current") == null && n++ < 40) { var cr = chest != null ? chest.GetComponentInChildren<Renderer>() : null; var c = cr != null ? cr.bounds.center : round.transform.position + Vector3.up * .4f; Stand(new Vector3(c.x, round.transform.position.y, c.z) + Vector3.back * .75f, c); yield return Punch(hand ^= 1, c); }
+        Check(Get<NestingPumpkin>(round, "current") != null, "the giant is out after " + n + " punches");
+        float from = Time.time, wait = 0; int broken = 0, last = 0; var each = new List<string>(); bool shot = false;
+        while (!Get<bool>(round, "Finished".Length > 0 ? "<Finished>k__BackingField" : "") && Time.time - from < 100f)
+        {
+            var p = Get<NestingPumpkin>(round, "current");
+            if (round.Broken != broken) { each.Add($"{round.Punches - last}"); last = round.Punches; broken = round.Broken; if (pic != null && broken == 2) shot = false; }
+            if (round.Broken >= 6) break;
+            if (p == null || p.IsBroken || !p.Ready || Get<bool>(round, "dropping")) { yield return 0f; continue; }
+            var c = p.Shape.GetComponent<Renderer>().bounds; float r = Mathf.Min(c.extents.x, c.extents.z);
+            var stand = new Vector3(c.center.x, round.transform.position.y, c.center.z) + Vector3.back * (r + .55f); if ((Vector3.ProjectOnPlane(Head.position - stand, Vector3.up)).magnitude > .05f) Stand(stand, c.center);
+            var spot = round.WeakSpot; Vector3 at; Spy(spot);
+            if (aim && spot != null && spot.Shown) at = spot.Middle;
+            else { float y = round.transform.position.y + Mathf.Min(1.05f, (c.max.y - round.transform.position.y) * .72f); at = new Vector3(c.center.x + (hand == 0 ? -.33f : .33f) * Mathf.Min(1f, r / .6f), y, c.center.z - r * .85f); }
+            if (pic != null && !shot && spot != null && spot.Shown || (pic != null && !shot && spot == null)) { shot = true; Cam(pic + "eyes" + round.Broken, Head.position + Vector3.back * .5f, at, 65); }
+            yield return Punch(hand ^= 1, at); yield return .02f;
+        }
+        Log($"   {name}: {round.Broken} floors, {round.Punches} strokes, {Time.time - from:F1} s, left {round.TimeLeft:F1}, a floor: {string.Join(" ", each)}; spot hits {(round.WeakSpot != null ? round.WeakSpot.Hits + " landed " + round.WeakSpot.LandedHits : "-")}");
+        yield return 1.5f; Fists(false); yield return Finish(true);
+    }
+
+    // ------------------------------------------------------------------------------------------------ 2 slimes
+    static IEnumerator Slimes()
+    {
+        yield return 3f; Body();
+        yield return OneSlimes("original", t => t.Original(), false, 0, 4f, "s0_");
+        yield return OneSlimes("tell, nobody shoots", t => t.Recommended(), false, 0, 4f, null);
+        yield return OneSlimes("tell, easy, arrows", t => t.Recommended(), false, 1, 1f, "s1_");
+        yield return OneSlimes("tell, hard, arrows, pause", t => t.Recommended(), true, 2, 1f, "s2_");
+    }
+    static bool Arrow(Vector3 at, float speed = 26f)
+    {
+        var bow = Object.FindAnyObjectByType<MagicBow>(); if (bow == null) return false; var from = Head.position + Head.forward * .3f + Vector3.down * .1f;
+        var prefab = Get<LightArrow>(bow, "arrowPrefab"); float g = prefab.GetComponent<Rigidbody>().useGravity ? 9.81f : 0f; float t = (at - from).magnitude / speed; var v = (at - from) / t + Vector3.up * (.5f * g * t);
+        LightArrow.Shoot(prefab, from, v.normalized, v.magnitude, bow, null); return true;
+    }
+    static IEnumerator OneSlimes(string name, Action<StageTrials> set, bool hard, int shoot, float speed, string pic)
+    {
+        Use(set); eye = 1.6f; UnityEngine.Random.InitState(7); yield return Begin(StagePractice.Stage.ShootingSlimes);
+        var st = ShootingSlimesStage.Running; if (st == null) { Check(false, "no stage"); yield return Finish(true); yield break; }
+        Log($"-- {name}"); st.TestPick(hard); yield return .3f; Time.timeScale = speed;
+        var tells = shoot + (pic == "s1_" ? 0 : 0) >= 0 ? Get<List<SpitTell>>(st, "tells") : null; var giants = Get<List<GiantSlime>>(st, "giants");
+        var shot = new Dictionary<SpitTell, float>(); int began = 0, both = 0, fired = 0; bool pic1 = false, pic2 = false, pic3 = false, paused = false; float two = 0; var was = new HashSet<SpitTell>(); int shotsAtEnd = -1;
+        while (st != null && !st.Won && st.Elapsed < 95)
+        {
+            int n = 0;
+            foreach (var t in tells)
+            {
+                if (t == null) continue; if (!t.Active) { was.Remove(t); continue; } n++;
+                if (was.Add(t)) { began++; shot[t] = Time.time; }
+                var g = Get<GiantSlime>(t, "slime");
+                if (shoot > 0 && (shoot == 1 || began % 2 == 0) && shot.TryGetValue(t, out var a) && Time.time > a + .25f) { shot[t] = 1e9f; Face(g.Mouth); fired++; Arrow(g.Mouth); }
+                if (pic != null && !pic1 && Get<float>(t, "left") < .5f) { pic1 = true; Cam(pic + "tell", g.Mouth + (Head.position - g.Mouth).normalized * 3.2f + Vector3.up * .2f, g.Mouth, 65); Cam(pic + "eyes", Head.position, g.Mouth, 80); }
+            }
+            foreach (var t in tells) if (t != null && Get<float>(t, "gulp") > 0 && pic != null) { var g = Get<GiantSlime>(t, "slime"); if (!pic2 && Get<float>(t, "gulp") < .25f) { pic2 = true; Cam(pic + "gulp", g.Mouth + (Head.position - g.Mouth).normalized * 3.2f + Vector3.up * .2f, g.Mouth, 65); } if (pic2 && !pic3 && Get<float>(t, "gulp") < .05f) { pic3 = true; } }
+            if (n > 1) { both++; two = Mathf.Max(two, n); }
+            if (shoot == 2 && !paused && n > 0 && began > 3) { paused = true; var t = tells.First(x => x != null && x.Active); float l = Get<float>(t, "left"); int s = st.Shots; Time.timeScale = 0; yield return 1.5f; Check(Mathf.Abs(Get<float>(t, "left") - l) < .001f && st.Shots == s, "paused: the shot waits (" + l.ToString("F2") + ")"); Time.timeScale = speed; }
+            yield return 0f;
+        }
+        shotsAtEnd = st != null ? st.Shots : -1; int ints = st != null ? st.Interrupts : -1; Log($"   {name}: elapsed {(st != null ? st.Elapsed : -1):F1}, giants {giants.Count}, shots {shotsAtEnd}, tells {began}, two at once {both} frames, my arrows {fired}, stopped {ints}");
+        yield return 2f; if (st != null) Check(st.Shots == shotsAtEnd, "no shot after the win"); Time.timeScale = 1; yield return Finish(false);
+    }
+
+    // ------------------------------------------------------------------------------------------------ 3 bowling
+    static float perfect = 0;
+    static IEnumerator Bowling()
+    {
+        yield return 3f; Body();
+        perfect = 0; foreach (var h in new[] { StageTrials.RollHelp.Current, StageTrials.RollHelp.Reduced, StageTrials.RollHelp.None }) yield return OneBowl("EASY, balls 3 degrees off, help " + h, t => { t.Original(); t.bowling.help = h; }, 0, 3f, null);
+    }
+    static float Gauss() { float u = Mathf.Max(1e-5f, UnityEngine.Random.value), v = UnityEngine.Random.value; return Mathf.Sqrt(-2 * Mathf.Log(u)) * Mathf.Cos(2 * Mathf.PI * v); }
+    static IEnumerator OneBowl(string name, Action<StageTrials> set, int pick, float sigma, string pic)
+    {
+        Use(set); eye = 1.6f; UnityEngine.Random.InitState(11); yield return Begin(StagePractice.Stage.Bowling);
+        yield return Until(() => Game.Bowling.BowlingStage.Running != null, 20f, null); var st = Game.Bowling.BowlingStage.Running; if (st == null) { Check(false, "no arena"); yield return Finish(true); yield break; }
+        Time.timeScale = 4; float from = Time.time; bool picked = false, shot = false; float next = 0, roundAt = 0, hp = 0; var seenRack = new float[4]; int phase = 0; string rounds = "";
+        Log("-- " + name);
+        while (st != null && Pr.Now == StagePractice.Phase.Playing && Time.time - from < 460)
+        {
+            if (!picked && st.LanePick != null && st.PickingLanes && Time.time - from > 3) { picked = true; if (pic != null) Cam(pic + "pick", Head.position, Head.position + Head.forward, 85); yield return 1.5f; st.LanePick.TestPunch(pick); }
+            if (st.Phase != phase) { if (phase > 0) rounds += $" r{phase} {Time.time - roundAt:F0}s"; phase = st.Phase; roundAt = Time.time; }
+            if (Time.time > hp) { hp = Time.time + 1; PlayerBoosts.SetHealth(120); }
+            if (perfect > 0) { for (int k = 0; k < st.Lanes.Count; k++) { if (st.SetsOn(k) == 0) { seenRack[k] = 0; continue; } if (seenRack[k] == 0) seenRack[k] = Time.time; else if (Time.time > seenRack[k] + perfect) { st.DebugStrike(k); seenRack[k] = Time.time; } } }
+            else if (Time.time > next && st.Phase >= 1 && st.Phase <= 3)
+            {
+                Game.Bowling.BowlingLane lane = null; for (int k = 0; k < st.Lanes.Count; k++) if (st.SetsOn(k) > 0) { lane = st.Lanes[k]; break; }
+                if (lane != null)
+                {
+                    var supply = Object.FindObjectsByType<Game.Bowling.BowlingBallSupply>(FindObjectsSortMode.None).FirstOrDefault(); object ball = null;
+                    if (supply != null) foreach (var b in (IEnumerable)supply.GetType().GetField("balls", Any).GetValue(supply)) { var rb0 = Get<Rigidbody>(b, "body"); if (!Get<bool>(b, "growing") && rb0 != null && rb0.linearVelocity.magnitude < .3f && (rb0.position - Head.position).magnitude < 3.5f) { ball = b; break; } }
+                    if (ball != null)
+                    {
+                        next = Time.time + 2.6f; var rb = Get<Rigidbody>(ball, "body"); var pins = Vector3.zero; for (int k = 0; k < 6; k++) pins += lane.SlotPosition(k) / 6; Face(pins); if (pic != null && !shot) { shot = true; Cam(pic + "lane", Head.position + Vector3.up * .3f, pins, 70); }
+                        var roll = rb.GetComponent<Game.PlayGround.BowlingRollAssist>(); float r = Get<float>(roll, "radius"); float floor = lane.transform.position.y + .25f; var fwd = Flat3(pins - Head.position); var p = new Vector3(Head.position.x, floor + r + .06f, Head.position.z) + fwd * .7f + Head.right * .15f; rb.isKinematic = false; rb.transform.position = p; rb.position = p; Physics.SyncTransforms();
+                        var way = Quaternion.Euler(0, Gauss() * sigma, 0) * Flat3(pins - p); rb.linearVelocity = way * 9f; rb.angularVelocity = Vector3.zero; Set(roll, "floorNormal", Vector3.up); Set(roll, "released", true); Set(roll, "bowled", true);
+                    }
+                }
+            }
+            yield return 0f;
+        }
+        Time.timeScale = 1; Log($"   {name}:{rounds}, whole {Time.time - from:F0} s"); yield return Finish(Pr.Now == StagePractice.Phase.Playing);
+    }
+
+    // Rolls of one ball each at a standing rack: where it passes the head pin, pins down.
+    static IEnumerator Rolls()
+    {
+        yield return 3f; Body(); Use(t => t.Original()); yield return Begin(StagePractice.Stage.Bowling); yield return Until(() => Game.Bowling.BowlingStage.Running != null, 20f, null); var st = Game.Bowling.BowlingStage.Running;
+        yield return Until(() => st.PickingLanes && st.LanePick != null, 20, null); yield return 2f; st.LanePick.TestPunch(0); yield return Until(() => st.Phase == 1, 20, null);
+        var lane = st.Lanes[0]; Log($"lane start {lane.StartAlong:F1} pin {lane.HeadPinAlong:F1} end {lane.EndAlong:F1} half {lane.HalfWidth:F2}");
+        var sup = Object.FindObjectsByType<Game.Bowling.BowlingBallSupply>(FindObjectsSortMode.None).First(); Time.timeScale = 4;
+        var tally = new Dictionary<string, (int n, int hit, float pins)>(); var rnd = new System.Random(3);
+        for (int round = 0; round < 60 && st != null; round++)
+        {
+            float help = round % 3 == 0 ? 1f : round % 3 == 1 ? .5f : 0f; float speed = round / 3 % 2 == 0 ? 6f : 9f; float off = Gauss() * 3f; Set(Game.Gates.GateRun.Current, "roundEndsAt", Time.time + 100f);
+            Game.PlayGround.BowlingRollAssist.HelpShare = help; float w = Time.time; while (st.SetsOn(0) == 0 && Time.time < w + 40) yield return 0f; yield return 1.2f; PlayerBoosts.SetHealth(120); foreach (var x in Object.FindObjectsByType<SlimeBomber>(FindObjectsSortMode.None)) Object.Destroy(x.gameObject);
+            Rigidbody rb = null; w = Time.time; while (rb == null && Time.time < w + 10) { foreach (var b in (IEnumerable)sup.GetType().GetField("balls", Any).GetValue(sup)) { var q = Get<Rigidbody>(b, "body"); if (!Get<bool>(b, "growing") && q != null && q.linearVelocity.magnitude < .3f && lane.Along(q.position) < 4) rb = q; } yield return 0f; } if (rb == null) { Log("no ball"); break; }
+            var roll = rb.GetComponent<Game.PlayGround.BowlingRollAssist>(); float r = Get<float>(roll, "radius"); var c = lane.transform.position; var p = new Vector3(c.x, c.y + r + .12f, c.z) + lane.Direction * 1.6f + lane.Right * .2f; rb.isKinematic = false; rb.position = p; rb.transform.position = p; Physics.SyncTransforms();
+            int s0 = StageLog.CountOf("strikes"), m0 = StageLog.CountOf("racks missed"); var pins = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Where(x => x.name.StartsWith("Slime_Pin")).ToArray();
+            rb.linearVelocity = Quaternion.Euler(0, off, 0) * Flat3(lane.SlotPosition(0) - p) * speed; rb.angularVelocity = Vector3.zero; Set(roll, "floorNormal", Vector3.up); Set(roll, "released", true); Set(roll, "bowled", true);
+            float t0 = Time.time, side = 99, y = 0, v = 0; while (Time.time < t0 + 12 && st.SetsOn(0) > 0) { if (rb != null && side > 90 && lane.Along(rb.position) >= lane.HeadPinAlong - .5f) { side = lane.Side(rb.position); y = rb.position.y - c.y; v = rb.linearVelocity.magnitude; if (round < 2) Cam("hit" + round, lane.SlotPosition(0) - lane.Direction * 3 + Vector3.up * 2, lane.SlotPosition(0), 60); } yield return 0f; }
+            bool strike = StageLog.CountOf("strikes") > s0; int up = pins.Count(x => x != null && x.gameObject.activeInHierarchy && x.transform.up.y > .8f); string key = $"help {help} speed {speed}"; tally.TryGetValue(key, out var old); tally[key] = (old.n + 1, old.hit + (strike ? 1 : 0), old.pins); if (round < 12) Log($"{key} off {off:F1}: at the pin {side:F2} high {y:F2} v {v:F1} strike {strike} missed {StageLog.CountOf("racks missed") > m0} after {Time.time - t0:F1} s, up {up}");
+            if (rb != null) rb.position += Vector3.up * -50;
+        }
+        foreach (var k in tally.OrderBy(x => x.Key)) Log($"{k.Key}: {k.Value.hit} strikes of {k.Value.n}");
+        Time.timeScale = 1; yield return Finish(true);
+    }
+
+    // ------------------------------------------------------------------------------------------------ 4 sparring
+    static IEnumerator Spar()
+    {
+        yield return 3f; Body();
+        yield return OneSpar("original", t => t.Original(), true, false, null);
+        yield return OneSpar("recommended", t => t.Recommended(), true, true, "p1_");
+        yield return OneSpar("recommended + consolation, only guarding", t => { t.Recommended(); t.sparring.consolation = true; }, false, false, null);
+        yield return OneSpar("original, only guarding", t => t.Original(), false, false, null);
+    }
+    static void Pose(bool up) { for (int i = 0; i < 2; i++) { var h = Hand(i); var want = up ? Head.position + Head.forward * .3f + Head.right * (i == 0 ? -.1f : .1f) + Vector3.down * .06f : Head.position + Head.right * (i == 0 ? -.3f : .3f) + Flat3(Head.forward) * .15f + Vector3.down * .55f; h.rotation = Quaternion.LookRotation(Head.forward); h.position = want - (F(i).Knuckles - h.position); } }
+    static IEnumerator OneSpar(string name, Action<StageTrials> set, bool hit, bool touch, string pic)
+    {
+        Use(set); eye = 1.6f; UnityEngine.Random.InitState(21); yield return Begin(StagePractice.Stage.Sparring);
+        var ring = SparringRound.Running; if (ring == null) { Check(false, "no ring"); yield return Finish(true); yield break; }
+        var chest = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(t => t.name.StartsWith("Treasure_Chest")); Log($"-- {name}; chest {chest != null}, picking {ring.Picking}");
+        ring.ChestOpened(ring.transform.position); yield return Until(() => ring.Picking, 10f, "the pick is up"); yield return 1.5f; Get<BoxerPick>(ring, "pick").TestPunch(0);
+        yield return Until(() => ring.Man != null && ring.Man.Ready, 12f, "he is in"); Fists(true); Pose(false); float bell = Time.time; float firstWind = 0, windAt = 0, parryAt = 0; string first = ""; int parries = 0; float openTotal = 0; int opens = 0; bool shotOpen = false, touched = false, downTested = false; int hitHand = 0;
+        yield return .8f; if (pic != null) Cam(pic + "offer", Head.position + Vector3.right * 1.3f + Vector3.up * .1f, Head.position + Head.forward * .7f + Vector3.down * .2f, 70);
+        if (touch) { var gl = ((Array)ring.Man.GetType().GetField("gloves", Any).GetValue(ring.Man)).GetValue(1); Vector3 gp = Get<Vector3>(gl, "pos"); Log($"   glove offered at {(gp - Head.position):F2} from the eyes"); yield return Move(1, gp - (F(1).Knuckles - Hand(1).position), 2f); yield return .3f; touched = true; Pose(false); }
+        else { yield return 1.5f; Pose(true); }
+        yield return Until(() => ring.Fighting, 12f, "the bell"); bell = Time.time - bell; Pose(false); Time.timeScale = 2; float t0 = Time.time; bool wasWind = false, wasOpen = false, posed = false; float openAt = 0;
+        while (ring != null && !ring.Finished && Time.time - t0 < 150)
+        {
+            var m = ring.Man; if (m == null) { yield return 0f; continue; } PlayerBoosts.SetHealth(120); Head.rotation = Quaternion.LookRotation(Flat3(m.HeadPoint - Head.position));
+            if (m.WindingUp && !wasWind) windAt = Time.time; if (!m.WindingUp && wasWind && firstWind == 0) { firstWind = Time.time - windAt; first = m.LastCombo; } wasWind = m.WindingUp;
+            bool open = m.IsOpen; if (open && !wasOpen) openAt = Time.time; if (!open && wasOpen && m.Parries > parries) { openTotal += Time.time - openAt; opens++; parries = m.Parries; } wasOpen = open;
+            if (open && pic != null && !shotOpen && m.Parries > 0) { shotOpen = true; Cam(pic + "open", Head.position, m.HeadPoint, 70); }
+            if (m.Throwing) { if (!posed) { posed = true; Pose(true); } yield return 0f; continue; }
+            if (posed && !m.WindingUp) { posed = false; Pose(false); }
+            if (hit && open && !m.IsDown) { var at = m.HeadPoint; hitHand ^= 1; yield return Punch(hitHand, at, 6f, .1f); Pose(false); }
+            if (m.IsDown && pic != null && !downTested) { downTested = true; yield return Until(() => !m.IsDown || m == null, 8f, null); yield return .3f; if (m != null) Cam(pic + "straighten", Head.position, m.HeadPoint, 70); }
+            yield return 0f;
+        }
+        Time.timeScale = 1; var mm = ring != null ? ring.Man : null; Log($"   {name}: to the bell {bell:F1} s, first attack {first} wind-up {firstWind:F2} s; open after a parry {(opens > 0 ? openTotal / opens : 0):F2} s on average ({opens}); payout {(ring != null ? ring.Payout : -1)}"); Fists(false); yield return 1f; yield return Finish(Pr.Now == StagePractice.Phase.Playing);
+    }
+    static UnityEngine.XR.Interaction.Toolkit.Interactors.NearFarInteractor HI(int i) => F(i).GetComponentInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.NearFarInteractor>(true);
+    static void Take(int i, Component thing) { foreach (var f in Fist.All) typeof(Fist).GetField("noFarGrabTrigger", Any).SetValue(f, 0f); var g = thing.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(); HI(i).StartManualInteraction((UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)g); }
+    static void Drop(int i) { if (HI(i).isPerformingManualInteraction) HI(i).EndManualInteraction(); }
+    // ------------------------------------------------------------------------------------------------ 5 whack
+    static IEnumerator Whack()
+    {
+        yield return 3f; Body();
+        yield return OneWhack("recommended (pairs)", t => t.Recommended(), "w1_");
+    }
+    static IEnumerator OneWhack(string name, Action<StageTrials> set, string pic)
+    {
+        Use(set); eye = 1.6f; UnityEngine.Random.InitState(33); yield return Begin(StagePractice.Stage.Whack); Fists(false);
+        var ring = WhackRound.Running; if (ring == null) { Check(false, "no round"); yield return Finish(true); yield break; }
+        Log("-- " + name); ring.ChestOpened(ring.transform.position); yield return Until(() => ring.Hammers.Count > 0 && ring.Hammers[0].Grab.enabled, 15f, "mallets out"); yield return 1.5f; Face(ring.Machine.transform.position);
+        if (pic != null) Cam(pic + "posts", Head.position, ring.Machine.transform.position + Vector3.up * .4f, 85);
+        for (int i = 0; i < 2; i++) { Hand(i).position = ring.Hammers[i].transform.position; } yield return .1f; for (int i = 0; i < 2; i++) Take(i, ring.Hammers[i]); yield return .2f; Log($"   held {ring.Hammers[0].Held} {ring.Hammers[1].Held}"); for (int i = 0; i < 2; i++) Hand(i).position = Guard(i);
+        yield return Until(() => ring.Playing, 15f, "it starts"); var free = new float[2]; var up = new Dictionary<WhackHead, float>(); float t0 = Time.time; int skullsHit = 0; bool p1 = false, p2 = false, p3 = false; float finaleAt = 0; int before = 0, whackedBefore = 0; Time.timeScale = 1.5f; var rnd = new System.Random(5); int skullSeen = 0, doubles = 0; float lastHit = -9; string kinds = "";
+        while (ring != null && ring.Playing && Time.time - t0 < 130)
+        {
+            foreach (var h in ring.Machine.Heads) if (h != null) { if (!h.Whackable) up.Remove(h); else if (!up.ContainsKey(h)) { up[h] = Time.time; if (h.Current == WhackHead.Kind.Skull && ++skullSeen % 3 != 2) up[h] = 1e9f; } }
+            if (pic != null && !p1 && ring.TimeLeft < 50) { p1 = true; var h = ring.Machine.Heads.First(x => x != null && !x.Busy); h.Pop(WhackHead.Kind.Skull, 1.5f, h == null ? 0 : 1f); yield return .5f; Cam(pic + "skull", h.Top + (Head.position - h.Top).normalized * .8f + Vector3.up * .1f, h.Top, 60); Cam(pic + "table", Head.position, ring.Machine.transform.position + Vector3.up * .3f, 80); }
+            if (ring.Finale && finaleAt == 0) { finaleAt = Time.time; before = ring.Candies; whackedBefore = ring.Whacked; } if (pic != null && ring.Finale && !p3 && Time.time > finaleAt + 1.5f) { p3 = true; Cam(pic + "finale", Head.position, ring.Machine.transform.position + Vector3.up * .5f, 80); }
+            if (pic == "w1_") { int ready = up.Count(k => k.Key.Whackable && Time.time > k.Value + .33f && Time.time < k.Value + .75f), late = up.Count(k => k.Key.Whackable && Time.time >= k.Value + .75f); if (ready < 2 && late == 0) { yield return 0f; continue; } }
+            for (int i = 0; i < 2; i++)
+            {
+                if (Time.time < free[i] || !ring.Hammers[i].Held) continue; WhackHead best = null; foreach (var k in up) if (k.Key.Whackable && Time.time > k.Value + .33f && (best == null || k.Value < up[best])) best = k.Key; if (best == null) continue;
+                free[i] = Time.time + .5f; if (Time.time - lastHit < .18f) { doubles++; kinds += " " + best.Current + (ring.Frenzy ? "*" : ""); } lastHit = Time.time; if (best.Current == WhackHead.Kind.Skull) skullsHit++; Set(best, "state", Enum.Parse(best.GetType().GetNestedType("State", Any), "Squashed")); Set(best, "since", Time.time); int pairs = ring.Pairs; ((Action<WhackHead, WhackHammer>)typeof(WhackHead).GetField("Whacked", Any).GetValue(best))?.Invoke(best, ring.Hammers[i]);
+                if (pic != null && !p2 && ring.Pairs > pairs) { p2 = true; yield return .12f; Cam(pic + "pair", Head.position, best.Top, 60); }
+            }
+            for (int i = 0; i < 2; i++) if (!ring.Hammers[i].Held && !ring.Hammers[i].Knocked && Time.time > free[i] + 1f) { Hand(i).position = ring.Hammers[i].transform.position; yield return .1f; Drop(i); Take(i, ring.Hammers[i]); yield return .1f; Hand(i).position = Guard(i); }
+            yield return 0f;
+        }
+        Time.timeScale = 1; Log($"   {name}: {Time.time - t0:F1} s, whacked {ring.Whacked}, missed {ring.Misses}, pairs {ring.Pairs}, candies {ring.Candies}, paid {ring.Payout}, doubles {doubles} ({kinds}), skulls seen {skullSeen} hit {skullsHit}; finale: {(finaleAt > 0 ? (ring.Candies - before) + " candies, " + (ring.Whacked - whackedBefore) + " heads" : "-")}"); for (int i = 0; i < 2; i++) try { Drop(i); } catch (Exception) { } yield return Finish(false);
+    }
+
+    // ------------------------------------------------------------------------------------------------ 6 bridge
+    static IEnumerator Bridge()
+    {
+        yield return 3f; Body();
+        yield return OneBridge("recommended + half-way", t => { t.Recommended(); t.bridge.halfwayRestart = true; t.bridge.showOffChance = 1f; }, "d1_");
+    }
+    static IEnumerator Bridge0()
+    {
+        yield return 3f; Body(); Use(t => t.Original()); yield return Begin(StagePractice.Stage.SnowmanBridge); Fists(false); var st = DarumaStage.Running; yield return Until(() => st.Started, 25f, "it runs"); Set(st, "endsAt", Time.time + 400f);
+        yield return Until(() => st.Looking, 25f, null); yield return st.LookDelay + .2f; yield return Move(1, Hand(1).position + Vector3.up * .4f, 3.5f);
+        for (int i = 0; i < 24; i++) { yield return 1f; if (st == null) { Log("gone; " + Pr.Now); break; } Log($"sing {st.Singing} look {st.Looking} caught {st.Caught} excused {st.PlayerExcused} over {st.Over} falls {st.Falls} left {st.TimeLeft:F0} head {Head.position:F1} rig {Rig().transform.position:F1} start {st.StartSpot.position:F1} ret {Game.Locomotion.FallOutOfWorld.ReturnSpot} hp {(PlayerBoosts.TryGetHealth(out float hp) ? hp : -1)} {Pr.Now}"); }
+        yield return Finish(true);
+    }
+    static IEnumerator OneBridge(string name, Action<StageTrials> set, string pic)
+    {
+        Use(set); eye = 1.6f; UnityEngine.Random.InitState(41); yield return Begin(StagePractice.Stage.SnowmanBridge); Fists(false);
+        var st = DarumaStage.Running; if (st == null) { Check(false, "no bridge"); yield return Finish(true); yield break; }
+        Log("-- " + name); yield return Until(() => st.Started, 25f, "it runs"); Set(st, "endsAt", Time.time + 400f);
+        var tests = new[] { "still", "jump", "right hand", "head", "feet", "past the middle" }; int show0 = 0;
+        foreach (var what in tests)
+        {
+            PlayerBoosts.SetHealth(120); Set(st, "endsAt", Time.time + 200f); yield return Until(() => st.Singing && !st.Caught && !st.PlayerExcused, 25f, null); yield return .4f;
+            if (what == "past the middle") { var p = Vector3.Lerp(st.PathStart.position, st.PathEnd.position, .7f); Stand(p, st.PathEnd.position); }
+            Face(st.PathEnd.position); for (int i = 0; i < 2; i++) Hand(i).position = Guard(i); int falls = st.Falls;
+            yield return Until(() => st.Looking, 25f, null); yield return st.LookDelay + .25f; if (what == "still") Cam(pic + "stop", Head.position, st.PathEnd.position + Vector3.up * 2f, 75);
+            bool was = st.Caught; if (was) Log("   (caught already: " + st.Why + ")");
+            if (what == "jump") { Hand(1).position += Vector3.up * .5f; yield return .05f; Hand(1).position -= Vector3.up * .5f; yield return .1f; }
+            if (what == "right hand" || what == "past the middle") yield return Move(1, Hand(1).position + Vector3.up * .4f, 3.5f);
+            if (what == "head") { var to = Head.position + Head.right * .35f; while ((Head.position - to).magnitude > .01f && !st.Caught) { Head.position = Vector3.MoveTowards(Head.position, to, .8f * Time.deltaTime); yield return 0f; } }
+            if (what == "feet") { var o = Rig().transform; float t = 0; while (t < .4f && !st.Caught) { o.position += Head.forward * Time.deltaTime * .6f; t += Time.deltaTime; yield return 0f; } }
+            yield return .15f; bool caught = st.Caught; if (caught && what != "past the middle" && what != "jump") { yield return .35f; Cam(pic + what.Replace(" ", ""), Head.position, Head.position + Flat3(st.PathEnd.position - Head.position), 75); }
+            Log($"   {what}: caught {caught} why {st.Why}");
+            if (caught) { yield return Until(() => !st.Caught, 14f, null); yield return .5f; if (st.Over) { Log("      OVER won " + st.Won); break; } yield return 2.5f; float along = Vector3.Dot(Head.position - st.PathStart.position, (st.PathEnd.position - st.PathStart.position).normalized) / (st.PathEnd.position - st.PathStart.position).magnitude; Log($"      fell {st.Falls - falls}, back at {along:P0} of the way, half-way restarts {st.HalfwayRestarts}, floor {(Head.position.y - st.StartSpot.position.y):F2}"); Body(); }
+        }
+        var racers = Object.FindAnyObjectByType<DarumaRacers>(); if (racers != null) { float w = Time.time; bool shot = false; while (Time.time < w + 30 && st != null) { Set(st, "endsAt", Time.time + 100f); if (racers.ShowOffs > 0 && !shot) { shot = true; yield return .9f; Cam(pic + "showoff", Head.position, st.PathEnd.position, 80); } if (shot) break; yield return 0f; } Log($"   show-offs {racers.ShowOffs}, {Time.time - w:F0} s; last: {racers.LastEvent}"); }
+        var end = st.PathEnd.position; Set(st, "endsAt", Time.time + 100f); yield return Until(() => st.Singing && !st.Caught, 20f, null); Stand(st.Host.transform.position + (st.PathStart.position - end).normalized * 1.3f, st.Host.transform.position); yield return Until(() => st == null || st.Won || st.Finished, 12f, "won at the end"); yield return Finish(false);
+    }
+
+    // ------------------------------------------------------------------------------------------------ 7 runner
+    static int saves0, take0, cand0;
+    static readonly float[] ways = { -1.6f, 0f, 1.6f };
+    static BackRoadRunner BackRun => Object.FindObjectsByType<BackRoadRunner>(FindObjectsSortMode.None).FirstOrDefault(r => r.isActiveAndEnabled);
+    // Runs along the road, round the barrels (or into them), until the metres or the seconds are up.
+    static IEnumerator Jog(BackRoadRunner r, float speed, float toMetres, float seconds, bool into, bool fetch)
+    {
+        float end = Time.time + seconds;
+        while (r != null && r.Now == BackRoadRunner.Phase.Chasing && r.Metres < toMetres && Time.time < end)
+        {
+            var road = r.Road; var me = road.transform.InverseTransformPoint(Head.position); float want = me.x;
+            var lanes = ways.OrderBy(x => Mathf.Abs(x - me.x)).ToArray();
+            if (into) { foreach (var x in lanes) if (!road.LaneClear(x, me.z, me.z + 9f)) { want = x; break; } }
+            else { want = lanes[0]; foreach (var x in lanes) if (road.LaneClear(x, me.z - .5f, me.z + Mathf.Max(6f, speed * 1.1f))) { want = x; break; } if (fetch && r.Extras != null && r.Extras.Lying.HasValue) { var l = r.Extras.Lying.Value; if (l.z - me.z < 7f && road.LaneClear(l.x, me.z - .5f, me.z + 5f)) want = l.x; } }
+            float dt = Time.deltaTime; var step = road.transform.forward * speed * dt + road.transform.right * Mathf.Clamp(want - me.x, -Mathf.Max(3.5f, speed) * dt, Mathf.Max(3.5f, speed) * dt);
+            Rig().transform.position += step; yield return 0f;
+        }
+    }
+    static IEnumerator Runner()
+    {
+        yield return 3f; Body();
+        foreach (bool plan in new[] { false, true })
+        {
+            Use(t => { if (plan) { t.Recommended(); t.runner.pickups = true; t.runner.stumbleGag = true; } else t.Original(); }); string pic = plan ? "r1_" : "r0_"; UnityEngine.Random.InitState(9); eye = 1.6f;
+            yield return Begin(StagePractice.Stage.BackRoad); Fists(false); var r = BackRun; if (r == null || r.Road == null) { Check(false, "no road"); yield return Finish(true); continue; }
+            Log($"-- plan {plan}: extras {(r.Extras != null)}, giant gap {r.Gap:F1}"); Head.rotation = Quaternion.LookRotation(r.Road.transform.forward);
+            int gc0 = GC.CollectionCount(0); float t0 = Time.time; int f0 = Time.frameCount;
+            yield return Jog(r, 4.4f, 45, 20, false, false); Cam(pic + "a", Head.position, Head.position + r.Road.transform.forward, 80); Log($"   45 m: {r.Metres} m {r.Candies} candies, bumps, phase {r.Now}, gap {r.Gap:F1}");
+            if (plan)
+            {
+                var x = r.Extras; yield return Jog(r, 4.4f, 95, 20, false, true); Log($"   to {r.Metres} m: taken {x.Taken}, lying {x.Lying}, magnet {x.MagnetOn} shield {x.ShieldOn}");
+                if (x.Lying.HasValue) Cam(pic + "pick", Head.position, r.Road.transform.TransformPoint(x.Lying.Value), 70);
+                // Magnet: candies on the road before = after + picked, none twice.
+                Func<int> on = () => Get<System.Collections.IEnumerable>(r.Road, "tiles").Cast<object>().Sum(t => ((System.Collections.ICollection)t.GetType().GetField("candies", Any).GetValue(t)).Count);
+                int c0 = r.Candies; x.TestTake(RunnerExtras.Kind.Magnet); bool shot = false; float until = Time.time + 6.3f; int lost = 0, got = 0, was = on(), had = r.Candies;
+                while (Time.time < until && r.Now == BackRoadRunner.Phase.Chasing) { yield return Jog(r, 4.4f, 99999, .02f, false, false); int now = on(), c = r.Candies; if (now < was) lost += was - now; got += c - had; was = now; had = c; if (!shot && Time.time > until - 4.5f) { shot = true; Cam(pic + "magnet", Head.position, Head.position + r.Road.transform.forward + Vector3.down * .35f, 85); } }
+                Log($"   magnet 6 s: +{r.Candies - c0} candies (left the road {lost}, counted {got}), still on {x.MagnetOn}");
+                int s0 = x.Saves; x.TestTake(RunnerExtras.Kind.Shield); yield return Jog(r, 4.4f, 99999, .4f, false, false); Cam(pic + "shield", Head.position, Head.position + r.Road.transform.forward + Vector3.down * .5f, 85);
+                float a = Time.time; while (x.Saves == s0 && Time.time < a + 15 && r.Now == BackRoadRunner.Phase.Chasing) yield return Jog(r, 4.4f, 99999, .02f, true, false);
+                Log($"   shield: saves {x.Saves - s0} after {Time.time - a:F1} s, on {x.ShieldOn}, shielded {x.Shielded}, slowed {(float)Get<float>(r, "stumbleUntil") > Time.time}");
+                a = Time.time; yield return 1.3f; bool st = false; while (!st && Time.time < a + 15 && r.Now == BackRoadRunner.Phase.Chasing) { yield return Jog(r, 4.4f, 99999, .02f, true, false); st = Get<float>(r, "stumbleUntil") > Time.time; } Log($"   the next barrel without it: stumbled {st}, saves {x.Saves - s0}");
+                int g = x.Stumbles; x.TestStumble(); yield return Jog(r, 4.4f, 99999, .75f, false, false); Cam(pic + "gag", Head.position, Head.position + r.Road.transform.forward + Vector3.down * .4f, 85); Log($"   giant stumbles {x.Stumbles - g}, gap {r.Gap:F1}");
+                x.TestTake(RunnerExtras.Kind.Shield); x.TestTake(RunnerExtras.Kind.Magnet);
+            }
+            else yield return Jog(r, 4.4f, 95, 20, false, false);
+            Log($"   {r.Metres} m, {(Time.time - t0) / Mathf.Max(1, Time.frameCount - f0) * 1000:F1} ms a frame, {GC.CollectionCount(0) - gc0} collections; now standing");
+            float w = Time.time; yield return Until(() => r == null || r.Now != BackRoadRunner.Phase.Chasing, 40f, "the giant catches"); if (r != null && plan) Log($"   caught {Time.time - w:F1} s after: magnet {r.Extras?.MagnetOn} shield {r.Extras?.ShieldOn} ({r.Now}) score {r.Score}"); if (r != null) { yield return .7f; Cam(pic + "caught", Head.position, r.Giant != null ? r.Giant.Feet + Vector3.up * 1.5f : Head.position + Vector3.forward, 80); }
+            yield return Finish(false);
+        }
+        foreach (var f in System.IO.Directory.GetFiles(Game.Saving.SaveManager.SaveFolder, "Back_Road*")) Log("   file " + System.IO.Path.GetFileName(f));
+    }
+    static IEnumerator Scenery()
+    {
+        yield return 3f; Body(); eye = 1.6f; Use(t => { t.Recommended(); t.runner.pickups = true; }); yield return Begin(StagePractice.Stage.BackRoad); Fists(false); var r = BackRun; if (r == null || r.Road == null) { Check(false, "no road"); yield break; }
+        yield return Jog(r, 6f, 200, 60, false, false); yield return Until(() => r.Extras.Lying.HasValue, .1f, null); float w = Time.time; while (!r.Extras.Lying.HasValue && Time.time < w + 40) yield return Jog(r, 6f, 9999, .02f, false, false); while (r.Extras.Lying.HasValue && r.Extras.Lying.Value.z - r.Road.transform.InverseTransformPoint(Head.position).z > 6f) yield return Jog(r, 6f, 9999, .02f, false, false); Cam("p_card", Head.position, Head.position + r.Road.transform.forward + Vector3.down * .15f, 75);
+        foreach (RunnerExtras.Kind k in new[] { RunnerExtras.Kind.Magnet, RunnerExtras.Kind.Shield }) { r.Extras.TestTake(k); yield return .1f; Cam("p_" + k, Head.position, Head.position + r.Road.transform.forward * .5f + Vector3.down, 85); }
+        Head.rotation = Quaternion.LookRotation(r.Road.transform.forward); float t0 = Time.time;
+        foreach (int m in new[] { 300, 600, 1080, 1600 })
+        {
+            int f0 = Time.frameCount; float a = Time.time, worst = 0; while (r.Metres < m && r.Now == BackRoadRunner.Phase.Chasing) { yield return Jog(r, 14f, m, .01f, false, false); worst = Mathf.Max(worst, Time.unscaledDeltaTime); }
+            Log($"   {r.Metres} m {r.Now}: {(Time.time - a) / Mathf.Max(1, Time.frameCount - f0) * 1000:F1} ms a frame, worst {worst * 1000:F0}, objects {Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Length}"); Cam("s_" + m.ToString("0000"), Head.position, Head.position + r.Road.transform.forward + Vector3.down * .05f, 85);
+        }
+        r.Catch(); yield return Finish(false);
+    }
+
+    // ------------------------------------------------------------------------------------------------ P2 repeats
+    static string Files() { var d = Game.Saving.SaveManager.SaveFolder; using var md = System.Security.Cryptography.MD5.Create(); return !System.IO.Directory.Exists(d) ? "-" : string.Join(" ", System.IO.Directory.GetFiles(d).OrderBy(f => f).Select(f => System.IO.Path.GetFileName(f) + ":" + BitConverter.ToString(md.ComputeHash(System.IO.File.ReadAllBytes(f))).Substring(0, 8))); }
+    static Dictionary<string, int> Tally()
+    {
+        var d = new Dictionary<string, int>(); var rig = Rig();
+        d["roots"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().Length; d["listeners"] = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length; d["rigs"] = Object.FindObjectsByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+        d["fists"] = Fist.All.Count(); d["cameras"] = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length; d["rig parts on"] = rig.GetComponentsInChildren<Behaviour>(true).Count(b => b != null && b.enabled); d["rig parts"] = rig.GetComponentsInChildren<Component>(true).Length; d["body on"] = rig.GetComponent<CharacterController>().enabled ? 1 : 0;
+        d["loops playing"] = Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Count(a => a.isPlaying && a.loop && a.volume > .01f); d["enemies"] = GameObject.FindGameObjectsWithTag("Enemy").Length; d["objects"] = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length; d["time x100"] = Mathf.RoundToInt(Time.timeScale * 100);
+        d["hit listeners"] = Subs(typeof(Fist)) + Subs(typeof(EnemyHitDamage)) + Subs(typeof(Game.Leveling.PlayerLevel)); d["bonus running"] = (BonusRound.Running != null ? 1 : 0) + (DarumaStage.Running != null ? 1 : 0); return d;
+    }
+    static HashSet<string> Names() => new(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(t => (t.parent != null ? (t.parent.parent != null ? t.parent.parent.name + "/" : "") + t.parent.name + "/" : "") + t.name + "#" + t.GetInstanceID()));
+    static string Json() { var f = System.IO.Path.Combine(Game.Saving.SaveManager.SaveFolder, "slot3.json"); return System.IO.File.Exists(f) ? System.IO.File.ReadAllText(f) : ""; }
+    static string JsonDiff(string a, string b) { var x = a.Split('\n'); var y = b.Split('\n'); return x.Length != y.Length ? "lines " + x.Length + ">" + y.Length : string.Join("; ", Enumerable.Range(0, x.Length).Where(i => x[i] != y[i]).Select(i => x[i].Trim() + " > " + y[i].Trim())); }
+    static IEnumerator Repeat2()
+    {
+        yield return 3f; Body(); Use(t => t.Recommended()); yield return 2f; Game.Saving.SaveManager.Instance.SaveIfChanged(); yield return .5f; string js = Json();
+        yield return Begin(StagePractice.Stage.TotemTower); yield return 1f; Pr.Leave(); yield return Until(() => Pr.Now == StagePractice.Phase.Outside, 20f, null); yield return 5f;
+        foreach (var s in new[] { StagePractice.Stage.TotemTower, StagePractice.Stage.BackRoad, StagePractice.Stage.Whack })
+        {
+            var a = Names(); yield return Begin(s); yield return 2f; Log("-- " + s);
+            if (s == StagePractice.Stage.Whack) { WhackHammer m = null; yield return Until(() => (m = Object.FindAnyObjectByType<WhackHammer>()) != null, 40f, "a mallet"); if (m != null) { Take(1, m); yield return .7f; Log("   holding " + HI(1).hasSelection); } }
+            if (s == StagePractice.Stage.BackRoad) { BackRun.Catch(); } else Pr.Leave();
+            yield return Until(() => Pr.Now == StagePractice.Phase.Outside, 20f, null); yield return 5f; Log("   new: " + string.Join(", ", Names().Except(a)) + (HI(1).hasSelection ? " STILL HOLDING" : ""));
+            Log("   loops: " + string.Join(", ", Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(q => q.isPlaying && q.loop && q.volume > .01f).Select(q => q.name + " " + (q.clip != null ? q.clip.name : "-") + " " + q.volume.ToString("F2")))); Log("   file: " + JsonDiff(js, Json()));
+        }
+        // Paused in the middle, then out.
+        yield return Begin(StagePractice.Stage.Whack); yield return 1f; var pm = Object.FindAnyObjectByType<Game.Menus.PauseMenu>(FindObjectsInactive.Include); pm.Pause(); yield return Until(() => Game.Menus.PauseMenu.IsPaused, 3f, null); Log("paused " + Game.Menus.PauseMenu.IsPaused + " time " + Time.timeScale); float rt = Time.realtimeSinceStartup; while (Time.realtimeSinceStartup < rt + 1f) yield return 0f; Pr.Leave(); while (Time.realtimeSinceStartup < rt + 3f) yield return 0f; Log("   still paused: " + Pr.Now + " " + Time.timeScale); pm.Resume(); yield return Until(() => Pr.Now == StagePractice.Phase.Outside, 20f, "out after it"); Check(Pr.LastDifference == "", "same");
+        yield return 2f; yield return Begin(StagePractice.Stage.TotemTower); yield return 1f; js = Json(); UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name); yield return 3f; Check(!Practice.On, "the scene reloaded in the middle: practice off, file: " + JsonDiff(js, Json()));
+    }
+    static int Subs(Type t) => t.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).Where(f => typeof(Delegate).IsAssignableFrom(f.FieldType)).Sum(f => (f.GetValue(null) as Delegate)?.GetInvocationList().Length ?? 0);
+    static void Versus(Dictionary<string, int> a, string when) { var b = Tally(); var diff = a.Where(p => b[p.Key] != p.Value).Select(p => $"{p.Key} {p.Value}>{b[p.Key]}"); Log($"   {when}: {(diff.Any() ? string.Join(", ", diff) : "all the same")}"); }
+    static IEnumerator Repeat()
+    {
+        yield return 3f; Body(); Use(t => t.Recommended()); yield return 2f; Game.Saving.SaveManager.Instance.SaveIfChanged(); yield return .5f;
+        string files = Files(), snap = Game.Saving.SaveManager.Instance.Snapshot(); Dictionary<string, int> first = null; Log("before " + string.Join(", ", Tally().Select(p => p.Key + " " + p.Value)) + " | " + files);
+        // A real slot is refused.
+        var safe = (string[])typeof(StagePractice).GetField("SafeProfiles", Any).GetValue(null); var keep = safe.ToArray(); for (int i = 0; i < safe.Length; i++) safe[i] = "x"; Check(!Pr.Go(StagePractice.Stage.Whack), "a real save is refused: " + StagePractice.WhyNot()); for (int i = 0; i < safe.Length; i++) safe[i] = keep[i];
+        var order = new[] { 0, 1, 2, 3, 4, 5, 6, 0, 3, 2 };
+        for (int n = 0; n < 10; n++)
+        {
+            var s = (StagePractice.Stage)order[n]; yield return Begin(s); yield return 1.5f; if (n % 2 == 0) { yield return Until(() => Pr.Now == StagePractice.Phase.Playing, 5f, null); }
+            // Restart, then an end of its own where there's a short way to it, else out early.
+            int was = Pr.Played; Pr.Again(); yield return Until(() => Pr.Played > was && Pr.Now == StagePractice.Phase.Playing, 20f, "again"); yield return 2.5f; string how = "left";
+            if (s == StagePractice.Stage.SnowmanBridge) { yield return Until(() => DarumaStage.Running != null && DarumaStage.Running.Started, 20f, null); if (DarumaStage.Running != null) { Set(DarumaStage.Running, "endsAt", Time.time + .3f); how = "time up"; } }
+            else if (s == StagePractice.Stage.BackRoad) { BackRun.Catch(); how = "caught"; }
+            else if (s == StagePractice.Stage.ShootingSlimes && n > 7) { yield return 6f; var sl = Object.FindAnyObjectByType<ShootingSlimesStage>(); if (sl != null) { sl.TestPick(false); yield return 3f; sl.TestSkip(999f); how = "time up"; } }
+            else if (s == StagePractice.Stage.Whack && n > 7) { var m = Object.FindAnyObjectByType<WhackHammer>(); if (m != null) { Take(1, m); yield return .5f; how = "left with the mallet in hand " + HI(1).hasSelection; } }
+            Log($"-- {n + 1} {s}: {how}"); if (how.StartsWith("left")) Pr.Leave(); yield return Until(() => Pr.Now == StagePractice.Phase.Outside, 60f, null); Check(Pr.Now == StagePractice.Phase.Outside && Pr.LastDifference == "", "out, campaign the same " + Pr.LastDifference); yield return 5f; Log("   " + Pr.LastResult + (HI(1).hasSelection ? " STILL HOLDING" : ""));
+            if (first == null) { first = Tally(); Log("   after the first " + string.Join(", ", first.Select(p => p.Key + " " + p.Value))); } else Versus(first, "against the first");
+            if (Files() != files) { Log("   FILES " + Files()); files = Files(); }
+        }
+        Check(snap == Game.Saving.SaveManager.Instance.Snapshot(), "the save as before the ten"); 
+        // The game quits (the scene goes) in the middle of one.
+        yield return Begin(StagePractice.Stage.TotemTower); yield return 1f; string f1 = Files(); UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name); yield return 3f; Check(Files() == f1 && !Practice.On, "the scene reloaded in the middle: files the same, practice off " + Practice.On + " broken " + Practice.Broken);
+    }
+
+    static IEnumerator Repeat3()
+    {
+        yield return 3f; Body(); Use(t => t.Recommended()); yield return Begin(StagePractice.Stage.Whack); var ring = WhackRound.Running; ring.ChestOpened(ring.transform.position); yield return Until(() => ring.Hammers.Count > 0 && ring.Hammers[0].Grab.enabled, 15f, "mallets out"); yield return 1f; Take(1, ring.Hammers[1]); Hand(1).position = ring.Hammers[1].transform.position; yield return .5f; Log("holding " + HI(1).hasSelection);
+        Pr.Leave(); yield return Until(() => Pr.Now == StagePractice.Phase.Outside, 20f, "out"); yield return 1f; Check(!HI(1).hasSelection && Object.FindObjectsByType<WhackHammer>(FindObjectsSortMode.None).Length == 0 && Pr.LastDifference == "", "nothing in the hand, no mallet left, same"); typeof(UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInteractor).GetField("m_ManualInteractionInteractable", Any)?.SetValue(HI(1), null);
+        // As at Halloween: the theme's word and the plain roadside.
+        var th = ScriptableObject.CreateInstance<Game.Themes.ThemeState>(); th.current = "Halloween"; typeof(Game.Themes.ThemeState).GetField("shared", Any).SetValue(null, th);
+        yield return Begin(StagePractice.Stage.TotemTower); Fists(true); yield return .5f; var chest = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(t => t.name.StartsWith("Treasure_Chest")); var br = BonusRound.Running; for (int n = 0, hand = 0; Get<NestingPumpkin>(br, "current") == null && n < 40; n++) { var c = chest.GetComponentInChildren<Renderer>().bounds.center; Stand(new Vector3(c.x, br.transform.position.y, c.z) + Vector3.back * .75f, c); yield return Punch(hand ^= 1, c); } TowerWeakSpot sp = null; yield return Until(() => (sp = Object.FindAnyObjectByType<TowerWeakSpot>()) != null && sp.Shown, 20f, "a weak spot at Halloween"); yield return 1f; if (sp != null) Cam("h_tower", Head.position, sp.Middle, 60); Pr.Leave(); yield return Until(() => Pr.Now == StagePractice.Phase.Outside, 20f, null); yield return .5f;
+        var run = BackRun; foreach (var look in Object.FindObjectsByType<BackRoadLook>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Set(look, "roadsideOn", false);
+        yield return Begin(StagePractice.Stage.BackRoad); Fists(false); var r = BackRun; Head.rotation = Quaternion.LookRotation(r.Road.transform.forward);
+        foreach (int m in new[] { 40, 150, 300, 600, 1080 }) { yield return Jog(r, 14f, m, 90f, false, false); Cam("h_" + m.ToString("0000"), Head.position, Head.position + r.Road.transform.forward + Vector3.down * .05f, 85); }
+        r.Catch(); yield return Finish(false); yield return 1f; Log("loops: " + string.Join(", ", Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(q => q.isPlaying && q.loop && q.volume > .01f).Select(q => q.name + " " + q.volume)));
+    }
+
+    static IEnumerator Last()
+    {
+        yield return 3f; Body(); Use(t => t.Recommended());
+        var th = ScriptableObject.CreateInstance<Game.Themes.ThemeState>(); th.current = "Halloween"; typeof(Game.Themes.ThemeState).GetField("shared", Any).SetValue(null, th);
+        var lk = Object.Instantiate(BackRoadLook.Instance); Set(lk, "roadsideOn", false); typeof(BackRoadLook).GetField("instance", Any).SetValue(null, lk);
+        yield return Begin(StagePractice.Stage.BackRoad); Fists(false); var r = BackRun; Head.rotation = Quaternion.LookRotation(r.Road.transform.forward);
+        foreach (int m in new[] { 40, 150, 300, 600, 1080 }) { yield return Jog(r, 14f, m, 90f, false, false); Cam("h_" + m.ToString("0000"), Head.position, Head.position + r.Road.transform.forward + Vector3.down * .05f, 85); }
+        r.Catch(); yield return Finish(false);
+        yield return OneSpar("recommended", t => t.Recommended(), true, true, "p1_");
+        perfect = 5; for (int i = 0; i < 3; i++) yield return OneBowl("short, pick " + i + ", a strike 5 s after each rack", t => { t.Recommended(); t.bowling.times = StageTrials.BowlingTimes.Short; }, i, 0, null);
+    }
+}

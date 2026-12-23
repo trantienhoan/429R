@@ -292,6 +292,16 @@ namespace Game.Bonus
             }
         }
 
+        /// <summary>A look of one of the arms (elbow, fist, the stretched arm's chain), not of the body.</summary>
+        public bool IsArm(Renderer look)
+        {
+            if (look == null) return false;
+            if (look == left.fist || look == right.fist || (chain != null && chain.IsBall(look))) return true;
+            foreach (var p in left.parts) if (p != null && look.transform.IsChildOf(p)) return true;
+            foreach (var p in right.parts) if (p != null && look.transform.IsChildOf(p)) return true;
+            return false;
+        }
+
         /// <summary>Busy: punching, or its fist still out.</summary>
         public bool Busy(bool leftArm) => Get(leftArm).playing;
 

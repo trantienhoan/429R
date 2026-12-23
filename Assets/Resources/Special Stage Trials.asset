@@ -1,0 +1,204 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ffc5d63432bf4a448c8dd58dfbf9616, type: 3}
+  m_Name: Special Stage Trials
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bonus.StageTrials
+  tower:
+    weakSpot: 1
+    times: 2
+    landedSeconds: 0.7
+    landedTimes: 3
+    radius: 0.17
+    widestShare: 0.55
+    height: 0.85
+    highestShare: 0.6
+    side: 16
+    forgive: 0.05
+    weaponEvery: 0.3
+    material: {fileID: 2100000, guid: 234369d059a0e644d8836c995b734426, type: 2}
+    colour: {r: 1, g: 0.95, b: 0.75, a: 0.9}
+    landedColour: {r: 2.2, g: 2.1, b: 1.2, a: 1}
+    crackSound: {fileID: 8300000, guid: 4e6efe95af19bb14aa25c0029c0bc5dc, type: 3}
+    crackVolume: 0.8
+    crackEffect: {fileID: 8680598818964007281, guid: dcd90c4976197424b9958a7c54b6bb8c,
+      type: 3}
+    crackEffectSize: 0.35
+  slimes:
+    interrupt: 1
+    tellSeconds: {x: 1, y: 0.7}
+    mouthRadius: 0.3
+    calmSeconds: 2
+    gulpSeconds: 0.7
+    puff: 0.14
+    mouthGlow: {r: 2.4, g: 1.2, b: 0.35, a: 1}
+    glowMaterial: {fileID: 2100000, guid: a82191b6fb7b1074c84465b7bad07c63, type: 2}
+    inhaleSound: {fileID: 8300000, guid: 76a3e97db7ee3f94c91aba941a8fb8a1, type: 3}
+    gulpSound: {fileID: 8300000, guid: 9d79bf4b968000d42b208c7c45a776f1, type: 3}
+    burpSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+    volume: 0.9
+    burpEffect: {fileID: 4938095755617958529, guid: 2e79f16be10fbd14f8d5ef191f8db4aa,
+      type: 3}
+    burpEffectSize: 1
+  bowling:
+    times: 0
+    shortSeconds:
+    - 45
+    - 55
+    - 60
+    shortRacks: {x: 0.67, y: 0.67, z: 0.67}
+    help: 0
+    reducedShare: 0.5
+  sparring:
+    counterCue: 1
+    parrySound: {fileID: 8300000, guid: 4c7447597d4959e4296abb074effa21b, type: 3}
+    parryVolume: 0.9
+    sparkEffect: {fileID: 8680598818964007281, guid: dcd90c4976197424b9958a7c54b6bb8c,
+      type: 3}
+    sparkSize: 0.25
+    slowFirstJab: 1
+    slowTimes: 2
+    gloveTouch: 1
+    gloveTouchSeconds: 3
+    straightenHat: 1
+    consolation: 0
+    consolationCandies: 5
+  whack:
+    pairs: 1
+    pairSeconds: 0.18
+    pairCandies: 1
+    pairSound: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}
+    pairVolume: 0.8
+    pairEffect: {fileID: 8176850701479282271, guid: b219c04f384e7f345bb8ae1fef443965,
+      type: 3}
+    pairEffectSize: 0.5
+    goldFinale: 0
+    finaleSeconds: 5
+    skullRim: 1
+    rimMaterial: {fileID: 2100000, guid: 3aab9368a5cbaf345b5d978cc4d72929, type: 2}
+    rimColour: {r: 2, g: 0.25, b: 0.15, a: 1}
+    skullCostsCandies: 1
+    postLight: 1
+    postMaterial: {fileID: 2100000, guid: 673e6518746b8c14c99361ef8554dbf2, type: 2}
+    postColour: {r: 0.6, g: 1.8, b: 0.7, a: 1}
+  bridge:
+    catchReason: 1
+    reasonSeconds: 1.6
+    handIcon: {fileID: 2800000, guid: cd929a50c1ab4f64993ef2e3047d528e, type: 3}
+    headIcon: {fileID: 2800000, guid: f2af5715669ef244486a97742b4e7ca2, type: 3}
+    footIcon: {fileID: 2800000, guid: cbf5e414052335742a7773045945b1d8, type: 3}
+    iconMaterial: {fileID: 2100000, guid: 5baf6db32a9a0934cb9498cff093e874, type: 2}
+    trackingGuard: 1
+    trackingRest: 0.5
+    trackingJump: 0.35
+    stopSign: 1
+    halfwayRestart: 0
+    halfwayShare: 0.5
+    showOff: 1
+    showOffChance: 0.5
+  runner:
+    pickups: 0
+    pickupEvery: {x: 90, y: 140}
+    firstMetres: 60
+    magnetSeconds: 6
+    magnetReach: 2.6
+    shieldSeconds: 20
+    shieldAfter: 1.2
+    warnSeconds: 2
+    iconMaterial: {fileID: 2100000, guid: 63bc8dc0e1c01754bb962f5f8243f1c6, type: 2}
+    magnetIcon: {fileID: 2800000, guid: f5b8de8f9acc0f34bbab7d493ff08df9, type: 3}
+    shieldIcon: {fileID: 2800000, guid: 4948c39a7af64f143b769c621857942f, type: 3}
+    ringMaterial: {fileID: 2100000, guid: 673e6518746b8c14c99361ef8554dbf2, type: 2}
+    magnetColour: {r: 1, g: 0.45, b: 0.8, a: 1}
+    shieldColour: {r: 0.5, g: 1, b: 0.7, a: 1}
+    takeSound: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}
+    warnSound: {fileID: 8300000, guid: f862ab6ceb450994698a6e281bcfe6c4, type: 3}
+    shieldBreakSound: {fileID: 8300000, guid: c0d5ff39c13937e4c9e06bc9efaa39bf, type: 3}
+    takeEffect: {fileID: 8680598818964007281, guid: dcd90c4976197424b9958a7c54b6bb8c,
+      type: 3}
+    shieldBreakEffect: {fileID: 3863394568552092252, guid: 0030dcf570a4b2f469bf29eb41f204cb,
+      type: 3}
+    scenery: 1
+    sceneryMetres:
+    - 100
+    - 250
+    - 500
+    - 1000
+    mixMetres: 1500
+    scenes:
+    - name: Forest
+      pieces:
+      - mesh: {fileID: -4703186382512356281, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 8354830283105549376, guid: 555b3fbcff3effe40b9f841294dd1a27, type: 3}
+        triangles: 880
+      - mesh: {fileID: 4312029402302894845, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 8354830283105549376, guid: 555b3fbcff3effe40b9f841294dd1a27, type: 3}
+        triangles: 856
+    - name: Candy Village
+      pieces:
+      - mesh: {fileID: 6939763189243827217, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 2100000, guid: b79d7845c8d004f4885b11c52b463846, type: 2}
+        - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+        triangles: 7576
+      - mesh: {fileID: -3947213080422356112, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 2100000, guid: b79d7845c8d004f4885b11c52b463846, type: 2}
+        - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+        triangles: 7576
+    - name: Clouds
+      pieces:
+      - mesh: {fileID: -6439684809628322026, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 2100000, guid: 3d9784e68c172144a98d7b0d43a6332d, type: 2}
+        triangles: 2400
+      - mesh: {fileID: 5288512223243639352, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 2100000, guid: 3d9784e68c172144a98d7b0d43a6332d, type: 2}
+        triangles: 2400
+    - name: Giant Pumpkins
+      pieces:
+      - mesh: {fileID: 6175701624773455315, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+        triangles: 5009
+      - mesh: {fileID: 1320524994239644740, guid: 46d22340e53e1204186daa66bd114696,
+          type: 2}
+        materials:
+        - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+        triangles: 4750
+    snowGround:
+    - mesh: {fileID: 1061888742633871194, guid: 46d22340e53e1204186daa66bd114696,
+        type: 2}
+      materials:
+      - {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
+      - {fileID: 2100000, guid: 59c40981f38a4984c8694ebba44b451a, type: 2}
+      triangles: 260
+    greenGround:
+    - mesh: {fileID: 5846466598387517688, guid: 46d22340e53e1204186daa66bd114696,
+        type: 2}
+      materials:
+      - {fileID: 2100000, guid: f7f67cb5344e5fb4ba16ca6d3bf2ea55, type: 2}
+      triangles: 4
+    stumbleGag: 1
+    stumbleEvery: {x: 18, y: 30}
+    stumbleSound: {fileID: 8300000, guid: 3358e64fa152195488f438ce5256cc06, type: 3}
+    stumbleVolume: 0.8
+    shadowMaterial: {fileID: 2100000, guid: 19be33c0a6b7fd6458d2685c4b0acf3e, type: 2}

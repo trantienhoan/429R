@@ -1,0 +1,132 @@
+using Game.Saving; using System; using System.Collections; using System.Collections.Generic; using System.Linq;
+using Game.Bonus; using Game.Adventure; using Game.Combat; using Game.Gates; using Game.Enemies; using UnityEngine; using Object = UnityEngine.Object;
+// TEMPORARY (Claude, 2026-12-23): the rooms' variants, the hats and the candies; deleted after them.
+public static class RoomSim { public static void Run() {
+    var s = new System.Text.StringBuilder(); s.AppendLine(RoomPlan.Simulate(100)); s.AppendLine(RoomPlan.Simulate(1000, 5));
+    var by = new Dictionary<string, int>(); for (int n = 0; n < 300; n++) for (int a = 1; a < 4; a++) for (int i = 0; i < 3; i++) { int k = (int)(RoomPlan.Roll(n * 7919 + 1, $"candy.{a}.{i}") * (6 - i)); by.TryGetValue(i + ":" + k, out int c); by[i + ":" + k] = c + 1; }
+    s.AppendLine("candy dice " + string.Join(" ", by.OrderBy(p => p.Key).Select(p => p.Key + "=" + p.Value)));
+    System.IO.File.WriteAllText("C:/Users/Admin/AppData/Local/Temp/claude/s/530733893845/scratchpad/rooms.txt", s.ToString()); UnityEditor.EditorApplication.Exit(0); } }
+public static partial class DreamBatchTest
+{
+    static Encounter En => Encounter.Current;
+    static Transform Stuff => GateExit.Global("CurrentlySpawnedStuffs")?.transform;
+    static void Sweep() { if (En != null) En.Clear(false); if (Stuff != null) foreach (Transform t in Stuff) if (t.gameObject != GateExit.Global("Bedroom_Base") && t.gameObject != GateExit.Global("Livingroom_Base")) Object.Destroy(t.gameObject); var gm = Game.GameStages.Fsm().transform.parent; for (int i = 0; i < 4; i++) gm.Find("-EnemyManager " + i)?.gameObject.SetActive(false); foreach (var h in new[] { "--MiniBedroom--", "--Bedroom--", "--Livingroom--", "--Livingroom_Jenga--", "--Bedroom--MagicTable--", "--Livingroom--MagicTable--" }) Game.GameStages.Fsm().transform.Find(h)?.gameObject.SetActive(false); foreach (var b in new[] { "Pumpkin_1", "Pumpkin_2", "Pumpkin_4", "Pumpkin_6" }) Game.GameStages.SetBool(b, false); }
+    static void Hit(HitTarget t, int worth = 1, Fist f = null) => t.Tell(new HitTarget.Hit { at = t.Middle, speed = 4, worth = worth, fist = f, way = Vector3.ProjectOnPlane(t.Middle - Head.position, Vector3.up).normalized * 3f });
+    static void Burst(GameObject p) { foreach (var f in p.GetComponents<PlayMakerFSM>()) if (f.FsmName == "Health") f.FsmVariables.FindFsmFloat("health").Value = 0; }
+    static float HealthOf(GameObject p) => p.GetComponents<PlayMakerFSM>().First(f => f.FsmName == "Health").FsmVariables.FindFsmFloat("health").Value;
+    static int WaveOf(int m) => Game.GameStages.Fsm().transform.parent.Find("-EnemyManager " + m).GetComponents<PlayMakerFSM>().Select(f => f.FsmVariables.FindFsmInt("waveSize")).First(v => v != null).Value;
+
+    // The room again, with its walls (they fall as its pumpkin breaks).
+    static IEnumerator Fresh(string cp)
+    {
+        foreach (var g in new[] { "Bedroom_Base", "Livingroom_Base", "Rooftop_Base" }) if (GateExit.Global(g) != null) Object.Destroy(GateExit.Global(g)); Sweep(); yield return .3f; var bases = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(x => x.name == "Room_Bases"); if (bases != null) foreach (Transform t in bases) if (!t.name.StartsWith("Skydome")) t.gameObject.SetActive(false);
+        AdventureRun.Settle("candy.1"); AdventureRun.Settle("candy.2"); AdventureRun.Settle("candy.3"); Jump(cp); yield return 6.5f;
+    }
+
+    // One variant of a room, from the hat's smoke to the boss's wave.
+    static void Alive() { if (Hp.Value > 0 && Hp.Value < 90) SetHp(100); }
+    static IEnumerator OneRoom(string id, string smoke, int manager, string fight, string flag, string cp)
+    {
+        Log("-- " + id); UnityEditor.EditorApplication.update -= Alive; UnityEditor.EditorApplication.update += Alive; Sweep(); yield return .4f; string room = id.Split('.')[0]; AdventureRun.SetVariant(room, id); var v = AdventureSettings.I.rooms.Find(id); Stand(new Vector3(0, 0, -.6f), Vector3.forward); int c0 = Candies; int o0 = Objects(); float t0 = Time.time;
+        Jump(smoke); yield return Until(() => Stage.StartsWith("Run ") || Stage == fight, 3f, "the run's own state: " + Stage);
+        if (!Encounter.MakesPumpkin(v.kind)) { yield return 3f; Check(En == null, "no encounter: " + Stage); Look(id); Log($"   wave {WaveOf(manager)}"); var pp = Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None).FirstOrDefault(f => f.FsmName == "Health" && f.name.StartsWith("Pumpkin_") && f.FsmVariables.FindFsmFloat("health") != null && !f.name.Contains("Tree")); Log("   pumpkin " + (pp != null ? pp.name : "none")); Game.GameStages.SetBool(flag, true); }
+        else
+        {
+            Check(En != null, "the encounter stands"); yield return Set_.settleSeconds + 5.5f; Look(id + "_1", .25f, 95); Cam(id + "_top", new Vector3(0, 6.5f, -5.5f), Vector3.forward * .4f, 70); Log($"   goal {En.Goal}, things {En.transform.childCount}, pumpkin {(En.Pumpkin != null ? En.Pumpkin.name + " hp " + HealthOf(En.Pumpkin) : "hidden")}, targets {HitTarget.All.Count}, objects {o0} -> {Objects()}"); yield return Cost(id, 2f);
+            yield return PlayEncounter(id); Check(En.Pumpkin != null && !En.GaveUp, $"the pumpkin is out after {Time.time - t0:F0} s ({En.Done} of {En.Goal})"); yield return 1f; if (En.Pumpkin != null) { Head.rotation = Quaternion.LookRotation(En.Pumpkin.transform.position - Head.position); Look(id + "_2", .05f); Log($"   he stands at {En.Pumpkin.transform.position:F1}, hp {HealthOf(En.Pumpkin)}"); Tell(En); Burst(En.Pumpkin); }
+        }
+        yield return Until(() => Stage == fight, 14f, "the fight: " + fight); Check(WaveOf(manager) == (v.wave > 0 ? v.wave : WaveOf(manager)), $"wave {WaveOf(manager)}"); yield return .5f; Log($"   candies {c0} -> {Candies}, left of it {(En != null ? En.transform.childCount : 0)}, settled {AdventureRun.IsSettled("room." + room)}, stage {Stage}");
+        if (Encounter.MakesPumpkin(v.kind)) Check(Candies == c0 + v.candies || AdventureRun.IsSettled("room." + room) && Candies == c0, "paid once");
+    }
+    // Where the pumpkin is, how fast, and what it overlaps.
+    static void Tell(Encounter e)
+    {
+        if (e == null || e.Pumpkin == null) return; var p = e.Pumpkin; var b = p.GetComponent<Rigidbody>(); var c = p.GetComponentInChildren<Collider>(); var on = Physics.OverlapSphere(c.bounds.center, c.bounds.extents.magnitude * .7f, Physics.AllLayers, QueryTriggerInteraction.Ignore).Where(x => !x.transform.IsChildOf(p.transform)).Select(x => x.name + (x.attachedRigidbody != null ? "*" : "")).Distinct().Take(6);
+        Log($"   him: {p.transform.position:F2} v {b.linearVelocity:F1} gravity {b.useGravity} kinematic {b.isKinematic} size {c.bounds.size:F2} on {string.Join(", ", on)}");
+    }
+    // Every frame: when he is thrown, what was at him.
+    static Vector3 wasV; static int told;
+    static void Guard_()
+    {
+        if (En == null || En.Pumpkin == null || told > 6) return; var p = En.Pumpkin; var b = p.GetComponent<Rigidbody>(); var v = b.linearVelocity;
+        if (v.y > 1.5f && v.y > wasV.y + 1f) { told++; var c = p.GetComponentInChildren<Collider>(); Log($"   THROWN at {p.transform.position:F2} v {wasV:F1} -> {v:F1}, size {c.bounds.size:F2}, scale {p.transform.localScale.x:F2}, near: " + string.Join(", ", Physics.OverlapSphere(c.bounds.center, 1f, Physics.AllLayers, QueryTriggerInteraction.Collide).Where(x => !x.transform.IsChildOf(p.transform)).Select(x => $"{x.transform.root.name}/{x.transform.parent?.name}/{x.name} {x.bounds.center:F1} {x.bounds.size:F1} {(x.isTrigger ? "trigger" : "")} v {(x.attachedRigidbody != null ? x.attachedRigidbody.linearVelocity.magnitude : -1):F1}").Take(14))); }
+        wasV = v;
+    }
+    static IEnumerator RoomE()
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); ClearRoof(); Gear("Shield_Gear"); AdventureRun.Settle("candy.1"); Jump("CP 2.5 - BR"); yield return Until(() => Stage == "Pumpkin_5" || Stage.StartsWith("Green Path A"), 45f, "the bedroom"); yield return 2f; UnityEditor.EditorApplication.update += Guard_;
+        for (int i = 0; i < 4; i++) { Sweep(); told = 0; yield return .4f; AdventureRun.SetVariant("bedroom", "bedroom.imposter"); Stand(new Vector3(0, 0, -.6f), Vector3.forward); Jump("Smoke Wait 2"); yield return 14f; Tell(En); }
+        Look("e_imposter", .1f, 95); Cam("e_top", new Vector3(0, 6.5f, -5.5f), Vector3.forward * .4f, 70); UnityEditor.EditorApplication.update -= Guard_;
+    }
+    // Pictures of the variants in their own room (no pumpkin is broken, so the walls stay).
+    static IEnumerator Pics(string cp, string smoke, params string[] ids)
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); ClearRoof(); Gear("Shield_Gear"); AdventureRun.Settle("candy.1"); AdventureRun.Settle("candy.2"); AdventureRun.Settle("candy.3"); Jump(cp); yield return 9f; Log("   " + Stage);
+        foreach (var id in ids)
+        {
+            Sweep(); yield return .5f; AdventureRun.SetVariant(id.Split('.')[0], id); Stand(new Vector3(0, 0, -.6f), Vector3.forward); Jump(smoke); yield return Set_.settleSeconds + 6.5f; Stand(new Vector3(0, 0, -.6f), Vector3.forward); yield return .2f; Look(id + "_a", .4f, 95); Stand(new Vector3(0, 0, .6f), Vector3.back); yield return .2f; Look(id + "_b", .4f, 95); Log($"   {id}: stage {Stage}, {(En != null ? $"goal {En.Goal}, things {En.transform.childCount}, targets {HitTarget.All.Count}, {string.Join(" ", HitTarget.All.Select(x => x.Middle.ToString("F1")))}" : "none")}");
+        }
+    }
+    static IEnumerator RoomP1() => Pics("CP Bedroom", "Smoke Wait", "storage.boxes", "storage.barrels");
+    static IEnumerator RoomP2() => Pics("CP 2.5 - BR", "Smoke Wait 2", "bedroom.pillows", "bedroom.imposter");
+    static IEnumerator RoomP3() => Pics("CP LivingRoom", "Smoke S Wait", "living.barrels", "living.giant");
+    static IEnumerator RoomP4() => Pics("CP Scale LR", "Smoke Stuffs", "playroom.fortress", "playroom.paint");
+    static AdventureSettings.Rooms Set_ => AdventureSettings.I.rooms;
+    static IEnumerator PlayEncounter(string id)
+    {
+        var e = En; float t = Time.time; int wrong = 0;
+        while (e != null && !e.Won && Time.time - t < 100)
+        {
+            if (e is BoxMountain) { foreach (var b in e.transform.GetComponentsInChildren<EnemyHitDamage>()) if (b.name.StartsWith("Paper_Box") && UnityEngine.Random.value < .3f) { b.TakeBlast(50f * b.Toughness, b.BodyCenter, 0f, true); } yield return .3f; }
+            else if (e is TheImposter im) { if (im.DecoysLeft > 2) { Hit(im.Decoys[0].GetComponent<HitTarget>()); wrong++; yield return 1.2f; Log($"   a wrong one: {im.DecoysLeft} left, spiders {SpiderBrain.All.Count}"); Look(id + "_wrong", .2f); } for (int k = 0; k < 6; k++) { yield return 1f; Tell(im); } break; }
+            else if (e is PaintPanic pp) { if (pp.Hands == null) { yield return .2f; continue; } var h = pp.Hands.Hands[0]; if (pp.Next(out var target, out int colour)) { if (wrong == 0) { h.colour = -1; Hit(target, 1, h.fist); wrong++; yield return .3f; Check(pp.Done == 0, "a bare fist only bounces it"); } h.colour = colour; if (pp.Done == 3 && wrong == 1) { wrong++; Look(id + "_mid", .15f, 95); } Hit(target, 1, h.fist); } yield return .4f; }
+            else { var up = HitTarget.All.Where(x => x != null && x.gameObject.activeInHierarchy).ToList(); if (up.Count > 0) { Hit(up[UnityEngine.Random.Range(0, up.Count)]); wrong++; if (wrong == 5) Look(id + "_mid", .15f, 95); } yield return .35f; }
+        }
+    }
+    static IEnumerator RoomA()
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); Check(AdventureFlow.Instance.Problems.Count == 0, "the road is laid"); foreach (var p in AdventureFlow.Instance.Problems) Log("   PROBLEM " + p); foreach (var d in AdventureFlow.Instance.Done) Log("   " + d);
+        ClearRoof(); Jump("CP Bedroom"); yield return Until(() => Stage == "MiniBR_MagicTable", 45f, "the storage's table"); yield return 1f;
+        foreach (var id in new[] { "classic", "boxes", "barrels" }) yield return OneRoom("storage." + id, "Smoke Wait", 0, "Mini Enemy", "Pumpkin_1", "CP Bedroom");
+        // Its reward once; the way on clears it.
+        Game.GameStages.SetBool("Shield_Gear", true); yield return Until(() => Stage.StartsWith("Green Path"), 5f, "the seed is taken"); Log("   " + Stage);
+    }
+    static IEnumerator RoomB()
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); ClearRoof(); Gear("Shield_Gear"); AdventureRun.Settle("candy.1"); Jump("CP 2.5 - BR"); yield return Until(() => Stage == "Pumpkin_5" || Stage.StartsWith("Green Path A"), 45f, "the bedroom"); yield return 2f; Log("   " + Stage);
+        foreach (var id in new[] { "pillows", "imposter", "chaos" }) yield return OneRoom("bedroom." + id, "Smoke Wait 2", 1, "Enemy1 - Wait", "Pumpkin_2", "CP 2.5 - BR");
+    }
+    static IEnumerator RoomC()
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); ClearRoof(); Gear("Shield_Gear", "Head_Gear"); AdventureRun.Settle("candy.1"); AdventureRun.Settle("candy.2"); Jump("CP LivingRoom"); yield return Until(() => Stage == "3 - LivingRoom" , 45f, "the living room"); yield return 5f;
+        foreach (var id in new[] { "barrels", "giant" }) yield return OneRoom("living." + id, "Smoke S Wait", 2, "Enemy2 - Wait", "Pumpkin_4", "CP LivingRoom");
+        // The giant himself.
+        Time.timeScale = 3; float t = Time.time; yield return Until(() => { foreach (var b in SpiderBrain.All.ToArray()) if (b != null && !b.IsBoss && b.TryGetComponent(out EnemyHitDamage d)) d.TakeBlast(99, d.BodyCenter, 0, true); return SpiderBrain.All.Any(b => b != null && b.IsBoss); }, 90f, "he comes"); Time.timeScale = 1; var g = SpiderBrain.All.First(b => b.IsBoss); yield return 4f; Log($"   {g.name} scale {g.transform.localScale.x:F2} hp {g.HealthNow} after {Time.time - t:F0} s"); Head.rotation = Quaternion.LookRotation(g.transform.position + Vector3.up * .3f - Head.position); Look("living.giant_him"); var gd = g.GetComponent<EnemyHitDamage>(); int bosses = 0; for (int i = 0; i < 60 && g != null && !gd.IsDead; i++) { gd.TakeBlast(30, gd.BodyCenter, 0, true); yield return .25f; } yield return 2f; bosses = SpiderBrain.All.Count(b => b != null && b.IsBoss); Check(bosses == 0, "he comes back no more: " + bosses);
+    }
+    static IEnumerator RoomD()
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); ClearRoof(); Gear("Shield_Gear", "Head_Gear", "Chest_Gear"); foreach (int i in new[] { 1, 2, 3 }) AdventureRun.Settle("candy." + i); Jump("CP Scale LR"); yield return Until(() => Stage.StartsWith("Green Path A") || Stage == "Pumpkin_7", 45f, "the playroom"); yield return 5f; Log("   " + Stage);
+        foreach (var id in new[] { "fortress", "paint", "jenga" }) yield return OneRoom("playroom." + id, "Smoke Stuffs", 3, "Enemy 3 Stuffs", "Pumpkin_6", "CP Scale LR");
+    }
+    // The two hats, a quit in the middle, the pick; the candies.
+    static IEnumerator Hats()
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); ClearRoof(); Gear("Shield_Gear"); AdventureRun.SetVariant("storage", "storage.classic"); Jump("CP 2.5 - BR"); yield return Until(() => Stage == "Magic Candy 1" || Stage == "Pumpkin_5" || Stage.StartsWith("Green Path A"), 45f, "the bedroom"); if (Stage.StartsWith("Green Path A")) Jump("Magic Candy 1"); yield return 1f;
+        Check(Board != null && Board.Title == "PICK A MAGIC CANDY", "three candies: " + BoardWords); var ids = Board.Ids.ToArray(); Look("a_candies"); State("asked");
+        yield return Again("the candies still open"); yield return Until(() => Stage.StartsWith("Green Path A") || Stage == "Magic Candy 1", 45f, null); ClearRoof(); if (Stage != "Magic Candy 1") Jump("Magic Candy 1"); yield return 1.2f; Check(Board != null && Board.Ids.SequenceEqual(ids), "the same three: " + BoardWords); var pick = Board.Ids[1]; yield return Press(pick); yield return .5f; Look("b_hands", .3f); Check(AdventureRun.HasPower(pick), "the run has " + pick); Check(Stage == "Pumpkin_5", "on to " + Stage);
+        yield return Again("after the pick"); yield return Until(() => Stage.StartsWith("Green Path A") || Stage == "Pumpkin_5", 45f, null); ClearRoof(); Jump("Magic Candy 1"); yield return .5f; Check(Board == null && Stage == "Pumpkin_5" && AdventureRun.HasPower(pick), "never asked twice, still has it: " + Stage);
+        Jump("BR_Magic_Table"); yield return 1.5f; Check(HatOffer.Current != null, "the hats are offered"); yield return Until(() => HatOffer.Current != null && HatOffer.Current.Shown, 14f, "their cards"); yield return 1f; var two = HatOffer.Current.Offered.ToArray(); Log("   " + string.Join(" | ", two)); var table = Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None).First(f => f.FsmName == "Magic_Hat_GAME").transform; Stand(table.position + table.right * -1f - Vector3.up * table.position.y, table.position + Vector3.up); yield return .3f; Look("c_hats"); Log($"   table at {table.position:F2} turned {table.eulerAngles.y:F0}"); Cam("c_hats2", table.position + new Vector3(-1.3f, 1.5f, 0f), table.position + Vector3.up, 80); Cam("c_hats3", table.position + new Vector3(1.3f, 1.5f, 0f), table.position + Vector3.up, 80); State("hats");
+        yield return Again("the hats still there"); yield return Until(() => Stage.StartsWith("Green Path A") || Stage == "Pumpkin_5", 45f, null); ClearRoof(); Jump("BR_Magic_Table"); yield return Until(() => HatOffer.Current != null && HatOffer.Current.Shown, 14f, "the cards again"); yield return .5f; Check(HatOffer.Current.Offered.SequenceEqual(two), "the same two hats");
+        table = Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None).First(f => f.FsmName == "Magic_Hat_GAME").transform; var hat = table.Find("Hat_Green(Clone)"); hat.GetComponent<Rigidbody>().isKinematic = true; for (int i = 0; i < 20; i++) { hat.position += Vector3.up * .05f; yield return .02f; } yield return 1f; Look("d_lifted"); Check(AdventureRun.VariantOf("bedroom") == two[0], "committed: " + AdventureRun.VariantOf("bedroom")); yield return Until(() => !Stage.StartsWith("BR_Magic"), 14f, "the skull is touched"); yield return .5f; Log("   stage " + Stage + ", encounter " + (En != null ? En.name : "none")); State("in");
+        yield return 3f; Look("e_in");
+    }
+    static IEnumerator Powers()
+    {
+        yield return 1f; Body(eye); Fists(false); AdventureRun.SetRoute("main"); ClearRoof(); Gear("Shield_Gear"); AdventureRun.Settle("candy.1"); Jump("CP 2.5 - BR"); yield return Until(() => Stage == "Pumpkin_5" || Stage.StartsWith("Green Path A"), 45f, "the bedroom"); yield return 2f; Sweep(); yield return .5f; Body(eye); Fists(false); var bug = AssetOf("Assets/Prefabs/Enemies/Enemies_Smarter/Spider_Smarter.prefab"); foreach (var p in RunPowers.All) AdventureRun.AddPower(p); yield return 1f; RunPowers.Used.Clear(); Log($"   chosen: {string.Join(",", AdventureRun.Powers)}, asleep {RunPowers.Asleep}");
+        var a = Object.Instantiate(bug, Head.position + new Vector3(0, -1.4f, 1.5f), Quaternion.identity); var b = Object.Instantiate(bug, Head.position + new Vector3(1.2f, -1.4f, 1.8f), Quaternion.identity); yield return 1.5f; var da = a.GetComponent<EnemyHitDamage>(); var db = b.GetComponent<EnemyHitDamage>(); foreach (var d in new[] { da, db }) foreach (var f in d.GetComponents<PlayMakerFSM>()) if (f.FsmName.EndsWith("Health")) f.FsmVariables.FindFsmFloat("health").Value = 60;
+        Log($"   a {da.HealthLeft} dead {da.IsDead} at {a.transform.position:F1}, b {db.HealthLeft} dead {db.IsDead} at {b.transform.position:F1}, me {Head.position:F1}"); Head.rotation = Quaternion.LookRotation(a.transform.position - Head.position); float hb = db.HealthLeft; var at = b.transform.position; var listen = (System.Delegate)typeof(EnemyHitDamage).GetField("AnyHit", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null); var mine = Object.FindFirstObjectByType<RunPowers>(); Log($"   listeners {(listen == null ? "none" : string.Join(", ", listen.GetInvocationList().Select(x => x.Target + "." + x.Method.Name)))}; powers {(mine == null ? "none" : mine.isActiveAndEnabled.ToString())}; bugs {SpiderBrain.All.Count}, b in it {SpiderBrain.All.Any(x => x != null && x.gameObject == b)}, boss {a.GetComponent<SpiderBrain>()?.IsBoss}"); bool hurt = da.TakeBlast(1 * da.Toughness, da.BodyCenter, 0, true); Log($"   hurt {hurt}, a {da.HealthLeft}, by player {da.LastHitByPlayer}, furniture {da.IsFurniture}, used {string.Join(",", RunPowers.Used.Keys)}"); yield return .05f; Look("a_bolt", .3f); Check(db.HealthLeft < hb, $"chain: the second bug {hb} -> {db.HealthLeft}"); Log($"   thrown {(b.transform.position - at).magnitude:F2} m"); yield return .3f; for (int i = 0; i < 4; i++) { da.TakeBlast(1 * da.Toughness, da.BodyCenter, 0, true); yield return .3f; } Log("   used " + string.Join(", ", RunPowers.Used.Select(x => x.Key + " " + x.Value))); Check(RunPowers.Used.ContainsKey("freeze") && RunPowers.Used.ContainsKey("push"), "freeze and push");
+        Object.Destroy(a); Object.Destroy(b); float h = Hp.Value; Check(RunPowers.Take(10) == 0 && RunPowers.Take(10) == 10, "the bubble takes one hit"); Check(Mathf.Approximately(RunPowers.HealTimes, AdventureSettings.I.powers.healTimes), "candies heal more"); SetHp(50); var candy = AssetOf("Assets/Prefabs/Items/Breakable/Candy_1.prefab"); for (int i = 0; i < 4; i++) Object.Instantiate(candy, Head.position + new Vector3(i * .4f - .6f, -1.3f, 1.2f), Quaternion.identity); yield return 6f; Log($"   magnet: health 50 -> {Hp.Value}, candies left {Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Candy_1"))}"); Check(Hp.Value > 50, "eaten without a hand");
+        AdventureRun.LoadSaveData(null, ""); yield return .5f; Check(AdventureRun.Powers.Count == 0 && !RunPowers.Has("bubble"), "a new run has none");
+    }
+    static GameObject AssetOf(string p) => UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(p);
+}

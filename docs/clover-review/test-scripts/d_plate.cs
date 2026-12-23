@@ -1,0 +1,10 @@
+var rim = Page().Find("Rim").GetComponent<Clover429.CloverPlate>();
+var vh = new UnityEngine.UI.VertexHelper();
+typeof(UnityEngine.UI.Graphic).GetMethod("OnPopulateMesh", F, null, new[] { typeof(UnityEngine.UI.VertexHelper) }, null).Invoke(rim, new object[] { vh });
+var cr = rim.canvasRenderer;
+sb.Append("rim rect=" + rim.rectTransform.rect + " color=" + rim.color + " verts=" + vh.currentVertCount + " tris=" + vh.currentIndexCount + " depth=" + rim.depth + " cull=" + cr.cull + " crAlpha=" + cr.GetAlpha() + " crColor=" + cr.GetColor() + " mat=" + (rim.materialForRendering ? rim.materialForRendering.name + "/" + rim.materialForRendering.shader.name : "null") + " tex=" + (rim.mainTexture ? rim.mainTexture.name : "null") + " enabled=" + rim.enabled + " active=" + rim.isActiveAndEnabled + " layer=" + rim.gameObject.layer + " pos=" + rim.rectTransform.localPosition + " scale=" + rim.rectTransform.lossyScale);
+var img = (UnityEngine.UI.RawImage)G("knight");
+sb.Append(" || knight depth=" + img.depth + " mat=" + img.materialForRendering.shader.name + " crColor=" + img.canvasRenderer.GetColor());
+var face = Page().Find("Home/Resume/Face").GetComponent<Clover429.CloverPlate>();
+sb.Append(" || face rect=" + face.rectTransform.rect + " depth=" + face.depth + " color=" + face.color + " crColor=" + face.canvasRenderer.GetColor());
+return sb.ToString();

@@ -19,6 +19,8 @@ namespace Game.Combat
     /// Gloves puts it there. Its children: Pivot (what swings, in metres; String, Left Slot and Right Slot under it: the
     /// gloves hang by their cuffs from the slots). Anything called "Preview" under it is only for seeing it in Prefab
     /// Mode: it goes when the game starts.
+    /// The Fairy's pair (Prefabs/Story/Gloves_From_Fairy; user, 2026-12-22) is the same thing with Lie Down ticked: no string
+    /// and no swinging, the gloves lie on the floor where she stood on the first meeting (Story Fairy Acts).
     /// </summary>
     [DisallowMultipleComponent]
     public class GlovePickup : MonoBehaviour
@@ -40,6 +42,9 @@ namespace Game.Combat
         [Tooltip("Swings a second.")]
         [Min(0f)]
         [SerializeField] private float swingSpeed = 0.7f;
+        [Tooltip("The pair lies on the floor instead of hanging (the Fairy's pair on the first meeting): this object is " +
+                 "on the floor, the gloves side by side at the slots, pointing the way it faces. No swinging.")]
+        [SerializeField] private bool lieDown;
 
         [Header("Picking up")]
         [Tooltip("A hand this close to the pair, in metres (from its middle), picks it up.")]
@@ -107,7 +112,8 @@ namespace Game.Combat
             get
             {
                 if (leftSlot == null || rightSlot == null) return pivot != null ? pivot.position : transform.position;
-                return (leftSlot.position + rightSlot.position) * 0.5f - Vector3.up * (gloveLength * 0.5f);
+                var along = lieDown ? leftSlot.forward : -Vector3.up;
+                return (leftSlot.position + rightSlot.position) * 0.5f + along * (gloveLength * 0.5f);
             }
         }
 
@@ -120,7 +126,7 @@ namespace Game.Combat
             }
             phase = Random.Range(0f, 10f);
             var animator = GetComponentInParent<Animator>();
-            facing = animator != null ? animator.transform : transform.root;
+            facing = animator != null ? animator.transform : lieDown ? transform : transform.root;
             if (animator != null)
             {
                 var parts = new List<Renderer>();
@@ -242,18 +248,19 @@ namespace Game.Combat
             if (this != null && Gloves.Has && pickedAt < 0f) gameObject.SetActive(false);
         }
 
-        // One glove, hanging by its cuff from its slot: its punching end down, its cuff's end at the slot.
+        // One glove, hanging by its cuff from its slot: its punching end down, its cuff's end at the slot. Lying down: its
+        // punching end ahead, its lowest point at the slot's height.
         private void Hang(GameObject prefab, Transform slot, bool left)
         {
             if (prefab == null || slot == null) return;
             var look = Gloves.MakeLook(prefab, slot);
-            look.localRotation = Quaternion.Euler(90f, left ? -12f : 12f, 0f);
+            look.localRotation = Quaternion.Euler(lieDown ? 0f : 90f, left ? -12f : 12f, 0f);
             float slotScale = Mathf.Abs(slot.lossyScale.x);
             look.localScale = prefab.transform.localScale * (hangSize / Mathf.Max(0.0001f, slotScale));
             var bounds = Gloves.LookBounds(look);
             gloveLength = Mathf.Max(0.05f, bounds.size.z * Mathf.Abs(prefab.transform.localScale.z) * hangSize);
             // The cuff's end (the back of the glove, -Z) at the slot.
-            var cuff = new Vector3(bounds.center.x, bounds.center.y, bounds.min.z);
+            var cuff = new Vector3(bounds.center.x, lieDown ? bounds.min.y : bounds.center.y, bounds.min.z);
             look.localPosition = -(look.localRotation * Vector3.Scale(cuff, look.localScale));
             looks.Add(look);
             lookSizes.Add(look.localScale);
@@ -284,6 +291,7 @@ namespace Game.Combat
         // Hangs straight down, turned the way the Knight faces, swinging a little to and fro and side to side.
         private void Swing()
         {
+            if (lieDown) return;
             var ahead = facing != null ? Vector3.ProjectOnPlane(facing.forward, Vector3.up) : Vector3.forward;
             if (ahead.sqrMagnitude < 0.0001f) ahead = Vector3.forward;
             float t = (Time.time + phase) * swingSpeed * 2f * Mathf.PI;
@@ -316,6 +324,8 @@ namespace Game.Combat
             // The body: a column from just over the floor up to a little over the head (the top of the head, a hat).
             var eyes = head.position;
             float floor = rig != null ? rig.transform.position.y : eyes.y - 1.6f;
+            // Lying on the floor: down to the pair, also when the rig stands a little over it (a seat, a step).
+            if (lieDown) floor = Mathf.Min(floor, middle.y - 0.1f);
             float top = eyes.y + OverHead;
             var nearest = new Vector3(eyes.x, Mathf.Clamp(middle.y, Mathf.Min(top, floor + 0.1f), top), eyes.z);
             float body = bodyRadius + handReach;

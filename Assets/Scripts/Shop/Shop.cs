@@ -262,7 +262,7 @@ namespace Game.Shopping
 
         public void Open()
         {
-            if (IsOpen || catalog == null || Time.timeScale == 0f) return;
+            if (IsOpen || catalog == null || Time.timeScale == 0f || Dreamland.DreamSession.IsAway || Bonus.Practice.On) return;
 
             var target = panel != null ? panel : FindAnyObjectByType<ShopPanelUI>(FindObjectsInactive.Include);
             if (target == null)

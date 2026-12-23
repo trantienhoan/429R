@@ -23,6 +23,12 @@ namespace Game.Weapons
         private static readonly HashSet<Rigidbody> pushed = new();
         private static readonly List<PlayMakerFSM> fsms = new();
 
+        /// <summary>A blast went off: where, how far it reaches, and whether it's the player's (Adventure's targets listen).</summary>
+        public static event System.Action<Vector3, float, bool> Went;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ForgetListeners() => Went = null;
+
         /// <summary>
         /// Explodes at 'point', leaving out 'self' (the thing exploding), its effects this many times their size. The
         /// player is hurt if they're in reach (within 'playerReach' of it, if that's given and shorter than the radius,
@@ -41,6 +47,7 @@ namespace Game.Weapons
                 if (effect != null) EffectPool.Play(effect, point, effectScale);
             }
             if (sound != null) AudioSource.PlayClipAtPoint(sound, point, volume);
+            Went?.Invoke(point, radius, byPlayer);
 
             float reachesPlayer = playerReach >= 0f ? Mathf.Min(playerReach, radius) : radius;
             bool player = held || HeadInReach(point, reachesPlayer);

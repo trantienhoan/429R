@@ -5,9 +5,11 @@ using UnityEngine.InputSystem;
 namespace Game.Menus
 {
     /// <summary>
-    /// Health and safety notice shown in front of the player when the game starts, once per launch, right after the
-    /// opening (Opening Cutscene): the start menu (Save Slot Menu) waits until it has been closed. After a few seconds of reading time a
-    /// trigger (or Enter/Space) closes it, and it fades away. If the player looks away it glides back in front of them.
+    /// Health and safety notice shown in front of the player when the game starts, once per launch, before the opening
+    /// (Opening Cutscene, whose camera jolts and flashes come after it has been read; Warning First): the start menu
+    /// (Save Slot Menu) waits until both are over. After a few seconds of reading time a trigger (or Enter/Space) closes
+    /// it, and it fades away. If the player looks away it glides back in front of them. The pause menu can't be opened
+    /// with the button while it shows (the trigger that would press Resume would close it too).
     /// Tools > 429 Game > Menu > Set Up Health Warning builds it.
     /// </summary>
     public class HealthWarning : MonoBehaviour
@@ -28,6 +30,17 @@ namespace Game.Menus
         [SerializeField] private float followAngle = 35f;
         [Tooltip("Seconds to fade in and out.")]
         [SerializeField] private float fadeTime = 0.6f;
+        [Tooltip("Show the warning before the opening (its camera jolts, flashes and shaking come after the safety text). " +
+                 "Off = after it, as before 2026-12-23.")]
+        [SerializeField] private bool warningFirst = true;
+        [Tooltip("Grow the panel so the whole text shows at its biggest size (it shrank to 18 px, 12 mm at 1.5 m). Off = " +
+                 "the panel's own size.")]
+        [SerializeField] private bool fitToText = true;
+        [Tooltip("The warning's text. Empty = the panel's child called Body.")]
+        [SerializeField] private TMP_Text bodyText;
+        [Tooltip("Panel units kept under the text for the footer line.")]
+        [Min(0f)]
+        [SerializeField] private float footerRoom = 98f;
 
         // The game scene can reload (the loop restarts after the boss); the notice is for the start of a play session.
         private static bool shownThisLaunch;
@@ -36,6 +49,8 @@ namespace Game.Menus
         private bool closing;
         private bool gliding;
         private bool waitingForOpening;
+        private bool openingDone;
+        private bool blocking;
 
         // The scene's notice, so others can wait for it (IsShowing).
         private static HealthWarning current;
@@ -45,6 +60,15 @@ namespace Game.Menus
         /// away when it was already shown this launch). The start menu waits for it.
         /// </summary>
         public static bool IsShowing => current != null && current.isActiveAndEnabled && current.panel != null;
+
+        /// <summary>The scene's warning while it shows (or waits for the opening), else null.</summary>
+        public static HealthWarning Current => IsShowing ? current : null;
+
+        /// <summary>
+        /// How much of the reading time is over (0..1): at 1 a trigger closes it. 0 while it isn't on screen.
+        /// </summary>
+        public float ReadProgress => panel == null || !panel.gameObject.activeSelf || closing ? 0f
+            : readingTime <= 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - shownAt) / readingTime);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -61,6 +85,7 @@ namespace Game.Menus
         private void OnDestroy()
         {
             if (current == this) current = null;
+            Unblock();
         }
 
         /// <summary>The notice shows again (the game was reset to a new install).</summary>
@@ -83,6 +108,7 @@ namespace Game.Menus
 
         private void OnDisable()
         {
+            Unblock();
             // Only switch off our own button; a referenced action may be used elsewhere.
             if (continueButton.reference == null) continueButton.action?.Disable();
         }
@@ -97,6 +123,12 @@ namespace Game.Menus
             }
 
             shownThisLaunch = true;
+            if (warningFirst)
+            {
+                Show();
+                return;
+            }
+            openingDone = true;
             // The opening comes first (the start menu keeps waiting, as this is still on).
             if (OpeningCutscene.TryStart())
             {
@@ -117,7 +149,13 @@ namespace Game.Menus
             panel.interactable = false;
             panel.blocksRaycasts = false;
             if (continueText != null) continueText.enabled = false;
+            if (fitToText) FitText();
             panel.gameObject.SetActive(true);
+            if (!blocking)
+            {
+                blocking = true;
+                PauseMenu.BlockOpening(this);
+            }
             if (TryGetPlacement(out var position, out var rotation)) panel.transform.SetPositionAndRotation(position, rotation);
         }
 
@@ -127,23 +165,70 @@ namespace Game.Menus
             {
                 if (OpeningCutscene.IsPlaying) return;
                 waitingForOpening = false;
+                // Warning First: it was read before the opening, which is over now; the start menu goes on.
+                if (warningFirst)
+                {
+                    enabled = false;
+                    return;
+                }
                 Show();
             }
             // Unscaled time: the notice works the same if something pauses the game underneath it.
             float step = fadeTime > 0f ? Time.unscaledDeltaTime / fadeTime : 1f;
             bool ready = Time.unscaledTime - shownAt >= readingTime;
             if (continueText != null) continueText.enabled = ready;
-            if (ready && !closing && continueButton.action != null && continueButton.action.WasPressedThisFrame()) closing = true;
+            // The game paused (the headset taken off): the trigger is the pause menu's.
+            if (ready && !closing && !PauseMenu.IsPaused && continueButton.action != null && continueButton.action.WasPressedThisFrame())
+                closing = true;
 
             panel.alpha = Mathf.MoveTowards(panel.alpha, closing ? 0f : 1f, step);
             if (closing && panel.alpha <= 0f)
             {
                 panel.gameObject.SetActive(false);
+                Unblock();
+                // Read: now the opening (it starts black), and the start menu waits for it as this stays on.
+                if (!openingDone)
+                {
+                    openingDone = true;
+                    if (OpeningCutscene.TryStart())
+                    {
+                        waitingForOpening = true;
+                        return;
+                    }
+                }
                 enabled = false;
                 return;
             }
 
             FollowGaze();
+        }
+
+        private void Unblock()
+        {
+            if (!blocking) return;
+            blocking = false;
+            PauseMenu.AllowOpening(this);
+        }
+
+        // The panel grows (or shrinks) round the whole text at its biggest size, its top where it was; the footer stays
+        // at the bottom (it's held there).
+        private void FitText()
+        {
+            if (bodyText == null)
+            {
+                var found = panel.transform.Find("Body");
+                if (found != null) bodyText = found.GetComponent<TMP_Text>();
+            }
+            if (bodyText == null || !(panel.transform is RectTransform rect)) return;
+            var b = bodyText.rectTransform;
+            // Held to the top, the box's top as built (it moves with the panel's top only).
+            if (b.anchorMin.y < 0.99f || b.anchorMax.y < 0.99f) return;
+            float width = b.rect.width;
+            if (width <= 0f) return;
+            float top = -b.offsetMax.y;
+            float lines = Mathf.Ceil(bodyText.GetPreferredValues(bodyText.text, width, float.PositiveInfinity).y) + 6f;
+            b.offsetMin = new Vector2(b.offsetMin.x, -top - lines);
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, top + lines + footerRoom);
         }
 
         // Stays put while you read, and glides back (no snapping, which is uncomfortable in VR) once you look away.

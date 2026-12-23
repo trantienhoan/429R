@@ -193,6 +193,20 @@ namespace Balls
         /// <summary>Its health (0 when there's none).</summary>
         public float BlackHealth => blackHp != null ? blackHp.Health : 0f;
 
+        /// <summary>
+        /// The valley by itself (Free Play). Classic: its rules, no card, gear seeds, EXP, bowling or exit; the closed field only
+        /// ends it. Peaceful: the balls lie still till they're hit, nothing closes, hunts or hurts, every pocket counts.
+        /// </summary>
+        public enum FreeMode { No, Classic, Peaceful }
+
+        /// <summary>The next valley made is one of these (set it, make it, set it back to No).</summary>
+        public static FreeMode Free;
+
+        private FreeMode free;
+        /// <summary>A free game is over, and it was won.</summary>
+        public bool FreeDone { get; private set; }
+        public bool FreeWon { get; private set; }
+
         private BallValleyStage stage;
         private bool leaving, clockOn, blackDead;
         private float clockAt, clockStopped;
@@ -217,11 +231,27 @@ namespace Balls
 
         private void Awake()
         {
+            free = Free;
+            Free = FreeMode.No;
+            if (free != FreeMode.No)
+            {
+                cardTitle = "";
+                gearSeeds = null;
+                exp = 0;
+            }
+            if (free == FreeMode.Peaceful)
+            {
+                slimes = Vector2Int.zero;
+                volcanoes = 0;
+                huntersStartEnd = Vector2Int.zero;
+                showTimeUnder = 0f;
+            }
             stage = GetComponent<BallValleyStage>();
             // The gate drives the valley's size itself (no phases); no BALLS gifts, crumbling or Moment of Truth; its
             // candy speed; punched balls roll on like snooker balls; its own trees, boulders, volcanoes and slimes.
             var t = stage.tune;
             t.shrinkDelay = 1e6f;
+            if (free == FreeMode.Peaceful) t.spawnClear = 4f;   // (room for the player, the cue and the boards)
             t.selfPocketGift = 0;
             t.momentOfTruth = false;
             t.momentOfTruthCrumble = false;
@@ -288,10 +318,19 @@ namespace Balls
             }
 
             Now = Step.Balls;
-            MarkSeedBalls(stage.DropBalls(balls, dropInSeconds));
+            var dropped = stage.DropBalls(balls, dropInSeconds);
+            MarkSeedBalls(dropped);
+            StartSong();
+            if (free == FreeMode.Peaceful)
+            {
+                // (No brain: a ball only rolls when something hits it.)
+                foreach (var b in dropped) b.brain = null;
+                while (Pocketed < balls) yield return null;
+                EndFree(true);
+                yield break;
+            }
             clockAt = Time.time;
             clockOn = true;
-            StartSong();
             Debug.Log($"[BallValley] {balls} balls drop in; the field closes over {songSeconds:0} s.", this);
 
             while (!blackDead)
@@ -304,8 +343,55 @@ namespace Balls
                 if (Pocketed >= balls && Black == null) DropBlack();
                 yield return null;
             }
-            yield return BonusBowling();
+            if (free != FreeMode.No)
+            {
+                EndFree(true);
+                yield break;
+            }
+            // The shorter Adventure: the bowling for more pieces, the tree with what's won, or home (Gate End).
+            var next = Game.Adventure.GateEnd.Answer.Extra;
+            bool asks = Game.Adventure.GateEnd.Asks;
+            if (asks)
+            {
+                FadeSong(2f);
+                yield return new WaitForSeconds(2f);
+                next = Game.Adventure.GateEnd.Answer.None;
+                yield return Game.Adventure.GateEnd.Ask(bowling != null ? 3 : 0, Game.Adventure.GateEnd.Pieces(Game.Adventure.GateEnd.PathPieces), a => next = a);
+                if (next == Game.Adventure.GateEnd.Answer.None) yield break;
+            }
+            if (next == Game.Adventure.GateEnd.Answer.Extra)
+            {
+                yield return BonusBowling();
+                if (asks)
+                {
+                    next = Game.Adventure.GateEnd.Answer.None;
+                    yield return Game.Adventure.GateEnd.Ask(0, Game.Adventure.GateEnd.Pieces(Game.Adventure.GateEnd.PathPieces), a => next = a);
+                    if (next == Game.Adventure.GateEnd.Answer.None) yield break;
+                }
+            }
+            if (next == Game.Adventure.GateEnd.Answer.Home)
+            {
+                if (exp > 0) Game.Leveling.PlayerLevel.AddExp(exp);
+                StartCoroutine(RainCandy());
+                Debug.Log($"[BallValley] Won and home: the pieces are left.", this);
+                Game.Adventure.GateEnd.GoHome(3f);
+                yield break;
+            }
             yield return Ending();
+        }
+
+        // A free game's end: the field stays (and opens again if it had closed), nothing else follows.
+        private void EndFree(bool won)
+        {
+            if (FreeDone) return;
+            StopClock();
+            Now = won ? Step.Ending : Step.Collapsed;
+            FadeSong(1.5f);
+            stage.driveScale = 1f;
+            stage.drivePending = -1f;
+            FreeWon = won;
+            FreeDone = true;
+            Debug.Log($"[BallValley] Free {free}: {(won ? "won" : "lost")} at {Clock:0.0} s, {Pocketed}/{balls} in.", this);
         }
 
         private void Update()
@@ -360,7 +446,7 @@ namespace Balls
                 BlackDied(p.lastPosition, false);
                 return;
             }
-            bool mine = (by != null && by.isHuman) || Time.time - p.lastHumanTouch < creditSeconds;
+            bool mine = free == FreeMode.Peaceful || (by != null && by.isHuman) || Time.time - p.lastHumanTouch < creditSeconds;
             if (!mine || Now != Step.Balls)
             {
                 // The others knocked it in: it drops back in (only the player's pockets count).
@@ -713,11 +799,25 @@ namespace Balls
         // The bowling bonus (user 2026-12-10: "Move the Bowling game to Gate 3, after Player successfully push the black ball
         // into the hole and win the game"): the valley sleeps (its player rules and look), the player bowls 3 rounds far
         // off, each round won = Pieces Per Round seed pieces; then back where they stood.
+        // Practised outside the campaign (Stage Practice): from a gate that was never switched on, run by By.
+        private MonoBehaviour bowlingBy;
+
+        /// <summary>Only the bowling bonus, for practice: this gate may be switched off (By runs it).</summary>
+        public IEnumerator PracticeBowling(MonoBehaviour by)
+        {
+            bowlingBy = by;
+            yield return BonusBowling();
+        }
+
         private IEnumerator BonusBowling()
         {
             if (bowling == null) yield break;
-            FadeSong(2f);
-            yield return new WaitForSeconds(2.5f);
+            var by = bowlingBy != null ? bowlingBy : this;
+            if (bowlingBy == null)
+            {
+                FadeSong(2f);
+                yield return new WaitForSeconds(2.5f);
+            }
             while (PlayerBusy()) yield return null;
             var origin = FindAnyObjectByType<XROrigin>();
             var head = HeadCam();
@@ -726,6 +826,8 @@ namespace Balls
             if (fade != null) fade.FadeOut(0.5f);
             yield return new WaitForSeconds(0.6f);
             Bowling = true;
+            Game.Bonus.StageLog.Begin(by, "Snowball Bowling");
+            float bonusFrom = Time.time;
             var back = new Vector3(head.position.x, origin.transform.position.y, head.position.z);
             float backYaw = Yaw(head);
             var returnWas = Game.Locomotion.FallOutOfWorld.ReturnSpot;
@@ -752,9 +854,25 @@ namespace Balls
                 run.gearBools = new string[0];
                 run.startChestDelay = 0f;
                 if (bowlingRoundSeconds != null && bowlingRoundSeconds.Length > 0) run.roundSeconds = (float[])bowlingRoundSeconds.Clone();
+                // The short preset (Stage Trials > Bowling; docs/429-Special-Stages.md): only this bonus's rounds.
+                var trial = Game.Bonus.StageTrials.I.bowling;
+                bool quick = trial.times == Game.Bonus.StageTrials.BowlingTimes.Short && trial.shortSeconds != null && trial.shortSeconds.Length > 0;
+                if (quick) run.roundSeconds = (float[])trial.shortSeconds.Clone();
+                Game.PlayGround.BowlingRollAssist.HelpShare = trial.help == Game.Bonus.StageTrials.RollHelp.None ? 0f
+                    : trial.help == Game.Bonus.StageTrials.RollHelp.Reduced ? trial.reducedShare : 1f;
+                float roundFrom = 0f;
+                run.RoundStarted += (r, round) =>
+                {
+                    roundFrom = Time.time;
+                    if (round == 1) Game.Bonus.StageLog.Note("to round 1", (Time.time - bonusFrom).ToString("0.0") + " s");
+                    if (round != 1 || bowl == null) return;
+                    Game.Bonus.StageLog.Difficulty((bowl.PickedName.Length > 0 ? bowl.PickedName : "one") + " " + bowl.PickTimes + (quick ? " short" : ""));
+                    if (quick) bowl.RackShare = Mathf.Max(0.1f, trial.shortRacks[Mathf.Clamp(bowl.PickTimes, 1, 3) - 1]);
+                };
                 run.RoundEnded += (r, round) =>
                 {
                     bool won = r.RoundTimeLeft > 0f;
+                    Game.Bonus.StageLog.Note("round " + round, (won ? "won " : "lost ") + (Time.time - roundFrom).ToString("0.0") + " s");
                     BowlingPlayed++;
                     if (won) BowlingWon++;
                     Debug.Log($"[BallValley] Bowling round {round}: " + (won ? "won" : "lost") + $" ({BowlingWon}/{BowlingPlayed}).", this);
@@ -773,8 +891,10 @@ namespace Balls
 
             // Until its last round ends (or it's gone: a Game Over clears it).
             while (arena != null && BowlingPlayed < rounds) yield return null;
+            Game.PlayGround.BowlingRollAssist.HelpShare = 1f;
             if (arena == null)
             {
+                Game.Bonus.StageLog.End("cut off");
                 Game.Runner.WorldEdgeHold.Release(this);
                 Game.Locomotion.FallOutOfWorld.ReturnSpot = returnWas;
                 Game.Locomotion.FallOutOfWorld.ReturnYaw = returnYawWas;
@@ -787,6 +907,8 @@ namespace Balls
             int times = bowl != null ? bowl.PickTimes : 1;
             int pieces = BowlingWon * piecesPerRound * times;
             BowlingPieces = pieces;
+            Game.Bonus.StageLog.Count("rounds won", BowlingWon);
+            Game.Bonus.StageLog.Count("pieces", pieces);
             if (BowlingWon >= rounds) Game.Combat.PlayerEvents.RaiseMilestone(Game.Combat.PlayerEvents.BowlingAllWon);
             string level = bowl != null && bowl.PickedName.Length > 0 ? "  " + bowl.PickedName : "";
             var board = Board(head, "BOWLING " + BowlingWon + "/" + rounds + level + "\n<size=70%>+" + pieces + " pieces of the Seed</size>");
@@ -794,7 +916,7 @@ namespace Balls
             int arrived = 0;
             for (int i = 0; i < pieces; i++)
             {
-                StartCoroutine(Game.Bonus.BonusPieces.Fly(bowlingPiece, centre + Vector3.up * 0.5f, transform, bowlingPieceEffect, bowlingPieceSound, () => arrived++));
+                by.StartCoroutine(Game.Bonus.BonusPieces.Fly(bowlingPiece, centre + Vector3.up * 0.5f, by.transform, bowlingPieceEffect, bowlingPieceSound, () => arrived++));
                 yield return new WaitForSeconds(0.35f);
             }
             for (float t = 0f; arrived < pieces && t < 4f; t += Time.deltaTime) yield return null;
@@ -816,6 +938,7 @@ namespace Balls
             MoveTo(origin, HeadCam(), back, backYaw);
             Game.Runner.WorldEdgeHold.Release(this);   // (it closes once the player is back inside)
             if (fade != null) fade.FadeIn(0.8f);
+            Game.Bonus.StageLog.End("done");
             Bowling = false;
         }
 
@@ -937,6 +1060,11 @@ namespace Balls
         // stand on), the way the Daruma stage's loss does; GAMESTAGES' Game Over clears the valley.
         private IEnumerator Collapse()
         {
+            if (free != FreeMode.No)
+            {
+                EndFree(false);
+                yield break;
+            }
             Now = Step.Collapsed;
             StopClock();
             stage.driveScale = endScale;

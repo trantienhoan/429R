@@ -1,0 +1,81 @@
+using Game.Saving; using System; using System.Collections; using System.Collections.Generic; using System.Linq;
+using Game.Bonus; using Game.Adventure; using Game.Combat; using Game.Gates; using Game.Paths; using Game.Menus; using Game.Runner; using UnityEngine; using Object = UnityEngine.Object;
+// TEMPORARY (Claude, 2026-12-23): every other Free Play game; deleted after them.
+public static partial class DreamBatchTest
+{
+    static Dictionary<string, string> campaign; static int objects0;
+    static void Look(string name, float down = .08f, float fov = 85) => Cam(name, Head.position, Head.position + Head.forward + Vector3.down * down, fov);
+    static IEnumerator GoTo(int gate, string id)
+    {
+        yield return OpenPicker(gate); yield return Take("free"); yield return .5f; int pages = 0; while (Board != null && !Board.Ids.Contains(id) && Board.Ids.Contains("more") && pages++ < 4) { yield return Take("more"); yield return .5f; }
+        yield return Take(id); yield return Playing(id, 30f); yield return .5f; Log($"-- {id}: at {Head.position:F1}, health {Hp.Value}, stage {Stage}");
+    }
+    static IEnumerator ToResults(float most, string pic) { yield return Until(() => FP == null || FP.Now == FreePlay.Phase.Results && Board != null, most, "results"); Time.timeScale = 1; yield return .8f; Log("   " + BoardWords); if (pic != null) Look(pic); }
+    static IEnumerator Home_(string what) { yield return Take("home"); yield return Outside(what, campaign); Log($"   objects {objects0} -> {Objects()}"); Trees(what, tree0); }
+    static IEnumerator Ready2() { yield return Returning(); yield return 1f; campaign = Snap(); objects0 = Objects(); tree0 = Tree(); }
+    static Dictionary<string, int> tree0;
+
+    static IEnumerator FreeE()
+    {
+        yield return Ready2();
+        yield return GoTo(1, "bees"); yield return 3f; Look("d1_bees"); Time.timeScale = 3; yield return 6f; Look("d2_bees"); yield return ToResults(110f, "d3_results"); if (Board == null) { FP.Leave(); yield return Outside("bees", campaign); } else yield return Home_("bees");
+        yield return GoTo(3, "valley"); yield return 5f; var v = Object.FindAnyObjectByType<Balls.BallValleyGate>(); v.TestPocketAll(); float tb = Time.time; while (v != null && !v.FreeDone && Time.time - tb < 40) { v.TestPocketAll(); v.TestBreakBlack(); yield return .5f; } yield return ToResults(10f, "b3_won"); yield return Home_("valley");
+        yield return GoTo(3, "road"); var r = BackRun; Fists(false); Head.rotation = Quaternion.LookRotation(r.Road.transform.forward); yield return Jog(r, 9f, 40f, 12f, false, false); FP.Leave(); yield return Outside("road", campaign); yield return 2f; Check(Hp.Value >= 119.9f, "no fall after the road: " + Hp.Value);
+        yield return GoTo(3, "bowling"); yield return 2f; FP.Leave(); yield return Outside("bowling", campaign);
+    }
+    static IEnumerator FreeA()
+    {
+        yield return Ready2();
+        // The player's own terms: a wild expert, endless; left by the menu shows results.
+        yield return GoTo(2, "workout"); yield return Until(() => Board != null, 5f, "the terms"); Log("   " + BoardWords); Look("a1_terms");
+        foreach (var b in new[] { "level", "level", "mood", "mood", "mood", "rounds", "rounds", "seconds", "rest" }) { yield return Take(b); yield return .3f; } Look("a2_terms"); yield return Take("start"); yield return Until(() => SparringRound.Running != null && SparringRound.Running.Fighting, 20f, "the bell"); Fists(true); var ring = SparringRound.Running;
+        float hp = Hp.Value; Time.timeScale = 3; float t = Time.time; int seenRound = 0; while (Time.time - t < 150) { if (ring == null) break; seenRound = Mathf.Max(seenRound, ring.RoundNow); if (ring.Man != null) Head.rotation = Quaternion.LookRotation(Flat3(ring.Man.HeadPoint - Head.position)); yield return 0f; } Time.timeScale = 1; Look("a3_wild");
+        Check(seenRound > 1 && ring != null && !ring.FightOver, $"endless: round {seenRound} after 150 s, level {ring?.Level}"); Check(Hp.Value >= hp - .01f, $"health {hp} -> {Hp.Value}");
+        typeof(FreePlay).GetMethod("FromMenu", Any).Invoke(FP, new[] { Enum.Parse(typeof(FreePlay).GetNestedType("Next", Any), "Home") }); yield return ToResults(6f, "a4_results"); yield return Take("extra"); yield return Playing("workout"); yield return Until(() => Board != null, 6f, "the terms again"); Log("   " + BoardWords); FP.Leave(); yield return Outside("workout", campaign);
+        yield return GoTo(2, "totem"); var tower = BonusRound.Running; Look("b1_tower"); Fists(true); yield return Climb(tower); Time.timeScale = 4; yield return ToResults(40f, "b2_results"); yield return Take("again"); yield return Playing("totem"); Check(BonusRound.Running != null && BonusRound.Running != tower, "a new tower"); FP.Leave(); yield return Outside("totem", campaign);
+        yield return GoTo(2, "bridge"); var st = DarumaStage.Running; yield return Until(() => st.Started, 30f, "it runs"); Look("c1_bridge"); yield return Until(() => st.Singing && !st.Caught, 25f, null); Stand(st.Host.transform.position + (st.PathStart.position - st.PathEnd.position).normalized * 1.3f, st.Host.transform.position); yield return ToResults(60f, "c2_results"); yield return Take("again"); yield return Playing("bridge", 40f); st = DarumaStage.Running; yield return Until(() => st.Started, 30f, "again"); Set(st, "endsAt", Time.time + 3f); yield return ToResults(60f, "c3_lost"); yield return Home_("bridge");
+        yield return OpenPicker(2); yield return Take("free"); yield return .5f; yield return Take("draw"); yield return 2f; Check(!FreePlay.On, "only the way there"); var booth = Object.FindAnyObjectByType<Game.FaceWorkshop.FaceBooth>(); Log($"   at {Head.position:F1}, booth {booth.transform.position:F1}"); Look("d_booth");
+    }
+    static IEnumerator Climb(BonusRound round)
+    {
+        var chest = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(x => x.name.StartsWith("Treasure_Chest") && (x.position - round.transform.position).magnitude < 5f); int n = 0, hand = 0; Log($"   chest {(chest != null ? chest.position.ToString("F1") : "none")}, tower {round.transform.position:F1}");
+        while (Get<NestingPumpkin>(round, "current") == null && n++ < 40) { var cr = chest != null ? chest.GetComponentInChildren<Renderer>() : null; var c = cr != null ? cr.bounds.center : round.transform.position + Vector3.up * .4f; Stand(new Vector3(c.x, round.transform.position.y, c.z) + Vector3.back * .75f, c); yield return Punch(hand ^= 1, c); }
+        float from = Time.time; while (round != null && !round.Finished && round.Broken < 4 && Time.time - from < 60) { var p = Get<NestingPumpkin>(round, "current"); if (p == null || p.IsBroken || !p.Ready || Get<bool>(round, "dropping")) { yield return 0f; continue; } var c = p.Shape.GetComponent<Renderer>().bounds; float r = Mathf.Min(c.extents.x, c.extents.z); Stand(new Vector3(c.center.x, round.transform.position.y, c.center.z) + Vector3.back * (r + .55f), c.center); yield return Punch(hand ^= 1, new Vector3(c.center.x, round.transform.position.y + Mathf.Min(1.05f, (c.max.y - round.transform.position.y) * .72f), c.center.z - r * .85f)); }
+        Log($"   {round.Broken} floors, {round.Punches} punches"); Fists(false);
+    }
+    static IEnumerator FreeB()
+    {
+        yield return Ready2();
+        yield return GoTo(1, "cooking"); yield return 1f; Look("a1_pot", .35f, 95); Cam("a2_side", Head.position + new Vector3(1.6f, .6f, -1.4f), Head.position + Vector3.forward * .6f + Vector3.down * .5f, 75); var pot = Object.FindAnyObjectByType<Game.PlayGround.Cauldron>(); Log($"   pot {pot.transform.position:F1}, supply {Object.FindAnyObjectByType<FreeSupply>().About}, defence {Object.FindAnyObjectByType<Game.PlayGround.CauldronDefence>() != null}, enemies {GameObject.FindGameObjectsWithTag("Enemy").Count(g => g.activeInHierarchy)}");
+        for (int i = 0; i < 3; i++) { yield return 1f; pot.TestPutRecipeIn(); int n = i; yield return Until(() => Game_<CookingGame>() == null || Get<int>(FP.Game_, "cooked") > n, 60f, "dish " + (i + 1)); if (i == 0) Look("a3_dish", .35f, 95); } yield return ToResults(15f, "a4_results"); yield return Home_("cooking");
+        yield return GoTo(1, "slimes"); var ss = ShootingSlimesStage.Running; yield return 1f; Look("b1_bows"); ss.TestPick(true); Time.timeScale = 3; yield return Until(() => ss == null || ss.Elapsed > 45, 60f, "45 s in"); Time.timeScale = 1; Look("b2_fight"); if (ss != null) { ss.TestSkip(40f); } Time.timeScale = 2; yield return ToResults(80f, "b3_results"); yield return Home_("slimes");
+        yield return GoTo(1, "whack"); var w = WhackRound.Running; w.ChestOpened(w.transform.position); yield return Until(() => w.Hammers.Count > 0 && w.Hammers[0].Grab.enabled, 15f, "mallets out"); yield return 1f; Look("c1_table", .3f); Take(0, w.Hammers[0]); Take(1, w.Hammers[1]); yield return .5f; Hand(0).position = Guard(0); Hand(1).position = Guard(1); yield return .5f; Look("c1b_go", .3f); Time.timeScale = 4; yield return ToResults(120f, "c2_results"); yield return .5f; Check(!HI(1).hasSelection || w == null, "the mallet"); yield return Home_("whack"); Check(!HI(1).hasSelection, "nothing in the hand"); typeof(UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInteractor).GetField("m_ManualInteractionInteractable", Any)?.SetValue(HI(1), null);
+        yield return GoTo(1, "bees"); yield return 3f; Look("d1_bees"); Time.timeScale = 3; yield return 6f; Look("d2_bees"); yield return ToResults(150f, "d3_results"); yield return Home_("bees");
+    }
+    static T Game_<T>() where T : FreeGame => FP != null ? FP.Game_ as T : null;
+    static IEnumerator FreeC()
+    {
+        yield return Ready2();
+        foreach (var id in new[] { "barrels6", "barrels7" })
+        {
+            yield return GoTo(1, id); Look(id + "_1", .2f); Cam(id + "_top", Head.position + new Vector3(2f, 4f, -5f), Head.position, 70); float t = Time.realtimeSinceStartup; int hits = 0, bugs = 0; string last = ""; Time.timeScale = 2; bool shot = false;
+            while (FP != null && FP.Now == FreePlay.Phase.Playing && Time.realtimeSinceStartup - t < 170)
+            {
+                var g = Game_<BarrelsGame>(); var flow = Get<PlayMakerFSM>(g, "flow"); if (flow != null && flow.ActiveStateName != last) { last = flow.ActiveStateName; Log($"   [{Time.realtimeSinceStartup - t:F0}] {last}"); }
+                foreach (var f in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) if (f.FsmName == "Damage" && f.gameObject.name.StartsWith("Pumpkin_Mob_Pumpkin") && UnityEngine.Random.value < .3f) { f.SendEvent("Blast"); hits++; if (!shot && hits > 2) { shot = true; Look(id + "_2", .2f); } }
+                foreach (var b in FreePlay.Holder().GetComponentsInChildren<Game.Enemies.SpiderBrain>()) if (Game.Enemies.EnemyWave.IsAlive(b.gameObject)) { bugs++; var hit = b.GetComponentInChildren<EnemyHitDamage>(); if (hit != null && !hit.IsDead) hit.TakeBlast(30 * hit.Toughness, hit.BodyCenter, 0, true); if (bugs % 60 == 59) Log($"   still {b.name} at {b.transform.position:F1}, hit {(hit != null ? hit.IsDead + " " + hit.Toughness : "-")}, active {b.gameObject.activeInHierarchy}"); }
+                yield return .25f;
+            }
+            Log($"   {hits} blasts on pumpkins, {bugs} on bugs"); yield return ToResults(15f, id + "_3"); if (FP != null) { if (Board != null) yield return Home_(id); else { FP.Leave(); yield return Outside(id, campaign); } }
+        }
+    }
+    static IEnumerator FreeD()
+    {
+        yield return Ready2();
+        yield return GoTo(3, "snooker"); var v = Object.FindAnyObjectByType<Balls.BallValleyGate>(); yield return 3f; Look("a1_snooker", .15f); Cam("a2_top", new Vector3(0, 14, -16), Vector3.zero, 70); var stage = Balls.BallValleyStage.I; var bs = Object.FindObjectsByType<Balls.BallPlayer>(FindObjectsSortMode.None); var at = bs.ToDictionary(b => b, b => b.transform.position); float hp = Hp.Value; Time.timeScale = 3; yield return 20f; Time.timeScale = 1; float moved = bs.Where(b => b != null).Max(b => (b.transform.position - at[b]).magnitude); Log($"   {bs.Length} balls, clock {v.Clock:F0}"); Check(moved < .15f, $"a minute later the balls lie where they lay ({moved:F2} m)"); Check(Hp.Value >= hp && !v.FreeDone, "nobody hurt, nothing over"); int put = v.TestPocketAll(); Log("   pocketed by the test " + put); yield return 2f; Log("   pocketed " + v.Pocketed); if (FP.Now == FreePlay.Phase.Playing) { typeof(FreePlay).GetMethod("FromMenu", Any).Invoke(FP, new[] { Enum.Parse(typeof(FreePlay).GetNestedType("Next", Any), "Home") }); } yield return ToResults(20f, "a3_results"); yield return Home_("snooker"); Look("a4_home");
+        yield return GoTo(3, "valley"); v = Object.FindAnyObjectByType<Balls.BallValleyGate>(); yield return 8f; Look("b1_valley", .15f); v.TestClockTo(170f); Time.timeScale = 2; yield return ToResults(90f, "b2_lost"); yield return Take("again"); yield return Playing("valley"); yield return 4f; v = Object.FindAnyObjectByType<Balls.BallValleyGate>(); v.TestPocketAll(); float tb = Time.time; while (v != null && !v.FreeDone && Time.time - tb < 40) { v.TestPocketAll(); v.TestBreakBlack(); yield return .5f; } yield return ToResults(10f, "b3_won"); yield return Home_("valley");
+        yield return GoTo(3, "road"); var r = BackRun; Fists(false); Head.rotation = Quaternion.LookRotation(r.Road.transform.forward); yield return Jog(r, 9f, 120f, 25f, false, true); Look("c1_road"); if (r.Now == BackRoadRunner.Phase.Chasing) r.Catch(); yield return ToResults(20f, "c2_results"); yield return Take("again"); yield return Playing("road"); yield return Jog(BackRun, 9f, 40f, 12f, false, false); FP.Leave(); yield return Outside("road", campaign);
+        yield return GoTo(3, "bowling"); yield return Until(() => Game.Bowling.BowlingStage.Running != null, 20f, "the lanes"); var bo = Game.Bowling.BowlingStage.Running; yield return Until(() => bo.LanePick != null && bo.PickingLanes, 20f, "the lanes to pick"); yield return 1.5f; Look("d1_pick"); bo.LanePick.TestPunch(1); yield return 6f; Look("d2_lanes"); Time.timeScale = 4; for (int k = 0; k < 3; k++) { int phase = k + 1; yield return Until(() => bo == null || bo.Phase >= phase, 60f, "round " + phase); yield return 1.5f; if (bo != null) bo.DebugWinRound(); } yield return ToResults(90f, "d3_results"); yield return Home_("bowling");
+        var c = GateExit.Global("Rooftop_Base"); Log($"   the rooftop is {(c != null && c.activeInHierarchy ? "there" : "GONE")}; off looks {Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Count(q => q.forceRenderingOff)}");
+    }
+}

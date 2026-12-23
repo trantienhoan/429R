@@ -1,0 +1,1 @@
+return "cloverBuilt=" + G("built") + " id=" + cp.GetInstanceID() + " levelLoaded t=" + UnityEngine.Time.timeSinceLevelLoad.ToString("F0") + " real=" + UnityEngine.Time.realtimeSinceStartup.ToString("F0") + " prefsMarker=" + UnityEngine.PlayerPrefs.HasKey("Clover Test Marker");

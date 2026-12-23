@@ -5,6 +5,8 @@
 #   uv run --python 3.12 --no-project --with pillow --with numpy python -I compose_paintings.py [--atlas]
 # Writes Exports/Xmas/Pictures/paintings/painting_<n>.png (1024 px, to look at) and, with --atlas,
 # Assets/Themes/Christmas/Textures/Furniture/Bedroom_Furniture_Set1_AlbedoTransparency_Xmas.png.
+# 2026-12-22: the three paintings (Picture_Hang_1, _2, _3) are now the user's own pictures, put in by xmas_pictures.py.
+# This script starts again from the Halloween atlas, so it takes them out: run xmas_pictures.py --apply after it.
 import json
 import math
 import os

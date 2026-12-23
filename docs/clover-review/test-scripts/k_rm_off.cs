@@ -1,0 +1,1 @@
+Clover429.CloverKey.ReducedMotion = false; if (!(bool)System.AppDomain.CurrentDomain.GetData("k_hadpref")) UnityEngine.PlayerPrefs.DeleteKey("429 Game.Clover.ReducedMotion"); UnityEngine.PlayerPrefs.Save(); return "reduced=" + Clover429.CloverKey.ReducedMotion + " prefKey=" + UnityEngine.PlayerPrefs.HasKey("429 Game.Clover.ReducedMotion");

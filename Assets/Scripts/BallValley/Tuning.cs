@@ -267,6 +267,8 @@ namespace Balls
         public int maxBabies = 8;
         [Tooltip("Balls drop into the valley from this high (m; BALLS: 26).")]
         public float spawnDropHeight = 10f;
+        [Tooltip("429R: no ball drops in nearer the middle than this (0 = anywhere, as the gate has it; Peaceful Snooker keeps the player's own spot clear).")]
+        public float spawnClear;
         [Tooltip("Most loose (white) balls lying about at once; the oldest goes first (BALLS: 400, phones 150).")]
         public int maxLooseBalls = 40;
 

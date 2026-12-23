@@ -1,0 +1,1126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48f8b5c4ff6d9034bb1082e2d7a6ece8, type: 3}
+  m_Name: Adventure Settings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.AdventureSettings
+  where: 1
+  rooftop:
+    quiet: 1
+    finalSeed: {fileID: 3101255149643869238, guid: b11377abc2f6b544d909f8db5fa2c1cc,
+      type: 3}
+    seedLook: {fileID: 3101255149643869238, guid: b11377abc2f6b544d909f8db5fa2c1cc,
+      type: 3}
+    pieceLook: {fileID: 3101255149643869238, guid: 795e734dd8fa4e24cb5b49cde588b627,
+      type: 3}
+    pedestal: {fileID: 5019187381480544623, guid: 76f9432e01ea7e749be95d6125a69c6b,
+      type: 3}
+    pedestalHeight: 0.8
+    tree: {fileID: 3669239750392371536, guid: e6a3c879bb013ab45a094965f3745032, type: 3}
+    pieceItem: {fileID: 11400000, guid: d5f4273200846c22465cb744257580df, type: 2}
+    pieceBools:
+    - Bracer_Gear
+    - Shield_Gear
+    - Head_Gear
+    - Chest_Gear
+    - Boots_Gear
+    - The_Seed
+    settleSeconds: 2.2
+    ahead: 1.5
+    mostFromMiddle: 4
+    treeSeconds: 120
+    puff: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd, type: 3}
+    riseSound: {fileID: 8300000, guid: 0acdbd19a1f27d249a4a9ff855bacf39, type: 3}
+    plantSound: {fileID: 8300000, guid: e099ffdff64cfea48992357c5acf46a2, type: 3}
+  offers:
+    on: 1
+    list:
+    - round: Bonus_Round
+      key: bonus.tower
+      title: TOTEM TOWER
+      line: Punch the tower down, floor by floor.
+      time: ABOUT 90 SECONDS
+      candies: 20
+      model: {fileID: 3216544188072548152, guid: 8cfd93f73657b5a4daf2b864d9fafd12,
+        type: 3}
+    - round: Sparring_Round
+      key: bonus.sparring
+      title: SPARRING
+      line: Box the pumpkin man.
+      time: ABOUT 2 MINUTES
+      candies: 6
+      model: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09,
+        type: 3}
+    - round: Whack_Round
+      key: bonus.whack
+      title: WHACK-A-PUMPKIN
+      line: Hit the heads, not the skulls.
+      time: ABOUT 1 MINUTE
+      candies: 15
+      model: {fileID: 3884736635775595943, guid: 8f21d0dd9faf9f74cac0629758b5ea1a,
+        type: 3}
+    candy: {fileID: 11400000, guid: 44ebf4cbb21be1740b0755839bbb1d75, type: 2}
+    candyLook: {fileID: 936478556243301555, guid: bd1462db92ede7747bd3d9757c164828,
+      type: 3}
+    paidSound: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}
+    sparringHealthShare: 1
+  rest:
+    on: 1
+    title: REST STOP
+    line: Nothing hunts you here. Lower your arms.
+    restLook: {fileID: 4253646714288135865, guid: ba3a065fc13eee949b49a1676deb0de1,
+      type: 3}
+    healEffect: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
+      type: 3}
+    healSound: {fileID: 8300000, guid: c7ac2a1c6db96564da7cefd0a2d27c7b, type: 3}
+    campfire: {fileID: 0}
+  directGreenPath: 0
+  gates:
+    picker: 1
+    homeOrTree: 1
+    askExtra: 1
+    challenges:
+    - gate: 1
+      title: DEFEND THE POT
+      line: Cook the dishes. Keep the pot alive.
+      gives: 5 SEED PIECES
+      model: {fileID: 8351971571453308031, guid: efcaa2d6654686e45b0c9c41ea2d5f30,
+        type: 3}
+    - gate: 2
+      title: PUMPKIN BOXING
+      line: Five men, then the Super Man.
+      gives: 4, 6 OR 9 PIECES
+      model: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09,
+        type: 3}
+    - gate: 3
+      title: RUN AND SNOOKER
+      line: Pocket 15 balls before the field closes.
+      gives: 5 SEED PIECES
+      model: {fileID: 8738432897051054182, guid: 9642afb8c5dd0d240a0c19592fc4236e,
+        type: 3}
+    extras:
+    - gate: 1
+      title: SHOOTING SLIMES
+      line: Bow against giants. You can die in there!
+      gives: +3 OR +6 PIECES
+      model: {fileID: 1606837555536939793, guid: c2dd0b37db088d642924ca6ca7454c33,
+        type: 3}
+    - gate: 2
+      title: SNOWMAN BRIDGE
+      line: Cross while he looks away.
+      gives: +3 PIECES
+      model: {fileID: 3136699442404941522, guid: e83564d23661e234b825ac1611796af9,
+        type: 3}
+    - gate: 3
+      title: BOWLING
+      line: Three rounds. Nothing to lose.
+      gives: UP TO +9 PIECES
+      model: {fileID: 1699280772974948077, guid: b24488fc27a77f9488998f721558c5f5,
+        type: 3}
+    list:
+    - on: 1
+      id: quick
+      gate: 2
+      kind: 0
+      title: QUICK FIGHT
+      line: One man, one round.
+      time: 28 SECONDS
+      model: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09,
+        type: 3}
+      prefab: {fileID: 4421876331624908978, guid: 722d2d7355ca54445920ff0a2ecf17f8,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 15, y: 35, z: 60}
+    - on: 1
+      id: workout
+      gate: 2
+      kind: 1
+      title: WORKOUT
+      line: 'Rounds, breaks, his temper: yours.'
+      time: AS LONG AS YOU LIKE
+      model: {fileID: 5451463078866176477, guid: 3a27c9d1ee743ea46b631a109bb5975c,
+        type: 3}
+      prefab: {fileID: 4421876331624908978, guid: 722d2d7355ca54445920ff0a2ecf17f8,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: totem
+      gate: 2
+      kind: 2
+      title: TOTEM TOWER
+      line: Punch it down, floor by floor.
+      time: ABOUT 90 SECONDS
+      model: {fileID: 3216544188072548152, guid: 8cfd93f73657b5a4daf2b864d9fafd12,
+        type: 3}
+      prefab: {fileID: 5821955522183394624, guid: eab16b47e59bbfe4f95b1e2666b665f8,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 30, y: 60, z: 100}
+    - on: 1
+      id: bridge
+      gate: 2
+      kind: 3
+      title: SNOWMAN BRIDGE
+      line: Cross while he looks away.
+      time: ABOUT 2 MINUTES
+      model: {fileID: 3136699442404941522, guid: e83564d23661e234b825ac1611796af9,
+        type: 3}
+      prefab: {fileID: 9006830272245056666, guid: d3318d28a91a94a4eb5f32a9d5c9e2f3,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: SECONDS LEFT
+      lowerIsBetter: 0
+      medals: {x: 1, y: 20, z: 45}
+    - on: 1
+      id: draw
+      gate: 2
+      kind: 4
+      title: DRAW YOUR OPPONENT
+      line: Paint a face, then box it.
+      time: THE PAINTING BOOTH
+      model: {fileID: 2390965543976842063, guid: a0d8a6e6f117c764aa59af059055a073,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: 
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: cooking
+      gate: 1
+      kind: 5
+      title: COOKING
+      line: Three dishes. Nobody attacks.
+      time: ABOUT 2 MINUTES
+      model: {fileID: 8351971571453308031, guid: efcaa2d6654686e45b0c9c41ea2d5f30,
+        type: 3}
+      prefab: {fileID: 7200057240857087366, guid: e93e6c9cb31e2d241a1b0b9861d10fd4,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: time
+      lowerIsBetter: 1
+      medals: {x: 180, y: 120, z: 75}
+    - on: 1
+      id: slimes
+      gate: 1
+      kind: 6
+      title: SHOOTING SLIMES
+      line: Bow against the giants.
+      time: ABOUT 90 SECONDS
+      model: {fileID: 1606837555536939793, guid: c2dd0b37db088d642924ca6ca7454c33,
+        type: 3}
+      prefab: {fileID: 7643253985355379830, guid: 415c583b89839d345bc552779e52ef13,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: IN THE FACE
+      lowerIsBetter: 1
+      medals: {x: 6, y: 3, z: 0}
+    - on: 1
+      id: whack
+      gate: 1
+      kind: 7
+      title: WHACK-A-PUMPKIN
+      line: Hit the heads, not the skulls.
+      time: ABOUT 1 MINUTE
+      model: {fileID: 3884736635775595943, guid: 8f21d0dd9faf9f74cac0629758b5ea1a,
+        type: 3}
+      prefab: {fileID: 3418908380540996565, guid: 268fc05e34d12fa488fda2539040a9a1,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: HEADS
+      lowerIsBetter: 0
+      medals: {x: 25, y: 45, z: 70}
+    - on: 1
+      id: bees
+      gate: 1
+      kind: 10
+      title: PAINT BEES
+      line: Dip the swatter, match the colour.
+      time: ABOUT 90 SECONDS
+      model: {fileID: 4158443703166970851, guid: 13a412c5d7f5faa449adb6d9fe10baa2,
+        type: 3}
+      prefab: {fileID: 2244910897748994958, guid: 83a8400690d35734f89646626e8d23ec,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: SWATTED
+      lowerIsBetter: 0
+      medals: {x: 15, y: 30, z: 45}
+    - on: 1
+      id: barrels6
+      gate: 1
+      kind: 8
+      title: BARRELS
+      line: Something is in them.
+      time: ABOUT 2 MINUTES
+      model: {fileID: 1208854846314404247, guid: 181a8a303914ba9449c266af5bd53fd6,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: time
+      lowerIsBetter: 1
+      medals: {x: 180, y: 120, z: 80}
+    - on: 1
+      id: barrels7
+      gate: 1
+      kind: 9
+      title: MORE BARRELS
+      line: Something worse is in them.
+      time: ABOUT 3 MINUTES
+      model: {fileID: 1208854846314404247, guid: 0fd0d9fbddbc9a8478a76d1257482edc,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: time
+      lowerIsBetter: 1
+      medals: {x: 240, y: 160, z: 110}
+    - on: 1
+      id: valley
+      gate: 3
+      kind: 11
+      title: BALL VALLEY
+      line: Pocket them before the field closes.
+      time: ABOUT 4 MINUTES
+      model: {fileID: 8738432897051054182, guid: 9642afb8c5dd0d240a0c19592fc4236e,
+        type: 3}
+      prefab: {fileID: 7863378838843977471, guid: dd8c6f0abada05a4f9ff78f5b39a241d,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: time
+      lowerIsBetter: 1
+      medals: {x: 270, y: 210, z: 150}
+    - on: 1
+      id: snooker
+      gate: 3
+      kind: 12
+      title: PEACEFUL SNOOKER
+      line: No clock. Nobody hunts you.
+      time: AS LONG AS YOU LIKE
+      model: {fileID: 349556504306551420, guid: c85ee1fb2bf4c3a44bb7d7520e5dc250,
+        type: 3}
+      prefab: {fileID: 7863378838843977471, guid: dd8c6f0abada05a4f9ff78f5b39a241d,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: 
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: bowling
+      gate: 3
+      kind: 13
+      title: BOWLING
+      line: Three rounds, one to three lanes.
+      time: ABOUT 3 MINUTES
+      model: {fileID: 1699280772974948077, guid: b24488fc27a77f9488998f721558c5f5,
+        type: 3}
+      prefab: {fileID: 7863378838843977471, guid: dd8c6f0abada05a4f9ff78f5b39a241d,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 1, y: 3, z: 6}
+    - on: 1
+      id: road
+      gate: 3
+      kind: 14
+      title: BACK ROAD
+      line: Run. Don't look back.
+      time: UNTIL HE HAS YOU
+      model: {fileID: 4857877673100703884, guid: 1111b7d7a9b4c5445b9de2f9b2e30156,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 150, y: 300, z: 600}
+    - on: 1
+      id: archery
+      gate: 1
+      kind: 16
+      title: ARCHERY
+      line: Rings that stand, slide or fly.
+      time: A MINUTE, OR NO CLOCK
+      model: {fileID: 1606837555536939793, guid: c2dd0b37db088d642924ca6ca7454c33,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 60, y: 130, z: 220}
+    - on: 1
+      id: gallery
+      gate: 1
+      kind: 17
+      title: SHOOTING GALLERY
+      line: Hit everything. Not the Fairy!
+      time: 1 MINUTE
+      model: {fileID: 6749524108940640540, guid: 9400d6df23374b349a9e5be4b7120c68,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 80, y: 170, z: 280}
+    - on: 1
+      id: toss
+      gate: 1
+      kind: 18
+      title: KITCHEN TOSS
+      line: Throw it in the pot that glows.
+      time: 1 MINUTE
+      model: {fileID: 538160183329620452, guid: 149a48c6b46d3654f8ccf9305b6ee71d,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 10, y: 25, z: 45}
+    - on: 1
+      id: yard
+      gate: 1
+      kind: 19
+      title: SMASH YARD
+      line: Break it all. Stack it again.
+      time: AS LONG AS YOU LIKE
+      model: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: 
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: punch
+      gate: 2
+      kind: 15
+      title: JUST PUNCH
+      line: He hangs there. He laughs.
+      time: AS LONG AS YOU LIKE
+      model: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09,
+        type: 3}
+      prefab: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: GAME POINTS
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
+    club: {fileID: 2923074159076393939, guid: 65dc20a2fd57fde43979dacf8012c648, type: 3}
+    ground: {fileID: 2100000, guid: f7f67cb5344e5fb4ba16ca6d3bf2ea55, type: 2}
+    snowGround: {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
+    snowTile: 3
+    freeLook: {fileID: 8134454340205444463, guid: 179235e5cfefdf5489c004eeb43c3511,
+      type: 3}
+    treeLook: {fileID: 3669239750392371536, guid: e6a3c879bb013ab45a094965f3745032,
+      type: 3}
+    homeLook: {fileID: 1112462245003109827, guid: 5c52e045879360342b2cd699acd84196,
+      type: 3}
+  games:
+    bow: {fileID: 1606837555536939793, guid: c2dd0b37db088d642924ca6ca7454c33, type: 3}
+    rings:
+    - {fileID: 2343320317479149485, guid: a135de8f3c61e8141bae09a187273cec, type: 3}
+    - {fileID: 4701988090826486873, guid: fb66515f5395af64e899de3dcb05a8c5, type: 3}
+    - {fileID: 7563622125198502151, guid: ba22cd909f395e64b86b2f4950e5a6d1, type: 3}
+    ringSize: 1.15
+    targetsUp: 5
+    galleryPumpkin: {fileID: 8690403555129543112, guid: a85df0b29fbfea24ab3470a493256c07,
+      type: 3}
+    galleryGhost: {fileID: 6749524108940640540, guid: 9400d6df23374b349a9e5be4b7120c68,
+      type: 3}
+    fairy: {fileID: 6784639141768068051, guid: d6993164e4ff77c4a8371dc4fe334c32, type: 3}
+    bottles:
+    - {fileID: 8690403555129543112, guid: 9ac6a3073c7087e49bff7fcd9919c79d, type: 3}
+    - {fileID: 8690403555129543112, guid: 5e7e69264a96b9648bbd1947ac1347bf, type: 3}
+    - {fileID: 8690403555129543112, guid: 64a9d0421eb032141b082caf0296696d, type: 3}
+    bullSound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+    hitSound: {fileID: 8300000, guid: 91ee0fb710467fa47b637aeee96a5649, type: 3}
+    ghostSound: {fileID: 8300000, guid: 6057d7d54707db14f86184d5f74ffc8e, type: 3}
+    oopsSound: {fileID: 8300000, guid: dee35ca609839874cb1b3b4b42350c66, type: 3}
+    glassSounds:
+    - {fileID: 8300000, guid: eed8c542202798d40894eb3b0b6fd4ac, type: 3}
+    - {fileID: 8300000, guid: 3fb426873a7b92145a586f16e06f1eba, type: 3}
+    - {fileID: 8300000, guid: 4cb5e853271f52445b993305835f8191, type: 3}
+    puff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+    pot: {fileID: 538160183329620452, guid: 149a48c6b46d3654f8ccf9305b6ee71d, type: 3}
+    potSize: 0.8
+    potMouth: 0.33
+    toss:
+    - {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
+    - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+    - {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307, type: 3}
+    - {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
+    potSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+    stack:
+    - {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964, type: 3}
+    - {fileID: 936478556243301555, guid: 6b4505ef96fbdb14e80642006716ec55, type: 3}
+    - {fileID: 8690403555129543112, guid: 5e7e69264a96b9648bbd1947ac1347bf, type: 3}
+    - {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0, type: 3}
+    - {fileID: 2331266065811276141, guid: b4824efe015208044861cb27e480d64a, type: 3}
+    - {fileID: 936478556243301555, guid: ca5e683eb456911458feecc6c0365434, type: 3}
+    - {fileID: 2152922552671654526, guid: 8d9e792caecbd3547a099d9878ed4358, type: 3}
+    - {fileID: 8690403555129543112, guid: 20dbdd5d6207d42459206ec16401c1a4, type: 3}
+    - {fileID: 936478556243301555, guid: f8730ef2f92379147b0d55703c9f045b, type: 3}
+    bomb: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0, type: 3}
+    bombGlow: {r: 1, g: 0.45, b: 0.15, a: 1}
+    bombReach: 1.9
+    bombDamage: 4
+    bombPush: 5
+    bombEffects:
+    - {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+    - {fileID: 8680598818964007281, guid: dcd90c4976197424b9958a7c54b6bb8c, type: 3}
+    bombSound: {fileID: 8300000, guid: 35c5562e9f2ca0541a862a77bc565469, type: 3}
+    tools:
+    - {fileID: 4337052619155732277, guid: 5da80159107a41e49b8b0b872777147e, type: 3}
+    - {fileID: 4337052619155732277, guid: 5ca3bf199d243574fb78ee340276753f, type: 3}
+    mostThings: 45
+    stackSound: {fileID: 8300000, guid: 5ed8090a8bdfecb4293c7b675a7259f0, type: 3}
+    bagHeight: 1.35
+    rope: {fileID: 2100000, guid: 4488ae8735baeec4f827bbdf9ee70958, type: 2}
+    bagSound: {fileID: 8300000, guid: 50769f3ce14004b4bbd064e3c43450b1, type: 3}
+    ouches:
+    - {fileID: 8300000, guid: 2de644d96a3052640b8989ecba915a80, type: 3}
+    - {fileID: 8300000, guid: a4661761129bc014490b3df27a00e952, type: 3}
+    - {fileID: 8300000, guid: b2291c3f8b565e74db9bd7833fe197bb, type: 3}
+    - {fileID: 8300000, guid: 5367bd01c33fd1343b9e3fea0381da10, type: 3}
+    bagLaughs:
+    - {fileID: 8300000, guid: 5559a9c98e6c15148b6eb31df62d8b20, type: 3}
+    - {fileID: 8300000, guid: bdaf5f6e3901b474f9ea00411277f5d9, type: 3}
+    - {fileID: 8300000, guid: 0163b2b4caca6d24282896703f1797c4, type: 3}
+    - {fileID: 8300000, guid: 64c902c22be75c84c9d3f1b2fd5b7d76, type: 3}
+    cue: {fileID: 4337052619155732277, guid: 46d7d309856ce9544bed7c47811f93b3, type: 3}
+    lobby: 1
+    shelf: {fileID: 9044708629856060257, guid: 005cd236bf59d5e48ab382536074c459, type: 3}
+    shelfSize: 1
+    shelfTurn: 0
+    cup: {fileID: 6626340190622077196, guid: 4797c0013d3da5e45b3026f1f3e746d2, type: 3}
+    gold: {r: 1, g: 0.78, b: 0.18, a: 1}
+    silver: {r: 0.82, g: 0.88, b: 0.95, a: 1}
+    bronze: {r: 0.85, g: 0.5, b: 0.25, a: 1}
+    noMedal: {r: 0.13, g: 0.12, b: 0.17, a: 1}
+    pan: {fileID: 4337052619155732277, guid: bded26e545928de46b4735c3a7914039, type: 3}
+    panTurn: {x: 90, y: 0, z: 0}
+    panSound: {fileID: 8300000, guid: 6c1f355a1875edf4fb720dadc9b62880, type: 3}
+    props:
+    - gate: 1
+      look: {fileID: 444311761608291604, guid: b09dddf0fb7a20f4e9ebda9fd9ed2d50, type: 3}
+      at: {x: -1.7, y: 0, z: 1.7}
+      turn: 160
+      size: 0.95
+    - gate: 1
+      look: {fileID: 6432869268218046793, guid: 85aab36b671502645ae60b643cc1c8c6,
+        type: 3}
+      at: {x: 1.25, y: 0, z: 1.35}
+      turn: 200
+      size: 0.45
+    - gate: 1
+      look: {fileID: 697669734373153453, guid: a122515f639d49d4f85fecaba783d8f1, type: 3}
+      at: {x: 1.9, y: 0, z: 2.1}
+      turn: 0
+      size: 2.3
+    - gate: 2
+      look: {fileID: 4579091442563093808, guid: 7531423d633608248a68ad2fa8a5dd7f,
+        type: 3}
+      at: {x: 1.3, y: 0, z: 1.4}
+      turn: 20
+      size: 0.55
+    - gate: 2
+      look: {fileID: 4114693615262053372, guid: d94667b41b51f694eb3d417910ef4291,
+        type: 3}
+      at: {x: -1.7, y: 0, z: 1.6}
+      turn: 150
+      size: 0.6
+    - gate: 2
+      look: {fileID: 5790386842355870443, guid: 8727750b7f51b6a4eb1158a5e0fe1759,
+        type: 3}
+      at: {x: 1.9, y: 0, z: 1.9}
+      turn: 200
+      size: 0.6
+    - gate: 3
+      look: {fileID: 8995242811874646293, guid: c8bd0aa1827bc2a4ea612f397fac673b,
+        type: 3}
+      at: {x: 1.8, y: 0, z: 1.9}
+      turn: 200
+      size: 1.4
+    - gate: 3
+      look: {fileID: 349556504306551420, guid: c85ee1fb2bf4c3a44bb7d7520e5dc250, type: 3}
+      at: {x: -1.55, y: 0, z: 1.6}
+      turn: 30
+      size: 0.6
+    - gate: 3
+      look: {fileID: 8097766656193415222, guid: bbad890534891b644ae63e42d03bfdbb,
+        type: 3}
+      at: {x: -1.05, y: 0, z: 1.85}
+      turn: 180
+      size: 0.6
+  rooms:
+    variants: 1
+    twoHats: 1
+    firstRunAsItWas: 1
+    lastRunShare: 0.2
+    olderRunShare: 0.6
+    list:
+    - id: storage.classic
+      room: storage
+      on: 1
+      fallback: 1
+      newOne: 0
+      kind: 0
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: THE STORAGE
+      line: Search the boxes.
+      goal: 
+      risk: 
+      look: {fileID: 936478556243301555, guid: ca5e683eb456911458feecc6c0365434, type: 3}
+      skull: 0
+      candies: 0
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 4
+      leaveOut: []
+    - id: storage.boxes
+      room: storage
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 1
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: BOX MOUNTAIN
+      line: Dig him out.
+      goal: He laughs in there. Dig him out!
+      risk: 
+      look: {fileID: 936478556243301555, guid: 4b4db4f5b74b78a4aad4c69d765979fa, type: 3}
+      skull: 0
+      candies: 10
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 3
+      wave: 3
+      leaveOut:
+      - Pumpkin_1_Pos
+      - Box_
+    - id: storage.barrels
+      room: storage
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 2
+      tired: 1
+      barrels: 1
+      weight: 1
+      title: BARREL SURPRISE
+      line: Hit the heads.
+      goal: Hit the heads that pop up!
+      risk: 
+      look: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+        type: 3}
+      skull: 0
+      candies: 10
+      goalCount: 6
+      pieces: 5
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 3
+      wave: 3
+      leaveOut:
+      - Pumpkin_1_Pos
+      - Paper_Box_4_Pos
+      - Paper_Box_5_Pos
+    - id: bedroom.stuffs
+      room: bedroom
+      on: 1
+      fallback: 1
+      newOne: 0
+      kind: 0
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: THE BEDROOM
+      line: He hides in the furniture.
+      goal: 
+      risk: Eight bugs after
+      look: {fileID: 4253646714288135865, guid: ba3a065fc13eee949b49a1676deb0de1,
+        type: 3}
+      skull: 0
+      candies: 10
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 8
+      leaveOut: []
+    - id: bedroom.chaos
+      room: bedroom
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 0
+      tired: 3
+      barrels: 0
+      weight: 1
+      title: CHAOS BEDROOM
+      line: All upside down, lights out.
+      goal: 
+      risk: It is dark in there
+      look: {fileID: 8690403555129543112, guid: b5afeef2417251f49bc0e9ea93f199f2,
+        type: 3}
+      skull: 1
+      candies: 25
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 8
+      leaveOut: []
+    - id: bedroom.pumpkins
+      room: bedroom
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 0
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: PUMPKIN PARTY
+      line: A room full of them. One is him.
+      goal: 
+      risk: They all look alike
+      look: {fileID: 8690403555129543112, guid: aa2603c3654a22c4bba0589b158ee252,
+        type: 3}
+      skull: 2
+      candies: 15
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 8
+      leaveOut: []
+    - id: bedroom.pillows
+      room: bedroom
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 3
+      tired: 1
+      barrels: 0
+      weight: 1
+      title: PILLOW FIGHT
+      line: Throw pillows. Knock them down.
+      goal: Throw the pillows. Knock them down!
+      risk: Six bugs after
+      look: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
+        type: 3}
+      skull: 0
+      candies: 15
+      goalCount: 6
+      pieces: 5
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 4
+      wave: 6
+      leaveOut:
+      - Pumpkin_2_Random_Pos
+    - id: bedroom.imposter
+      room: bedroom
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 4
+      tired: 1
+      barrels: 0
+      weight: 1
+      title: THE IMPOSTER
+      line: Four of them. One laughs.
+      goal: One of them is real. Listen!
+      risk: The wrong ones bite
+      look: {fileID: 8690403555129543112, guid: a85df0b29fbfea24ab3470a493256c07,
+        type: 3}
+      skull: 0
+      candies: 20
+      goalCount: 0
+      pieces: 3
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 5
+      wave: 6
+      leaveOut:
+      - Pumpkin_2_Random_Pos
+      - Box_4_Pos
+      - Box_5_Pos
+    - id: living.stuffs
+      room: living
+      on: 1
+      fallback: 1
+      newOne: 0
+      kind: 0
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: THE LIVING ROOM
+      line: He hides in the furniture.
+      goal: 
+      risk: Seven bugs after
+      look: {fileID: 3480511045305565835, guid: 3cbd101edf4180746a3bf0f216d7a445,
+        type: 3}
+      skull: 0
+      candies: 10
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 7
+      leaveOut: []
+    - id: living.chaos
+      room: living
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 0
+      tired: 3
+      barrels: 0
+      weight: 1
+      title: CHAOS LIVING ROOM
+      line: All upside down, lights out.
+      goal: 
+      risk: It is dark in there
+      look: {fileID: 8690403555129543112, guid: b5afeef2417251f49bc0e9ea93f199f2,
+        type: 3}
+      skull: 1
+      candies: 25
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 7
+      leaveOut: []
+    - id: living.giant
+      room: living
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 5
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: THE GIANT
+      line: No swarm. One big one.
+      goal: 
+      risk: He hits hard
+      look: {fileID: 1466277309599601579, guid: d8aa458306020af4c9d7b94e3462b698,
+        type: 3}
+      skull: 0
+      candies: 25
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 1
+      leaveOut: []
+    - id: living.barrels
+      room: living
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 2
+      tired: 2
+      barrels: 1
+      weight: 1
+      title: BARREL AMBUSH
+      line: Hit the heads. Mind the bees.
+      goal: Hit the heads that pop up!
+      risk: One swarm of bees
+      look: {fileID: 1208854846314404247, guid: 0fd0d9fbddbc9a8478a76d1257482edc,
+        type: 3}
+      skull: 0
+      candies: 20
+      goalCount: 10
+      pieces: 6
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 3
+      pumpkinHealth: 4
+      wave: 5
+      leaveOut:
+      - Pumpkin_4_Pos
+      - Wood_Barrel_Pos
+      - Livingroom_Table_Pos
+      - Livingroom_Table_3_Pos
+      - Livingroom_Sofa_Small_Pos
+    - id: playroom.jenga
+      room: playroom
+      on: 1
+      fallback: 1
+      newOne: 0
+      kind: 0
+      tired: 3
+      barrels: 0
+      weight: 1
+      title: THE TOWER
+      line: Bring the tower down.
+      goal: 
+      risk: 
+      look: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8, type: 3}
+      skull: 0
+      candies: 0
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 7
+      leaveOut: []
+    - id: playroom.fortress
+      room: playroom
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 6
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: TOY FORTRESS
+      line: Break the glowing blocks.
+      goal: Break the blocks that glow!
+      risk: 
+      look: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad, type: 3}
+      skull: 0
+      candies: 15
+      goalCount: 4
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 5
+      wave: 7
+      leaveOut:
+      - Jenga_Tower_Pos
+      - Block_Gate_Pos
+    - id: playroom.paint
+      room: playroom
+      on: 1
+      fallback: 0
+      newOne: 1
+      kind: 7
+      tired: 1
+      barrels: 0
+      weight: 1
+      title: PAINT PANIC
+      line: Dip a fist. Match the colour.
+      goal: Dip a fist. Pop that colour!
+      risk: 
+      look: {fileID: 4158443703166970851, guid: 13a412c5d7f5faa449adb6d9fe10baa2,
+        type: 3}
+      skull: 0
+      candies: 15
+      goalCount: 8
+      pieces: 2
+      atOnce: 3
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 5
+      wave: 5
+      leaveOut:
+      - Jenga_Tower_Pos
+      - Block_Gate_Pos
+    settleSeconds: 1.2
+    mostSeconds: 150
+    laughEvery: 4
+    halves: {x: 3.9, y: 4.5, z: 5.5}
+    pumpkins:
+    - {fileID: 8690403555129543112, guid: 49f3ca2e95039e941953ddd0d755c15a, type: 3}
+    - {fileID: 8690403555129543112, guid: a85df0b29fbfea24ab3470a493256c07, type: 3}
+    - {fileID: 8690403555129543112, guid: cbef9c43c22d6b04a9f5613ff09e7dc6, type: 3}
+    - {fileID: 8690403555129543112, guid: 515183040a8f32944bf04a40e0cc88d7, type: 3}
+    pumpkinScale: 0.5
+    pumpkinGrowSeconds: 3
+    skullStuffs: {fileID: 8690403555129543112, guid: 1282399373500884fb955aaa461fa1f1,
+      type: 3}
+    skullChaos: {fileID: 8690403555129543112, guid: b5afeef2417251f49bc0e9ea93f199f2,
+      type: 3}
+    skullPumpkins: {fileID: 8690403555129543112, guid: aa2603c3654a22c4bba0589b158ee252,
+      type: 3}
+    puff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+    laughs:
+    - {fileID: 8300000, guid: 5559a9c98e6c15148b6eb31df62d8b20, type: 3}
+    - {fileID: 8300000, guid: 448f0b20a89331745bbe48dca5ca98d8, type: 3}
+    - {fileID: 8300000, guid: bdaf5f6e3901b474f9ea00411277f5d9, type: 3}
+    - {fileID: 8300000, guid: 89aacdef08bfdc54694504d3ea8d2b78, type: 3}
+    - {fileID: 8300000, guid: 96e4dfb4d3f38c14f8da3bfea8b0c4d1, type: 3}
+    hitSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+    breakSound: {fileID: 8300000, guid: 6057d7d54707db14f86184d5f74ffc8e, type: 3}
+    wrongSound: {fileID: 8300000, guid: f81c01b366ac0de49ade00d023caa213, type: 3}
+    boxes:
+    - {fileID: 936478556243301555, guid: 6b4505ef96fbdb14e80642006716ec55, type: 3}
+    - {fileID: 936478556243301555, guid: ca5e683eb456911458feecc6c0365434, type: 3}
+    - {fileID: 936478556243301555, guid: f8730ef2f92379147b0d55703c9f045b, type: 3}
+    boxScale: 1
+    boxesLeftShare: 0.4
+    barrel: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+      type: 3}
+    headLook: {fileID: 8690403555129543112, guid: a85df0b29fbfea24ab3470a493256c07,
+      type: 3}
+    headScale: 0.6
+    headHide: 0.4
+    barrelDistance: 1.35
+    bee: {fileID: 396583835813438451, guid: cfee7d5c491885c48bea91abd92e5624, type: 3}
+    pillow: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
+      type: 3}
+    targetLooks:
+    - {fileID: 8690403555129543112, guid: 49f3ca2e95039e941953ddd0d755c15a, type: 3}
+    - {fileID: 8690403555129543112, guid: cbef9c43c22d6b04a9f5613ff09e7dc6, type: 3}
+    - {fileID: 8690403555129543112, guid: 515183040a8f32944bf04a40e0cc88d7, type: 3}
+    targetScale: 0.6
+    clue: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd, type: 3}
+    surprise: {fileID: 9003613759866821804, guid: e99e0ff83f2a2134db4a1ec3a6357312,
+      type: 3}
+    giantSize: 1.6
+    giantHealth: 1.8
+    giantBonusSeconds: 75
+    blocks:
+    - {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8, type: 3}
+    - {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666, type: 3}
+    - {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0, type: 3}
+    - {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad, type: 3}
+    - {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0, type: 3}
+    - {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f, type: 3}
+    blockScale: 0.7
+    supportHits: 3
+    markColour: {r: 1, g: 0.62, b: 0.2, a: 1}
+    bucket: {fileID: 1452372161838848157, guid: 13a412c5d7f5faa449adb6d9fe10baa2,
+      type: 3}
+    slime: {fileID: 2790992103022072780, guid: d04be9adde07de449b7b02cae91c98f1, type: 3}
+    paints:
+    - {r: 1, g: 0.2, b: 0.18, a: 1}
+    - {r: 0.2, g: 0.45, b: 1, a: 1}
+    - {r: 1, g: 0.85, b: 0.12, a: 1}
+    paintDrops: {fileID: 2100000, guid: 77bca7d8a0dbe0a488a47912d0f44962, type: 2}
+    paintSplat: {fileID: 2100000, guid: 1bfcbd4c3697ab8488bb689b697b5616, type: 2}
+    paintCoat: {fileID: 2100000, guid: d2edb10b065e4fb2a62971e9215473fc, type: 2}
+    dipSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+    popSound: {fileID: 8300000, guid: 9fa3ff2a48ede5a43bc3e1b550e1dc2d, type: 3}
+    bucketDistance: 0.55
+    bucketHeight: 0.55
+  powers:
+    on: 1
+    list:
+    - id: chain
+      on: 1
+      title: CHAIN ZAP
+      line: Your hits jump to a second bug.
+      model: {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696,
+        type: 3}
+      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+    - id: freeze
+      on: 1
+      title: DEEP FREEZE
+      line: Three quick hits freeze a bug.
+      model: {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2,
+        type: 3}
+      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+    - id: push
+      on: 1
+      title: BIG SHOVE
+      line: Bugs fly further.
+      model: {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307,
+        type: 3}
+      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+    - id: bubble
+      on: 1
+      title: BUBBLE
+      line: Blocks one hit, then grows back.
+      model: {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40,
+        type: 3}
+      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+    - id: magnet
+      on: 1
+      title: CANDY MAGNET
+      line: Candies fly into your mouth.
+      model: {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba,
+        type: 3}
+      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+    - id: heal
+      on: 1
+      title: SWEET HEART
+      line: Candies heal more.
+      model: {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f,
+        type: 3}
+      colour: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+    taken: {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0, type: 3}
+    takenSound: {fileID: 8300000, guid: e099ffdff64cfea48992357c5acf46a2, type: 3}
+    chainReach: 3
+    chainDamage: 1
+    chainRest: 0.7
+    chainLine: {fileID: 2100000, guid: 4488ae8735baeec4f827bbdf9ee70958, type: 2}
+    chainSpark: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+      type: 3}
+    chainSound: {fileID: 8300000, guid: c0d5ff39c13937e4c9e06bc9efaa39bf, type: 3}
+    freezeHits: 3
+    freezeWithin: 1.6
+    freezeSeconds: 1.4
+    freezeRest: 5
+    freezePuff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+      type: 3}
+    freezeSound: {fileID: 8300000, guid: 6c1f355a1875edf4fb720dadc9b62880, type: 3}
+    pushTimes: 1.8
+    pushMost: 3
+    bubbleRest: 25
+    bubblePop: {fileID: 3026262276578176907, guid: 8928595719cc9994993b1189ce3c4067,
+      type: 3}
+    bubbleSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+    magnetReach: 2.2
+    magnetSpeed: 3
+    magnetMost: 6
+    healTimes: 1.5
+  boards:
+    scale: 0.0014
+    distance: 0.85
+    underEyes: 0.22
+    followBeyond: 2.2
+    readySeconds: 0.6
+    sureSeconds: 5
+    back: {r: 0.07, g: 0.09, b: 0.16, a: 0.94}
+    card: {r: 0.16, g: 0.2, b: 0.32, a: 1}
+    lit: {r: 1, g: 0.78, b: 0.3, a: 1}
+    sure: {r: 0.85, g: 0.2, b: 0.16, a: 1}
+    openSound: {fileID: 8300000, guid: 08c2418187e3fe04ebc35ec69080804c, type: 3}
+    pressSound: {fileID: 8300000, guid: c6dd68b4c268b8b48bb866311bf7ede6, type: 3}
+    volume: 0.7

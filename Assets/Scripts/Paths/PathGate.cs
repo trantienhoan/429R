@@ -43,6 +43,10 @@ namespace Game.Paths
         /// <summary>Whether the player is standing in it and has been long enough (its GAMESTAGES bool is true).</summary>
         public bool IsOn => on;
 
+        // The Gate Picker was asked on this visit (the shorter Adventure): the bool waits for its CHALLENGE. Another visit asks
+        // again, after a step off.
+        private bool asked;
+
         public string GameStagesBool => gameStagesBool;
 
         /// <summary>Sets it up when it's created from code, before its first frame.</summary>
@@ -60,6 +64,14 @@ namespace Game.Paths
         {
             if (head == null && Camera.main != null) head = Camera.main.transform;
             if (head == null) return;
+            // A Free Play game is on: the player is somewhere else (or walks here in another place's skin).
+            if (Game.Adventure.FreePlay.On)
+            {
+                inside = 0f;
+                Show(0);
+                asked = true;
+                return;
+            }
 
             var offset = head.position - transform.position;
             float height = offset.y;
@@ -71,9 +83,11 @@ namespace Game.Paths
                 Show(0);
                 StopTicks();
                 if (on) SetOn(false, true);
+                if (asked) Game.Adventure.GatePicker.Cancel(this);
+                asked = false;
                 return;
             }
-            if (on) return;
+            if (on || asked) return;
 
             // Game time: the pause menu stops the countdown.
             inside += Time.deltaTime;
@@ -85,6 +99,15 @@ namespace Game.Paths
 
             Show(0);
             Play(doneSound);
+            int gate = Game.Adventure.GatePicker.GateOf(gameStagesBool);
+            if (Game.Adventure.GatePicker.Asks(gate))
+            {
+                asked = true;
+                var back = Game.Adventure.GatePicker.Beside(transform.position, radius + 1.15f);
+                var way = transform.position - back;
+                Game.Adventure.GatePicker.Open(this, gate, () => SetOn(true, true), back, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
+                return;
+            }
             SetOn(true, true);
         }
 
@@ -95,6 +118,8 @@ namespace Game.Paths
             // The countdown is put right on the next frame it's back; switching it off now, while the gate itself is
             // being switched off, isn't allowed.
             shown = -1;
+            if (asked) Game.Adventure.GatePicker.Cancel(this);
+            asked = false;
             if (on) SetOn(false, false);
         }
 

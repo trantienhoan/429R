@@ -610,6 +610,7 @@ namespace Balls
                 // Every metre from a drop (up to SafeFromPits) is worth 10, every metre from a ball (up to 6) 2.
                 float score = Mathf.Min(drop, safe) * 10f + others * 2f;
                 if (PropAt(cand)) score -= 1000f;
+                if (cand.magnitude < tune.spawnClear) score -= 500f;
                 if (score > bestScore) { bestScore = score; best = cand; }
             }
             return best;

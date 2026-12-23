@@ -38,6 +38,8 @@ namespace Game.Runner
         public const int Kept = 10;
 
         private const string FileName = "Back_Road_Scores.json";
+        // Runs that took a pick-up (Stage Trials > Runner): their own list, so the board compares like with like.
+        private const string HelpedFileName = "Back_Road_Scores_Pickups.json";
 
         private static readonly List<Entry> best = new();
         // The save folder the board in memory was read from (another profile = read again).
@@ -72,11 +74,12 @@ namespace Game.Runner
 
         /// <summary>
         /// Adds a run and writes the file: its place on the board (0 = the best), or -1 if it didn't make it. A run as
-        /// good as one already there goes after it.
+        /// good as one already there goes after it. Helped (a run with pick-ups): on its own list, never on the board.
         /// </summary>
-        public static int Add(int score, int metres, int candies, int seconds)
+        public static int Add(int score, int metres, int candies, int seconds, bool helped = false)
         {
-            Read();
+            if (Game.Bonus.Practice.Refuse("score")) return -1;
+            if (!helped) Read();
             var entry = new Entry
             {
                 score = score,
@@ -88,11 +91,21 @@ namespace Game.Runner
                 playedAtUtc = DateTime.UtcNow.ToString("o"),
             };
             int place = 0;
+            if (helped)
+            {
+                var list = Load(Path.Combine(SaveManager.SaveFolder, HelpedFileName));
+                while (place < list.Count && list[place].score >= entry.score) place++;
+                if (place >= Kept) return -1;
+                list.Insert(place, entry);
+                if (list.Count > Kept) list.RemoveRange(Kept, list.Count - Kept);
+                Write(HelpedFileName, list);
+                return place;
+            }
             while (place < best.Count && best[place].score >= entry.score) place++;
             if (place >= Kept) return -1;
             best.Insert(place, entry);
             if (best.Count > Kept) best.RemoveRange(Kept, best.Count - Kept);
-            Write();
+            Write(FileName, best);
             Changed?.Invoke();
             return place;
         }
@@ -104,30 +117,36 @@ namespace Game.Runner
             if (readFrom == folder) return;
             readFrom = folder;
             best.Clear();
+            best.AddRange(Load(Path.Combine(folder, FileName)));
+        }
+
+        private static List<Entry> Load(string path)
+        {
+            var list = new List<Entry>();
             try
             {
-                string path = Path.Combine(folder, FileName);
-                if (!File.Exists(path)) return;
+                if (!File.Exists(path)) return list;
                 var board = JsonUtility.FromJson<Board>(File.ReadAllText(path));
-                if (board?.best == null) return;
+                if (board?.best == null) return list;
                 foreach (var e in board.best)
-                    if (e != null && best.Count < Kept) best.Add(e);
-                best.Sort((a, b) => b.score.CompareTo(a.score));
+                    if (e != null && list.Count < Kept) list.Add(e);
+                list.Sort((a, b) => b.score.CompareTo(a.score));
             }
             catch (Exception e)
             {
                 Debug.LogWarning("[Back Road] The scoreboard couldn't be read, it starts empty: " + e.Message);
             }
+            return list;
         }
 
-        private static void Write()
+        private static void Write(string name, List<Entry> list)
         {
             try
             {
                 Directory.CreateDirectory(SaveManager.SaveFolder);
-                string path = FilePath;
+                string path = Path.Combine(SaveManager.SaveFolder, name);
                 string temp = path + ".tmp";
-                File.WriteAllText(temp, JsonUtility.ToJson(new Board { best = new List<Entry>(best) }, true));
+                File.WriteAllText(temp, JsonUtility.ToJson(new Board { best = new List<Entry>(list) }, true));
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(temp, path);
             }

@@ -1,0 +1,384 @@
+diff --git a/Assets/Scripts/Menus/HealthWarning.cs b/Assets/Scripts/Menus/HealthWarning.cs
+index 66687114..d1675aaf 100644
+--- a/Assets/Scripts/Menus/HealthWarning.cs
++++ b/Assets/Scripts/Menus/HealthWarning.cs
+@@ -5,9 +5,11 @@ using UnityEngine.InputSystem;
+ namespace Game.Menus
+ {
+     /// <summary>
+-    /// Health and safety notice shown in front of the player when the game starts, once per launch, right after the
+-    /// opening (Opening Cutscene): the start menu (Save Slot Menu) waits until it has been closed. After a few seconds of reading time a
+-    /// trigger (or Enter/Space) closes it, and it fades away. If the player looks away it glides back in front of them.
++    /// Health and safety notice shown in front of the player when the game starts, once per launch, before the opening
++    /// (Opening Cutscene, whose camera jolts and flashes come after it has been read; Warning First): the start menu
++    /// (Save Slot Menu) waits until both are over. After a few seconds of reading time a trigger (or Enter/Space) closes
++    /// it, and it fades away. If the player looks away it glides back in front of them. The pause menu can't be opened
++    /// with the button while it shows (the trigger that would press Resume would close it too).
+     /// Tools > 429 Game > Menu > Set Up Health Warning builds it.
+     /// </summary>
+     public class HealthWarning : MonoBehaviour
+@@ -28,6 +30,17 @@ namespace Game.Menus
+         [SerializeField] private float followAngle = 35f;
+         [Tooltip("Seconds to fade in and out.")]
+         [SerializeField] private float fadeTime = 0.6f;
++        [Tooltip("Show the warning before the opening (its camera jolts, flashes and shaking come after the safety text). " +
++                 "Off = after it, as before 2026-12-23.")]
++        [SerializeField] private bool warningFirst = true;
++        [Tooltip("Grow the panel so the whole text shows at its biggest size (it shrank to 18 px, 12 mm at 1.5 m). Off = " +
++                 "the panel's own size.")]
++        [SerializeField] private bool fitToText = true;
++        [Tooltip("The warning's text. Empty = the panel's child called Body.")]
++        [SerializeField] private TMP_Text bodyText;
++        [Tooltip("Panel units kept under the text for the footer line.")]
++        [Min(0f)]
++        [SerializeField] private float footerRoom = 98f;
+ 
+         // The game scene can reload (the loop restarts after the boss); the notice is for the start of a play session.
+         private static bool shownThisLaunch;
+@@ -36,6 +49,8 @@ namespace Game.Menus
+         private bool closing;
+         private bool gliding;
+         private bool waitingForOpening;
++        private bool openingDone;
++        private bool blocking;
+ 
+         // The scene's notice, so others can wait for it (IsShowing).
+         private static HealthWarning current;
+@@ -46,6 +61,15 @@ namespace Game.Menus
+         /// </summary>
+         public static bool IsShowing => current != null && current.isActiveAndEnabled && current.panel != null;
+ 
++        /// <summary>The scene's warning while it shows (or waits for the opening), else null.</summary>
++        public static HealthWarning Current => IsShowing ? current : null;
++
++        /// <summary>
++        /// How much of the reading time is over (0..1): at 1 a trigger closes it. 0 while it isn't on screen.
++        /// </summary>
++        public float ReadProgress => panel == null || !panel.gameObject.activeSelf || closing ? 0f
++            : readingTime <= 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - shownAt) / readingTime);
++
+         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+         private static void ResetStatics()
+         {
+@@ -61,6 +85,7 @@ namespace Game.Menus
+         private void OnDestroy()
+         {
+             if (current == this) current = null;
++            Unblock();
+         }
+ 
+         /// <summary>The notice shows again (the game was reset to a new install).</summary>
+@@ -83,6 +108,7 @@ namespace Game.Menus
+ 
+         private void OnDisable()
+         {
++            Unblock();
+             // Only switch off our own button; a referenced action may be used elsewhere.
+             if (continueButton.reference == null) continueButton.action?.Disable();
+         }
+@@ -97,6 +123,12 @@ namespace Game.Menus
+             }
+ 
+             shownThisLaunch = true;
++            if (warningFirst)
++            {
++                Show();
++                return;
++            }
++            openingDone = true;
+             // The opening comes first (the start menu keeps waiting, as this is still on).
+             if (OpeningCutscene.TryStart())
+             {
+@@ -117,7 +149,13 @@ namespace Game.Menus
+             panel.interactable = false;
+             panel.blocksRaycasts = false;
+             if (continueText != null) continueText.enabled = false;
++            if (fitToText) FitText();
+             panel.gameObject.SetActive(true);
++            if (!blocking)
++            {
++                blocking = true;
++                PauseMenu.BlockOpening(this);
++            }
+             if (TryGetPlacement(out var position, out var rotation)) panel.transform.SetPositionAndRotation(position, rotation);
+         }
+ 
+@@ -127,18 +165,37 @@ namespace Game.Menus
+             {
+                 if (OpeningCutscene.IsPlaying) return;
+                 waitingForOpening = false;
++                // Warning First: it was read before the opening, which is over now; the start menu goes on.
++                if (warningFirst)
++                {
++                    enabled = false;
++                    return;
++                }
+                 Show();
+             }
+             // Unscaled time: the notice works the same if something pauses the game underneath it.
+             float step = fadeTime > 0f ? Time.unscaledDeltaTime / fadeTime : 1f;
+             bool ready = Time.unscaledTime - shownAt >= readingTime;
+             if (continueText != null) continueText.enabled = ready;
+-            if (ready && !closing && continueButton.action != null && continueButton.action.WasPressedThisFrame()) closing = true;
++            // The game paused (the headset taken off): the trigger is the pause menu's.
++            if (ready && !closing && !PauseMenu.IsPaused && continueButton.action != null && continueButton.action.WasPressedThisFrame())
++                closing = true;
+ 
+             panel.alpha = Mathf.MoveTowards(panel.alpha, closing ? 0f : 1f, step);
+             if (closing && panel.alpha <= 0f)
+             {
+                 panel.gameObject.SetActive(false);
++                Unblock();
++                // Read: now the opening (it starts black), and the start menu waits for it as this stays on.
++                if (!openingDone)
++                {
++                    openingDone = true;
++                    if (OpeningCutscene.TryStart())
++                    {
++                        waitingForOpening = true;
++                        return;
++                    }
++                }
+                 enabled = false;
+                 return;
+             }
+@@ -146,6 +203,34 @@ namespace Game.Menus
+             FollowGaze();
+         }
+ 
++        private void Unblock()
++        {
++            if (!blocking) return;
++            blocking = false;
++            PauseMenu.AllowOpening(this);
++        }
++
++        // The panel grows (or shrinks) round the whole text at its biggest size, its top where it was; the footer stays
++        // at the bottom (it's held there).
++        private void FitText()
++        {
++            if (bodyText == null)
++            {
++                var found = panel.transform.Find("Body");
++                if (found != null) bodyText = found.GetComponent<TMP_Text>();
++            }
++            if (bodyText == null || !(panel.transform is RectTransform rect)) return;
++            var b = bodyText.rectTransform;
++            // Held to the top, the box's top as built (it moves with the panel's top only).
++            if (b.anchorMin.y < 0.99f || b.anchorMax.y < 0.99f) return;
++            float width = b.rect.width;
++            if (width <= 0f) return;
++            float top = -b.offsetMax.y;
++            float lines = Mathf.Ceil(bodyText.GetPreferredValues(bodyText.text, width, float.PositiveInfinity).y) + 6f;
++            b.offsetMin = new Vector2(b.offsetMin.x, -top - lines);
++            rect.sizeDelta = new Vector2(rect.sizeDelta.x, top + lines + footerRoom);
++        }
++
+         // Stays put while you read, and glides back (no snapping, which is uncomfortable in VR) once you look away.
+         private void FollowGaze()
+         {
+diff --git a/Assets/Scripts/Menus/SaveNotice.cs b/Assets/Scripts/Menus/SaveNotice.cs
+index 37173eb3..2154ee66 100644
+--- a/Assets/Scripts/Menus/SaveNotice.cs
++++ b/Assets/Scripts/Menus/SaveNotice.cs
+@@ -1,4 +1,5 @@
+ using Game.Saving;
++using TMPro;
+ using UnityEngine;
+ using UnityEngine.UI;
+ 
+@@ -20,6 +21,12 @@ namespace Game.Menus
+         [SerializeField] private CanvasGroup loading;
+         [Tooltip("The save icon: slowly shows up and disappears, again and again, while the loading screen shows.")]
+         [SerializeField] private Graphic loadingIcon;
++        [Tooltip("\"Loading\": dots count up after it while it shows, so the wait can be seen. Empty = the loading " +
++                 "screen's child called Loading.")]
++        [SerializeField] private TMP_Text loadingText;
++        [Tooltip("Seconds per dot after \"Loading\" (0 = no dots, as written).")]
++        [Min(0f)]
++        [SerializeField] private float dotSeconds = 0.4f;
+ 
+         [Header("Saved sign")]
+         [SerializeField] private CanvasGroup saved;
+@@ -49,11 +56,18 @@ namespace Game.Menus
+         [Tooltip("Seconds to fade in and out.")]
+         [Min(0f)]
+         [SerializeField] private float fadeTime = 0.25f;
++        [Tooltip("The save icon never fades below this (0 = to nothing, as before 2026-12-23: for a moment only the words " +
++                 "showed).")]
++        [Range(0f, 1f)]
++        [SerializeField] private float iconLeast = 0.3f;
+ 
+         private bool loadingShown;
+         private float loadingSince;
+         private float savedUntil = -1f;
+         private float savedSince;
++        // "Loading" with 0..3 dots, made once (no new string while it shows), and how many show now.
++        private string[] loadingWords;
++        private int dotsShown = -1;
+ 
+         /// <summary>Whether the loading screen is up (or still fading out).</summary>
+         public bool IsLoadingShown => loadingShown || (loading != null && loading.gameObject.activeSelf && loading.alpha > 0f);
+@@ -63,6 +77,7 @@ namespace Game.Menus
+ 
+         private void Awake()
+         {
++            FitLoadingText();
+             PlaceSavedSign();
+             Hide(loading);
+             Hide(saved);
+@@ -76,6 +91,26 @@ namespace Game.Menus
+         }
+ #endif
+ 
++        // "Loading..." was never drawn (2026-12-23 audit): its line needs a little more than its box's height and its
++        // overflow cut it to nothing. It may now run past its box (it has room round it), and its dots count up.
++        private void FitLoadingText()
++        {
++            if (loadingText == null && loading != null)
++            {
++                var found = loading.transform.Find("Loading");
++                if (found != null) loadingText = found.GetComponent<TMP_Text>();
++            }
++            if (loadingText == null) return;
++            loadingText.overflowMode = TextOverflowModes.Overflow;
++            loadingText.textWrappingMode = TextWrappingModes.NoWrap;
++            string word = loadingText.text.TrimEnd('.', ' ');
++            if (string.IsNullOrEmpty(word)) word = "Loading";
++            // Each the same width (the missing dots are see-through), so the word doesn't slide as they count.
++            loadingWords = new string[4];
++            for (int i = 0; i < 4; i++) loadingWords[i] = word + new string('.', i) + "<alpha=#00>" + new string('.', 3 - i) + "<alpha=#FF>";
++            dotsShown = -1;
++        }
++
+         /// <summary>Moves the Saved sign to its Distance and Angles in front of the eyes (the setup menu calls it too).</summary>
+         public void PlaceSavedSign()
+         {
+@@ -123,6 +158,7 @@ namespace Game.Menus
+             float dt = Time.unscaledDeltaTime;
+             float step = fadeTime > 0f ? dt / fadeTime : 1f;
+             Fade(loading, loadingIcon, loadingShown, loadingSince, step);
++            CountDots();
+             // The Saved sign waits behind the loading screen.
+             Fade(saved, savedIcon, Time.unscaledTime < savedUntil && !loadingShown, savedSince, step);
+         }
+@@ -133,16 +169,26 @@ namespace Game.Menus
+             group.alpha = Mathf.MoveTowards(group.alpha, show ? 1f : 0f, step);
+             // The cauldron: from nothing to full and back to nothing, smoothly, every Pulse Seconds.
+             float phase = (Time.unscaledTime - since) / pulseSeconds;
+-            if (icon != null) icon.canvasRenderer.SetAlpha(0.5f - 0.5f * Mathf.Cos(phase * 2f * Mathf.PI));
++            if (icon != null) icon.canvasRenderer.SetAlpha(Mathf.Lerp(iconLeast, 1f, 0.5f - 0.5f * Mathf.Cos(phase * 2f * Mathf.PI)));
+             // Gone: not drawn at all.
+             if (!show && group.alpha <= 0f) group.gameObject.SetActive(false);
+         }
+ 
+-        // The cauldron starts from nothing each time its notice comes up.
+-        private static void StartPulse(Graphic icon, out float since)
++        // The dots after "Loading" count up while the loading screen shows: the game hasn't stopped.
++        private void CountDots()
++        {
++            if (loadingWords == null || loadingText == null || loading == null || !loading.gameObject.activeSelf) return;
++            int dots = dotSeconds > 0f ? Mathf.FloorToInt((Time.unscaledTime - loadingSince) / dotSeconds) % 4 : 3;
++            if (dots == dotsShown) return;
++            dotsShown = dots;
++            loadingText.text = loadingWords[dots];
++        }
++
++        // The cauldron starts from its faintest each time its notice comes up.
++        private void StartPulse(Graphic icon, out float since)
+         {
+             since = Time.unscaledTime;
+-            if (icon != null) icon.canvasRenderer.SetAlpha(0f);
++            if (icon != null) icon.canvasRenderer.SetAlpha(iconLeast);
+         }
+ 
+         private static void Hide(CanvasGroup group)
+diff --git a/Assets/Scripts/Menus/TutorialNotice.cs b/Assets/Scripts/Menus/TutorialNotice.cs
+index c989531d..f4dee8ea 100644
+--- a/Assets/Scripts/Menus/TutorialNotice.cs
++++ b/Assets/Scripts/Menus/TutorialNotice.cs
+@@ -74,6 +74,16 @@ namespace Game.Menus
+         [Tooltip("A title too long for one line (even at its smallest size) wraps onto a second line: the page grows by this " +
+                  "much and everything under the title moves down.")]
+         [SerializeField] private float titleSecondLine = 56f;
++        [Tooltip("Size each page to its text: the text's box as tall as its lines, the footer (the trigger line and page " +
++                 "number) under it, the panel round both. Off = the fixed heights above (before 2026-12-23, when a page " +
++                 "with no picture and 3+ lines printed its footer over its text).")]
++        [SerializeField] private bool fitToText = true;
++        [Tooltip("Kept under the text for the footer: the trigger line and the page number sit in it, a gap above them.")]
++        [Min(0f)]
++        [SerializeField] private float footerRoom = 80f;
++        [Tooltip("The text's box never grows taller than this; longer text gets smaller (down to its smallest auto size).")]
++        [Min(40f)]
++        [SerializeField] private float bodyMostHeight = 330f;
+ 
+         [Header("Timing")]
+         [Tooltip("Seconds a page shows before a trigger can turn it, so it gets read.")]
+@@ -145,6 +155,8 @@ namespace Game.Menus
+         private Vector2 titleMin;
+         private Vector2 titleMax;
+         private Vector2 pictureHome;
++        // The text's box height as built (the fixed layout's).
++        private float bodyTall;
+         // In front of the player: the way the page is (yaw round the head, degrees) and how much of its distance it is
+         // out (1 = all; less while something is in the way).
+         private float followYaw;
+@@ -156,6 +168,15 @@ namespace Game.Menus
+         /// <summary>Whether the tutorial is up (or still fading out).</summary>
+         public bool IsShowing => showing;
+ 
++        /// <summary>
++        /// How much of this page's reading time is over (0..1): at 1 a trigger turns the page. 0 while it isn't showing.
++        /// </summary>
++        public float ReadProgress => !showing || moving ? 0f
++            : readingTime <= 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - shownAt) / readingTime);
++
++        /// <summary>Whether the page showing floats above something (a board with an arrow), not in front of the player.</summary>
++        public bool IsAbove => showing && page < pages.Count && pages[page].Above != null;
++
+         /// <summary>The scene's tutorial notice, or null.</summary>
+         public static TutorialNotice Find() => FindAnyObjectByType<TutorialNotice>(FindObjectsInactive.Include);
+ 
+@@ -275,15 +296,23 @@ namespace Game.Menus
+             // Without a picture the panel is short and the text moves up.
+             var rect = (RectTransform)panel.transform;
+             float height = hasPicture ? tallHeight : string.IsNullOrEmpty(p.Body) ? titleOnlyHeight : shortHeight;
+-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height + extra);
++            height += extra;
+             if (body != null)
+             {
+                 var b = body.rectTransform;
+-                float tall = b.offsetMax.y - b.offsetMin.y;
++                if (bodyTall <= 0f) bodyTall = b.offsetMax.y - b.offsetMin.y;
++                float tall = bodyTall;
+                 float top = (hasPicture ? bodyTopTall : bodyTopShort) + extra;
++                // As tall as its lines (at its biggest size), the footer under it and the panel round them.
++                if (fitToText && !string.IsNullOrEmpty(p.Body))
++                {
++                    tall = BodyHeight(p.Body, b.rect.width);
++                    height = Mathf.Max(hasPicture ? height : 0f, top + tall + footerRoom);
++                }
+                 b.offsetMax = new Vector2(b.offsetMax.x, -top);
+                 b.offsetMin = new Vector2(b.offsetMin.x, -top - tall);
+             }
++            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
+             // Above something it's a wooden sign with an arrow; in front of the player, the dark panel.
+             bool board = p.Above != null;
+             if (arrow != null) arrow.gameObject.SetActive(board);
+@@ -299,6 +328,16 @@ namespace Game.Menus
+             shownAt = Time.unscaledTime;
+         }
+ 
++        // The height the text's lines take at its biggest size, from one line up to Body Most Height (past that, auto
++        // size makes it smaller to fit).
++        private float BodyHeight(string text, float width)
++        {
++            if (width <= 0f) return bodyTall;
++            float size = body.enableAutoSizing && body.fontSizeMax > 0f ? body.fontSizeMax : body.fontSize;
++            float lines = body.GetPreferredValues(text, width, float.PositiveInfinity).y;
++            return Mathf.Clamp(Mathf.Ceil(lines) + 4f, size * 1.3f, bodyMostHeight);
++        }
++
+         // A title that won't go on one line even at its smallest size (e.g. a whole sentence) wraps onto a second line:
+         // its band grows by Title Second Line, and that is returned (0 for a title that fits on one line, as before).
+         private float FitTitle(string text)

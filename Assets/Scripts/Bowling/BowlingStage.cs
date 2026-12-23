@@ -490,7 +490,13 @@ namespace Game.Bowling
 
         private static readonly int[] SlimesPerRound = { 1, 2, 4 };
         private int SlimesIn(int round) => SlimesPerRound[Mathf.Clamp(round, 1, 3) - 1] * PickTimes;
-        private int Need(int round) => Mathf.Max(1, Pick(roundStrikes, round, 1));
+        private int Need(int round) => Mathf.Max(1, Mathf.RoundToInt(Pick(roundStrikes, round, 1) * RackShare));
+
+        /// <summary>
+        /// The strikes a round asks of each slime, as a share of Round Strikes (never under 1). Set by gate 3's bonus with
+        /// its short times (Stage Trials > Bowling > Short Racks); 1 = as tuned.
+        /// </summary>
+        public float RackShare { get; set; } = 1f;
 
         // ------------------------------------------------------------------ the game
 
@@ -604,7 +610,8 @@ namespace Game.Bowling
             f.job = StartCoroutine(PoopJob(f, k));
         }
 
-        // A free lane that isn't its last one: the one it used least this round, then the one nearest the player's facing.
+        // A free lane that isn't its last one (unless it's the only one: gate 3's EASY has one lane, and round 1's slime needs
+        // 3 racks on it; until 2026-12-22 it never pooped a second one there): the one it used least this round, then the one nearest the player's facing.
         private int PickLane(Flyer f)
         {
             int best = -1, bestUses = int.MaxValue;
@@ -612,7 +619,7 @@ namespace Game.Bowling
             var forward = HeadForward();
             for (int k = 0; k < lanes.Length && k < 4; k++)
             {
-                if (lanes[k] == null || k == f.lastLane || !LaneFree(k, f)) continue;
+                if (lanes[k] == null || (k == f.lastLane && lanes.Length > 1) || !LaneFree(k, f)) continue;
                 int uses = f.uses[k];
                 float angle = Vector3.Angle(lanes[k].Direction, forward);
                 if (uses < bestUses || (uses == bestUses && angle < bestAngle))
@@ -705,6 +712,7 @@ namespace Game.Bowling
             set.OnResolved += OnSetResolved;
             set.OnCleared += OnSetCleared;
             sets.Add(set);
+            Game.Bonus.StageLog.Count("racks");
             f.poops++;
             f.lastLane = k;
             if (k < f.uses.Length) f.uses[k]++;
@@ -770,6 +778,7 @@ namespace Game.Bowling
             if (set == null || won || restored) return;
             // Strike / miss sounds (user, 2026-11-23): at the player, so they're heard from 18 m away; a rack left alone
             // (no ball reached it) stays quiet.
+            Game.Bonus.StageLog.Count(strike ? "strikes" : set.Knocked ? "racks missed" : "racks left");
             if (strike) PlayAtPlayer(strikeSound, strikeVolume);
             else if (set.Knocked) PlayAtPlayer(missSound, missVolume);
             var owner = Find(set.Owner as GiantFlyingSlime);

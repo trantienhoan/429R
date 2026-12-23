@@ -1,0 +1,103 @@
+using Game.Saving; using System; using System.Collections; using System.Collections.Generic; using System.Linq;
+using Game.Bonus; using Game.Adventure; using Game.Combat; using Game.Gates; using UnityEngine; using Object = UnityEngine.Object;
+// TEMPORARY (Claude, 2026-12-23): each gate won, then Home or the tree; deleted after it.
+public static partial class DreamBatchTest
+{
+    // A gate's Challenge won by its own test buttons, then the question at its end; the answer given; what came of it.
+    static IEnumerator WinGate(int n)
+    {
+        yield return OpenPicker(n); yield return Take("challenge"); yield return Until(() => Stage.Contains("Path " + n), 25f, "the Challenge of gate " + n + " starts"); float t = Time.realtimeSinceStartup, next = 0, tell = 0; Time.timeScale = 3; float most = n == 1 ? 330 : 200;
+        while (Time.realtimeSinceStartup - t < most && (Board == null || !Board.Ids.Contains("home")))
+        {
+            if (Game.Menus.TutorialNotice.Find() is { IsShowing: true } note) note.Close(); if (Time.timeScale == 0) Time.timeScale = 3; SetHp(120);
+            if (Time.time > next)
+            {
+                next = Time.time + 4f; foreach (var man in Object.FindObjectsByType<PumpkinBoxer>(FindObjectsSortMode.None)) if (man.Ready && !man.IsDown) man.TestKnockDown();
+                var v = Object.FindAnyObjectByType<Balls.BallValleyGate>(); if (v != null) { v.TestPocketAll(); v.TestBreakBlack(); }
+                var pot = Object.FindAnyObjectByType<Game.PlayGround.Cauldron>(); if (pot != null && pot.TakingIngredients) pot.TestPutRecipeIn(); else if (pot != null && pot.IsCooking) Game.PlayGround.CauldronDefence.Current?.TestSkipTo(.98f);
+                foreach (var e in Object.FindObjectsByType<EnemyHitDamage>(FindObjectsSortMode.None)) if (e.CompareTag("Enemy") && !e.IsDead) e.TakeBlast(30 * e.Toughness, e.BodyCenter, 0, true);
+                foreach (var gl in Object.FindObjectsByType<PumpkinBallBoss>(FindObjectsSortMode.None)) if (!gl.IsBroken) gl.Hit(40, gl.transform.position);
+                if (n == 1 && Game.GameStages.ActiveState() == "Path 1 ON") foreach (var f in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) if (f.ActiveStateName == "Rotate and Wait") { Log($"   {Time.realtimeSinceStartup - t:F0} s: eats {f.name}"); f.SendEvent("next"); }
+                foreach (var c in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) if (c.name.StartsWith("Treasure_Chest") && c.FsmName == "Health" && c.FsmVariables.FindFsmFloat("health") is { } hv && hv.Value > 0) hv.Value = 0;
+            }
+            if (n == 1)
+            {
+                var d = Game.PlayGround.CauldronDefence.Current; var pot = Object.FindAnyObjectByType<Game.PlayGround.Cauldron>();
+                if (d != null && d.Ring != null && d.Ring.Now == FairyRing.Step.Waiting) Stand(d.Ring.transform.position, d.Ring.transform.position + d.Ring.transform.forward);
+                if (d != null && d.Ring != null && d.Ring.Now == FairyRing.Step.Fighting) { if (!d.Ring.PlayerInside) Stand(d.Ring.transform.position, d.Ring.transform.position + d.Ring.transform.forward); d.Ring.TestBeatBugs(); }
+                if (Time.realtimeSinceStartup - tell > 20)
+                {
+                    tell = Time.realtimeSinceStartup; object G(string f) => d == null ? null : typeof(Game.PlayGround.CauldronDefence).GetField(f, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(d);
+                    Log($"   {tell - t:F0} s: defence {(d == null ? "-" : d.Step.ToString())} dish {G("dishIndex")} done {G("dishesDone")} over {G("over")} doomed {G("doomed")} running {G("running")} bosses {(G("dishBosses") as ICollection)?.Count} owed {(G("bossesOwed") as ICollection)?.Count} | pot {(pot == null ? "-" : pot.TakingIngredients ? "taking" : pot.IsCooking ? "cooking" : "waits")} | ring {(d == null || d.Ring == null ? "-" : d.Ring.Now + " " + d.Ring.WaveNow)} | enemies {Object.FindObjectsByType<EnemyHitDamage>(FindObjectsSortMode.None).Count(e => e.CompareTag("Enemy") && !e.IsDead)} | {Stage}, scale {Time.timeScale}");
+                }
+            }
+            yield return .2f;
+        }
+        Time.timeScale = 1; Check(Board != null && Board.Ids.Contains("home"), $"won, and asked ({Time.realtimeSinceStartup - t:F0} s): {BoardWords}, stage {Stage}"); yield return 1.2f; Look("gate" + n + "_won"); State("asked");
+    }
+    static IEnumerator GateHome2() => GateHome(2, 3);
+    static IEnumerator GateHome1() => GateHome(1);
+    static IEnumerator GateHome(params int[] these)
+    {
+        yield return Returning(); int wins = 0; Action<string> count = m => { if (m == PlayerEvents.GateWon) wins++; }; PlayerEvents.Milestone += count;
+        foreach (int n in these)
+        {
+            wins = 0; int seeds = Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.rooftop.pieceItem); yield return WinGate(n); if (Board == null) { yield return Again("next"); yield return Until(() => Stage == "Stage 1 - The Start", 25f, null); continue; }
+            Check(Board.Press("home") && Board != null, "home asks SURE first"); yield return .3f; Look("gate" + n + "_sure"); yield return .5f; Check(Board != null && Board.Press("home"), "home, sure"); yield return Until(() => GameObject.Find("Gate Home") == null && Stage == "Stage 1 - The Start" && Object.FindAnyObjectByType<Game.Paths.PathGate>() != null, 60f, "back on the start rooftop"); yield return 4f; Body(eye); Fists(false); State("home"); int left = Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.rooftop.pieceItem); Check(left == seeds, $"the gate's pieces were left: {seeds} before, {left} now"); Check(wins == 1, "the win was raised once: " + wins); Look("gate" + n + "_home"); Check(!Flag("Gate_" + n) && !Flag("The_Seed"), "nothing of the gate is left on"); Log("   free play: " + (FreePlay.WhyNot() ?? "can start"));
+        }
+        PlayerEvents.Milestone -= count;
+    }
+    static IEnumerator GateTree()
+    {
+        yield return Returning(); yield return WinGate(2); if (Board == null) yield break; bool extra = Board.Ids.Contains("extra"); Log("   the extra is offered: " + extra); if (extra) { yield return Press("extra"); yield return Until(() => DarumaStage.Running != null, 40f, "the Snowman Bridge comes"); var st = DarumaStage.Running; yield return Until(() => st == null || st.Started, 60f, "it runs"); if (st != null) Set(st, "endsAt", Time.time + 2f); yield return Until(() => Board != null, 40f, "asked again after the extra"); Log("   " + BoardWords); }
+        yield return Press("tree"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 60f, "the rooftop's pedestal"); State("rooftop"); Log($"   pieces {RooftopRest.Current?.Pieces}, health {RooftopRest.Current?.Health}"); Look("tree_rest");
+    }
+    // The extra stage of a gate WON, asked again, then home or the tree.
+    static IEnumerator ExtraWon(int n)
+    {
+        yield return Press("extra");
+        if (n == 2)
+        {
+            yield return Until(() => DarumaStage.Running != null, 40f, "the Snowman Bridge comes"); var st = DarumaStage.Running; yield return Until(() => st == null || st.Started, 60f, "it runs"); yield return Until(() => st == null || st.Singing && !st.Caught, 25f, null);
+            if (st != null) Stand(st.Host.transform.position + (st.PathStart.position - st.PathEnd.position).normalized * 1.3f, st.Host.transform.position);
+        }
+        else if (n == 3)
+        {
+            yield return Until(() => Game.Bowling.BowlingStage.Running != null, 60f, "the lanes"); var bo = Game.Bowling.BowlingStage.Running; yield return Until(() => bo == null || bo.LanePick != null && bo.PickingLanes, 60f, "the lanes to pick"); yield return 1.5f; if (bo != null) bo.LanePick.TestPunch(1); yield return 6f; Time.timeScale = 4;
+            for (int k = 0; k < 3; k++) { int phase = k + 1; yield return Until(() => bo == null || bo.Phase >= phase, 90f, "round " + phase); yield return 1.5f; if (bo != null) bo.DebugWinRound(); }
+        }
+        else
+        {
+            yield return Until(() => ShootingSlimesStage.Running != null, 60f, "Shooting Slimes comes"); var ss = ShootingSlimesStage.Running; yield return 6f; if (ss != null) ss.TestPick(false); Time.timeScale = 3; float t = Time.time;
+            yield return Until(() => ss == null || ss.Elapsed > 45, 60f, "45 s in"); if (ss != null) ss.TestSkip(60f);
+        }
+        float from = Time.realtimeSinceStartup;
+        while (Time.realtimeSinceStartup - from < 120 && !(Board != null && Board.Ids.Contains("home")))
+        {
+            SetHp(120); if (Game.Menus.TutorialNotice.Find() is { IsShowing: true } note) note.Close(); if (Time.timeScale == 0) Time.timeScale = 3;
+            foreach (var c in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) if (c.name.StartsWith("Treasure_Chest") && c.FsmName == "Health" && c.FsmVariables.FindFsmFloat("health") is { } hv && hv.Value > 0) hv.Value = 0;
+            yield return .5f;
+        }
+        Time.timeScale = 1; yield return 1f; Check(Board != null && Board.Ids.Contains("home") && !Board.Ids.Contains("extra"), $"asked again after the extra: {BoardWords}, bonus pieces {HutongGames.PlayMaker.Actions.SeedsIntoSoil.BonusPieces}"); Look("extra" + n);
+    }
+    static IEnumerator GateX2() => GateX(2, "home");
+    static IEnumerator GateX3() => GateX(3, "tree");
+    static IEnumerator GateX1() => GateX(1, "tree");
+    static IEnumerator GateX(int n, string then)
+    {
+        yield return Returning(); int wins = 0; Action<string> count = m => { if (m == PlayerEvents.GateWon) wins++; }; PlayerEvents.Milestone += count; int seeds = Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.rooftop.pieceItem);
+        yield return WinGate(n); if (Board == null) yield break; Check(Board.Ids.Contains("extra"), "the extra is offered"); yield return ExtraWon(n); if (Board == null) yield break; int bonus = HutongGames.PlayMaker.Actions.SeedsIntoSoil.BonusPieces; Check(bonus > 0, "the extra's own pieces: " + bonus);
+        if (then == "tree")
+        {
+            yield return Press("tree"); float t0 = Time.time;   // (Gate 3 ends with a chest: its Seed is eaten first.)
+            while (Time.time - t0 < 60 && !GateExit.Running) { foreach (var c in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) if (c.name.StartsWith("Treasure_Chest") && c.FsmName == "Health" && c.FsmVariables.FindFsmFloat("health") is { } hv && hv.Value > 0) hv.Value = 0; yield return .5f; }
+            yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 90f, "the rooftop's pedestal"); State("rooftop"); Log($"   pieces {RooftopRest.Current?.Pieces}, health {RooftopRest.Current?.Health}"); Check(RooftopRest.Current != null && RooftopRest.Current.Pieces == GateEnd.PathPieces + bonus, "the tree gets the gate's and the extra's pieces"); Look("tree" + n);
+        }
+        else
+        {
+            Check(Board.Press("home") && Board != null, "home asks SURE first"); yield return .8f; Check(Board != null && Board.Press("home"), "home, sure"); yield return Until(() => GameObject.Find("Gate Home") == null && Stage == "Stage 1 - The Start" && Object.FindAnyObjectByType<Game.Paths.PathGate>() != null, 60f, "back on the start rooftop"); yield return 4f; Body(eye);
+            int left = Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.rooftop.pieceItem); Check(left == seeds, $"the pieces were left: {seeds} before, {left} now"); Check(HutongGames.PlayMaker.Actions.SeedsIntoSoil.BonusPieces == 0, "no bonus pieces wait for the next tree: " + HutongGames.PlayMaker.Actions.SeedsIntoSoil.BonusPieces); Check(!Flag("Gate_" + n) && !Flag("The_Seed"), "nothing of the gate is left on"); Log("   free play: " + (FreePlay.WhyNot() ?? "can start"));
+        }
+        Check(wins == 1, "the win was raised once: " + wins); PlayerEvents.Milestone -= count;
+    }
+}

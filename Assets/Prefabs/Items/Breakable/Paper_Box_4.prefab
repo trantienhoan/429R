@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 7256514591604112763}
   - component: {fileID: 5099334771320963228}
   - component: {fileID: 4123083146342758967}
+  - component: {fileID: 4191861408555894513}
   m_Layer: 0
   m_Name: Paper_Box_4
   m_TagString: Weapon
@@ -1610,6 +1611,35 @@ MonoBehaviour:
   healthFsm: Health
   healthVariable: health
   shieldTag: Fairy_Shield
+--- !u!114 &4191861408555894513
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 936478556243301555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b171b9258a93944bab7733b5a1c5349, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SpitterBox
+  chance: 0.1
+  healthFsm: Health
+  healthVariable: health
+  shieldTag: Fairy_Shield
+  pieces:
+  - mesh: {fileID: -66562158882392910, guid: efdd3ea6073fe9b4f9b1001bf940af76, type: 3}
+    position: {x: -9.313226e-10, y: 0.15738207, z: 0.000000092200935}
+    bounds:
+      m_Center: {x: 0, y: 0.00023165345, z: 0}
+      m_Extent: {x: 0.22465385, y: 0.041011736, z: 0.17246808}
+    kind: 1
+  - mesh: {fileID: -95015206458599763, guid: efdd3ea6073fe9b4f9b1001bf940af76, type: 3}
+    position: {x: 0, y: 0.064464815, z: 0.00000009033829}
+    bounds:
+      m_Center: {x: 0, y: -0.001945259, z: -0.000000014901161}
+      m_Extent: {x: 0.21946883, y: 0.05408244, z: 0.1658821}
+    kind: 0
 --- !u!1 &1313423099482197647
 GameObject:
   m_ObjectHideFlags: 0

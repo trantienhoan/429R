@@ -8,6 +8,8 @@
 # Only the texels of those props' UV islands change (print_masks.npz, drawn from the models' UVs in Unity); everything
 # else stays as in the Halloween atlas. Reads the Halloween atlas, so it can run again any time.
 #   uv run --python 3.12 --no-project --with pillow --with numpy --with scipy python -I xmas_prints.py [--preview]
+# 2026-12-22: the three paintings (Picture_Hang_1, _2, _3) are now the user's own pictures, put in by xmas_pictures.py.
+# This script starts again from the Halloween atlas, so it takes them out: run xmas_pictures.py --apply after it.
 import math
 import random
 import sys

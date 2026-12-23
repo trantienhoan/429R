@@ -116,11 +116,35 @@ namespace Game.Locomotion
             Hold(false);
         }
 
+        private bool off;
+
+        /// <summary>
+        /// Off while the game moves the player about with no floor under them for a moment (Free Play, between two places):
+        /// nothing counts as a fall, and one that had begun is forgotten.
+        /// </summary>
+        public bool Off
+        {
+            get => off;
+            set
+            {
+                if (off == value) return;
+                off = value;
+                fellAt = -1f;
+                dropping = false;
+                Hold(false);
+                stood.Clear();
+                // (Wherever they are now, they were put there.)
+                lastUnder = Vector3.down * 9999f;
+                hasLast = true;
+            }
+        }
+
         // The player teleported themselves: landing over an edge counts as stepping in.
         private void OnTeleported(LocomotionProvider _) => teleportedAt = Time.time;
 
         private void Update()
         {
+            if (off) return;
             if (fellAt >= 0f)
             {
                 fellAt += Time.deltaTime;

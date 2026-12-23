@@ -130,7 +130,7 @@ namespace Game.EditorTools
 
         // ---------- one roadside piece ----------
 
-        private static BackRoadSide.Piece Bake(BackRoadSide side, float width, float length, BackRoadLook look, int seed, int number, StringBuilder report)
+        internal static BackRoadSide.Piece Bake(BackRoadSide side, float width, float length, BackRoadLook look, int seed, int number, StringBuilder report)
         {
             var rnd = new System.Random(seed);
             float R() => (float)rnd.NextDouble();
@@ -277,7 +277,7 @@ namespace Game.EditorTools
         }
 
         // How far the model reaches out round its middle at this height (m).
-        private static float Footprint(GameObject model, float height)
+        internal static float Footprint(GameObject model, float height)
         {
             Parts(model, out var b);
             if (b.size.y <= 0.001f) return 0.3f;
@@ -285,7 +285,7 @@ namespace Game.EditorTools
         }
 
         // Puts a model on the field: its bottom on the ground at pos, turned yaw degrees, height metres tall.
-        private static bool Place(GameObject model, Vector3 pos, float yaw, float height, System.Action<Material, CombineInstance> add, out Bounds bounds)
+        internal static bool Place(GameObject model, Vector3 pos, float yaw, float height, System.Action<Material, CombineInstance> add, out Bounds bounds)
         {
             var parts = Parts(model, out bounds);
             if (parts.Count == 0 || bounds.size.y <= 0.001f) return false;
@@ -304,7 +304,7 @@ namespace Game.EditorTools
         }
 
         // The snow field: flat at the road's top, from its edges out Field Width each side; UVs as the road floor's.
-        private static Mesh FieldMesh(float half, float fieldWidth, float length)
+        internal static Mesh FieldMesh(float half, float fieldWidth, float length)
         {
             var v = new List<Vector3>();
             var uv = new List<Vector2>();

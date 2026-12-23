@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 5515425394163378677}
   - component: {fileID: 1189517146724925948}
   - component: {fileID: 3264293959669653123}
+  - component: {fileID: 1947814396191286330}
   m_Layer: 0
   m_Name: Paper_Box_0
   m_TagString: Weapon
@@ -1619,6 +1620,10 @@ MonoBehaviour:
   power: 1
   damage: 1
   thrownBonus: 1
+  stunSeconds: 0
+  knockBackTimes: 0
+  hitSounds: []
+  hitVolume: 0.9
 --- !u!114 &3264293959669653123
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1651,9 +1656,22 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 1
   wieldedShare: 1
   settleSeconds: 0
+--- !u!114 &1947814396191286330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 936478556243301555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1732669887e1d7046a7fdac6d7411711, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.PaidBox
 --- !u!1 &1342263969777754523
 GameObject:
   m_ObjectHideFlags: 0

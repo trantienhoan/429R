@@ -35,6 +35,9 @@ namespace HutongGames.PlayMaker.Actions
         // The round's component (a Bonus Round or a Paint Bees Round: see IBonusGame).
         private Component running;
 
+        // The board asking whether to play it (the shorter Adventure's offers), while it's up.
+        private Game.Adventure.BonusOffer asking;
+
         public override void Reset()
         {
             round = null;
@@ -45,7 +48,10 @@ namespace HutongGames.PlayMaker.Actions
 
         public override void OnEnter()
         {
-            bool byPlay = BonusRound.Earned;
+            asking = null;
+            // With the shorter Adventure on it's offered first (or was, before the player left the game).
+            var offer = always.Value ? null : Game.Adventure.BonusOffer.For(round.Value);
+            bool byPlay = BonusRound.Earned || Game.Adventure.BonusOffer.Waits(offer);
             bool earned = byPlay || always.Value;
             BonusRound.ForgetStage();
             // No stage, no chest to let the giant out: no round (it would wait for good).
@@ -54,6 +60,16 @@ namespace HutongGames.PlayMaker.Actions
                 Done();
                 return;
             }
+            if (offer != null)
+            {
+                asking = new Game.Adventure.BonusOffer(offer, () => { asking = null; Play(byPlay); }, () => { asking = null; Done(); });
+                return;
+            }
+            Play(byPlay);
+        }
+
+        private void Play(bool byPlay)
+        {
             stage.Value.SetActive(true);
             var at = stage.Value.transform.position;
             var stuff = FsmVariables.GlobalVariables.FindFsmGameObject("CurrentlySpawnedStuffs");
@@ -71,6 +87,7 @@ namespace HutongGames.PlayMaker.Actions
 
         public override void OnUpdate()
         {
+            if (asking != null) return;
             // Not while the player is down (coins in the air, getting up, dead): ending gives the stats back (Special Stage
             // Stats), which would heal a player at 0 health and pop the Level Up Notice over them, and after a game over
             // it would move GAMESTAGES on to the next checkpoint. Dead: the Game Over takes the round away instead.
@@ -85,6 +102,8 @@ namespace HutongGames.PlayMaker.Actions
 
         public override void OnExit()
         {
+            if (asking != null) asking.Close();
+            asking = null;
             // Over, or left early (e.g. game over): the round goes (the field goes with the next state's clean-up).
             if (running != null) Object.Destroy(running.gameObject);
             running = null;

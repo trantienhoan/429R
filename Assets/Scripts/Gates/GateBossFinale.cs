@@ -94,7 +94,7 @@ namespace Game.Gates
             if (exited) return;
             exited = true;
             if (seedAt != null) at = seedAt(at);
-            GateExit.Begin(gameObject, seedPrefab, at, log);
+            Game.Adventure.GateEnd.AskThen(Game.Adventure.GateEnd.PathPieces, () => GateExit.Begin(gameObject, seedPrefab, at, log));
         }
     }
 }

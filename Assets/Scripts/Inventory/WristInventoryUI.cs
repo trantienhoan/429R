@@ -191,6 +191,7 @@ namespace Game.Inventory
 
         private bool ShouldShow()
         {
+            if (Dreamland.DreamSession.IsAway || Bonus.Practice.On) return false; // outside the campaign: nothing is put in or taken out
             if (forceShow) return true;
             switch (showMode)
             {

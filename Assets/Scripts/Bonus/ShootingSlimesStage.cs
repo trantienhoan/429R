@@ -142,6 +142,19 @@ namespace Game.Bonus
         public int SlimesOut => CountOut();
         /// <summary>Flying slimes that slammed into the face, and that were popped by the player.</summary>
         public int FaceHits { get; private set; }
+        /// <summary>Flying slimes spat, and shots stopped by an arrow into the mouth.</summary>
+        public int Shots { get; private set; }
+        public int Interrupts { get; private set; }
+        /// <summary>Big slimes with a shot on its way now.</summary>
+        public int Telling
+        {
+            get
+            {
+                int n = 0;
+                foreach (var t in tells) if (t != null && t.Active) n++;
+                return n;
+            }
+        }
 
         private GameObject seedPrefab;
         private Vector3 seedSpot;
@@ -154,6 +167,8 @@ namespace Game.Bonus
         private bool leaving;
         private readonly List<GiantSlime> giants = new();
         private readonly List<float> nextSpit = new();
+        // Each big slime's shot under way (Stage Trials > Slimes; null: it spits at once, as before).
+        private readonly List<SpitTell> tells = new();
         private readonly List<SlimeBomber> sent = new();
         private readonly List<GameObject> frozen = new();
         private AudioSource music;
@@ -201,6 +216,7 @@ namespace Game.Bonus
         {
             if (Running == null) Running = this;
             SlimeBomber.FaceHit += OnFaceHit;
+            LightArrow.HitAt += OnArrowHit;
             StartCoroutine(Play());
         }
 
@@ -208,6 +224,7 @@ namespace Game.Bonus
         {
             Game.Runner.WorldEdgeHold.Release(this);
             SlimeBomber.FaceHit -= OnFaceHit;
+            LightArrow.HitAt -= OnArrowHit;
             FallOutOfWorld.Fell -= OnFell;
             if (away)
             {
@@ -279,6 +296,7 @@ namespace Game.Bonus
             Status("SURVIVE!");
             PlayAt(goSound, head != null ? head.position : transform.position, 0.9f);
             StartSong();
+            StageLog.Begin(this, "Shooting Slimes", Hard ? "Hard" : "Easy");
 
             // The first big slime falls out of the sky in front.
             var first = MakeGiant(GroundSpot(RingSpot(0f, true)));
@@ -289,7 +307,11 @@ namespace Game.Bonus
             while (Elapsed < roundSeconds)
             {
                 bool down = PlayerDown();
-                if (down && !wasDown) PopAll();
+                if (down && !wasDown)
+                {
+                    PopAll();
+                    NoShots();
+                }
                 wasDown = down;
                 if (!down && !GateExit.Paused())
                 {
@@ -309,6 +331,12 @@ namespace Game.Bonus
             // Survived: every big slime gives its pieces.
             Won = true;
             PopAll();
+            NoShots();
+            StageLog.Count("shots", Shots);
+            StageLog.Count("stopped", Interrupts);
+            StageLog.Count("face hits", FaceHits);
+            StageLog.Count("pieces", (Hard ? hardPieces : easyPieces) * giants.Count);
+            StageLog.End("won");
             FadeSong(2f);
             PlayAt(winSound, head != null ? head.position : transform.position, 1f);
             if (winEffect != null && head != null)
@@ -356,10 +384,15 @@ namespace Game.Bonus
         {
             int index = giants.IndexOf(g);
             if (index >= 0) nextSpit[index] = Elapsed + firstSpitAfter;
+            var tell = index >= 0 ? tells[index] : null;
             while (g != null && !Won && !leaving)
             {
                 yield return g.RunTo(GroundSpot(RingSpot(Random.Range(-110f, 110f), false)));
+                if (tell != null) tell.Sitting = true;
                 yield return new WaitForSeconds(Random.Range(sitBetween.x, sitBetween.y));
+                // It stays while its mouth is open (a shot on its way), and while it swallows one.
+                while (tell != null && tell.Busy && !Won) yield return null;
+                if (tell != null) tell.Sitting = false;
             }
         }
 
@@ -390,6 +423,7 @@ namespace Game.Bonus
             made.Unbreakable = true;
             giants.Add(made);
             nextSpit.Add(float.MaxValue);
+            tells.Add(SpitTell.Make(made));
             return made;
         }
 
@@ -401,16 +435,69 @@ namespace Game.Bonus
             for (int i = 0; i < giants.Count; i++)
             {
                 var g = giants[i];
+                var tell = tells[i];
+                if (g != null && tell != null && tell.Busy)
+                {
+                    // Its shot is on its way: an arrow into the mouth stops it; else it comes, if there's still room for it.
+                    if (tell.Active && Swallowed(tell)) Stopped(i);
+                    else if (tell.Tick(Time.deltaTime) && CountOut() + Telling < most) Spit(g);
+                    continue;
+                }
                 if (g == null || Elapsed < nextSpit[i]) continue;
+                // (With the tell it waits till it sits: it can't be aimed at while it hops.)
+                if (tell != null && !tell.Sitting) continue;
                 nextSpit[i] = Elapsed + Random.Range(spitEvery.x, spitEvery.y) / times;
-                if (CountOut() >= most) continue;
-                Spit(g);
+                // The ones on their way count too: the place is kept for them.
+                if (CountOut() + Telling >= most) continue;
+                if (tell != null) tell.Begin(Hard ? StageTrials.I.slimes.tellSeconds.y : StageTrials.I.slimes.tellSeconds.x);
+                else Spit(g);
             }
+        }
+
+        // An arrow that flies into this open mouth now.
+        private static bool Swallowed(SpitTell tell)
+        {
+            for (int i = LightArrow.Flying.Count - 1; i >= 0; i--)
+            {
+                var arrow = LightArrow.Flying[i];
+                if (arrow == null || !tell.Takes(arrow.Was, arrow.transform.position)) continue;
+                arrow.Swallow(arrow.transform.position);
+                return true;
+            }
+            return false;
+        }
+
+        // One that hit the slime's face first, right in front of the mouth, counts too (its body is a box round it).
+        private void OnArrowHit(LightArrow arrow, Vector3 at)
+        {
+            if (Won || leaving || PlayerDown() || GateExit.Paused()) return;
+            for (int i = 0; i < tells.Count; i++)
+            {
+                if (giants.Count <= i || giants[i] == null || tells[i] == null || !tells[i].Active) continue;
+                var way = (arrow.transform.position - arrow.Was).sqrMagnitude > 0.0001f ? (arrow.transform.position - arrow.Was).normalized : arrow.transform.forward;
+                if (!tells[i].Takes(at, at + way * giants[i].Size * 0.6f)) continue;
+                Stopped(i);
+                return;
+            }
+        }
+
+        // This shot is off, once: it gulps, and its next one comes later.
+        private void Stopped(int i)
+        {
+            if (!tells[i].Stop()) return;
+            Interrupts++;
+            nextSpit[i] = Mathf.Max(nextSpit[i], Elapsed) + StageTrials.I.slimes.calmSeconds;
+        }
+
+        private void NoShots()
+        {
+            foreach (var t in tells) if (t != null) t.Cancel();
         }
 
         private void Spit(GiantSlime g)
         {
             if (bomber == null || head == null) return;
+            Shots++;
             g.Spit();
             var mouth = g.Mouth;
             var made = Instantiate(bomber, mouth, Quaternion.identity, transform);
@@ -469,7 +556,7 @@ namespace Game.Bonus
             yield return BonusPieces.Fly(piece, from, transform, pieceEffect, pieceSound, () =>
             {
                 PiecesWon++;
-                Status("YOU MADE IT!\n<size=70%>+" + PiecesWon + " pieces of the Seed</size>");
+                Status(Practice.On ? "YOU MADE IT!" : "YOU MADE IT!\n<size=70%>+" + PiecesWon + " pieces of the Seed</size>");
             });
         }
 
@@ -484,6 +571,23 @@ namespace Game.Bonus
             MovePlayer(returnSpot, returnYaw);
             away = false;
             if (fade != null) fade.FadeIn(0.8f);
+            bool home = false;
+            if (Game.Adventure.GateEnd.Asks)
+            {
+                var next = Game.Adventure.GateEnd.Answer.None;
+                yield return Game.Adventure.GateEnd.Ask(0, Game.Adventure.GateEnd.Pieces(Game.Adventure.GateEnd.PathPieces), a => next = a);
+                if (next == Game.Adventure.GateEnd.Answer.None) yield break;
+                home = next == Game.Adventure.GateEnd.Answer.Home;
+                if (home) Game.Adventure.GateEnd.GoHome();
+            }
+            if (home || Practice.On)
+            {
+                // Home from here, or a game outside the campaign: no seed, no rooftop.
+                Ended?.Invoke(this, PiecesWon);
+                if (Running == this) Running = null;
+                Destroy(gameObject);
+                yield break;
+            }
             var end = new GameObject("Shooting Slimes Seed Exit");
             var holder = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("CurrentlySpawnedStuffs");
             if (holder != null && holder.Value != null) end.transform.SetParent(holder.Value.transform, false);
@@ -500,8 +604,9 @@ namespace Game.Bonus
         {
             if (easyStand != null) easyStand.gameObject.SetActive(true);
             if (hardStand != null) hardStand.gameObject.SetActive(true);
-            Label(easyStand, "EASY BOW\n<size=70%>+" + easyPieces * (moreGiantsAt.Length + 1) + " pieces</size>", new Color(0.55f, 1f, 0.55f));
-            Label(hardStand, "HARD BOW\n<size=70%>x" + hardTimes.ToString("0.#") + " slimes  +" + hardPieces * (moreGiantsAt.Length + 1) + " pieces</size>",
+            bool fun = Practice.On;   // (no pieces outside the campaign)
+            Label(easyStand, "EASY BOW" + (fun ? "" : "\n<size=70%>+" + easyPieces * (moreGiantsAt.Length + 1) + " pieces</size>"), new Color(0.55f, 1f, 0.55f));
+            Label(hardStand, "HARD BOW\n<size=70%>x" + hardTimes.ToString("0.#") + " slimes" + (fun ? "" : "  +" + hardPieces * (moreGiantsAt.Length + 1) + " pieces") + "</size>",
                 new Color(1f, 0.55f, 0.45f));
         }
 
@@ -663,6 +768,7 @@ namespace Game.Bonus
         {
             Game.Runner.WorldEdgeHold.Release(this);   // (it closes once the player is back inside)
             FallOutOfWorld.Fell -= OnFell;
+            NoShots();
             var spot = startSpot != null ? startSpot : transform;
             if (FallOutOfWorld.ReturnSpot.HasValue && (FallOutOfWorld.ReturnSpot.Value - spot.position).sqrMagnitude < 0.01f)
                 FallOutOfWorld.ReturnSpot = null;

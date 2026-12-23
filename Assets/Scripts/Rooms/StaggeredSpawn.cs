@@ -25,6 +25,12 @@ namespace Game.Rooms
 
         public IReadOnlyList<GameObject> Points => points;
 
+        /// <summary>Set for one room: the points it says yes to stay empty this time (an Adventure room variant's).</summary>
+        public static System.Func<GameObject, bool> Skip;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Skip = null;
+
         private void OnEnable()
         {
             StartCoroutine(LetGo());
@@ -45,7 +51,7 @@ namespace Game.Rooms
                 for (int n = 0; n < perFrame && next < points.Length; next++)
                 {
                     var point = points[next];
-                    if (point == null || point.activeSelf) continue;
+                    if (point == null || point.activeSelf || (Skip != null && Skip(point))) continue;
                     int children = point.transform.childCount;
                     point.SetActive(true);
                     justOn.Add((point, children));

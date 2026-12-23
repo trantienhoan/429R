@@ -86,6 +86,16 @@ namespace Game.PlayGround
         /// </summary>
         public static System.Action<Rigidbody, Collision, Vector3> BallHit;
 
+        /// <summary>
+        /// Set by a stage while it runs (gate 3's bonus bowling, Stage Trials > Bowling > Help): how much of the steering
+        /// at the let-go is used; under 1 it doesn't home on the way either (the homing alone brings every ball onto the
+        /// head pin, so half of it felt no different). 1 = as tuned, 0 = it rolls exactly as thrown.
+        /// </summary>
+        public static float HelpShare { get; set; } = 1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetHelp() => HelpShare = 1f;
+
         // Its velocity at the last physics step (the collision has already changed it by the time it's reported).
         private Vector3 lastVelocity;
 
@@ -170,11 +180,12 @@ namespace Game.PlayGround
                 var toPins = Vector3.ProjectOnPlane(aim.Value - body.position, floorNormal);
                 if (toPins.sqrMagnitude > 0.01f && (lane.HasValue || Vector3.Angle(direction, toPins) <= aimAngle))
                 {
-                    direction = Vector3.Slerp(direction, toPins.normalized, steer).normalized;
-                    homingOn = homing > 0f;
+                    direction = Vector3.Slerp(direction, toPins.normalized, steer * HelpShare).normalized;
+                    homingOn = homing > 0f && HelpShare >= 1f;
                     homeTo = aim.Value;
                 }
             }
+            Game.Bonus.StageLog.Count("bowls");
             speed = Mathf.Clamp(speed, minRollSpeed, Mathf.Max(minRollSpeed, maxRollSpeed));
 
             float mostHook = maxHookSpin * 2f * Mathf.PI;

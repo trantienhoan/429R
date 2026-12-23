@@ -1,0 +1,210 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Game.Combat;
+using Game.Enemies;
+using Game.Saving;
+using HutongGames.PlayMaker;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using Object = UnityEngine.Object;
+
+// TEMPORARY (Claude, 2026-12-22): deleted after the test.
+public static partial class DreamBatchTest
+{
+    const string Profile = "_claude_test";
+    const string Key = "DBT.On";
+    const string Out = "C:/Users/Admin/AppData/Local/Temp/claude/s/530733893845/scratchpad/";
+    const string B = "Assets/Prefabs/Items/Breakable/";
+    const BindingFlags Any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static;
+    static float at, since; static int boot;
+    static readonly Dictionary<string, int> errors = new();
+    static IEnumerator run; static float waitUntil;
+
+    static readonly string[] Menus = File.Exists(Out + "menus.txt") ? File.ReadAllLines(Out + "menus.txt").Where(l => l.Length > 0).ToArray() : Array.Empty<string>();
+
+    static void Log(string s) => File.AppendAllText(Out + "cp.log", $"[{Time.realtimeSinceStartup:F1}] {s}\n");
+    static void Check(bool ok, string what) => Log((ok ? "PASS " : "FAIL ") + what);
+    static string Md5(string p) => BitConverter.ToString(System.Security.Cryptography.MD5.Create().ComputeHash(File.ReadAllBytes(p))).Substring(0, 11);
+
+    public static void Run()
+    {
+        File.WriteAllText(Out + "cp.log", "");
+        EditorSceneManager.OpenScene("Assets/Scenes/2 Game Scene.unity");
+        AssetDatabase.Refresh();
+        foreach (var m in Menus) Log($"menu {m}: {EditorApplication.ExecuteMenuItem(m)}");
+        DeleteSaves(); if (!File.Exists(Out + "keep_gallery.txt") && Directory.Exists(Out + "gallery")) Directory.Delete(Out + "gallery", true);
+        SessionState.SetBool(Key, true);
+        EditorApplication.isPlaying = true;
+    }
+
+    [InitializeOnLoadMethod]
+    static void Hook()
+    {
+        if (!Application.isBatchMode || !SessionState.GetBool(Key, false)) return;
+        Application.logMessageReceived += OnLog;
+        EditorApplication.playModeStateChanged += c =>
+        {
+            if (c == PlayModeStateChange.EnteredPlayMode) { since = Time.realtimeSinceStartup; EditorApplication.update += Tick; }
+            if (c == PlayModeStateChange.EnteredEditMode)
+            {
+                DeleteSaves();
+                foreach (var e in errors.OrderByDescending(e => e.Value).Take(25)) File.AppendAllText(Out + "cp.log", $"   x{e.Value} {e.Key}\n");
+                File.AppendAllText(Out + "cp.log", "ALL DONE\n");
+                EditorApplication.Exit(0);
+            }
+        };
+    }
+
+    static void OnLog(string text, string stack, LogType type)
+    {
+        if (text.StartsWith("[Practice]")) Log("   . " + text);
+        if (type == LogType.Exception || type == LogType.Error)
+        {
+            string k = type + ": " + text.Split('\n')[0] + " | " + stack.Split('\n').FirstOrDefault(l => l.Contains("Assets/"));
+            if (!errors.ContainsKey(k)) { errors[k] = 0; Log("FIRST " + k); }
+            errors[k]++;
+        }
+    }
+
+    static void DeleteSaves()
+    {
+        var dir = Path.Combine(Application.persistentDataPath, "Saves", Profile);
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+    }
+
+    static void End(string why) { Log("END: " + why); EditorApplication.update -= Tick; EditorApplication.isPlaying = false; }
+
+    static volatile float beat; static string lastStage = ""; static bool watched;
+    // No heartbeat for 75 s: says so and stops this hidden Unity (it would only sit there).
+    static void Watch() { if (watched) return; watched = true; var from = System.Diagnostics.Stopwatch.StartNew(); float last = -1; var t = new System.Threading.Thread(() => { while (true) { System.Threading.Thread.Sleep(1000); if (beat != last) { last = beat; from.Restart(); } else if (from.Elapsed.TotalSeconds > 75) { File.AppendAllText(Out + "cp.log", "HUNG: no frame for 75 s after " + last + " in " + lastStage + "\n"); System.Diagnostics.Process.GetCurrentProcess().Kill(); } } }) { IsBackground = true }; t.Start(); }
+    static void Tick()
+    {
+        beat = Time.realtimeSinceStartup; Watch(); { string st = ""; try { st = Game.GameStages.ActiveState() + " boot " + boot; } catch { } if (st != lastStage) { lastStage = st; File.AppendAllText(Out + "stages.log", $"[{beat:F1}] {st}\n"); } }
+        try
+        {
+            if (!EditorApplication.isPlaying) return;
+            float now = Time.realtimeSinceStartup;
+            if (now - since > 520f) { End("timeout"); return; }
+            if (!Boot(now)) return;
+            var notice = Game.Menus.TutorialNotice.Find(); if (notice != null && notice.IsShowing) { Log($"   notice closed ({(Game.Dreamland.DreamSession.IsAway ? "AWAY" : "rooftop")}) at {Head.position:F1}"); notice.Close(); }
+            run ??= Flat((IEnumerator)typeof(DreamBatchTest).GetMethod(File.ReadAllText(Out + "which.txt").Trim(), Any).Invoke(null, null));
+            if (now < waitUntil) return;
+            if (!run.MoveNext()) { End("ok"); return; }
+            waitUntil = run.Current is float f ? now + f : now;
+        }
+        catch (Exception e) { Log("TEST ERROR " + e); End("error"); }
+    }
+
+    static bool Boot(float now)
+    {
+        switch (boot)
+        {
+            case 0: Application.runInBackground = true; Game.FaceWorkshop.FaceGallery.TestRoot = Out + "gallery"; SaveManager.Profile = Profile; boot = 1; at = now; return false;
+            case 1:
+                var cut = Object.FindAnyObjectByType<Game.Menus.OpeningCutscene>();
+                var skip = typeof(Game.Menus.OpeningCutscene).GetField("skipping", Any);
+                if (cut != null && !(bool)skip.GetValue(cut))
+                {
+                    skip.SetValue(cut, true); cut.StopAllCoroutines();
+                    cut.StartCoroutine((IEnumerator)typeof(Game.Menus.OpeningCutscene).GetMethod("SkipOut", Any).Invoke(cut, null));
+                }
+                if (!Game.Menus.OpeningCutscene.IsPlaying && now - at > 1f) { boot = 2; at = now; }
+                return false;
+            case 2:
+                var late = Object.FindAnyObjectByType<Game.Menus.OpeningCutscene>(); var skip2 = typeof(Game.Menus.OpeningCutscene).GetField("skipping", Any);
+                if (late != null && !(bool)skip2.GetValue(late)) { skip2.SetValue(late, true); late.StopAllCoroutines(); late.StartCoroutine((IEnumerator)typeof(Game.Menus.OpeningCutscene).GetMethod("SkipOut", Any).Invoke(late, null)); }
+                foreach (var hw in Object.FindObjectsByType<Game.Menus.HealthWarning>(FindObjectsSortMode.None))
+                {
+                    if (!hw.enabled) continue;
+                    typeof(Game.Menus.HealthWarning).GetField("shownAt", Any)?.SetValue(hw, -100f);
+                    typeof(Game.Menus.HealthWarning).GetField("closing", Any)?.SetValue(hw, true);
+                }
+                var menu = Object.FindAnyObjectByType<Game.Menus.SaveSlotMenu>(FindObjectsInactive.Include);
+                if (menu != null && typeof(Game.Menus.SaveSlotMenu).GetField("step", Any).GetValue(menu).ToString() == "Open")
+                {
+                    if (SaveManager.Profile != Profile) { End("WRONG PROFILE"); return false; }
+                    menu.StartSlot(2); boot = 3; at = now;
+                }
+                return false;
+            case 3:
+                if (!Checkpoints.HasResumed || now - at < 6f) return false;
+                boot = 4; return true;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ helpers
+    static PlayMakerFSM Health() => Rig().GetComponents<PlayMakerFSM>().First(f => f.FsmName == "PlayerHealth");
+    static Unity.XR.CoreUtils.XROrigin Rig() => Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+    static Transform Head => Camera.main.transform;
+    static IEnumerable<string> Vars(FsmVariables v) =>
+        v.BoolVariables.Select(x => $"{x.Name}={x.Value}").Concat(v.IntVariables.Select(x => $"{x.Name}={x.Value}")).Concat(v.StringVariables.Select(x => $"{x.Name}={x.Value}"))
+         .Concat(v.FloatVariables.Select(x => $"{x.Name}={x.Value:F2}")).Concat(v.GameObjectVariables.Select(x => $"{x.Name}={(x.Value != null ? x.Value.name : "-")}"));
+    /// Campaign state: the save as it would be written, GAMESTAGES' state and variables, PlayMaker's globals, health.
+    static Dictionary<string, string> Snap()
+    {
+        var d = new Dictionary<string, string>();
+        SaveManager.Instance.SaveNow();
+        foreach (var (line, i) in File.ReadAllLines(SaveManager.SavePath).Where(l => !l.Contains("savedAtUtc")).Select((l, i) => (l, i))) d["save " + i] = line.Trim();
+        d["stage"] = Game.GameStages.ActiveState();
+        foreach (var x in Vars(Game.GameStages.Fsm().FsmVariables)) d["stage var " + x.Split('=')[0]] = x;
+        foreach (var x in Vars(FsmVariables.GlobalVariables)) d["global " + x.Split('=')[0]] = x;
+        foreach (var x in Vars(Health().FsmVariables)) d["health " + x.Split('=')[0]] = x;
+        d["rigs"] = Object.FindObjectsByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length.ToString();
+        d["listeners on"] = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(x => x.enabled).ToString();
+        d["main cameras"] = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Count(x => x.CompareTag("MainCamera")).ToString();
+        d["scenes"] = UnityEngine.SceneManagement.SceneManager.sceneCount + " " + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        return d;
+    }
+    static void Diff(string what, Dictionary<string, string> a, Dictionary<string, string> b)
+    {
+        var diff = a.Keys.Union(b.Keys).Where(k => a.GetValueOrDefault(k) != b.GetValueOrDefault(k)).Select(k => $"{k}: {a.GetValueOrDefault(k)} -> {b.GetValueOrDefault(k)}").ToList();
+        Check(diff.Count == 0, $"{what}: campaign unchanged ({a.Count} fields)" + (diff.Count > 0 ? " || " + string.Join(" || ", diff.Take(12)) : ""));
+    }
+    static int Objects() => Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+    static IEnumerator Cost(string what, float seconds = 5f)
+    {
+        using var gc = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame", 1);
+        using var mt = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Internal, "Main Thread", 1);
+        using var ph = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Physics, "Physics.Simulate", 1);
+        using var dc = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count", 1);
+        using var tr = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Triangles Count", 1);
+        yield return .3f; var m = new List<double>(); var g = new List<double>(); double p = 0; long d = 0, t = 0; float end = Time.realtimeSinceStartup + seconds; int last = -1;
+        while (Time.realtimeSinceStartup < end) { if (Time.frameCount != last) { last = Time.frameCount; m.Add(mt.LastValue / 1e6); g.Add(gc.LastValue); p += ph.LastValue / 1e6; d = Math.Max(d, dc.LastValue); t = Math.Max(t, tr.LastValue); } yield return 0f; }
+        m.Sort(); g.Sort(); Log($"cost {what}: {m.Count} frames, main thread median {m[m.Count / 2]:F2} ms, 95% {m[m.Count * 95 / 100]:F2}, worst {m[^1]:F1}; GC median {g[g.Count / 2]:F0} B, mean {g.Average():F0}; physics {p / m.Count:F3} ms; draw calls {d}, triangles {t}; objects {Objects()}, memory {GC.GetTotalMemory(false) / 1048576} MB");
+    }
+    static void Cam(string name, Vector3 from, Vector3 look, float fov = 60)
+    {
+        var go = new GameObject("shot cam"); var cam = go.AddComponent<Camera>(); cam.CopyFrom(Camera.main); cam.stereoTargetEye = StereoTargetEyeMask.None; cam.fieldOfView = fov; cam.nearClipPlane = .02f;
+        UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam).renderPostProcessing = true;
+        go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(look - from));
+        var rt = new RenderTexture(960, 640, 24); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+        var tex = new Texture2D(960, 640, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 960, 640), 0, 0); tex.Apply(); RenderTexture.active = null;
+        File.WriteAllBytes(Out + "shots/" + name + ".png", tex.EncodeToPNG()); Object.Destroy(go); Object.Destroy(rt); Object.Destroy(tex);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ tests
+    static IEnumerator Tests()
+    {
+        if (Game.Locomotion.PcControls.Active != null) Game.Locomotion.PcControls.Active.enabled = false;
+        yield return 4f;
+        var a = Snap(); foreach (var kv in a.Where(k => !k.Key.StartsWith("save"))) File.AppendAllText(Out + "baseline.txt", kv.Key + ": " + kv.Value + "\n"); File.AppendAllText(Out + "baseline.txt", File.ReadAllText(SaveManager.SavePath));
+        Log($"stage {a["stage"]}, rigs {a["rigs"]}, listeners {a["listeners on"]}, scenes {a["scenes"]}, story {Game.Story.StoryStart.Current}");
+        { var c = Cost("rooftop idle"); while (c.MoveNext()) yield return c.Current; }
+        Diff("10 s on the rooftop", a, Snap());
+        var rig = Rig(); Log($"rig {rig.transform.position:F2}, head {Head.position:F2}, far {Camera.main.farClipPlane}, fog {RenderSettings.fog}, skybox {RenderSettings.skybox}, ambient {RenderSettings.ambientMode} {RenderSettings.ambientLight}");
+        foreach (var t in rig.GetComponentsInChildren<Transform>(true).Where(t => t.parent == rig.transform || t.parent == rig.transform.GetChild(0))) Log($"   rig: {t.name} active {t.gameObject.activeInHierarchy} [{string.Join(", ", t.GetComponents<Component>().Where(c => c != null && !(c is Transform)).Select(c => c.GetType().Name).Take(12))}]");
+        foreach (var r in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects()) Log($"   root {r.name} {(r.activeInHierarchy ? "on" : "off")} {r.transform.position:F1} children {r.transform.childCount}");
+        var stuff = FsmVariables.GlobalVariables.FindFsmGameObject("Rooftop_Base"); if (stuff?.Value != null) foreach (Transform t in stuff.Value.transform) { var rs = t.GetComponentsInChildren<Renderer>(); var bb = rs.Length > 0 ? rs[0].bounds : default; foreach (var q in rs) bb.Encapsulate(q.bounds); Log($"   rooftop {t.name} {t.position:F1} size {bb.size:F1} on {t.gameObject.activeInHierarchy}"); }
+        foreach (var s in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(s => s.isPlaying)) Log($"   playing {s.name}: {s.clip} blend {s.spatialBlend} vol {s.volume:F2}");
+        foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) Log($"   light {l.name} {l.type} {l.intensity:F2} range {l.range} shadows {l.shadows} {l.transform.position:F1}");
+        var f = rig.transform.position; Cam("roof_n", f + Vector3.up * 1.6f, f + Vector3.up * 1.4f + Vector3.forward, 80); Cam("roof_e", f + Vector3.up * 1.6f, f + Vector3.up * 1.4f + Vector3.right, 80); Cam("roof_s", f + Vector3.up * 1.6f, f + Vector3.up * 1.4f - Vector3.forward, 80); Cam("roof_w", f + Vector3.up * 1.6f, f + Vector3.up * 1.4f - Vector3.right, 80); Cam("roof_top", f + new Vector3(0, 14, 5), f + new Vector3(0, 0, 5.1f), 75);
+    }
+}

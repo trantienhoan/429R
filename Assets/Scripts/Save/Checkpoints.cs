@@ -9,8 +9,10 @@ namespace Game.Saving
     /// die and get back up where they fell (Revives Left: 1 a run, plus Extra Revives earned for good, e.g. from a
     /// special chest, plus the Extra Revive level-up bonus; Player Revive does the getting up). Each revive left is a
     /// lucky coin flipped when the player goes down (Revive Coins): a clover gets them up and uses one up, all skulls
-    /// and the run is over. A run starts at the very start and ends when the player dies with no revive left (back to
-    /// the start, a new run), beats the game, or picks "Re-Dream" in the pause menu's Quit box. Reaching a checkpoint
+    /// and the game is over: back to the last checkpoint with all revives again (user, 2026-12-22), without what a run
+    /// carries (candy points, gloves, armor); level, EXP, items and the seed pieces stay. With no checkpoint yet (the
+    /// start rooftop, a gate) it's the start again, a new run. A run starts at the very start and ends when the player
+    /// beats the game or picks "Re-Dream" in the pause menu's Quit box. Reaching a checkpoint
     /// saves the game at once (the Save Manager, with the small "Saved" sign). Starting the game in a save slot goes on
     /// from that slot's last checkpoint, with the revives left and the health kept by "Get a Rest". The Save Manager
     /// keeps it all, one save per slot. GAMESTAGES uses the PlayMaker actions "Set Checkpoint", "Go To Checkpoint",
@@ -57,9 +59,9 @@ namespace Game.Saving
         public static event Action Resumed;
 
         /// <summary>
-        /// Raised when a new run starts (Start New Run: dying with no revive left, "Re-Dream", beating the game), after
-        /// Changed. Getting up with a revive goes on with the same run and doesn't raise it. Player Level drops the candy
-        /// points then.
+        /// Raised when a new run starts (Start New Run: "Re-Dream", beating the game) and at a game over (Game Over: also
+        /// when it goes back to a checkpoint), after Changed: whatever only lasts for a run goes. Getting up with a revive
+        /// goes on with the same run and doesn't raise it. Player Level drops the candy points then.
         /// </summary>
         public static event Action RunStarted;
 
@@ -72,6 +74,18 @@ namespace Game.Saving
         /// that slot as a new run, as Re-Dream does (candies, items and level kept).
         /// </summary>
         public static readonly string[] NoResume = { "CP Boss" };
+
+        /// <summary>
+        /// Where a game over during the tree defence or the boss fight (a No Resume checkpoint) goes back to (user,
+        /// 2026-12-22): the rooftop's two barrel fights, then the seal, the tree and the boss again.
+        /// </summary>
+        public const string BeforeBoss = "CP Rooftop";
+
+        /// <summary>The checkpoint a game over goes back to now ("" = none yet: the start, a new run).</summary>
+        public static string GameOverCheckpoint => AtBoss ? BeforeBoss : Current;
+
+        // Game Over has settled it already (as the player died): Go To Checkpoint only has to go there.
+        private static bool gameOver;
 
         /// <summary>The run is at the boss fight (a No Resume checkpoint): quitting now means Re-Dream.</summary>
         public static bool AtBoss => Array.IndexOf(NoResume, Current) >= 0;
@@ -101,9 +115,9 @@ namespace Game.Saving
         public static float RestHealth { get; private set; } = -1f;
 
         /// <summary>
-        /// The player is down and the revive coins are still in the air. Until they land the save says the run is over (a
-        /// new run from the start), so quitting during the flip can't keep the checkpoint; a clover takes that back
-        /// (StopDying), a game over ends the run for real (EndRun).
+        /// The player is down and the revive coins are still in the air. Until they land the save says the game is over
+        /// (what a game over leaves: Game Over Checkpoint), so quitting during the flip can't dodge it; a clover takes
+        /// that back (StopDying), a game over makes it real (GameOver).
         /// </summary>
         public static bool IsDying { get; private set; }
 
@@ -116,6 +130,7 @@ namespace Game.Saving
             LevelRevives = 0;
             RestHealth = -1f;
             IsDying = false;
+            gameOver = false;
             Changed = null;
             Reached = null;
             Resumed = null;
@@ -142,6 +157,8 @@ namespace Game.Saving
         {
             if (string.IsNullOrEmpty(checkpoint) || checkpoint == Current) return;
             Current = checkpoint;
+            // The seed pieces a game over brings back here (the boss's goes back to the rooftop: that one's are kept).
+            if (!AtBoss) RunSeedPieces.Keep();
             Changed?.Invoke();
             Reached?.Invoke(checkpoint);
         }
@@ -153,6 +170,8 @@ namespace Game.Saving
         public static string Resume()
         {
             HasResumed = true;
+            // The seed pieces the player had here (kept in the save with the shorter Adventure on).
+            if (!string.IsNullOrEmpty(Current) && Game.Adventure.AdventureSettings.On) RunSeedPieces.Restore();
             Resumed?.Invoke();
             return Current;
         }
@@ -167,8 +186,8 @@ namespace Game.Saving
         }
 
         /// <summary>
-        /// The player died and stays down although revives were left (the lucky coins all landed on skulls): the run's
-        /// revives are gone, so the game over starts a new run.
+        /// The player died and stays down although revives were left (the lucky coins all landed on skulls): the
+        /// revives are gone, so it's a game over.
         /// </summary>
         public static void UseAllRevives()
         {
@@ -178,29 +197,40 @@ namespace Game.Saving
         }
 
         /// <summary>
-        /// The game is over (the player died with no revive left): the checkpoint to go back to while there's a revive
-        /// left (only when nothing used them up as the player fell), or "" with a new run started (back to the start).
+        /// The game is over and GAMESTAGES has cleared the rooms: the checkpoint to go back to, with the seed pieces the
+        /// player had there, or "" (back to the start, a new run). Go To Checkpoint calls it. Game Over has settled the
+        /// rest already as the player died; if nothing did (no revive used up as they fell), a revive goes now.
         /// </summary>
         public static string Die()
         {
             RestHealth = -1f;
-            if (!string.IsNullOrEmpty(Current) && RevivesLeft > 0)
+            if (gameOver) gameOver = false;
+            else if (!string.IsNullOrEmpty(Current) && RevivesLeft > 0)
             {
                 RevivesLeft--;
+                Current = GameOverCheckpoint;
                 Changed?.Invoke();
-                return Current;
             }
-            StartNewRun();
-            return "";
+            else StartOver(GameOverCheckpoint);
+            if (!string.IsNullOrEmpty(Current)) RunSeedPieces.Restore();
+            return Current;
         }
 
         /// <summary>
-        /// A new run: no checkpoint, all revives, no gloves (beating the game, "Re-Dream", dying with none left): the
-        /// next Knight carries a new pair.
+        /// A new run: no checkpoint, all revives, no gloves (beating the game, "Re-Dream"): the next Knight carries a new
+        /// pair.
         /// </summary>
         public static void StartNewRun()
         {
-            Current = "";
+            gameOver = false;
+            StartOver("");
+        }
+
+        // All revives again and nothing a run carries (candy points, gloves, armor), from this checkpoint ("" = the start).
+        private static void StartOver(string checkpoint)
+        {
+            Current = checkpoint ?? "";
+            if (Current == "") RunSeedPieces.Forget();
             RevivesLeft = RevivesPerRun;
             RestHealth = -1f;
             IsDying = false;
@@ -216,7 +246,7 @@ namespace Game.Saving
             Changed?.Invoke();
         }
 
-        /// <summary>The revive coins are thrown (Try Revive): saved at once as if the run were over, until they land.</summary>
+        /// <summary>The revive coins are thrown (Try Revive): saved at once as if the game were over, until they land.</summary>
         public static void StartDying()
         {
             IsDying = true;
@@ -234,13 +264,15 @@ namespace Game.Saving
         }
 
         /// <summary>
-        /// The player died with no revive left (Try Revive's game over): the run is over, so a new run starts and is saved
-        /// at once. Quitting during the game over (Get a Rest, closing the game) then can't keep the checkpoint; Go To
-        /// Checkpoint after dying goes back to the start as before.
+        /// The player died with no revive left (Try Revive's game over): back to the last checkpoint, or the start when
+        /// there's none (Game Over Checkpoint; user, 2026-12-22), with all revives again but without what the run carried.
+        /// Saved at once, so quitting during the game over (Get a Rest, closing the game) can't dodge it; Go To Checkpoint
+        /// after dying then goes there.
         /// </summary>
-        public static void EndRun()
+        public static void GameOver()
         {
-            StartNewRun();
+            StartOver(GameOverCheckpoint);
+            gameOver = true;
             var saves = SaveManager.Instance;
             if (saves != null) saves.SaveNow();
         }
@@ -304,13 +336,13 @@ namespace Game.Saving
 
         public static SavedCheckpoint ToSaveData()
         {
-            // While the coins are in the air the run counts as lost (see IsDying): no gloves, and this run's pair is the
-            // one the next Knight won't carry.
+            // While the coins are in the air it counts as a game over (see IsDying): back at its checkpoint, no gloves, and
+            // this run's pair is the one the next Knight won't carry.
             if (IsDying)
             {
                 return new SavedCheckpoint
                 {
-                    checkpoint = "",
+                    checkpoint = GameOverCheckpoint,
                     revivesLeft = RevivesPerRun,
                     extraRevives = ExtraRevives,
                     restHealth = -1f,
@@ -348,6 +380,8 @@ namespace Game.Saving
             RevivesLeft = saved != null && saved.revivesLeft >= 0 ? Mathf.Min(saved.revivesLeft, RevivesPerRun) : RevivesPerRun;
             RestHealth = saved != null && saved.restHealth > 0f ? saved.restHealth : -1f;
             IsDying = false;
+            gameOver = false;
+            RunSeedPieces.Forget();
             // The run's gloves (none in older saves).
             Game.Combat.Gloves.Load(saved?.gloves, saved?.glovesOffered, saved?.glovesLastRun);
             // The Knight's armor found this run (none in older saves).
@@ -373,6 +407,8 @@ namespace Game.Saving
             RestHealth = -1f;
             RevivesLeft = RevivesPerRun;
             IsDying = false;
+            gameOver = false;
+            RunSeedPieces.Forget();
             Game.Combat.Gloves.Forget();
             Game.Combat.KnightArmor.NewRun();
         }

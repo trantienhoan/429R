@@ -266,7 +266,7 @@ namespace Game.Gates
 
         private IEnumerator Run()
         {
-            // 1. The card, after the stage's other notices (GAMESTAGES' WORKING SITE comes 1.5 s in); it says so when the
+            // 1. The card, after the stage's other notices (GAMESTAGES' BONUS ZONE! comes 1.5 s in); it says so when the
             // Red gloves are new on the player's hands.
             Now = Step.Card;
             yield return new WaitForSeconds(2.2f);
@@ -325,7 +325,16 @@ namespace Game.Gates
             Gloves.GiveBack(this);
             if (board != null) Destroy(board.gameObject);
             board = null;
-            if (snowmanBridge != null)
+            // The shorter Adventure: the bridge for more pieces, the tree with what's won, or home (Gate End).
+            var next = Game.Adventure.GateEnd.Answer.Extra;
+            bool asks = Game.Adventure.GateEnd.Asks;
+            if (asks)
+            {
+                next = Game.Adventure.GateEnd.Answer.None;
+                yield return Game.Adventure.GateEnd.Ask(snowmanBridge != null ? 2 : 0, Game.Adventure.GateEnd.Pieces(PiecesToWin), a => next = a);
+                if (next == Game.Adventure.GateEnd.Answer.None) yield break;
+            }
+            if (snowmanBridge != null && next == Game.Adventure.GateEnd.Answer.Extra)
             {
                 Now = Step.Bridge;
                 var bridge = Game.PlayGround.SpecialStage3Trigger.StartStage(snowmanBridge, bridgeAt, null, bridgeDelay);
@@ -340,6 +349,19 @@ namespace Game.Gates
                     while (bridge != null && !bridge.Finished) yield return null;
                     yield return new WaitForSeconds(1.2f);
                 }
+                if (asks)
+                {
+                    next = Game.Adventure.GateEnd.Answer.None;
+                    yield return Game.Adventure.GateEnd.Ask(0, Game.Adventure.GateEnd.Pieces(PiecesToWin), a => next = a);
+                    if (next == Game.Adventure.GateEnd.Answer.None) yield break;
+                }
+            }
+            if (next == Game.Adventure.GateEnd.Answer.Home)
+            {
+                Now = Step.Exit;
+                Debug.Log($"[Boxing] Won and home: {PiecesToWin} pieces left, {KnockedOutMen} men out, {HitsTaken} punches landed on the player.", this);
+                Game.Adventure.GateEnd.GoHome(0.5f);
+                yield break;
             }
 
             // 8. Out: the seal will show these pieces (and the bridge's), and Gate Exit takes the player to the rooftop.

@@ -9,7 +9,8 @@ namespace Game.Story
     ///   calls quiet). After a pick on her board she first says a send-off line ("Good luck", "Have fun", "Be careful out
     ///   there": the user's recordings, Story Fairy Settings) and then goes, leaving the seed behind.
     /// - First meeting: the first pumpkin is dropped right over her and she barely dodges it by teleporting, leaving the
-    ///   green flash before it hits (she is missing on the later runs, the empty jail).
+    ///   green flash before it hits (she is missing on the later runs, the empty jail). She leaves a pair of gloves on the
+    ///   floor there, a little towards the player (user 2026-12-22: the first run has no Knight to bring them).
     /// - Free (the final boss beaten): her free idle (Animator state, Story Fairy Settings), and she turns to look at the
     ///   player, or at the board's card while her board is up (Story Fairy Board sets LookTarget).
     /// Her clips (Fairy_Z.blend, 2026-11-25): free_idle, hello (her board opens), goodluck (before she leaves after a
@@ -261,6 +262,23 @@ namespace Game.Story
             Dodged = true;
             watchPumpkin = false;
             Teleport();
+            LeaveGloves();
+        }
+
+        // The first run's gloves (Story Fairy Settings' Gloves Prefab), on the floor where she stood: beside the pumpkin that
+        // lands there, on the player's side, pointing away from the player. Kept with the pumpkin's holder, not with her (her
+        // own FSM destroys her next), so they go with the start rooftop when nobody takes them.
+        private void LeaveGloves()
+        {
+            if (settings.GlovesPrefab == null || pumpkinBody == null || Game.Combat.Gloves.Has) return;
+            var pumpkin = pumpkinBody.name == PumpkinBody && pumpkinBody.parent != null ? pumpkinBody.parent : pumpkinBody;
+            var spot = new Vector3(pumpkinBody.position.x, transform.position.y, pumpkinBody.position.z);
+            var eyes = Camera.main;
+            var toPlayer = eyes != null ? Vector3.ProjectOnPlane(eyes.transform.position - spot, Vector3.up) : Vector3.zero;
+            if (toPlayer.sqrMagnitude < 0.01f) toPlayer = Vector3.back;
+            toPlayer.Normalize();
+            Instantiate(settings.GlovesPrefab, spot + toPlayer * settings.GlovesAside, Quaternion.LookRotation(-toPlayer, Vector3.up),
+                pumpkin.parent);
         }
 
         // Her own FSM takes her away on the first meeting a moment before the pumpkin lands: if that comes first, the
@@ -270,6 +288,7 @@ namespace Game.Story
             if (!watchPumpkin || Gone || !gameObject.scene.isLoaded || pumpkinBody == null) return;
             Dodged = true;
             Flash(lastMiddle);
+            LeaveGloves();
         }
 
         private void LateUpdate()

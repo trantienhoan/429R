@@ -1,0 +1,1 @@
+return "playing=" + UnityEditor.EditorApplication.isPlaying + " compiling=" + UnityEditor.EditorApplication.isCompiling + " dirty=" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty + " clover=" + (UnityEngine.Object.FindAnyObjectByType<Clover429.CloverPause>(UnityEngine.FindObjectsInactive.Include) != null);

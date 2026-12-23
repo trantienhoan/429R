@@ -61,6 +61,8 @@ namespace Game.Gates
         public static GateExit Begin(GameObject stage, GameObject seed, Vector3 seedSpot, string logTag)
         {
             if (stage == null) return null;
+            // A game outside the campaign never takes the player to the rooftop, nor counts as a gate won.
+            if (Game.Bonus.Practice.On) return null;
             var exit = stage.GetComponent<GateExit>();
             if (exit != null) return exit;
             exit = stage.AddComponent<GateExit>();

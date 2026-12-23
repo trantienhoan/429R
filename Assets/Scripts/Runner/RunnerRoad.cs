@@ -70,6 +70,9 @@ namespace Game.Runner
             public Vector2 poolSize = new(3.2f, 4.5f);
             // The Christmas roadside (Back Road Look 5): baked pieces, one picked for every road piece. Null = none.
             public BackRoadSide.Piece[] roadside;
+            // The scenery further on (Stage Trials > Runner, 2026-12-22): for a road piece that starts at these metres, the
+            // ground and the props beside it (null, null = as it was). Null = off.
+            public Func<float, (BackRoadSide.Piece ground, BackRoadSide.Piece props)> scenery;
             // Barrel rows (user 2026-12-09: "make the obstacle barrels placement longer so Player can at least have time
             // to move and dodge ... The further the Player go, distant between barrels placement can get shorter, but
             // don't let them too short"): metres from one row to the next, Row Gap Start at the first row down to Row
@@ -185,6 +188,9 @@ namespace Game.Runner
             public readonly List<Barrel> barrels = new();
             public readonly List<Piece> candies = new();
             public readonly List<Row> rows = new();
+            // Its own roadside, and the scenery's (switched with it as the run goes on).
+            public BackRoadSide.Piece own;
+            public GameObject side, props;
         }
 
         private class Flyer
@@ -529,16 +535,45 @@ namespace Game.Runner
             {
                 // One of the baked roadsides; the piece keeps it when it moves to the front.
                 var side = setup.roadside[random.Next(0, setup.roadside.Length)];
-                if (side != null && side.mesh != null) Part(tile.root, "Roadside", side.mesh, side.materials);
+                if (side != null && side.mesh != null)
+                {
+                    tile.own = side;
+                    tile.side = Part(tile.root, "Roadside", side.mesh, side.materials);
+                }
             }
             Fill(tile);
             return tile;
         }
 
-        private static void Part(Transform parent, string name, Mesh mesh, Material material) =>
+        // The scenery for where this piece lies now: only meshes and materials change hands, nothing is made after the
+        // piece's first time out there.
+        private void Scenery(Tile tile)
+        {
+            if (setup.scenery == null) return;
+            var (ground, props) = setup.scenery(tile.start);
+            Show(tile, ref tile.side, "Roadside", props != null ? ground : tile.own);
+            Show(tile, ref tile.props, "Scenery", props);
+        }
+
+        private static void Show(Tile tile, ref GameObject part, string name, BackRoadSide.Piece piece)
+        {
+            if (piece == null || piece.mesh == null)
+            {
+                if (part != null) part.SetActive(false);
+                return;
+            }
+            if (part == null) part = Part(tile.root, name, piece.mesh, piece.materials);
+            part.SetActive(true);
+            var filter = part.GetComponent<MeshFilter>();
+            if (filter.sharedMesh == piece.mesh) return;
+            filter.sharedMesh = piece.mesh;
+            part.GetComponent<MeshRenderer>().sharedMaterials = piece.materials;
+        }
+
+        private static GameObject Part(Transform parent, string name, Mesh mesh, Material material) =>
             Part(parent, name, mesh, new[] { material });
 
-        private static void Part(Transform parent, string name, Mesh mesh, Material[] materials)
+        private static GameObject Part(Transform parent, string name, Mesh mesh, Material[] materials)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -549,6 +584,7 @@ namespace Game.Runner
             r.receiveShadows = false;
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            return go;
         }
 
         private void Clear(Tile tile)
@@ -568,6 +604,7 @@ namespace Game.Runner
         // go by road metres, not by piece (pieces are filled in order, front last): Row Gap apart, see Setup.
         private void Fill(Tile tile)
         {
+            Scenery(tile);
             float d = Mathf.Clamp01(Difficulty);
             float length = setup.tileLength;
             float quietTo = setup.quietTiles * length;
@@ -1147,7 +1184,7 @@ namespace Game.Runner
                 if (Mathf.Abs(bug.x - local.x) > reach || Mathf.Abs(bug.z - local.z) > reach) continue;
                 var at = bug.t.position;
                 var cam = Camera.main;
-                if (setup.faceJump && onFace == null && cam != null)
+                if (setup.faceJump && onFace == null && cam != null && !PopBugs)
                 {
                     // Onto the face.
                     onFace = bug;
@@ -1169,9 +1206,6 @@ namespace Game.Runner
             return null;
         }
 
-        // ---------- the player and the giant ----------
-
-        /// <summary>Candies within Pick Radius of the player (road space, across the floor) are picked: how many.</summary>
         /// <summary>
         /// A little candy shower (user pick R2, 2026-12-15: the 100 m milestones): Count candies fall from Height metres
         /// above the candy height onto the road between From S and From S + Spread (road metres), over the three lanes,
@@ -1203,19 +1237,52 @@ namespace Game.Runner
             return fell;
         }
 
+        // ---------- the player and the giant ----------
+
+        /// <summary>How far candies come flying to the player from now, in metres (0: they don't; Runner Extras).</summary>
+        public float Magnet { get; set; }
+        private const float MagnetSpeed = 11f;
+
+        /// <summary>The next bug the player runs into pops instead of leaping on the face (the shield; Runner Extras).</summary>
+        public bool PopBugs { get; set; }
+
+        private Barrel lastBumped;
+
+        /// <summary>The barrel bumped last goes (the shield smashed it): its lane is open.</summary>
+        public void BreakBumped()
+        {
+            if (lastBumped == null) return;
+            foreach (var tile in tiles)
+            {
+                if (!tile.barrels.Remove(lastBumped)) continue;
+                PutAway(lastBumped);
+                break;
+            }
+            lastBumped = null;
+        }
+
+        /// <summary>Candies within Pick Radius of the player (road space, across the floor) are picked: how many.</summary>
         public int Pick(Vector3 local)
         {
             int picked = 0;
             float r2 = setup.pickRadius * setup.pickRadius;
+            float wide = Mathf.Max(1f, Magnet);
             foreach (var tile in tiles)
             {
-                if (local.z < tile.start - 1f || local.z > tile.start + setup.tileLength + 1f) continue;
+                if (local.z < tile.start - wide || local.z > tile.start + setup.tileLength + wide) continue;
                 for (int i = tile.candies.Count - 1; i >= 0; i--)
                 {
                     var candy = tile.candies[i];
                     var p = tile.root.localPosition + candy.t.localPosition;
                     float dx = p.x - local.x, dz = p.z - local.z;
-                    if (dx * dx + dz * dz > r2) continue;
+                    if (dx * dx + dz * dz > r2)
+                    {
+                        // The magnet: it comes flying, and is picked once, when it's here.
+                        if (Magnet > 0f && dx * dx + dz * dz < Magnet * Magnet)
+                            candy.t.localPosition = Vector3.MoveTowards(candy.t.localPosition,
+                                new Vector3(local.x, candy.t.localPosition.y, local.z - tile.root.localPosition.z), MagnetSpeed * Time.deltaTime);
+                        continue;
+                    }
                     tile.candies.RemoveAt(i);
                     PutAway(candy);
                     picked++;
@@ -1227,6 +1294,7 @@ namespace Game.Runner
         /// <summary>A barrel the player just ran into (touching it, once a barrel): its spot (world), or null.</summary>
         public Vector3? Bumped(Vector3 local)
         {
+            lastBumped = null;
             float reach = setup.barrelRadius + setup.bodyRadius + 0.08f;
             foreach (var tile in tiles)
             {
@@ -1238,6 +1306,7 @@ namespace Game.Runner
                     float dx = p.x - local.x, dz = p.z - local.z;
                     if (dx * dx + dz * dz > reach * reach) continue;
                     barrel.bumped = true;
+                    lastBumped = barrel;
                     return barrel.t.position;
                 }
             }

@@ -396,6 +396,9 @@ namespace Game.Bonus
         /// <summary>Seconds left on the countdown.</summary>
         public float TimeLeft => timeLeft;
 
+        /// <summary>The soft spot on the bottom one (null: Stage Trials has it off).</summary>
+        public TowerWeakSpot WeakSpot => weakSpot;
+
         /// <summary>How many pumpkins this round has (the tower's floors with Tower Start on).</summary>
         public int PumpkinCount => Mathf.Max(1, towerStart ? towerFloors : count);
 
@@ -456,6 +459,11 @@ namespace Game.Bonus
         private bool hatLoose;
         private bool hatWaiting;
         private bool hatHit;
+        // The bottom one's soft spot (Stage Trials; null: off), whether the bottom one just dropped, and the floor's punches
+        // so far (Stage Log).
+        private TowerWeakSpot weakSpot;
+        private bool justLanded;
+        private int floorPunches;
 
         // ---------- Earning it (the Watch Bonus Round and Play Bonus Round actions) ----------
 
@@ -478,7 +486,17 @@ namespace Game.Bonus
         }
 
         /// <summary>The stage's seed was taken (its wave state ends): notes how many enemies were still alive.</summary>
-        public static void NoteSeedTaken() => aliveAtSeed = AliveEnemies();
+        public static void NoteSeedTaken()
+        {
+            aliveAtSeed = AliveEnemies();
+            if (AlsoNeeds != null && !AlsoNeeds()) aliveAtSeed = Mathf.Max(aliveAtSeed, 1);
+        }
+
+        /// <summary>
+        /// What else the bonus round is earned by in this room (an Adventure room variant with fewer bugs or none: never for an
+        /// empty room). Null: nothing else.
+        /// </summary>
+        public static System.Func<bool> AlsoNeeds;
 
         /// <summary>
         /// The player earned the bonus round in the stage just played: they took a Yellow Seed (one that timed out
@@ -894,6 +912,7 @@ namespace Game.Bonus
             Puff(next.transform.position + Vector3.up * 0.15f, size * LandingPuff);
             foreach (var wobble in next.GetComponentsInChildren<Game.VFX.Jiggle>()) wobble.Hit(LandingWobble);
             next.Wake();
+            justLanded = true;
             Took(next);
             dropping = false;
         }
@@ -1095,7 +1114,17 @@ namespace Game.Bonus
             if (!counting || current == null || punch.Hit == null || punch.Hit.GetComponentInParent<NestingPumpkin>() != current) return;
             if (punch.Stroke != 0 && !countedStrokes.Add(punch.Stroke)) return;
             Punches++;
+            floorPunches++;
             if (punch.Perfect) PerfectJabs++;
+        }
+
+        // The soft spot goes on the bottom one once it's out (grown, or landed), and off while floors drop.
+        private void ShowWeakSpot()
+        {
+            if (weakSpot == null || !towerStart || dropping || current == null || current.IsBroken || !current.Ready) return;
+            if (weakSpot.On == current) return;
+            weakSpot.PutOn(current, Broken, justLanded);
+            justLanded = false;
         }
 
         private void OnDestroy()
@@ -1111,6 +1140,7 @@ namespace Game.Bonus
                 if (floor != null) Destroy(floor.gameObject);
             }
             if (hat != null) Destroy(hat);
+            if (weakSpot != null) Destroy(weakSpot.gameObject);
         }
 
         private IEnumerator Run()
@@ -1121,12 +1151,15 @@ namespace Game.Bonus
             sign.gameObject.SetActive(true);
             ShowTime();
             counting = true;
+            StageLog.Begin(this, "Totem Tower");
+            if (towerStart) weakSpot = TowerWeakSpot.Make(this);
 
             bool won = false;
             // The one there gets broken, bursts (its own Health FSM), then the next pops out where it was.
             bool waitingForBurst = false;
             float brokeAt = 0f;
             float nextAt = -1f;
+            float floorFrom = Time.time;
             var lastSeen = spot;
             int total = PumpkinCount;
             while (true)
@@ -1138,6 +1171,10 @@ namespace Game.Bonus
                 if (!waitingForBurst && nextAt < 0f && !dropping && (current == null || current.IsBroken))
                 {
                     Broken++;
+                    if (weakSpot != null) weakSpot.Leave();
+                    StageLog.Note("floor " + Broken, floorPunches + " punches, " + (Time.time - floorFrom).ToString("0.0") + " s");
+                    floorPunches = 0;
+                    floorFrom = Time.time;
                     var at = lastSeen;
                     Puff(at, currentSize * 1.2f);
                     DropCandies(at, currentCandies);
@@ -1181,6 +1218,11 @@ namespace Game.Bonus
             // No end sign: the countdown just goes. Time's up: the one left blows up (meanwhile the helmet eats).
             counting = false;
             towerUp = false;
+            if (weakSpot != null) weakSpot.Leave();
+            StageLog.Count("floors", Broken);
+            StageLog.Count("punches", Punches);
+            StageLog.Note("time left", Mathf.Max(0f, timeLeft).ToString("0.0"));
+            StageLog.End(won ? "won" : "time up");
             if (sign != null) sign.gameObject.SetActive(false);
             bool blowing = false;
             bool floorsBursting = false;
@@ -1598,6 +1640,7 @@ namespace Game.Bonus
             {
                 FollowFloors();
                 GlowLive();
+                ShowWeakSpot();
             }
             // ... the hat on its top (or waiting on the floor) and the lights lifted over it.
             RideHat();

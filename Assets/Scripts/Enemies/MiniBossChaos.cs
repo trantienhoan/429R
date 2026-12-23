@@ -10,7 +10,8 @@ namespace Game.Enemies
     /// too fast (within Fast Kill Seconds of first hurting it) leaves it on 1 health; Fast Kill Chance of the time it turns chaos there, full health. Once only: a chaos one stays dead. It takes
     /// over everything that waited for the first one (its death flags, its waves, a swarm that runs until it's gone), so
     /// a stage goes on only when the chaos one is beaten too. The big slimes (also Boss size) are left out: they split and
-    /// get their colour from the cauldron. Lives in Resources as "Mini Boss Chaos"; Tools > 429 Game > Enemies > Set Up
+    /// get their colour from the cauldron. A short card tells the player why it's back and what it's worth (user,
+    /// 2026-12-22: keep the rule and its numbers, add a card), so it reads as a challenge won. Lives in Resources as "Mini Boss Chaos"; Tools > 429 Game > Enemies > Set Up
     /// Mini Boss Chaos Rebirth makes it.
     /// </summary>
     [CreateAssetMenu(menuName = "429 Game/Enemies/Mini Boss Chaos", fileName = "Mini Boss Chaos")]
@@ -47,6 +48,17 @@ namespace Game.Enemies
         [SerializeField] private GameObject rebirthEffect;
         [Min(0.1f)]
         [SerializeField] private float rebirthEffectSize = 2f;
+        [Header("The card as it comes back (no pause, a hit breaks it)")]
+        [Tooltip("The title when the player beat it without being hurt. Empty: no card.")]
+        [SerializeField] private string cleanTitle = "CLEAN KILL!";
+        [Tooltip("The title when it was beaten too fast (Fast Kill; it may have hurt the player). Empty: no card.")]
+        [SerializeField] private string fastTitle = "TOO FAST!";
+        [TextArea(2, 4)]
+        [Tooltip("The words under it. {exp} is Exp Times.")]
+        [SerializeField] private string cardText = "<size=220%>IT'S BACK...\nx{exp} EXP</size>";
+        [Tooltip("Seconds the card stays.")]
+        [Min(1f)]
+        [SerializeField] private float cardSeconds = 4f;
         [Tooltip("The mini boss prefabs that can come back: each comes back as a copy of its own prefab.")]
         [SerializeField] private GameObject[] bosses = System.Array.Empty<GameObject>();
 
@@ -94,6 +106,20 @@ namespace Game.Enemies
                 if (boss != null && boss.name == name) return boss;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Tells the player a mini boss is back as its chaos version: beaten clean, or too fast. Nothing when three cards
+        /// are up already (a swarm's bosses falling together).
+        /// </summary>
+        public void ShowCard(bool tooFast)
+        {
+            string title = tooFast ? fastTitle : cleanTitle;
+            if (string.IsNullOrEmpty(title) || !Game.Leveling.UnlockCard.HasRoom) return;
+            var notice = FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
+            if (notice == null) return;
+            string exp = expTimes.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            notice.ShowTitleCard(title, (cardText ?? "").Replace("{exp}", exp), cardSeconds);
         }
 
         /// <summary>The puff where a chaos one comes back, sized for a mini boss of this Size (its scale).</summary>

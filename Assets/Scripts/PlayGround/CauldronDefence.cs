@@ -1018,11 +1018,28 @@ namespace Game.PlayGround
                 if (burstDelay > 0f) yield return new WaitForSeconds(burstDelay);
                 FinaleSpot(out var spot, out var field, out var mid);
                 if (field != null && !field.ContainsFlat(spot, 1f)) spot = new Vector3(mid.x, spot.y, mid.z);
+                // The shorter Adventure: the extra stage (it can kill), the tree with what's won, or home (Gate End).
+                bool extra = true;
+                if (Game.Adventure.GateEnd.Asks)
+                {
+                    var next = Game.Adventure.GateEnd.Answer.None;
+                    yield return Game.Adventure.GateEnd.Ask(shootingSlimes != null ? 1 : 0,
+                        Game.Adventure.GateEnd.Pieces(Game.Adventure.GateEnd.PathPieces), a => next = a);
+                    if (next == Game.Adventure.GateEnd.Answer.None) yield break;
+                    extra = next == Game.Adventure.GateEnd.Answer.Extra;
+                    if (next == Game.Adventure.GateEnd.Answer.Home)
+                    {
+                        // (The pot still bursts with its candies and first-clear prize; the pot is what says which gate was won.)
+                        cauldron.Burst();
+                        Game.Adventure.GateEnd.GoHome(3f);
+                        yield break;
+                    }
+                }
                 cauldron.Burst();
                 var seed = finaleSeed != null ? finaleSeed : GateRun.Current != null ? GateRun.Current.finaleSeed : null;
                 // Shooting Slimes (2026-12-10): the stage runs on its own object (this pot is gone 3 s after its burst);
                 // it brings the player back here and drops The_Seed where the pot stood itself.
-                if (shootingSlimes != null &&
+                if (extra && shootingSlimes != null &&
                     Game.Bonus.ShootingSlimesStage.StartStage(shootingSlimes, shootingSlimesAt, seed, spot, cauldron.transform.position) != null)
                 {
                     Debug.Log("[Cauldron Defence] The cook is done: the pot breaks, then Shooting Slimes.", this);
@@ -1391,8 +1408,8 @@ namespace Game.PlayGround
             var spawned = SpawnedStuff();
             if (spawned != null) end.transform.SetParent(spawned, false);
             end.transform.position = at;
-            GateExit.Begin(end, seed, at, "[Cauldron Defence]");
             Debug.Log("[Cauldron Defence] The chaos boss is beaten: the gate is over (The_Seed, then the rooftop).", this);
+            Game.Adventure.GateEnd.AskThen(Game.Adventure.GateEnd.PathPieces, () => GateExit.Begin(end, seed, at, "[Cauldron Defence]"));
         }
 
         // The teleport ground breaks (user, 2026-11-16): the player's teleport is switched off, its ray hidden and the

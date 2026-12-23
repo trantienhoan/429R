@@ -28,7 +28,8 @@ namespace HutongGames.PlayMaker.Actions
     [ActionCategory("Save")]
     [Tooltip("Picks where the game goes on from: sends the checkpoint's name as an event (e.g. \"CP Bedroom\"), or Start " +
              "Over when there is none. Not after dying (the game starting): it goes to the save slot's last checkpoint. " +
-             "After Dying (the game is over: Try Revive had no revive left): it starts a new run and goes to Start Over. " +
+             "After Dying (the game is over: Try Revive had no revive left): it goes back to the last checkpoint (from the " +
+             "boss: CP Rooftop), or to Start Over when none was reached yet. " +
              "Going to a checkpoint puts the player at Player Spot first. Waits until the player has picked a save slot " +
              "and it has been read (the start menu), so this is also where the game waits at the start.")]
     public class GoToCheckpoint : FsmStateAction

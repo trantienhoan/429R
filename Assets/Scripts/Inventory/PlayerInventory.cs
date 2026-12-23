@@ -103,6 +103,8 @@ namespace Game.Inventory
         public int Add(ItemDefinition item, int amount = 1)
         {
             if (item == null || amount <= 0) return 0;
+            // Practice (a stage played outside the campaign): nothing goes in.
+            if (Game.Bonus.Practice.On) return Game.Bonus.Practice.Candy(amount);
 
             int before = GetCount(item);
             int after = ClampToStack(item, before + amount);
@@ -118,7 +120,7 @@ namespace Game.Inventory
         /// <summary>Removes the amount only if the player has enough of it.</summary>
         public bool TryRemove(ItemDefinition item, int amount = 1)
         {
-            if (item == null || amount <= 0 || GetCount(item) < amount) return false;
+            if (item == null || amount <= 0 || GetCount(item) < amount || Game.Bonus.Practice.Refuse("spend")) return false;
 
             int after = GetCount(item) - amount;
             if (after == 0) counts.Remove(item);
@@ -136,11 +138,24 @@ namespace Game.Inventory
         public int RemoveAll(ItemDefinition item)
         {
             int had = GetCount(item);
-            if (had <= 0) return 0;
+            if (had <= 0 || Game.Bonus.Practice.Refuse("take all")) return 0;
 
             counts.Remove(item);
             OnChanged(item, -had, 0);
             return had;
+        }
+
+        /// <summary>Takes away up to so many of the item, e.g. the seed pieces of a gate the player goes home from. Not counted
+        /// as spent. Returns how many went.</summary>
+        public int TakeAway(ItemDefinition item, int amount)
+        {
+            int had = GetCount(item), took = Mathf.Min(had, amount);
+            if (took <= 0 || Game.Bonus.Practice.Refuse("take away")) return 0;
+
+            if (took == had) counts.Remove(item);
+            else counts[item] = had - took;
+            OnChanged(item, -took, had - took);
+            return took;
         }
 
         /// <summary>How many of the item were ever added, e.g. every candy eaten.</summary>

@@ -1,4 +1,55 @@
-# Next time: where we stopped (2026-12-17: the user's 12-item list (merge at the limit, bowling homing, mini boss fart-run, roach miss + goo, snowman stamina, Big Snowball moods + self-blast, whack gifts + no snow rim, boss swarm + sky snowballs, ring ropes, whack stool) built + Editor-tested on the K: PC; then the user's NEW GPT FACES put in; then RARE BUGS (molt into a scarier rare spider / roach / bee) built + Editor-tested; NOT committed)
+# Next time: where we stopped (2026-12-23, K: PC: SHORTER ADVENTURE + THREE GATES TO REPLAY built P0-P3 + Editor-tested; nothing in a headset yet)
+
+## START HERE (written 2026-12-23)
+
+0. **On the other PC: pull first.** The commit you make on 2026-12-23 evening holds all the work of 12-22 and 12-23. If `Assets/Scripts/Adventure/` is missing
+   there, it has not arrived yet.
+1. **Adventure and Gates** (plan `docs/429-Adventure-and-Gates.md`, everything about it in `docs/429-flow-progress.md`): P0 to P3 are built, P4 is only a list.
+   - The switch: Tools > 429 Game > Adventure > Off / Editor Only / Everyone. It is on **Editor Only**: a build still plays the old game. Off = the old game, nothing
+     to undo (the scene and its FSMs are not changed; the new road is laid over them as the scene loads).
+   - The short road: hat tables lead to 15 kinds of room (8 new), a magic candy after three rooms, bonuses ask first, one rest stop, no barrels on the rooftop,
+     plant the seed when you're ready, tree 120 s instead of 180. Whack 6 and 7 are kept: they are Free Play games now.
+   - Stand 3 s on a gate's circle: the Challenge, or Free Play (20 games, no gain, no cost), or the last game again. A gate won: tree or home.
+   - All numbers: `Assets/Resources/Adventure Settings.asset`.
+2. **Yours to try in the headset** (list at the bottom of `docs/429-flow-progress.md`): old road against new road, how tired you are before the boss, the two hats,
+   the boards, ten Quick Fights in a row, the Quest's frame time. The medal scores and the room weights are first guesses.
+3. **Playable Objects** (your zip): only checked, nothing built. What fits and what doesn't: `docs/429-playable-objects-check.md`. You pick.
+4. **Go on here tonight (Claude):** P0-P3 need no more building. Left over, all tests:
+   - The last three-gates run was stopped at 17:31 because we were moving. Gate 1 went all the way (yard, tree, boss, ending, clean start). Gate 2 was at its
+     tree. Gate 3 not reached. The full one from 10:43 passed all three, but before the new rooms and the last fixes. Run it again: Steam closed, then
+     Tools > 429 Game > Test > Play-Through Bot > Acceptance: The Three Gates To The Ending (about 50 minutes).
+   - Not looked at: the Halloween look of the new boards, gate corners and Free Play floors.
+   - My test scripts are in `Exports/Tests/adventure_tests_2026-12-23/` (as .cs.txt; to use them: back into `Assets/Scripts/Testing/Editor/` without the .txt,
+     out again after). The .sh and .py files there have this PC's own paths inside.
+   - Then: headset (point 2), and your pick from the Playable Objects.
+5. **The Clover pause menu** is another session's work: `docs/429-clover-progress.md`.
+
+(Header before this block:) Next time: where we stopped (2026-12-22 night, K: PC: FACE WORKSHOP built P0-P4 + Editor-tested, SPECIAL STAGES P0-P2 too; nothing in a headset yet)
+
+## FROM 2026-12-22 (still true)
+
+
+1. **On the other PC: get the K: PC's work first.** Everything of 2026-12-22 is in the commit of 2026-12-23 evening (the one before it: `74c6b17f`).
+   If `Assets/Scripts/FaceWorkshop/` is missing here, it has not arrived yet.
+2. **Face Workshop: built, all passes.** On the start rooftop, right of the way: draw a face, SAVE, LET'S FIGHT! Left for you: the **5-minute headset
+   script** in `docs/face-workshop-progress.md`, then Tools > 429 Game > Face Workshop > Availability > Everyone (now: Editor Only, so no build has it).
+3. **Special Stages** (built 12-22, plan `docs/429-Special-Stages.md`): only your headset checks and choices are left; the table is in
+   `docs/429-special-stages-progress.md`. Settings and the way back: Tools > 429 Game > Bonus > Stage Trials (All Off = the stages as before). Practice any
+   stage from the start rooftop: Tools > 429 Game > Bonus > Practice (Editor only, its own save). Two old bugs fixed for good: gate 3's bonus sent new
+   racks to finished lanes; at the snowman bridge a catch on the start platform won the stage.
+4. **Your Christmas pictures are in** (12-22): bedroom painting + both jigsaws. Before and after: `Exports/Xmas/Picture_Pack/`. Back to the old ones:
+   `Exports/Xmas/tools/xmas_pictures.py --restore`. After running `compose_paintings.py` or `xmas_prints.py`: `xmas_pictures.py --apply` again.
+5. Still yours from 12-22: run Tools > 429 Game > Menu > Gates: Bonus Zone Notice in 2 Game Scene, then save the scene. Dreamland is Editor Only until your
+   headset check.
+6. **Steam: my test runs unlocked real achievements on your account.** The 55 achievements are published (the stats aren't), and hidden runs with Steam open
+   count. On 12-22: FIRST_DEATH, NO_SWEAT, BREAK_THROW, GATE_CAULDRON, PUZZLE, PUZZLE_BIG, GATE_BOXING, GATE_VALLEY, ALL_GATES, LEVEL_UP_GESTURE (the
+   times fit my tests); **these ten were taken back on 12-23, as you asked.** 14 more are from the morning of 12-17, when the bot ran too: still unlocked. Tools > 429 Game > Steam > Reset My Achievements And Stats clears ALL of them.
+   **Close Steam before the Play-Through Bot runs.**
+7. Claude's memory and test scripts stay on each PC: all that is needed is in these files.
+8. Small old find, not changed: `SaveManager.OnDestroy` doesn't let go of `BonusScores.Changed` and `WhackScores.Changed`, so each Re-Dream leaves one dead
+   listener. Harmless so far; two lines to fix.
+
+(Header before this block:) Next time: where we stopped (2026-12-17: the user's 12-item list (merge at the limit, bowling homing, mini boss fart-run, roach miss + goo, snowman stamina, Big Snowball moods + self-blast, whack gifts + no snow rim, boss swarm + sky snowballs, ring ropes, whack stool) built + Editor-tested on the K: PC; then the user's NEW GPT FACES put in; then RARE BUGS (molt into a scarier rare spider / roach / bee) built + Editor-tested; NOT committed)
 
 **State (checked 2026-12-10 on the second PC, from git):** everything up to commit `12a8ffe5` (2026-12-10) is
 committed, the 12-08 to 12-10 work too: where a block below says "nothing committed" or "not committed", that was true
@@ -34,6 +85,45 @@ The short list; the details and the smaller items are in TO DO below.
    round's sign in the real rooms); the headset (frame time with sparkles + fireworks).
 
 **C. Headset (Quest) pass:** nothing built since 12-05 has been in the headset (section 1 below).
+
+   - **DREAMLAND (built 12-22, all 7 phases of `docs/429-Dreamland.md`):** touch the glowing moon by the sleeping pumpkin on the start
+     rooftop, or the Fairy's Dreamland card. Read `docs/Dreamland-progress.md` (play it, tuning, results, missing art, undo). Check in the
+     headset: comfort of the trampoline and slingshot, seated reach, the rod's flick (`DreamRod` > Flick Speed), the crank, frame time (Quest
+     above all: 361 submeshes, 141k triangles), and listen to the script-made sounds in `Assets/Dreamland/Sounds`. To hide it: Tools > 429
+     Game > Dreamland > Settings > Availability. NOW: Editor Only (user, 12-22); set Everyone after the headset check.
+
+   - **Fairy's gloves (built 12-22, first run of a NEW save only):** she leaves a pair on the floor as she flashes away.
+     Are they easy to notice by the pumpkin, and does walking over them or reaching down pick them up? Knobs: `Resources/
+     Story Fairy Settings` > Gloves Aside (1.3 m from the pumpkin's middle); empty Gloves Prefab = off. Menu: Story > Set
+     Up Fairy Gloves (already run; no scene change). GOTCHA: the purple hole keeps every name starting with "Fairy" or
+     "Knight", so the prefab is `Gloves_From_Fairy`.
+   - **Game over -> last checkpoint (built 12-22, 11 deaths Editor-tested):** coins refill; Wraps, gloves, armor, Seed
+     Power lost; seed pieces as they were at that checkpoint (`Save/RunSeedPieces.cs`: Game Over clears the gear bools, and
+     a tree from 1 piece has a fifth of its health). Tree/boss -> CP Rooftop; gate -> start rooftop, gate still bought.
+     Quitting in the coin flip saves the same. Full restart: Re-Dream or beating the game.
+   - **Three words (built 12-22, Editor-tested):** SECRET WIN! card (a grown pumpkin beaten outside the real boss fight;
+     words in `Resources/Story Ending Settings`), CLEAN KILL! and TOO FAST! cards (a mini boss back as chaos; words in
+     `Resources/Mini Boss Chaos`), BONUS ZONE! at the 3 gates. **YOU: run Tools > 429 Game > Menu > Gates: Bonus Zone
+     Notice in 2 Game Scene, then save** (the scene still says WORKING SITE).
+   - **Sea of clouds (Codex's zip, fitted + installed 12-22):** `Assets/CloudSea429`, under both kit rooms while the walls
+     are down; moonlit blue when calm (the user's pick), storm while something can fight. Fixed here: the Skydome's black ground hid it (its renderer
+     is off meanwhile), a hard cut at the 40 m far plane, the bookshelf's web (tag Enemy) kept the storm on, it glowed in
+     the green path's dark. Colours: `Sea.mat` (Low/High = calm; Codex's white was 0.53 0.59 0.80 / 1 0.975 0.94). Check in
+     the headset: both eyes, frame time on Quest (NOT measured), Halloween. Off: Rooms > Cloud Sea > Remove from kits.
+     The bank over the floor's edge (user 12-22: cover the black line, keep the floor visible): Cloud Sea 429 > Shore In
+     0.6 / Shore Height 0.07 / Shore Out 3.2 on both kit prefabs; Shore empty = no bank; wisps in `Shore.mat`. It takes the
+     sea's colours, follows the secret room's floor, and goes while a green path is out.
+     The horizon (user 12-22: "fix the dark band at the horizon too"): the far part of the sheet rises to eye height
+     (`Sea.mat` Rise From 20 / Rise To 35 / Melt 0.055), so no dark band is left; 1,657 vertices.
+   - **Spitter Box (user's brief 12-22, built + Editor-tested):** one paper box in ten wakes up (purple, eyes, giggle) and
+     spits 3 books or skulls at the chest. One roll per box (`Enemies/BoxRoll.cs`): 15% bomb, 10% spitter, 75% plain; never
+     both. Answers: hit it awake (breaks), grab it (plain for good), step aside, block, catch, knock back or throw its shot back
+     (breaks it). Numbers, sounds, shots: `Resources/Spitter Box Settings`; its chance: Spitter Box on Paper_Box_1-5. Left
+     out: Paper_Box_0 and all that falls out of it (Paid Box), Candy_Box, presents, anything under a Keep Box Plain. Menus:
+     Tools > 429 Game > Enemies > Spitter Box (Set Up is already run; Remove; Force; Test Fire Book). A box in a shelf or
+     under another box stays asleep; so does one nearer than 1.7 m. SOUNDS ARE STAND-INS (cute_laugh muffled, splat + pop for
+     the PTOO, a low laugh as the cough): put real ones in the clip slots. Headset: catching a book with an open hand, a real
+     punch back, a real shield, whether 0.8-1.2 s of flight and 6-9 hp feel right, frame time on Quest.
 
 **D. Never played for real** (section 2) and **your look checks and calls** (section 3).
 

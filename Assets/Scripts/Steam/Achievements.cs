@@ -145,7 +145,7 @@ namespace Game.Steam
             PlayerEvents.Hurt += OnHurt;
             PlayerBoosts.HealthSet += change => { if (change < -0.01f) OnHurt(-change); };
             PlayerEvents.Died += OnPlayerDied;
-            PlayerEvents.Thrown += (_, _) => Count(StatThrows);
+            PlayerEvents.Thrown += (_, _) => { if (!Dreamland.DreamSession.IsAway) Count(StatThrows); }; // (toys thrown in Dreamland aren't weapons)
             PlayerEvents.Milestone += OnMilestone;
 
             Checkpoints.Reached += OnCheckpoint;
@@ -179,7 +179,7 @@ namespace Game.Steam
         /// <summary>Unlocks an achievement (once a session is enough: Steam keeps it).</summary>
         public static void Give(string id)
         {
-            if (string.IsNullOrEmpty(id) || !given.Add(id)) return;
+            if (string.IsNullOrEmpty(id) || Bonus.Practice.Refuse("achievement") || !given.Add(id)) return;
             if (SteamAchievements.IsAvailable) SteamAchievements.Unlock(id);
             else if (Application.isEditor) Debug.Log($"[Achievements] Would unlock {id} (Steam off).");
         }
@@ -189,6 +189,7 @@ namespace Game.Steam
         // Adds to a stat; returns its value now (Steam's, or this session's count with Steam off).
         private static int Count(string stat, int amount = 1)
         {
+            if (Bonus.Practice.Refuse("stat")) return Stat(stat);
             localStats.TryGetValue(stat, out int local);
             localStats[stat] = local + amount;
             if (!SteamAchievements.IsAvailable) return local + amount;
@@ -203,6 +204,7 @@ namespace Game.Steam
 
         private static void Best(string stat, int value)
         {
+            if (Bonus.Practice.On) return;
             if (SteamAchievements.IsAvailable) SteamAchievements.RaiseStat(stat, value);
         }
 

@@ -186,6 +186,11 @@ namespace Game.Themes
         private const int Gaps = 4;
         private Transform[][] balls;
         private MeshRenderer[][] rends;
+        private readonly System.Collections.Generic.HashSet<Renderer> made = new();
+
+        /// <summary>One of the balls it makes for a stretched arm.</summary>
+        public bool IsBall(Renderer look) => made.Contains(look);
+
         private MaterialPropertyBlock blink;
         private readonly int[] lastShown = new int[Gaps];
         private readonly float[] nextPuff = new float[Gaps];
@@ -499,6 +504,7 @@ namespace Game.Themes
             r.enabled = false;
             balls[g][i] = go.transform;
             rends[g][i] = r;
+            made.Add(r);
             return r;
         }
     }

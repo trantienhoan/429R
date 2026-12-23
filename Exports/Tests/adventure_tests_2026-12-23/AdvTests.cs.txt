@@ -1,0 +1,90 @@
+using Game.Saving; using System; using System.Collections; using System.Collections.Generic; using System.Linq; using System.Text;
+using Game.Bonus; using Game.Adventure; using Game.Combat; using Game.Gates; using UnityEngine; using Object = UnityEngine.Object;
+// TEMPORARY (Claude, 2026-12-23): the shorter Adventure's tests; deleted after them.
+public static class AdvSetup { public static void Run() { System.IO.File.WriteAllText("C:/Users/Admin/AppData/Local/Temp/claude/s/530733893845/scratchpad/setup.txt", Game.EditorTools.AdventureMenu.SetUp()); UnityEditor.EditorApplication.Exit(0); } }
+public static partial class DreamBatchTest
+{
+    static string Stage => Game.GameStages.ActiveState();
+    static void Jump(string s) => Game.GameStages.Fsm().Fsm.SetState(s);
+    static ChoiceBoard Board => ChoiceBoard.Current;
+    static void State(string what) => Log($"   {what}: stage {Stage} | cp {Checkpoints.Current} | {AdventureRun.Dump()} | seeds {Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.rooftop.pieceItem)} candies {Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.offers.candy)}");
+    static bool Flag(string n) => Game.GameStages.GetBool(n);
+    static void Gear(params string[] on) { foreach (var b in new[] { "Bracer_Gear", "Shield_Gear", "Head_Gear", "Chest_Gear", "Boots_Gear", "The_Seed" }) Game.GameStages.SetBool(b, on.Contains(b)); }
+    static void ClearRoof() { var r = GateExit.Global("Rooftop_Base"); if (r != null) Object.Destroy(r); }
+    static IEnumerator Roof1()
+    {
+        yield return 2f; Check(AdventureSettings.On, "the switch is on"); Check(AdventureFlow.Instance != null && AdventureFlow.Instance.Problems.Count == 0, "the road is laid: " + string.Join(" ; ", AdventureFlow.Instance.Done));
+        foreach (var p in AdventureFlow.Instance.Problems) Log("   PROBLEM " + p);
+        ClearRoof(); Gear("Bracer_Gear", "Shield_Gear", "Head_Gear", "Chest_Gear", "Boots_Gear"); yield return .5f; State("before"); Jump("CP Rooftop");
+        yield return Until(() => Stage == AdventureFlow.RooftopState, 15f, "Rooftop Rest is reached"); float t0 = Time.time; Body(eye); Fists(false);
+        yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 15f, "the pedestal is up"); Log($"   after {Time.time - t0:F1} s"); State("ready"); yield return 1f;
+        var r = RooftopRest.Current; Log($"   pieces {r.Pieces} health {r.Health} ({r.Percent}%)  pedestal at {r.transform.position:F2} head {Head.position:F2}"); Log("   board: " + Board.Title + " / " + Board.Line.Replace("\n", " | ") + " / " + string.Join(",", Board.Ids)); 
+        Check(!Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None).Any(f => f.name.StartsWith("Wood_Barrel") && f.transform.root.name != "x" && f.gameObject.activeInHierarchy && f.name.Contains("Whack")), "no whack barrels");
+        foreach (var e in GameObject.FindGameObjectsWithTag("Enemy").Where(g => g.activeInHierarchy).GroupBy(g => g.name)) Log("   enemy " + e.Key + " x" + e.Count());
+        Cam("a_front", Head.position, Head.position + Head.forward, 75); var pp = r.transform.position; Cam("b_side", pp + new Vector3(1.8f, 1.5f, -1.2f), pp + Vector3.up * 1f, 60); Cam("c_top", pp + new Vector3(3f, 4f, -4f), pp + Vector3.up * .5f, 60);
+        yield return 20f; Check(Stage == AdventureFlow.RooftopState && !RooftopRest.Current.Planted, "20 s later nothing has started"); 
+        Check(Board.Press("plant"), "first press"); yield return .1f; Check(!Board.Press("plant"), "a press at once is not the second"); yield return .1f; Cam("d_sure", Head.position, Head.position + Head.forward, 75); yield return 6f; Check(Stage == AdventureFlow.RooftopState && !Flag("The_Seed"), "SURE? timed out: not planted");
+        Check(Board.Press("plant"), "again"); yield return 1f; Check(Board.Press("plant"), "SURE pressed"); Check(Board == null, "the board is gone");
+        yield return Until(() => Stage == "Damage The Lid", 8f, "Damage The Lid"); State("planted"); Check(Flag("The_Seed"), "The_Seed"); yield return Until(() => Stage == "Wait For the Punch", 8f, "waits for the punch"); Check(Checkpoints.Current == "CP Boss", "CP Boss: " + Checkpoints.Current);
+        yield return Until(() => Object.FindAnyObjectByType<Game.Story.SeedTreeHealth>() != null, 40f, "the tree grows"); yield return 6f; foreach (var f in Object.FindAnyObjectByType<Game.Story.SeedTreeHealth>().GetComponents<PlayMakerFSM>().Where(f => f.FsmName == "Health")) Log("   tree health " + f.FsmVariables.FindFsmFloat("health").Value); State("tree"); Cam("e_tree", new Vector3(0, 1.7f, -5), new Vector3(0, 1.5f, 0), 75); Log("   rest object left: " + (RooftopRest.Current != null));
+        var holder = Game.GameStages.Fsm().transform.Find("--Rofftop_Whack_Pumpkin_6--"); Log($"   props holder active {holder.gameObject.activeSelf}, barrel places on {holder.Cast<Transform>().Count(t => t.name.StartsWith("Wood_Barrel") && t.gameObject.activeSelf)}");
+    }
+}
+public static partial class DreamBatchTest
+{
+    static IEnumerator Again(string why) { Log("   --- quit and come back: " + why); PlayerBoosts.TryGetHealth(out float h); Checkpoints.Rest(h); SaveManager.Instance.SaveNow(); UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex); yield return 1.5f; boot = 3; at = Time.realtimeSinceStartup; yield return .2f; Body(eye); Fists(false); }
+    static IEnumerator Press(string id) { yield return .7f; bool ok = Board.Press(id); yield return .8f; if (Board != null && Board.Ids.Contains(id) && Board.enabled && id == "plant") { ok &= Board.Press(id); yield return .1f; } Check(ok, "press " + id); }
+    static IEnumerator Roof2()
+    {
+        yield return 1f; ClearRoof(); Gear("Bracer_Gear", "Shield_Gear", "Head_Gear", "Chest_Gear", "Boots_Gear"); AdventureRun.SetRoute("main"); yield return .5f; Jump("CP Rooftop"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 25f, "the pedestal is up"); State("main, before the quit");
+        yield return Again("CP Rooftop, main road"); State("back"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 25f, "the pedestal is up again"); var r = RooftopRest.Current; Check(r.Pieces == 6 && r.Health == 414, $"same tree after the quit: {r.Pieces} pieces {r.Health} hp"); Log($"   head {Head.position:F2} yaw {Head.eulerAngles.y:F0} pedestal {r.transform.position:F2}"); yield return 1f;
+        Cam("a_resume", Head.position, Head.position + Head.forward, 75); Cam("b_read", Head.position, r.transform.position + Vector3.up * 1.2f, 45); Stand(r.transform.position - r.transform.forward * 1.2f, r.transform.position); yield return .5f; Cam("c_close", Head.position, r.transform.position + Vector3.up * 1.2f, 75); Cam("d_low", new Vector3(Head.position.x, 1.15f, Head.position.z), r.transform.position + Vector3.up * 1.2f, 75);
+        // A gate's own seed.
+        yield return Again("again"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 25f, "up"); Board.Close(); Object.Destroy(RooftopRest.Current.gameObject); yield return .5f;
+        Jump("Destroy PlayGroundZ"); Gear("Bracer_Gear", "Shield_Gear", "Head_Gear", "Chest_Gear", "The_Seed"); HutongGames.PlayMaker.Actions.SeedsIntoSoil.GatePieces = 6; Game.Inventory.PlayerInventory.Instance.Add(AdventureSettings.I.rooftop.pieceItem, 5); yield return .3f; Jump("Rooftop_ON PG");
+        yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 25f, "after a gate: the pedestal is up"); r = RooftopRest.Current; State("gate"); Log($"   pieces {r.Pieces} hp {r.Health}"); int before = r.Health;
+        yield return Again("CP Rooftop after a gate"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 25f, "up again"); r = RooftopRest.Current; Check(r.Health == before && Flag("The_Seed"), $"the gate's tree after the quit: {r.Pieces} pieces {r.Health} hp, The_Seed {Flag("The_Seed")}"); State("gate, back");
+        yield return Press("plant"); yield return Until(() => Stage == "Wait For the Punch", 15f, "planted"); yield return Until(() => Object.FindAnyObjectByType<Game.Story.SeedTreeHealth>() != null, 40f, "the tree grows"); yield return 6f; foreach (var f in Object.FindAnyObjectByType<Game.Story.SeedTreeHealth>().GetComponents<PlayMakerFSM>().Where(f => f.FsmName == "Health")) Check(Mathf.Abs(f.FsmVariables.FindFsmFloat("health").Value - before) < 1, "tree health " + f.FsmVariables.FindFsmFloat("health").Value); State("gate tree");
+        // An old save, from before the run was kept.
+        AdventureRun.LoadSaveData(null, "CP Rooftop"); State("an old save at CP Rooftop reads as"); AdventureRun.LoadSaveData(null, "CP Scale LR"); State("at CP Scale LR");
+    }
+}
+public static partial class DreamBatchTest
+{
+    static void Earn() { var t = typeof(BonusRound); t.GetField("seedsAtStart", Any).SetValue(null, Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.rooftop.pieceItem)); t.GetField("aliveAtSeed", Any).SetValue(null, 0); Game.Inventory.PlayerInventory.Instance.Add(AdventureSettings.I.rooftop.pieceItem, 1); Check(BonusRound.Earned, "earned"); }
+    static int Candies => Game.Inventory.PlayerInventory.Instance.GetCount(AdventureSettings.I.offers.candy);
+    static PlayerHealthOf Hp => new();
+    struct PlayerHealthOf { public float Value { get { PlayerBoosts.TryGetHealth(out float h); return h; } } }
+    static void SetHp(float v) => Health().FsmVariables.FindFsmFloat("PlayerHealth").Value = v;
+    static IEnumerator Offers1()
+    {
+        yield return 1f; Body(eye); Fists(false); Gear("Bracer_Gear", "Shield_Gear", "Head_Gear"); AdventureRun.SetRoute("main"); ClearRoof(); GameObject.Find("Room_Bases").transform.Find("Skydome_Base_Pos").gameObject.SetActive(true); GameObject.Find("Room_Bases").transform.Find("Bedroom_Base_Pos").gameObject.SetActive(true); yield return 1.5f;
+        // Earned: asked. Heal, look, then the small reward.
+        Earn(); Jump("Bonus Round BR"); yield return .5f; Check(Board != null && Board.Ids.SequenceEqual(new[] { "play", "take", "heal", "rest" }), "the tower's offer: " + (Board != null ? string.Join(",", Board.Ids) : "-")); State("asked"); yield return 1f; Cam("a_offer", Head.position, Head.position + Head.forward, 75);
+        SetHp(40); yield return Press("heal"); Log("   health " + Hp.Value + " stage " + Stage); Check(Hp.Value > 100 && Stage == "Bonus Round BR", "healed, still asked"); SetHp(40); yield return .7f; Check(!Board.Press("heal") && Hp.Value < 41, "no second heal"); int c0 = Candies;
+        yield return Again("the offer still open"); State("back"); yield return Until(() => Board != null && Board.Ids.Contains("play"), 15f, "asked again after the quit"); Log("   stage " + Stage); yield return 1f; Cam("b_back", Head.position, Head.position + Head.forward, 75); Check(!Board.Press("heal"), "the heal stays used"); c0 = Candies;
+        yield return Press("take"); yield return 1f; Check(Candies == c0 + 20, $"candies {c0} > {Candies}"); State("taken"); yield return Until(() => Stage == "3 - LivingRoom", 6f, "on to the living room"); Check(Object.FindAnyObjectByType<BonusRound>() == null, "no tower");
+        yield return Again("after the small reward"); yield return 3f; Check(Stage == "3 - LivingRoom" && Board == null, "nothing asked again: " + Stage); Check(Candies == c0 + 20, "candies once");
+        // The same round again in this run (a developer's jump): nothing twice.
+        Earn(); Jump("Bonus Round BR"); yield return 1.2f; if (Board != null) { yield return Press("take"); yield return .5f; } Check(Candies == c0 + 20, "no second reward: " + Candies); State("again");
+        // Not earned: the rest stop alone.
+        AdventureRun.LoadSaveData(null, "CP LivingRoom"); typeof(BonusRound).GetField("seedsAtStart", Any).SetValue(null, -1); Jump("Bonus Round BR"); yield return 1f; Check(Board != null && Board.Ids.SequenceEqual(new[] { "heal", "rest", "go" }), "not earned: the rest stop, " + (Board != null ? string.Join(",", Board.Ids) : "-") + " in " + Stage); yield return .6f; Cam("c_rest", Head.position, Head.position + Head.forward, 75);
+        yield return 15f; Check(Board != null && Stage == AdventureFlow.RestState, "no clock"); yield return Press("go"); yield return Until(() => Stage == "3 - LivingRoom", 5f, "goes on");
+        // Played.
+        AdventureRun.LoadSaveData(null, "CP LivingRoom"); Earn(); Jump("Bonus Round BR"); yield return 1f; yield return Press("play"); yield return Until(() => Object.FindAnyObjectByType<BonusRound>() != null, 5f, "the tower starts"); yield return 1f; State("playing"); int c1 = Candies; var round = Object.FindAnyObjectByType<BonusRound>(); Log("   " + round.name); 
+        yield return Until(() => Stage != "Bonus Round BR", 130f, "the tower ends by itself"); Log("   then " + Stage); yield return 1f; Check(Stage == AdventureFlow.RestState || Stage == "3 - LivingRoom", "after the tower: " + Stage + " board " + (Board != null ? string.Join(",", Board.Ids) : "-")); Log($"   candies {c1} > {Candies}"); if (Board != null) yield return Press("go"); yield return Until(() => Stage == "3 - LivingRoom", 5f, "goes on");
+    }
+    static IEnumerator Offers2()
+    {
+        // The gate's seed on the rooftop, a fresh run.
+        yield return 1f; Body(eye); Fists(false); ClearRoof(); Gear("Bracer_Gear", "Shield_Gear", "Head_Gear", "Chest_Gear", "The_Seed"); HutongGames.PlayMaker.Actions.SeedsIntoSoil.GatePieces = 6; Game.Inventory.PlayerInventory.Instance.Add(AdventureSettings.I.rooftop.pieceItem, 5); AdventureRun.SetRoute("gate2"); yield return .3f; Jump("Rooftop_ON PG");
+        yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 25f, "after a gate: the pedestal is up"); var r = RooftopRest.Current; int before = r.Health; State("gate");
+        yield return Again("CP Rooftop after a gate"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 25f, "up again"); r = RooftopRest.Current; Check(r.Health == before && Flag("The_Seed"), $"the gate's tree after the quit: {r.Pieces} pieces {r.Health} hp, The_Seed {Flag("The_Seed")}"); State("gate, back"); Object.Destroy(r.gameObject); if (Board != null) Board.Close();
+        // Sparring and whack: asked, quit, asked again, played or paid.
+        AdventureRun.LoadSaveData(null, "CP Scale LR"); Jump("CP LivingRoom"); yield return 2f; ClearRoof(); Jump("CP Scale LR"); yield return 4f; State("playroom"); Jump("Bonus Round LR"); yield return .2f; Earn(); Jump("Bonus Round LR"); yield return .6f; Check(Board != null && Board.Ids.SequenceEqual(new[] { "play", "take" }), "sparring asked " + (Board != null ? Board.Line : "-")); yield return .5f; Cam("a_spar", Head.position, Head.position + Head.forward, 75);
+        yield return Again("sparring still open"); State("back"); yield return Until(() => Board != null && Board.Ids.Contains("play"), 40f, "asked again"); Log("   stage " + Stage + " head " + Head.position.ToString("F1")); int c = Candies; yield return Press("take"); Check(Candies == c + 6, "6 candies"); yield return .5f; Log("   then " + Stage);
+        Earn(); Jump("Bonus Round PR"); yield return .6f; Check(Board != null, "whack asked"); yield return .5f; Cam("b_whack", Head.position, Head.position + Head.forward, 75);
+        yield return Again("whack still open"); State("back"); yield return Until(() => Board != null && Board.Ids.Contains("play"), 20f, "asked again in the playroom"); Log("   stage " + Stage); yield return 1f; Cam("c_whack_back", Head.position, Head.position + Head.forward, 75); yield return Press("play"); yield return Until(() => Object.FindAnyObjectByType<WhackRound>() != null, 5f, "whack starts"); yield return Until(() => Stage != "Bonus Round PR", 120f, "whack ends"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 20f, "the rooftop, pedestal up"); State("rooftop");
+        yield return Again("after the whack"); yield return Until(() => RooftopRest.Current != null && RooftopRest.Current.Ready, 20f, "the rooftop again, nothing asked"); State("end");
+    }
+}

@@ -60,7 +60,7 @@ namespace Game.Menus
         /// <summary>This tutorial has been seen: not again in this save slot (before one is read: on this install).</summary>
         public static void Remember(string key)
         {
-            if (string.IsNullOrEmpty(key)) return;
+            if (string.IsNullOrEmpty(key) || Game.Bonus.Practice.Refuse("tutorial")) return;
             if (slotSeen != null)
             {
                 if (slotSeen.Add(key)) Changed?.Invoke();

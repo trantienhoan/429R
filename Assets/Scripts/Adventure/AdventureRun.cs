@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using Game.Saving;
+using UnityEngine;
+
+namespace Game.Adventure
+{
+    /// <summary>
+    /// What one run has decided so far, kept with the save slot (docs/429-Adventure-and-Gates.md P0): which run it is, its
+    /// route, the variants and hats it committed to, its powers, a bonus still waiting for an answer, the rewards it paid, and
+    /// the seed pieces at the last checkpoint. Only names (stable IDs), never object references. A save from before has none
+    /// of it (Version 0): the pieces are then worked out from its checkpoint.
+    /// What stays for good (items, level, unlocks, scores) is not in here.
+    /// - A new run (the start, Re-Dream, beating the game): all of it goes, a new ID and a new seed number.
+    /// - A game over back to a checkpoint: the powers go, as the candy points, gloves and armor do; what was decided and paid stays.
+    /// </summary>
+    public static class AdventureRun
+    {
+        [Serializable]
+        public class Saved
+        {
+            // 0: a save from before this was kept.
+            public int version;
+            public string id = "";
+            // "main", "gate1", "gate2", "gate3"; "" = not decided yet.
+            public string route = "";
+            public string room = "";
+            // Picks this run's variants and offers (not the fights' luck).
+            public int seed;
+            // How many runs this slot has set out on (its route picked).
+            public int runs;
+            // "room=variant", in the order they were committed.
+            public List<string> variants = new();
+            // "offer=choice" (hats, candies).
+            public List<string> choices = new();
+            public List<string> powers = new();
+            // Reward and one-time keys used up this run ("bonus.tower", "rest.heal").
+            public List<string> settled = new();
+            // The bonus round earned and not answered yet: its offer's key ("" = none).
+            public string pending = "";
+            // The last runs' variants, newest first (fresh ones are preferred).
+            public List<string> recent = new();
+            // The seed pieces as they were at the checkpoint (Run Seed Pieces), and The_Seed itself.
+            public List<string> pieces = new();
+            public int gatePieces;
+            public int bonusPieces;
+        }
+
+        private const int CurrentVersion = 1;
+        private const int RecentKept = 12;
+
+        private static Saved now = new();
+
+        /// <summary>Something here changed, so the save is written soon.</summary>
+        public static event Action Changed;
+        /// <summary>It's another run now, or another one's data was read: whatever shows it looks again.</summary>
+        public static event Action Reloaded;
+
+        public static string Id => now.id;
+        public static string Route => now.route;
+        public static string Room => now.room;
+        public static int Seed => now.seed;
+        /// <summary>This run is the slot's first one.</summary>
+        public static bool FirstRun => now.runs <= 1;
+        public static int Runs => now.runs;
+        public static string Pending => now.pending;
+        public static IReadOnlyList<string> Powers => now.powers;
+        public static IReadOnlyList<string> Recent => now.recent;
+        public static IReadOnlyList<string> Variants => now.variants;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            now = new Saved();
+            Changed = null;
+            Reloaded = null;
+            Checkpoints.RunStarted -= OnRunStarted;
+            Checkpoints.RunStarted += OnRunStarted;
+        }
+
+        // Also raised at a game over that goes back to a checkpoint: the same run then.
+        private static void OnRunStarted()
+        {
+            if (string.IsNullOrEmpty(Checkpoints.Current)) NewRun();
+            else
+            {
+                now.powers.Clear();
+                now.pending = "";
+                Tell();
+                Reloaded?.Invoke();
+            }
+        }
+
+        private static void NewRun()
+        {
+            var recent = now.recent;
+            for (int i = now.variants.Count - 1; i >= 0; i--) recent.Insert(0, now.variants[i]);
+            if (recent.Count > RecentKept) recent.RemoveRange(RecentKept, recent.Count - RecentKept);
+            now = new Saved { version = CurrentVersion, id = NewId(), seed = NewSeed(), runs = now.runs, recent = recent };
+            Tell();
+            Reloaded?.Invoke();
+        }
+
+        private static string NewId() => Guid.NewGuid().ToString("N").Substring(0, 8);
+        private static int NewSeed() => Guid.NewGuid().GetHashCode() & 0x7fffffff;
+
+        private static bool Refused(string what) => Game.Bonus.Practice.Refuse("run " + what);
+        private static void Tell() => Changed?.Invoke();
+
+        /// <summary>Writes the slot now: a choice and what it changed go into the save together.</summary>
+        public static void SaveNow()
+        {
+            if (SaveManager.Instance != null) SaveManager.Instance.SaveNow();
+        }
+
+        public static void SetRoute(string route)
+        {
+            if (now.route == route || Refused("route")) return;
+            if (now.route == "") now.runs++;
+            now.route = route;
+            Tell();
+        }
+
+        public static void SetRoom(string room)
+        {
+            if (now.room == room || Refused("room")) return;
+            now.room = room;
+            Tell();
+        }
+
+        // ------------------------------------------------------------------------------------------------ one-time keys
+
+        public static bool IsSettled(string key) => now.settled.Contains(key);
+
+        /// <summary>Uses up a one-time key: true the first time this run, false ever after.</summary>
+        public static bool Settle(string key)
+        {
+            if (string.IsNullOrEmpty(key) || now.settled.Contains(key) || Refused("reward")) return false;
+            now.settled.Add(key);
+            if (now.pending == key) now.pending = "";
+            Tell();
+            return true;
+        }
+
+        /// <summary>A bonus was earned and is being offered: kept until it's settled, also over a quit.</summary>
+        public static void SetPending(string key)
+        {
+            key ??= "";
+            if (now.pending == key || (key != "" && now.settled.Contains(key)) || Refused("offer")) return;
+            now.pending = key;
+            Tell();
+        }
+
+        // ------------------------------------------------------------------------------------------------ variants, choices, powers
+
+        /// <summary>The variant this run committed to for a room, or null.</summary>
+        public static string VariantOf(string room) => Read(now.variants, room);
+        public static void SetVariant(string room, string variant) => Write(now.variants, room, variant, "variant");
+        public static string ChoiceOf(string offer) => Read(now.choices, offer);
+        public static void SetChoice(string offer, string choice) => Write(now.choices, offer, choice, "choice");
+
+        private static string Read(List<string> list, string key)
+        {
+            foreach (string s in list)
+                if (s.StartsWith(key + "=", StringComparison.Ordinal)) return s.Substring(key.Length + 1);
+            return null;
+        }
+
+        private static void Write(List<string> list, string key, string value, string what)
+        {
+            if (Read(list, key) == value || Refused(what)) return;
+            list.RemoveAll(s => s.StartsWith(key + "=", StringComparison.Ordinal));
+            if (value != null) list.Add(key + "=" + value);
+            Tell();
+        }
+
+        public static bool HasPower(string id) => now.powers.Contains(id);
+
+        public static bool AddPower(string id)
+        {
+            if (string.IsNullOrEmpty(id) || now.powers.Contains(id) || Refused("power")) return false;
+            now.powers.Add(id);
+            Tell();
+            Reloaded?.Invoke();
+            return true;
+        }
+
+        // ------------------------------------------------------------------------------------------------ the save
+
+        public static Saved ToSaveData()
+        {
+            if (now.version == 0) StartKeeping();
+            var copy = JsonUtility.FromJson<Saved>(JsonUtility.ToJson(now));
+            RunSeedPieces.Write(copy);
+            return copy;
+        }
+
+        // (A slot that had nothing of this yet: the run it's in counts as this one.)
+        private static void StartKeeping()
+        {
+            now.version = CurrentVersion;
+            if (now.id == "") now.id = NewId();
+            if (now.seed == 0) now.seed = NewSeed();
+        }
+
+        /// <summary>A slot was read (null: an empty one). Checkpoint: where it goes on from ("" = the start).</summary>
+        public static void LoadSaveData(Saved saved, string checkpoint)
+        {
+            now = saved != null ? JsonUtility.FromJson<Saved>(JsonUtility.ToJson(saved)) : new Saved();
+            now.variants ??= new List<string>();
+            now.choices ??= new List<string>();
+            now.powers ??= new List<string>();
+            now.settled ??= new List<string>();
+            now.recent ??= new List<string>();
+            now.pieces ??= new List<string>();
+            now.pending ??= "";
+            bool old = now.version == 0;
+            // At the very start (nothing reached yet, or the boss was left: Re-Dream): a fresh run.
+            if (string.IsNullOrEmpty(checkpoint))
+            {
+                NewRun();
+                return;
+            }
+            // (An old save past its first checkpoint: not a new player.)
+            if (old) now.runs = 2;
+            StartKeeping();
+            RunSeedPieces.Read(now, old ? checkpoint : null);
+            Reloaded?.Invoke();
+        }
+
+        /// <summary>For tests: a copy of it all.</summary>
+        public static string Dump() => JsonUtility.ToJson(ToSaveData());
+    }
+}

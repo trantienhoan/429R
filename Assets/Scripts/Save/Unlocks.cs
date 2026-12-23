@@ -38,7 +38,7 @@ namespace Game.Saving
         /// <summary>Unlocks it for good (saved shortly after).</summary>
         public static void Add(string id)
         {
-            if (string.IsNullOrEmpty(id) || !unlocked.Add(id)) return;
+            if (string.IsNullOrEmpty(id) || Game.Bonus.Practice.Refuse("unlock") || !unlocked.Add(id)) return;
             Changed?.Invoke();
         }
 

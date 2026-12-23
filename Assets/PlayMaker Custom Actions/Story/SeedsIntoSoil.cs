@@ -48,9 +48,17 @@ namespace HutongGames.PlayMaker.Actions
         /// <summary>A special stage won this many more pieces (they join the others in the tree's flight).</summary>
         public static void AddBonusPieces(int count, string why)
         {
+            if (Game.Bonus.Practice.Refuse("seed pieces")) return;
             if (count <= 0) return;
             BonusPieces += count;
             UnityEngine.Debug.Log($"[Seed Pieces] +{count} from {why}: {BonusPieces} extra this run.");
+        }
+
+        /// <summary>Both counts as they were at a checkpoint (Run Seed Pieces: a game over goes back to it).</summary>
+        public static void SetPieces(int gate, int bonus)
+        {
+            GatePieces = UnityEngine.Mathf.Max(0, gate);
+            BonusPieces = UnityEngine.Mathf.Max(0, bonus);
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -63,6 +71,12 @@ namespace HutongGames.PlayMaker.Actions
         }
 
         private static void ForgetBonus() => BonusPieces = 0;
+
+        /// <summary>
+        /// The pieces the tree will grow from when this many of the bools are true: a gate's own number instead of them, and a
+        /// special stage's on top. Only looks: the flight uses them up.
+        /// </summary>
+        public static int Total(int flags) => (GatePieces > 0 ? GatePieces : flags) + BonusPieces;
 
         public override void Reset()
         {

@@ -204,9 +204,53 @@ namespace Game.Bonus
 
         private GameObject madeRing;
 
+        /// <summary>
+        /// A bout on its own terms (Free Play): no chest, no candies paid, no health taken, no K.O. event for the achievements;
+        /// the board counts hits.
+        /// </summary>
+        public class Bout
+        {
+            /// <summary>0: no end.</summary>
+            public int rounds = 1;
+            public float seconds = 28f;
+            public float rest = 10f;
+            /// <summary>Null: picked by punching one of the three heads.</summary>
+            public PumpkinBoxer.Level? level;
+            public PumpkinBoxer.Temper mood;
+            /// <summary>0: only the clock ends it.</summary>
+            public int koKnockdowns = 3;
+        }
+
+        /// <summary>The next Sparring Round made takes these terms (set it, make the round, set it back to null).</summary>
+        public static Bout Custom;
+
+        private Bout bout;
+        private int hits, downs;
+
+        /// <summary>Hits on his head and knockdowns so far (kept after he's gone).</summary>
+        public int Hits => man != null ? hits = man.HeadHits : hits;
+        public int Downs => man != null ? downs = man.Knockdowns : downs;
+        /// <summary>Seconds left in the round as the K.O. came.</summary>
+        public float LeftAtKnockOut { get; private set; }
+        /// <summary>The last bell or the K.O. is over (he bows and leaves after it).</summary>
+        public bool FightOver { get; private set; }
+
         private void Awake()
         {
             Running = this;
+            bout = Custom;
+            Custom = null;
+            if (bout != null)
+            {
+                chest = null;
+                rounds = bout.rounds > 0 ? bout.rounds : 9999;
+                roundSeconds = bout.seconds;
+                restSeconds = bout.rest;
+                koKnockdowns = bout.koKnockdowns;
+                koCandies = 0;
+                punchesHurt = false;
+                christmasRing = null;
+            }
             Menus.PauseMenu.PauseChanged += HideWhilePaused;
         }
 
@@ -264,7 +308,8 @@ namespace Game.Bonus
 
             // 2. His level: three of his heads float up, the player punches one.
             MakeBoard();
-            yield return PickLevel();
+            if (bout != null && bout.level.HasValue) Level = bout.level.Value;
+            else yield return PickLevel();
 
             // 3. The man stacks himself up where the chest was (away from the player if they stand on it), facing them:
             // the head punched flies over there and bursts into him.
@@ -288,6 +333,10 @@ namespace Game.Bonus
             var facing = eyes != null ? Flat(eyes.position - spot) : -Flat(transform.forward);
             man = Instantiate(boxer, spot, Quaternion.identity, SpawnedStuff());
             man.Difficulty = Level;
+            if (bout != null) man.Mood = bout.mood;
+            var trial = StageTrials.I.sparring;
+            man.Teach = trial;
+            StageLog.Begin(this, "Pumpkin Sparring", Level.ToString());
             Puff(spot + Vector3.up * 0.6f, puffSize * 2f);
             Play(riseSound, spot, 1f);
             man.Begin(spot, facing);
@@ -304,12 +353,23 @@ namespace Game.Bonus
             // 4. Fists up (or a punch, or the wait) rings the first bell. (A shield left up from the room's fight doesn't
             // count: the guard pose makes a new one.)
             GuardShield.Clear();
-            ShowBoard("FISTS UP!" + Bar(), Gold);
+            // (With Stage Trials > Glove Touch he holds a glove out meanwhile: a touch, or a punch, rings it at once; fists up
+            // rings it once he has held it out Glove Touch Seconds.)
+            man.OfferGlove = trial.gloveTouch;
+            ShowBoard((trial.gloveTouch ? "TOUCH GLOVES!\nTHEN " : "") + "FISTS UP!" + Bar(), Gold);
             for (float waited = 0f; waited < startAfter; waited += Time.deltaTime)
             {
-                if (GuardShield.Up || man.Touched > 0) break;
+                if (man == null || man.Touched > 0 || (GuardShield.Up && (!man.OfferGlove || waited >= trial.gloveTouchSeconds))) break;
+                if (man.TouchedOffer())
+                {
+                    StageLog.Count("glove touch");
+                    man.OfferGlove = false;
+                    yield return new WaitForSeconds(0.35f);
+                    break;
+                }
                 yield return null;
             }
+            if (man != null) man.OfferGlove = false;
 
             // 5. The rounds.
             for (int r = 1; r <= rounds; r++)
@@ -333,14 +393,15 @@ namespace Game.Bonus
                     }
                     Tick();
                     if (song != null && Time.unscaledTime >= nextHush) Hush();
-                    ShowBoard("ROUND " + r + "  " + Clock(TimeLeft) + "\nCANDY " + man.Candies + Bar(), TimeLeft <= warnSeconds ? Red : Pale);
+                    ShowBoard("ROUND " + r + "  " + Clock(TimeLeft) + "\n" + Tally + Bar(), TimeLeft <= warnSeconds ? Red : Pale);
                     yield return null;
                 }
+                if (KnockedOut) LeftAtKnockOut = TimeLeft;
                 TimeLeft = 0f;
                 man.Fighting = false;
                 if (KnockedOut)
                 {
-                    KnockOut?.Invoke(this);
+                    if (bout == null) KnockOut?.Invoke(this);
                     StartCoroutine(KoBells(man.HeadPoint));
                     ShowBoard("K.O.!" + Bar(), Gold);
                     yield return new WaitForSeconds(1.5f);
@@ -351,16 +412,28 @@ namespace Game.Bonus
                 for (float rest = restSeconds; rest > 0f; rest -= Time.deltaTime)
                 {
                     if (song != null && Time.unscaledTime >= nextHush) Hush();
-                    ShowBoard("REST " + Clock(rest) + "\nCANDY " + man.Candies + Bar(), Pale);
+                    ShowBoard("REST " + Clock(rest) + "\n" + Tally + Bar(), Pale);
                     yield return null;
                 }
             }
 
             // 6. The end: the board, a bow, and he pops away.
             StartCoroutine(FadeMusic(1.5f));
-            Payout = man.Candies + (KnockedOut ? koCandies * man.CandyTimes : 0);
+            hits = man.HeadHits;
+            downs = man.Knockdowns;
+            Payout = bout != null ? 0 : man.Candies + (KnockedOut ? koCandies * man.CandyTimes : 0);
+            StageLog.Count("candies earned", Payout);
+            if (trial.consolation && bout == null) Payout = Mathf.Max(Payout, trial.consolationCandies);
+            StageLog.Count("head hits", man.HeadHits);
+            StageLog.Count("counters", man.Counters);
+            StageLog.Count("parries", man.Parries);
+            StageLog.Count("counters after a parry", man.ParryCounters);
+            StageLog.Count("knockdowns", man.Knockdowns);
+            StageLog.Count("candies", Payout);
+            StageLog.End(KnockedOut ? "KO in round " + RoundNow : "all rounds");
             ShowBoard((KnockedOut ? "K.O. IN ROUND " + RoundNow + "!\n" : "") +
-                      "HITS " + man.HeadHits + "  KNOCKDOWNS " + man.Knockdowns + "\nCANDY " + Payout, Gold);
+                      "HITS " + man.HeadHits + "  KNOCKDOWNS " + man.Knockdowns + (bout != null ? "" : "\nCANDY " + Payout), Gold);
+            FightOver = true;
             yield return new WaitForSeconds(1.2f);
             // (Wait for a knockdown to finish: he bows standing.)
             for (float t = 0f; t < 4f && man.IsDown; t += Time.deltaTime) yield return null;
@@ -429,7 +502,7 @@ namespace Game.Bonus
                 choices[i] = new BoxerPick.Choice
                 {
                     name = LevelNames[i],
-                    line = "CANDY x" + boxer.CandyTimesFor((PumpkinBoxer.Level)i),
+                    line = bout != null ? "" : "CANDY x" + boxer.CandyTimesFor((PumpkinBoxer.Level)i),
                     colour = LevelColours[i],
                     face = LevelFaces[i],
                 };
@@ -500,6 +573,8 @@ namespace Game.Bonus
             }
             board.color = colour;
         }
+
+        private string Tally => bout != null ? "HITS " + man.HeadHits : "CANDY " + man.Candies;
 
         private static string Clock(float seconds)
         {
@@ -618,6 +693,8 @@ namespace Game.Bonus
             string healthEvent = heavy ? haymakerEvent : move == PumpkinBoxer.Move.Jab ? jabEvent : punchEvent;
             float share = heavy ? haymakerShare : move == PumpkinBoxer.Move.Jab ? jabShare : punchShare;
             if (man.LastPower) share *= powerHits;
+            // The shorter Adventure's trial: less health, or none, for a bonus (1 = as before).
+            if (Game.Adventure.AdventureSettings.On) share *= Game.Adventure.AdventureSettings.I.offers.sparringHealthShare;
             share *= man.Difficulty switch
             {
                 PumpkinBoxer.Level.Easy => levelHurt.x,

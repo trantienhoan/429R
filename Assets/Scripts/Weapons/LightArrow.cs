@@ -75,7 +75,32 @@ namespace Game.Weapons
         public XRBaseInputInteractor Hand { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => pools.Clear();
+        private static void ResetStatics()
+        {
+            pools.Clear();
+            Flying.Clear();
+        }
+
+        /// <summary>The arrows flying now (the Shooting Slimes look whether one goes into an open mouth).</summary>
+        public static readonly List<LightArrow> Flying = new();
+
+        /// <summary>Raised when one hits something: the arrow, where.</summary>
+        public static event System.Action<LightArrow, Vector3> HitAt;
+
+        /// <summary>Where it was the frame before.</summary>
+        public Vector3 Was { get; private set; }
+
+        /// <summary>It went into something that swallows it: it bursts there and hits nothing.</summary>
+        public void Swallow(Vector3 at)
+        {
+            if (!flying) return;
+            if (hitEffect != null) EffectPool.Play(hitEffect, at, hitEffectSize);
+            Stop();
+        }
+
+        private void LateUpdate() => Was = transform.position;
+
+        private void OnDisable() => Flying.Remove(this);
 
         /// <summary>The hand behind an arrow (for its hit buzz), or none if this isn't a flying arrow.</summary>
         public static XRBaseInputInteractor HandOf(Component thing)
@@ -100,6 +125,9 @@ namespace Game.Weapons
                 arrow.prefab = prefab;
             }
             arrow.Launch(from, direction, speed, bow, hand, charge, damageTimes);
+            arrow.Was = from;
+            Flying.Add(arrow);
+            Game.Bonus.StageLog.Count("arrows");
             return arrow;
         }
 
@@ -268,6 +296,8 @@ namespace Game.Weapons
             }
             flying = false;
             stopPending = true;
+            Flying.Remove(this);
+            HitAt?.Invoke(this, point);
             if (body != null) body.SetActive(false);
             if (trail != null) trail.emitting = false;
         }
@@ -277,6 +307,7 @@ namespace Game.Weapons
         {
             flying = false;
             stopPending = false;
+            Flying.Remove(this);
             foreach (var c in colliders) c.enabled = false;
             body3d.linearVelocity = Vector3.zero;
             body3d.isKinematic = true;

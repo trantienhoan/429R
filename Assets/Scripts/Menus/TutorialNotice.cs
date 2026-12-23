@@ -74,6 +74,16 @@ namespace Game.Menus
         [Tooltip("A title too long for one line (even at its smallest size) wraps onto a second line: the page grows by this " +
                  "much and everything under the title moves down.")]
         [SerializeField] private float titleSecondLine = 56f;
+        [Tooltip("Size each page to its text: the text's box as tall as its lines, the footer (the trigger line and page " +
+                 "number) under it, the panel round both. Off = the fixed heights above (before 2026-12-23, when a page " +
+                 "with no picture and 3+ lines printed its footer over its text).")]
+        [SerializeField] private bool fitToText = true;
+        [Tooltip("Kept under the text for the footer: the trigger line and the page number sit in it, a gap above them.")]
+        [Min(0f)]
+        [SerializeField] private float footerRoom = 80f;
+        [Tooltip("The text's box never grows taller than this; longer text gets smaller (down to its smallest auto size).")]
+        [Min(40f)]
+        [SerializeField] private float bodyMostHeight = 330f;
 
         [Header("Timing")]
         [Tooltip("Seconds a page shows before a trigger can turn it, so it gets read.")]
@@ -145,6 +155,8 @@ namespace Game.Menus
         private Vector2 titleMin;
         private Vector2 titleMax;
         private Vector2 pictureHome;
+        // The text's box height as built (the fixed layout's).
+        private float bodyTall;
         // In front of the player: the way the page is (yaw round the head, degrees) and how much of its distance it is
         // out (1 = all; less while something is in the way).
         private float followYaw;
@@ -155,6 +167,15 @@ namespace Game.Menus
 
         /// <summary>Whether the tutorial is up (or still fading out).</summary>
         public bool IsShowing => showing;
+
+        /// <summary>
+        /// How much of this page's reading time is over (0..1): at 1 a trigger turns the page. 0 while it isn't showing.
+        /// </summary>
+        public float ReadProgress => !showing || moving ? 0f
+            : readingTime <= 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - shownAt) / readingTime);
+
+        /// <summary>Whether the page showing floats above something (a board with an arrow), not in front of the player.</summary>
+        public bool IsAbove => showing && page < pages.Count && pages[page].Above != null;
 
         /// <summary>The scene's tutorial notice, or null.</summary>
         public static TutorialNotice Find() => FindAnyObjectByType<TutorialNotice>(FindObjectsInactive.Include);
@@ -275,15 +296,23 @@ namespace Game.Menus
             // Without a picture the panel is short and the text moves up.
             var rect = (RectTransform)panel.transform;
             float height = hasPicture ? tallHeight : string.IsNullOrEmpty(p.Body) ? titleOnlyHeight : shortHeight;
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height + extra);
+            height += extra;
             if (body != null)
             {
                 var b = body.rectTransform;
-                float tall = b.offsetMax.y - b.offsetMin.y;
+                if (bodyTall <= 0f) bodyTall = b.offsetMax.y - b.offsetMin.y;
+                float tall = bodyTall;
                 float top = (hasPicture ? bodyTopTall : bodyTopShort) + extra;
+                // As tall as its lines (at its biggest size), the footer under it and the panel round them.
+                if (fitToText && !string.IsNullOrEmpty(p.Body))
+                {
+                    tall = BodyHeight(p.Body, b.rect.width);
+                    height = Mathf.Max(hasPicture ? height : 0f, top + tall + footerRoom);
+                }
                 b.offsetMax = new Vector2(b.offsetMax.x, -top);
                 b.offsetMin = new Vector2(b.offsetMin.x, -top - tall);
             }
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
             // Above something it's a wooden sign with an arrow; in front of the player, the dark panel.
             bool board = p.Above != null;
             if (arrow != null) arrow.gameObject.SetActive(board);
@@ -297,6 +326,16 @@ namespace Game.Menus
                 continueText.enabled = false;
             }
             shownAt = Time.unscaledTime;
+        }
+
+        // The height the text's lines take at its biggest size, from one line up to Body Most Height (past that, auto
+        // size makes it smaller to fit).
+        private float BodyHeight(string text, float width)
+        {
+            if (width <= 0f) return bodyTall;
+            float size = body.enableAutoSizing && body.fontSizeMax > 0f ? body.fontSizeMax : body.fontSize;
+            float lines = body.GetPreferredValues(text, width, float.PositiveInfinity).y;
+            return Mathf.Clamp(Mathf.Ceil(lines) + 4f, size * 1.3f, bodyMostHeight);
         }
 
         // A title that won't go on one line even at its smallest size (e.g. a whole sentence) wraps onto a second line:

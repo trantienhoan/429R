@@ -1,0 +1,1 @@
+return "resumed=" + Game.Saving.Checkpoints.HasResumed + " notice=" + tn.IsShowing + " ts=" + UnityEngine.Time.timeScale + " held=" + Game.Menus.PauseMenu.IsHeld + " saved=" + sn.transform.Find("Saved Sign").gameObject.activeSelf;

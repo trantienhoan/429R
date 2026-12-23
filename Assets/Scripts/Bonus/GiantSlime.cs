@@ -267,6 +267,12 @@ namespace Game.Bonus
         /// <summary>Opens its mouth (or keeps it open) for this many seconds more.</summary>
         public void OpenFor(float seconds) => openUntil = Mathf.Max(openUntil, Time.time + seconds);
 
+        /// <summary>Shuts its mouth now (a light arrow went in: Spit Tell).</summary>
+        public void CloseMouth() => openUntil = 0f;
+
+        /// <summary>How far its cheeks are puffed out (0.1 = 10% wider; 0: not, as always but in the Shooting Slimes).</summary>
+        public float Puff { get; set; }
+
         /// <summary>A flying slime comes out of its mouth now: the mouth opens if it isn't, a little lurch and the sound.</summary>
         public void Spit()
         {
@@ -410,7 +416,7 @@ namespace Game.Bonus
             float s = squash + stretch;
             if (body != null)
             {
-                float wide = 1f + s * 0.5f + pulse + breath * 0.5f;
+                float wide = 1f + s * 0.5f + pulse + breath * 0.5f + Puff;
                 float tall = Mathf.Max(0.2f, 1f - s + pulse * 0.5f - breath * 0.3f);
                 body.localScale = new Vector3(bodyScale.x * wide, bodyScale.y * tall, bodyScale.z * wide);
                 // The lean away from a hit, wobbling back like jelly.

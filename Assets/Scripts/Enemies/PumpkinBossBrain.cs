@@ -3009,7 +3009,10 @@ namespace Game.Enemies
                     if (fsm.FsmName != "GAMESTAGES") continue;
                     var flag = fsm.FsmVariables.FindFsmBool(gameStagesBool);
                     if (flag != null) flag.Value = true;
-                    if (!string.IsNullOrEmpty(gameStagesEvent)) fsm.SendEvent(gameStagesEvent);
+                    if (string.IsNullOrEmpty(gameStagesEvent)) continue;
+                    // A grown laughing pumpkin beaten before the real fight: a secret early win, told on a card.
+                    if (gameStagesEvent == "Win") Game.Story.EarlyWin.Tell(fsm.ActiveStateName);
+                    fsm.SendEvent(gameStagesEvent);
                 }
             }
             Destroy(gameObject, 1.6f);

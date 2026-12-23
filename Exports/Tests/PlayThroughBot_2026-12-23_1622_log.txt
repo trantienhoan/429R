@@ -1,0 +1,194 @@
+[    0.0 |   0.0 min] bot started (profile _test_bot)
+[    1.1 |   0.1 min] new game in slot 1 of Saves/_test_bot
+[    1.8 |   0.1 min] playing from 'Walk Tuttorial', 140 GAMESTAGES states, 1949 objects at the start
+[    2.9 |   0.1 min] stage 'Walk Tuttorial' -> 'Move to Fairy' after 1.1 s (the game)
+[    8.3 |   0.2 min] stage 'Move to Fairy' -> 'Send death' after 5.4 s (the game)
+[    8.4 |   0.2 min] stage 'Send death' -> 'Stage 1 - The Start' after 0.1 s (the game)
+[   13.0 |   0.3 min] closed a notice
+[   14.0 |   0.3 min] closed a notice
+[   19.1 |   0.4 min] closed a notice
+[   26.0 |   0.5 min] opened Treasure_Chest_and_Seed_Bracer
+[   28.5 |   0.6 min] stage 'Stage 1 - The Start' -> 'Green Path - Start' after 20.1 s (bot: opened Treasure_Chest_and_Seed_Bracer)
+[   28.7 |   0.6 min] stage 'Green Path - Start' -> 'Green Path Out - Start' after 0.2 s (bot: opened Treasure_Chest_and_Seed_Bracer)
+[   42.4 |   0.8 min] teleported (stuck) towards the green path's doorway
+[   49.4 |   0.9 min] stage 'Green Path Out - Start' -> 'Clean Stage 1' after 20.7 s (the game)
+[   52.4 |   1.0 min] stage 'Clean Stage 1' -> '2 - The BR' after 3.0 s (the game)
+[   52.4 |   1.0 min] leftover check: - **Room 1** (`Walk Tuttorial` ... cleaned by `Clean Stage 1`, next `2 - The BR`): 11 things it made are still here:   - 1 x Green_Path (under scene root), first seen in `Green Path Out - Start`   - 1 x Story_Seed_Voice (under scene root), first seen in `Green Path Out - Start`   - 1 x Green_Path_Dark (under scene root), first seen in `Green Path Out - Start`   - 1 x Green_Hallway (under scene root), first seen in `Green Path Out - Start`   - 1 x Glove Shape (under Fist (Right Controller)), first seen in `Stage 1 - The Start`   - 1 x Green_Path_Run (under scene root), first seen in `Green Path Out - Start`   - 1 x Glove Shape (under Fist (Left Controller)), first seen in `Stage 1 - The Start`   - (kept on purpose: 4 candies / room kits going on to the next room)
+[   53.0 |   1.0 min] stage '2 - The BR' -> 'BRM_COME' after 0.5 s (the game)
+[   55.5 |   1.0 min] stage 'BRM_COME' -> 'Green Path Arrive - Start' after 2.5 s (the game)
+[   59.1 |   1.1 min] stage 'Green Path Arrive - Start' -> 'MiniBR_MagicTable' after 3.6 s (the game)
+[   67.6 |   1.2 min] lifted Hat_Green
+[   68.7 |   1.2 min] stage 'MiniBR_MagicTable' -> 'Smoke P Wait' after 9.6 s (bot: lifted Hat_Green)
+[   68.9 |   1.2 min] stage 'Smoke P Wait' -> 'Run Mini Pumpkins' after 0.2 s (bot: lifted Hat_Green)
+[   71.4 |   1.3 min] encounter PopUpBarrels: goal 6; {"version":1,"id":"f8fad4a6","route":"main","room":"Storage","seed":1203640101,"runs":2,"variants":["storage=storage.barrels"],"choices":[],"powers":[],"settled":[],"pending":"","recent":[],"pieces":["Bracer_Gear"],"gatePieces":0,"bonusPieces":0}
+[   73.7 |   1.3 min] encounter PopUpBarrels: won after 5 s
+[   76.8 |   1.4 min] stage 'Run Mini Pumpkins' -> 'Boss Escape Mini' after 7.9 s (bot: punched Pumpkin_1)
+[   79.3 |   1.4 min] stage 'Boss Escape Mini' -> 'Mini Enemy' after 2.6 s (the game)
+[  102.8 |   1.8 min] fell 0.7 m (from y 1.09 to 0.44)
+[  115.8 |   2.0 min] fell 2.0 m (from y 2.42 to 0.44)
+[  122.9 |   2.1 min] a 120-health player would be DOWN here (1) in 'Mini Enemy'
+[  129.4 |   2.2 min] a 120-health player would be DOWN here (2) in 'Mini Enemy'
+[  143.1 |   2.5 min] stage 'Mini Enemy' -> 'Green Path - Storage' after 63.7 s (bot: punched Spider_Small)
+[  143.1 |   2.5 min] stage 'Green Path - Storage' -> 'Clean Mini' after 0.0 s (bot: punched Spider_Small)
+[  146.1 |   2.5 min] stage 'Clean Mini' -> 'Green Path Out - Storage' after 3.0 s (the game)
+[  146.1 |   2.5 min] leftover check: - **Room 2** (`2 - The BR` ... cleaned by `Clean Mini`, next `Green Path Out - Storage`): 2 things it made are still here:   - 1 x Empty_Bottle_2_Drop (under CurrentlySpawnedStuffs), first seen in `Mini Enemy`   - (kept on purpose: 1 candies / room kits going on to the next room)
+[  158.8 |   2.7 min] stage 'Green Path Out - Storage' -> 'BR_Mini_GO' after 12.7 s (the game)
+[  159.8 |   2.7 min] stage 'BR_Mini_GO' -> '2.5 - BR' after 1.0 s (the game)
+[  164.0 |   2.8 min] stage '2.5 - BR' -> 'Green Path Arrive - Storage' after 4.2 s (the game)
+[  167.6 |   2.9 min] stage 'Green Path Arrive - Storage' -> 'Magic Candy 1' after 3.6 s (the game)
+[  169.6 |   2.9 min] board 'PICK A MAGIC CANDY' (Both hands get it.): heal/freeze/chain -> heal
+[  169.6 |   2.9 min] stage 'Magic Candy 1' -> 'Pumpkin_5' after 2.0 s (bot: answered heal)
+[  173.3 |   3.0 min] stage 'Pumpkin_5' -> 'BR_Magic_Table' after 3.6 s (the game)
+[  177.3 |   3.0 min] a 120-health player would be DOWN here (3) in 'BR_Magic_Table'
+[  189.3 |   3.2 min] lifted Hat_Green
+[  190.4 |   3.3 min] stage 'BR_Magic_Table' -> 'Smoke Wait 2' after 17.1 s (bot: lifted Hat_Green)
+[  190.5 |   3.3 min] stage 'Smoke Wait 2' -> 'BR_Stuffs' after 0.2 s (bot: lifted Hat_Green)
+[  213.5 |   3.6 min] stage 'BR_Stuffs' -> 'Boss Escape BR' after 23.0 s (bot: punched Pumpkin_2)
+[  216.1 |   3.7 min] stage 'Boss Escape BR' -> 'Enemy1 - Wait' after 2.6 s (bot: punched Pumpkin_2)
+[  261.1 |   4.4 min] a 120-health player would be DOWN here (4) in 'Enemy1 - Wait'
+[  282.5 |   4.8 min] a 120-health player would be DOWN here (5) in 'Enemy1 - Wait'
+[  295.0 |   5.0 min] a 120-health player would be DOWN here (6) in 'Enemy1 - Wait'
+[  295.5 |   5.0 min] fell 1.3 m (from y 1.77 to 0.44)
+[  303.1 |   5.1 min] a 120-health player would be DOWN here (7) in 'Enemy1 - Wait'
+[  303.5 |   5.1 min] a 120-health player would be DOWN here (8) in 'Enemy1 - Wait'
+[  305.9 |   5.2 min] a 120-health player would be DOWN here (9) in 'Enemy1 - Wait'
+[  307.6 |   5.2 min] a 120-health player would be DOWN here (10) in 'Enemy1 - Wait'
+[  310.1 |   5.3 min] a 120-health player would be DOWN here (11) in 'Enemy1 - Wait'
+[  312.9 |   5.3 min] a 120-health player would be DOWN here (12) in 'Enemy1 - Wait'
+[  315.2 |   5.3 min] a 120-health player would be DOWN here (13) in 'Enemy1 - Wait'
+[  317.8 |   5.4 min] a 120-health player would be DOWN here (14) in 'Enemy1 - Wait'
+[  319.9 |   5.4 min] a 120-health player would be DOWN here (15) in 'Enemy1 - Wait'
+[  323.0 |   5.5 min] a 120-health player would be DOWN here (16) in 'Enemy1 - Wait'
+[  326.1 |   5.5 min] a 120-health player would be DOWN here (17) in 'Enemy1 - Wait'
+[  330.2 |   5.6 min] a 120-health player would be DOWN here (18) in 'Enemy1 - Wait'
+[  342.8 |   5.8 min] opened Treasure_Chest_and_Seed_Head
+[  345.3 |   5.8 min] stage 'Enemy1 - Wait' -> 'Green Path - Bedroom' after 129.2 s (bot: opened Treasure_Chest_and_Seed_Head)
+[  345.3 |   5.8 min] stage 'Green Path - Bedroom' -> 'Clean Enemy 1' after 0.0 s (bot: opened Treasure_Chest_and_Seed_Head)
+[  348.3 |   5.9 min] stage 'Clean Enemy 1' -> 'Green Path Out - Bedroom' after 3.0 s (the game)
+[  348.3 |   5.9 min] leftover check: - **Room 3** (`Green Path Out - Storage` ... cleaned by `Clean Enemy 1`, next `Green Path Out - Bedroom`): 3 things it made are still here:   - 1 x Pumpkin_On_Tree (under CurrentlySpawnedStuffs), first seen in `Enemy1 - Wait`   - 1 x Lair_Jar_Huddle (under CurrentlySpawnedStuffs), first seen in `BR_Stuffs`   - (kept on purpose: 1 candies / room kits going on to the next room)
+[  360.5 |   6.1 min] stage 'Green Path Out - Bedroom' -> 'BR_GO' after 12.1 s (the game)
+[  362.5 |   6.1 min] stage 'BR_GO' -> 'Green Path Arrive - Bedroom' after 2.0 s (the game)
+[  367.0 |   6.2 min] stage 'Green Path Arrive - Bedroom' -> 'Bonus Round BR' after 4.5 s (the game)
+[  369.0 |   6.2 min] board 'BONUS ROUND!' (You beat every bug before the seed. Nothing hunts you here. Lower your arms.): play/take/heal/rest -> take
+[  369.0 |   6.2 min] stage 'Bonus Round BR' -> 'Magic Candy 2' after 2.0 s (bot: answered take)
+[  370.0 |   6.3 min] board 'PICK A MAGIC CANDY' (Both hands get it.): magnet/freeze/push -> magnet
+[  370.0 |   6.3 min] stage 'Magic Candy 2' -> '3 - LivingRoom' after 1.0 s (bot: answered magnet)
+[  377.2 |   6.4 min] stage '3 - LivingRoom' -> 'Magic_Table' after 7.2 s (the game)
+[  400.9 |   6.8 min] stage 'Magic_Table' -> 'Smoke S Wait' after 23.7 s (bot: punched Spider_Small)
+[  401.2 |   6.8 min] stage 'Smoke S Wait' -> 'LR - Stuffs' after 0.3 s (bot: punched Spider_Small)
+[  437.5 |   7.4 min] stage 'LR - Stuffs' -> 'Boss Escape LR' after 36.3 s (bot: punched Pumpkin_4)
+[  440.1 |   7.4 min] stage 'Boss Escape LR' -> 'Enemy2 - Wait' after 2.6 s (bot: punched Pumpkin_4)
+[  455.3 |   7.7 min] a 120-health player would be DOWN here (19) in 'Enemy2 - Wait'
+[  479.9 |   8.1 min] a 120-health player would be DOWN here (20) in 'Enemy2 - Wait'
+[  492.0 |   8.3 min] gave up on 'Cockroach_Boss' for 30 s (fought it 25 s, still alive)
+[  499.1 |   8.4 min] a 120-health player would be DOWN here (21) in 'Enemy2 - Wait'
+[  507.3 |   8.5 min] a 120-health player would be DOWN here (22) in 'Enemy2 - Wait'
+[  512.9 |   8.6 min] a 120-health player would be DOWN here (23) in 'Enemy2 - Wait'
+[  513.8 |   8.7 min] fell 0.7 m (from y 0.68 to 0.00)
+[  517.4 |   8.7 min] a 120-health player would be DOWN here (24) in 'Enemy2 - Wait'
+[  547.1 |   9.2 min] gave up on 'Cockroach_Boss' for 30 s (fought it 25 s, still alive)
+[  557.4 |   9.4 min] a 120-health player would be DOWN here (25) in 'Enemy2 - Wait'
+[  561.9 |   9.5 min] a 120-health player would be DOWN here (26) in 'Enemy2 - Wait'
+[  565.5 |   9.5 min] a 120-health player would be DOWN here (27) in 'Enemy2 - Wait'
+[  571.2 |   9.6 min] a 120-health player would be DOWN here (28) in 'Enemy2 - Wait'
+[  574.5 |   9.7 min] a 120-health player would be DOWN here (29) in 'Enemy2 - Wait'
+[  589.6 |   9.9 min] a 120-health player would be DOWN here (30) in 'Enemy2 - Wait'
+[  592.0 |  10.0 min] a 120-health player would be DOWN here (31) in 'Enemy2 - Wait'
+[  596.3 |  10.0 min] a 120-health player would be DOWN here (32) in 'Enemy2 - Wait'
+[  608.4 |  10.2 min] a 120-health player would be DOWN here (33) in 'Enemy2 - Wait'
+[  619.4 |  10.4 min] a 120-health player would be DOWN here (34) in 'Enemy2 - Wait'
+[  629.9 |  10.6 min] opened Treasure_Chest_and_Seed_Chest
+[  632.4 |  10.6 min] stage 'Enemy2 - Wait' -> 'Green Path - Living Room' after 192.3 s (bot: opened Treasure_Chest_and_Seed_Chest)
+[  632.4 |  10.6 min] stage 'Green Path - Living Room' -> 'Clean Enemy 2' after 0.0 s (bot: opened Treasure_Chest_and_Seed_Chest)
+[  635.4 |  10.7 min] stage 'Clean Enemy 2' -> 'Green Path Out - Living Room' after 3.0 s (the game)
+[  635.4 |  10.7 min] leftover check: - **Room 4** (`Green Path Out - Bedroom` ... cleaned by `Clean Enemy 2`, next `Green Path Out - Living Room`): 2 things it made are still here:   - 1 x Lair_Jar_Huddle (under CurrentlySpawnedStuffs), first seen in `LR - Stuffs`   - (kept on purpose: 1 candies / room kits going on to the next room)
+[  647.4 |  10.9 min] stage 'Green Path Out - Living Room' -> 'LR_GO' after 12.0 s (the game)
+[  649.4 |  10.9 min] stage 'LR_GO' -> 'Scale LR' after 2.0 s (the game)
+[  653.6 |  11.0 min] stage 'Scale LR' -> 'Green Path Arrive - Living Room' after 4.2 s (the game)
+[  657.2 |  11.0 min] stage 'Green Path Arrive - Living Room' -> 'Magic Candy 3' after 3.6 s (the game)
+[  659.2 |  11.1 min] board 'PICK A MAGIC CANDY' (Both hands get it.): push/bubble/freeze -> push
+[  659.2 |  11.1 min] stage 'Magic Candy 3' -> 'Pumpkin_7' after 2.0 s (bot: answered push)
+[  676.4 |  11.4 min] stage 'Pumpkin_7' -> 'Smoke Stuffs' after 17.2 s (the game)
+[  676.6 |  11.4 min] stage 'Smoke Stuffs' -> 'Jenga Tower' after 0.2 s (the game)
+[  699.7 |  11.7 min] stage 'Jenga Tower' -> 'Boss Escape Jenga' after 23.1 s (bot: punched Pumpkin_6)
+[  702.4 |  11.8 min] stage 'Boss Escape Jenga' -> 'Enemy 3 Stuffs' after 2.6 s (bot: punched Pumpkin_6)
+[  724.0 |  12.2 min] a 120-health player would be DOWN here (35) in 'Enemy 3 Stuffs'
+[  741.9 |  12.5 min] a 120-health player would be DOWN here (36) in 'Enemy 3 Stuffs'
+[  745.6 |  12.5 min] a 120-health player would be DOWN here (37) in 'Enemy 3 Stuffs'
+[  749.0 |  12.6 min] a 120-health player would be DOWN here (38) in 'Enemy 3 Stuffs'
+[  752.2 |  12.6 min] a 120-health player would be DOWN here (39) in 'Enemy 3 Stuffs'
+[  757.0 |  12.7 min] a 120-health player would be DOWN here (40) in 'Enemy 3 Stuffs'
+[  767.5 |  12.9 min] a 120-health player would be DOWN here (41) in 'Enemy 3 Stuffs'
+[  776.7 |  13.0 min] a 120-health player would be DOWN here (42) in 'Enemy 3 Stuffs'
+[  805.6 |  13.5 min] a 120-health player would be DOWN here (43) in 'Enemy 3 Stuffs'
+[  807.7 |  13.5 min] fell 1.5 m (from y 1.94 to 0.43)
+[  819.3 |  13.7 min] a 120-health player would be DOWN here (44) in 'Enemy 3 Stuffs'
+[  825.4 |  13.8 min] a 120-health player would be DOWN here (45) in 'Enemy 3 Stuffs'
+[  829.8 |  13.9 min] a 120-health player would be DOWN here (46) in 'Enemy 3 Stuffs'
+[  836.1 |  14.0 min] a 120-health player would be DOWN here (47) in 'Enemy 3 Stuffs'
+[  847.8 |  14.2 min] a 120-health player would be DOWN here (48) in 'Enemy 3 Stuffs'
+[  866.1 |  14.5 min] a 120-health player would be DOWN here (49) in 'Enemy 3 Stuffs'
+[  876.1 |  14.7 min] a 120-health player would be DOWN here (50) in 'Enemy 3 Stuffs'
+[  889.2 |  14.9 min] opened Treasure_Chest_and_Seed_Boot
+[  891.7 |  14.9 min] stage 'Enemy 3 Stuffs' -> 'Green Path - Playroom' after 189.4 s (bot: opened Treasure_Chest_and_Seed_Boot)
+[  891.7 |  14.9 min] stage 'Green Path - Playroom' -> 'Clean Enemy 3' after 0.0 s (bot: opened Treasure_Chest_and_Seed_Boot)
+[  894.7 |  15.0 min] stage 'Clean Enemy 3' -> 'Green Path Out - Playroom' after 3.0 s (the game)
+[  894.7 |  15.0 min] leftover check: - **Room 5** (`Green Path Out - Living Room` ... cleaned by `Clean Enemy 3`, next `Green Path Out - Playroom`): 6 things it made are still here:   - 2 x Block_Gate_Pack_2 (under CurrentlySpawnedStuffs), first seen in `Jenga Tower`   - 1 x Block_Gate_Pack (under CurrentlySpawnedStuffs), first seen in `Jenga Tower`   - 1 x Lair_Jar_Huddle (under CurrentlySpawnedStuffs), first seen in `Jenga Tower`   - (kept on purpose: 2 candies / room kits going on to the next room)
+[  909.9 |  15.3 min] stage 'Green Path Out - Playroom' -> 'LR GO 4' after 15.2 s (the game)
+[  910.9 |  15.3 min] stage 'LR GO 4' -> 'Green Path Arrive - Playroom' after 1.0 s (the game)
+[  916.5 |  15.4 min] stage 'Green Path Arrive - Playroom' -> 'Bonus Round PR' after 5.5 s (the game)
+[  918.5 |  15.4 min] board 'BONUS ROUND!' (You beat every bug before the seed. Play, or take the small prize?): play/take -> take
+[  918.5 |  15.4 min] stage 'Bonus Round PR' -> 'Rooftop_ON' after 2.0 s (bot: answered take)
+[  920.6 |  15.4 min] stage 'Rooftop_ON' -> 'Rooftop Rest' after 2.1 s (bot: answered take)
+[  925.4 |  15.5 min] board 'THE LAST SEED' (6 seed pieces. The tree will have 414 health (120%). Pick your weapons. Take your time.): plant/rest -> plant
+[  928.0 |  15.6 min] stage 'Rooftop Rest' -> 'Damage The Lid' after 7.3 s (bot: answered plant)
+[  932.0 |  15.6 min] stage 'Damage The Lid' -> 'Wait For the Punch' after 4.0 s (the game)
+[ 1059.6 |  17.7 min] stage 'Wait For the Punch' -> 'clean it' after 127.6 s (bot: punched Spider_Tree)
+[ 1060.1 |  17.8 min] stage 'clean it' -> 'BOSS' after 0.4 s (bot: punched Spider_Tree)
+[ 1060.1 |  17.8 min] leftover check: - **Room 6** (`Green Path Out - Playroom` ... cleaned by `clean it`, next `BOSS`): 55 things it made are still here:   - 2 x Pumpkin_Boss (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 1 x Stone_Pumpkin_Gate.000_Drop (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 1 x Weapon_Baseball_Bat (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 1 x Round_Gate.000_Drop (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 1 x Weapon_Baseball_Bat (under scene root), first seen in `Wait For the Punch`   - 1 x Wood_Box_Drop (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - 1 x Fat_Pumpkin_Enemy (under CurrentlySpawnedStuffs), first seen in `Wait For the Punch`   - (kept on purpose: 47 candies / room kits going on to the next room)
+[ 1060.7 |  17.8 min] the boss has 727 health left
+[ 1068.1 |  17.9 min] fell 6.1 m (from y 6.58 to 0.43)
+[ 1073.3 |  18.0 min] a 120-health player would be DOWN here (51) in 'BOSS'
+[ 1078.2 |  18.1 min] a 120-health player would be DOWN here (52) in 'BOSS'
+[ 1083.8 |  18.1 min] a 120-health player would be DOWN here (53) in 'BOSS'
+[ 1091.9 |  18.3 min] a 120-health player would be DOWN here (54) in 'BOSS'
+[ 1094.8 |  18.3 min] the boss has 481 health left
+[ 1096.4 |  18.4 min] a 120-health player would be DOWN here (55) in 'BOSS'
+[ 1102.4 |  18.5 min] a 120-health player would be DOWN here (56) in 'BOSS'
+[ 1105.4 |  18.5 min] a 120-health player would be DOWN here (57) in 'BOSS'
+[ 1110.7 |  18.6 min] a 120-health player would be DOWN here (58) in 'BOSS'
+[ 1114.4 |  18.7 min] a 120-health player would be DOWN here (59) in 'BOSS'
+[ 1119.5 |  18.7 min] a 120-health player would be DOWN here (60) in 'BOSS'
+[ 1125.0 |  18.8 min] the boss has 205 health left
+[ 1125.4 |  18.8 min] a 120-health player would be DOWN here (61) in 'BOSS'
+[ 1126.9 |  18.9 min] a 120-health player would be DOWN here (62) in 'BOSS'
+[ 1131.6 |  18.9 min] a 120-health player would be DOWN here (63) in 'BOSS'
+[ 1137.7 |  19.0 min] a 120-health player would be DOWN here (64) in 'BOSS'
+[ 1146.6 |  19.2 min] a 120-health player would be DOWN here (65) in 'BOSS'
+[ 1154.8 |  19.3 min] a 120-health player would be DOWN here (66) in 'BOSS'
+[ 1156.4 |  19.4 min] the boss has 141 health left
+[ 1158.6 |  19.4 min] a 120-health player would be DOWN here (67) in 'BOSS'
+[ 1170.4 |  19.6 min] a 120-health player would be DOWN here (68) in 'BOSS'
+[ 1176.3 |  19.7 min] a 120-health player would be DOWN here (69) in 'BOSS'
+[ 1185.3 |  19.8 min] a 120-health player would be DOWN here (70) in 'BOSS'
+[ 1190.9 |  19.9 min] the boss has 89 health left
+[ 1192.9 |  20.0 min] a 120-health player would be DOWN here (71) in 'BOSS'
+[ 1206.0 |  20.2 min] a 120-health player would be DOWN here (72) in 'BOSS'
+[ 1211.2 |  20.3 min] a 120-health player would be DOWN here (73) in 'BOSS'
+[ 1217.1 |  20.4 min] a 120-health player would be DOWN here (74) in 'BOSS'
+[ 1219.4 |  20.4 min] a 120-health player would be DOWN here (75) in 'BOSS'
+[ 1221.1 |  20.4 min] a 120-health player would be DOWN here (76) in 'BOSS'
+[ 1221.1 |  20.4 min] the boss has 10 health left
+[ 1222.9 |  20.5 min] a 120-health player would be DOWN here (77) in 'BOSS'
+[ 1228.9 |  20.6 min] a 120-health player would be DOWN here (78) in 'BOSS'
+[ 1231.2 |  20.6 min] fell 1.7 m (from y 2.15 to 0.43)
+[ 1232.0 |  20.6 min] a 120-health player would be DOWN here (79) in 'BOSS'
+[ 1235.9 |  20.7 min] a 120-health player would be DOWN here (80) in 'BOSS'
+[ 1240.1 |  20.8 min] stage 'BOSS' -> 'Thank For Playing' after 180.1 s (bot: punched Spider_Normal)
+[ 1266.8 |  21.2 min] opened Treasure_Chest_GAMEOVER
+[ 1300.7 |  21.8 min] stage 'Thank For Playing' -> 'clean all' after 60.6 s (the game)
+[ 1304.9 |  21.8 min] stage 'clean all' -> 'Restart Loop' after 4.2 s (the game)
+[ 1304.9 |  21.8 min] leftover check: - **Room 7** (`BOSS` ... cleaned by `clean all`, next `Restart Loop`): 1 things it made are still here:   - 1 x Story Ending (under scene root), first seen in `Thank For Playing`
+[ 1306.2 |  21.9 min] stage 'Restart Loop' -> 'Recreate' after 1.3 s (the game)
+[ 1308.1 |  21.9 min] stage 'Recreate' -> 'Walk Tuttorial' after 1.9 s (the game)
+[ 1308.1 |  21.9 min] finished: the main game played (Main Game Only)

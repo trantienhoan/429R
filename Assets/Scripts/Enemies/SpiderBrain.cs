@@ -1624,6 +1624,21 @@ namespace Game.Enemies
             mergedSizeAt = Mathf.Clamp01(sizeAt);
         }
 
+        /// <summary>
+        /// The one giant of a room without a swarm (Adventure's THE GIANT): this many times as big and as tough. It never comes
+        /// back as a chaos one (it's the room's only fight). Call it from Started.
+        /// </summary>
+        public void MakeGiant(float bigger, float tougher)
+        {
+            giant = true;
+            fullScale *= Mathf.Max(1f, bigger);
+            transform.localScale *= Mathf.Max(1f, bigger);
+            if (health == null) return;
+            health.Value = Mathf.Max(1f, Mathf.Round(health.Value * Mathf.Max(1f, tougher)));
+            startHealth = health.Value;
+        }
+
+        private bool giant;
         private bool merged, calledMinion, bossMinion;
         private float startWithHealth, mergedSizeAt;
 
@@ -5346,7 +5361,7 @@ namespace Game.Enemies
             if (enemy == null || enemy.gameObject != gameObject || rebornAs != null) return;
             // A rare one drops its candies (Rare Bugs).
             RareDied(enemy);
-            if (kindName != SizeClass.Boss || anomaly || chaos || hurtPlayer || !enemy.KilledByPlayer || enemy.noReward) return;
+            if (kindName != SizeClass.Boss || anomaly || chaos || giant || hurtPlayer || !enemy.KilledByPlayer || enemy.noReward) return;
             var settings = MiniBossChaos.Settings;
             if (settings == null) return;
             if (!ForceNextChaosRebirth && (settings.Chance <= 0f || Random.value >= settings.Chance)) return;
@@ -5371,6 +5386,7 @@ namespace Game.Enemies
             // It counts at once (the answer doesn't matter: it comes back anyway).
             EnemyLimit.TryTakeSlot();
             settings.PlayRebirth(at, Size());
+            settings.ShowCard(false);
         }
 
         // Killed too fast (user, 2026-11-20: "when kill it too fast, the health of miniboss never drop to 0, it stops at 1,
@@ -5381,7 +5397,7 @@ namespace Game.Enemies
 
         private bool SpareTooFastKill(EnemyHitDamage hits)
         {
-            if (spared || chaos || anomaly || kindName != SizeClass.Boss || hits.FirstHurtByPlayerAt < 0f) return false;
+            if (spared || chaos || giant || anomaly || kindName != SizeClass.Boss || hits.FirstHurtByPlayerAt < 0f) return false;
             var settings = MiniBossChaos.Settings;
             if (settings == null || settings.PrefabFor(name) == null || Time.time - hits.FirstHurtByPlayerAt >= settings.FastKillSeconds) return false;
             spared = true;
@@ -5392,6 +5408,7 @@ namespace Game.Enemies
             if (health != null) health.Value = startHealth;
             BecomeChaos();
             settings.PlayRebirth(transform.position, Size());
+            settings.ShowCard(true);
             return true;
         }
 

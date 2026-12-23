@@ -289,6 +289,29 @@ namespace Game.Menus
             if (paused && pauseOnFocusLoss && !Application.isEditor && !OpeningCutscene.IsPlaying) Pause();
         }
 
+        /// <summary>
+        /// One more button under the menu, in the menu's own look (Dreamland's Return to Rooftop): a copy of Resume. Whoever asks
+        /// for it shows, hides and destroys it.
+        /// </summary>
+        public Button ExtraButton(string words, Color colour, UnityEngine.Events.UnityAction onClick)
+        {
+            if (panel == null || resumeButton == null) return null;
+            var button = Instantiate(resumeButton, panel.transform);
+            button.name = words;
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(onClick);
+            if (button.targetGraphic != null) button.targetGraphic.color = colour;
+            var label = button.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = words;
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(0f, 60f);
+            rect.anchoredPosition = new Vector2(0f, -12f);
+            return button;
+        }
+
         public void Pause()
         {
             if (IsPaused) return;

@@ -56,7 +56,7 @@ namespace Game.Saving
         /// <summary>Raises the cap for good (saved shortly after), and the health too if heal is on.</summary>
         public static void RaiseHealthCap(float amount, bool heal)
         {
-            if (amount <= 0f) return;
+            if (amount <= 0f || Game.Bonus.Practice.Refuse("health cap")) return;
             HealthCapBonus += amount;
             Apply(heal);
             Changed?.Invoke();

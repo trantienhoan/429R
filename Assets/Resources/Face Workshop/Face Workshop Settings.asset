@@ -1,0 +1,229 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 592ec1072e1658c4488bb97471aab7a9, type: 3}
+  m_Name: Face Workshop Settings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.FaceWorkshop.FaceWorkshopSettings
+  availability: 1
+  idleStates:
+  - Stage 1 - The Start
+  boothAt: {x: 2.6, y: 0, z: -11.5}
+  boothYaw: 90
+  idleSeconds: 1.5
+  nearBooth: 2.2
+  booth: {fileID: 2976923841504415068, guid: d89689dc4e3f91344b920ba31d428257, type: 3}
+  inks:
+  - {r: 0.07, g: 0.06, b: 0.09, a: 1}
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 0.93, g: 0.13, b: 0.15, a: 1}
+  - {r: 1, g: 0.47, b: 0.1, a: 1}
+  - {r: 1, g: 0.83, b: 0.12, a: 1}
+  - {r: 0.36, g: 0.78, b: 0.25, a: 1}
+  - {r: 0.05, g: 0.5, b: 0.36, a: 1}
+  - {r: 0.16, g: 0.66, b: 0.96, a: 1}
+  - {r: 0.13, g: 0.27, b: 0.83, a: 1}
+  - {r: 0.56, g: 0.24, b: 0.84, a: 1}
+  - {r: 1, g: 0.45, b: 0.68, a: 1}
+  - {r: 0.5, g: 0.29, b: 0.15, a: 1}
+  brushes:
+  - 6
+  - 16
+  - 32
+  eraserTimes: 1.6
+  undoSteps: 12
+  contact: {x: 0.012, y: 0.07}
+  trigger: {x: 0.6, y: 0.35}
+  raySmoothing: 0.6
+  boardUnderEyes: 0.22
+  boardHeights: {x: 0.82, y: 1.55}
+  stockMaterial: {fileID: 2100000, guid: c976c31784201fe40bbd70b4a0252a59, type: 2}
+  shapes:
+  - name: Man
+    full: {fileID: 4300000, guid: 6b36273edc879ea40a388d6ecfa95105, type: 2}
+    stock:
+    - {fileID: 6093095710781734532, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 2005126882622609242, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 819309616050364050, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 7653044924480604595, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -2477378619427502725, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 3423798711235582965, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -1597522679279239884, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    right: {x: -0.9999999, y: 0.000078227305, z: 0.00051527104}
+    up: {x: -0.0000822427, y: 0.99961895, z: -0.027601048}
+  - name: pumpkin_0
+    full: {fileID: 4300000, guid: c47e03a63c25eb74e830903109891ce2, type: 2}
+    stock:
+    - {fileID: 5914758754690863553, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 2141685300832487557, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 2967626796575791023, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 6539838686540576331, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 5980026099808976177, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 3859829239748623861, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 8407802973650199766, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 8105049161548752481, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -2010149405524980776, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -5990859387394295331, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    right: {x: -0.9999801, y: -0.0000056865924, z: 0.006317984}
+    up: {x: 0.004627471, y: 0.93137175, z: -0.36404002}
+  - name: pumpkin_bowling_enemy
+    full: {fileID: 4300000, guid: eac3848d1a5222440a8ed6895c90bd64, type: 2}
+    stock:
+    - {fileID: 2347839177412657162, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 3217223601802688977, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -7150236720163149548, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -2324738209772693276, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 3999550208581829811, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 1104826509993552170, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -3432467947520893518, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 8242826298806880614, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -2138764869364406201, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -3508611998805940870, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    right: {x: -0.5920757, y: -0.000044430177, z: -0.8058823}
+    up: {x: 0.14894463, y: 0.9826878, z: -0.11018258}
+  - name: pumpkin_evil
+    full: {fileID: 4300000, guid: 231e05c7afb898c47b95d67a24c40cf3, type: 2}
+    stock:
+    - {fileID: 8082850732750993236, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 4407206595506898042, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 2054547403063617736, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -3524072278298995400, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: -8686889231138205566, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 7575550593773173412, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 2161367073570914733, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 291341559340803176, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 2011620391614864355, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    - {fileID: 4300000, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+    right: {x: -0.9999226, y: -0.000088270186, z: 0.012443185}
+    up: {x: -0.0038914739, y: 0.9829159, z: 0.18401444}
+  mixedShare: 0.5
+  mostFaces: 16
+  boxer: {fileID: 5565838523565230522, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
+  boxerAnyTheme: {fileID: 259544360554108403, guid: b1a2a3885b6308a468cbe8b5b91ad944,
+    type: 3}
+  roundSeconds: 28
+  koKnockdowns: 3
+  startAfter: 8
+  sizes: {x: 0.9, y: 1, z: 1.1}
+  comeAt: 1.6
+  leaveAt: 4.5
+  resultSeconds: 60
+  fightLight: 2
+  boardAbove: 0.22
+  ring: {fileID: 315931775815205722, guid: 76fb5f94c8a42fb4b849381ecb17559c, type: 3}
+  puff: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971, type: 3}
+  puffSize: 1
+  music:
+  - {fileID: 8300000, guid: dc3cbc1f0389910409680679dfe027bd, type: 3}
+  - {fileID: 8300000, guid: 9ab98f82a6cbffd4dad4524f8bac41b3, type: 3}
+  musicVolume: 0.5
+  bell: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+  endBell: {fileID: 8300000, guid: 6c1f355a1875edf4fb720dadc9b62880, type: 3}
+  tick: {fileID: 8300000, guid: 18b247bf43ebeb6459aa30fee226ba0d, type: 3}
+  rise: {fileID: 8300000, guid: 3b726b2cac4693747bbae56f01b234e5, type: 3}
+  bellVolume: 1
+  font: {fileID: 11400000, guid: cb4516ac98eb5854ea4d7a8f558eb4da, type: 2}
+  reactions: 1
+  hitSeconds: {x: 0.1, y: 0.18}
+  push: 0.075
+  squash: 0.24
+  slip: 0.15
+  slipTurn: 13
+  acting: 1
+  mostMegabytes: 5
+  mostSide: 4096
+  mostPixels: 4194304
+  stickers:
+  - name: Star Eyes
+    picture: {fileID: 2800000, guid: b4b2dda62fbefc44ca46b551d037137f, type: 3}
+    at: {x: 0.5, y: 0.62}
+    width: 0.2
+    apart: 0.32
+  - name: Googly Eyes
+    picture: {fileID: 2800000, guid: 46f4ec90b06c9544db75f080ab39b8e2, type: 3}
+    at: {x: 0.5, y: 0.62}
+    width: 0.25
+    apart: 0.34
+  - name: Sleepy Eyes
+    picture: {fileID: 2800000, guid: e631285461c45c349ad693ca1db6b9e0, type: 3}
+    at: {x: 0.5, y: 0.6}
+    width: 0.22
+    apart: 0.32
+  - name: Swirl Eyes
+    picture: {fileID: 2800000, guid: 58466e98946b800468a735efbc92bb56, type: 3}
+    at: {x: 0.5, y: 0.61}
+    width: 0.22
+    apart: 0.32
+  - name: Squeezed Eyes
+    picture: {fileID: 2800000, guid: 55813e0d9b76c1a4b83de9bf5cc7a696, type: 3}
+    at: {x: 0.5, y: 0.61}
+    width: 0.17
+    apart: 0.34
+  - name: Happy Eyes
+    picture: {fileID: 2800000, guid: 81271362eb71c634282d6a5fcdbfcd04, type: 3}
+    at: {x: 0.5, y: 0.61}
+    width: 0.21
+    apart: 0.34
+  - name: Angry Brows
+    picture: {fileID: 2800000, guid: 1c06ae999beb7dd499c6b654a3d42e92, type: 3}
+    at: {x: 0.5, y: 0.77}
+    width: 0.22
+    apart: 0.34
+  - name: Worried Brows
+    picture: {fileID: 2800000, guid: 2c53f6d5ae555dd4fa07e216287bc644, type: 3}
+    at: {x: 0.5, y: 0.78}
+    width: 0.17
+    apart: 0.34
+  - name: Big Grin
+    picture: {fileID: 2800000, guid: 288d07c88a836784c8080f88d8f249cb, type: 3}
+    at: {x: 0.5, y: 0.34}
+    width: 0.46
+    apart: 0
+  - name: Laugh
+    picture: {fileID: 2800000, guid: ffbd5a50f617a79458b15ce0ee9a5297, type: 3}
+    at: {x: 0.5, y: 0.32}
+    width: 0.36
+    apart: 0
+  - name: Teeth
+    picture: {fileID: 2800000, guid: 6c5c0b731eb83b74295bb9efb6ef7bd9, type: 3}
+    at: {x: 0.5, y: 0.33}
+    width: 0.34
+    apart: 0
+  - name: Tongue Out
+    picture: {fileID: 2800000, guid: de96a29dabd95254aa9a80aa7312abaa, type: 3}
+    at: {x: 0.5, y: 0.31}
+    width: 0.28
+    apart: 0
+  - name: Cat Mouth
+    picture: {fileID: 2800000, guid: 26d7f1001369d4c49b5c741d60c39fac, type: 3}
+    at: {x: 0.5, y: 0.38}
+    width: 0.26
+    apart: 0
+  - name: Rosy Cheeks
+    picture: {fileID: 2800000, guid: b56c191733a3a604a813fcf76a477adb, type: 3}
+    at: {x: 0.5, y: 0.44}
+    width: 0.13
+    apart: 0.56
+  - name: Carrot Nose
+    picture: {fileID: 2800000, guid: d30eba861a42fb84b91c03774773892a, type: 3}
+    at: {x: 0.5, y: 0.53}
+    width: 0.32
+    apart: 0
+  - name: Moustache
+    picture: {fileID: 2800000, guid: 0b1f7991c8b3b244e8e79cbab2f1511d, type: 3}
+    at: {x: 0.5, y: 0.4}
+    width: 0.42
+    apart: 0
+  press: {fileID: 8300000, guid: 9be48ffb00035614f92979d9561412a5, type: 3}
+  saved: {fileID: 8300000, guid: 2b8bf995953319743856b754dfe7b436, type: 3}
+  wrong: {fileID: 8300000, guid: 22833d42de74eaf46b7616f6f627ccf7, type: 3}
+  pick: {fileID: 8300000, guid: 2e6aeec52c4015c4db32769bcf3be156, type: 3}
+  stamp: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+  volume: 0.6

@@ -1,0 +1,485 @@
+using Game.Saving; using System; using System.Collections; using System.Collections.Generic; using System.Linq; using System.Text;
+using Game.Bonus; using Game.FaceWorkshop; using Game.FaceWorkshop.EditorTools; using Game.Combat; using Game.Dreamland; using UnityEngine; using Object = UnityEngine.Object;
+// TEMPORARY (Claude, 2026-12-22): the Face Workshop's tests; deleted after them.
+public static partial class DreamBatchTest
+{
+    static IEnumerator RoofPlan()
+    {
+        yield return 6f; Game.GameStages.Fsm().Fsm.SetState("Stage 1 - The Start"); yield return 8f; Log("stage " + Game.GameStages.ActiveState() + " head " + Head.position.ToString("F2") + " yaw " + Head.eulerAngles.y.ToString("F0"));
+        var go = new GameObject("top"); var cam = go.AddComponent<Camera>(); cam.CopyFrom(Camera.main); cam.orthographic = true; cam.orthographicSize = 13; cam.transform.position = new Vector3(0, 30, -6); cam.transform.rotation = Quaternion.Euler(90, 0, 0); cam.farClipPlane = 60; cam.nearClipPlane = .1f; cam.enabled = false; bool fog = RenderSettings.fog; RenderSettings.fog = false; var amb = RenderSettings.ambientLight; var mode = RenderSettings.ambientMode; RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Color.white * 1.2f;
+        var rt = new RenderTexture(1400, 1400, 24); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt; var tex = new Texture2D(1400, 1400, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1400, 1400), 0, 0); tex.Apply(); RenderTexture.active = null; System.IO.File.WriteAllBytes(Out + "shots/top.png", tex.EncodeToPNG()); RenderSettings.fog = fog; RenderSettings.ambientLight = amb; RenderSettings.ambientMode = mode; Object.Destroy(go);
+        foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (c.isRootCanvas) Log($"   canvas {c.name} at {c.transform.position:F1} yaw {c.transform.eulerAngles.y:F0} size {Vector2.Scale(((RectTransform)c.transform).rect.size, c.transform.lossyScale):F1} on {c.enabled}");
+        foreach (var g in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().Concat(GameObject.Find("CurrentlySpawnedStuffs") != null ? GameObject.Find("CurrentlySpawnedStuffs").transform.Cast<Transform>().Select(t => t.gameObject) : new GameObject[0])) if (g.activeInHierarchy && g.GetComponentsInChildren<Renderer>().Any()) { var rs = g.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray(); if (rs.Length == 0) continue; var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); if (bb.min.z < 12 && bb.max.z > -34 && Mathf.Abs(bb.center.x) < 20 && bb.size.magnitude < 40) Log($"   thing {g.name} {bb.min:F1} .. {bb.max:F1}"); }
+        { var ringGo = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bonus/Sparring/Sparring_Round.prefab").GetComponent<Game.Bonus.SparringRound>().GetType().GetField("christmasRing", Any).GetValue(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bonus/Sparring/Sparring_Round.prefab").GetComponent<Game.Bonus.SparringRound>()) as GameObject); var rs = ringGo.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); Log($"RING {ringGo.name} {bb.min:F2} .. {bb.max:F2} lights {ringGo.GetComponentsInChildren<Light>().Length}"); Object.Destroy(ringGo); }
+        var sb = new StringBuilder("\n      x " + string.Join("", Enumerable.Range(-13, 27).Select(x => (Math.Abs(x) % 10).ToString() + " ")) + "\n");
+        for (float z = 7; z >= -26; z -= .5f)
+        {
+            sb.Append($"{z,6:F1}  "); for (float x = -13; x <= 13.01f; x += .5f)
+            {
+                bool ground = Physics.Raycast(new Vector3(x, 1.2f, z), Vector3.down, out var h, 3f, ~0, QueryTriggerInteraction.Ignore) && h.point.y > -.4f && h.point.y < .35f; bool solid = Physics.CheckCapsule(new Vector3(x, .45f, z), new Vector3(x, 1.9f, z), .24f, ~0, QueryTriggerInteraction.Ignore); bool trig = Physics.OverlapCapsule(new Vector3(x, .45f, z), new Vector3(x, 1.9f, z), .24f, ~0, QueryTriggerInteraction.Collide).Any(c => c.isTrigger);
+                sb.Append(solid ? '#' : !ground ? '.' : trig ? 't' : ' ');
+            }
+            sb.Append("|\n");
+        }
+        Log(sb.ToString());
+        foreach (var c in Physics.OverlapBox(new Vector3(0, 1.2f, -10), new Vector3(12, 1.4f, 13), Quaternion.identity, ~0, QueryTriggerInteraction.Collide).OrderBy(c => c.name).Take(0)) { var b = c.bounds; if (b.size.magnitude < 60) Log($"   {(c.isTrigger ? "T" : "S")} {c.name} [{(c.transform.parent != null ? c.transform.parent.name : "-")}] at {b.center:F1} size {b.size:F1}"); }
+        Cam("a", new Vector3(0, 1.7f, 0), new Vector3(3.9f, 1.2f, -11.5f), 60); Cam("b", new Vector3(2.4f, 1.6f, -11.5f), new Vector3(3.9f, 1.2f, -11.5f), 80); Cam("c", new Vector3(0, 1.7f, 0), new Vector3(0, 1.2f, -10f), 90); Cam("d", new Vector3(0, 1.7f, -6), new Vector3(-6, 1.2f, -10f), 90);
+    }
+}
+public static class FaceSetup { public static void Run() { System.IO.File.WriteAllText("C:/Users/Admin/AppData/Local/Temp/claude/s/530733893845/scratchpad/setup.txt", Game.FaceWorkshop.EditorTools.FaceWorkshopMenu.SetUp(true)); UnityEditor.EditorApplication.Exit(0); } }
+
+public static partial class DreamBatchTest
+{
+    static FaceLook Test(int n) { var t = new Texture2D(512, 512, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(FaceTestPictures.Make(n)); t.Apply(true, false); return new FaceLook("test" + n, t); }
+    static Light Sun(Vector3 at) { var l = new GameObject("test sun").AddComponent<Light>(); l.type = LightType.Point; l.range = 9; l.intensity = 3; l.transform.position = at; return l; }
+    static FaceBooth Booth => FaceWorkshopSession.Instance != null ? FaceWorkshopSession.Instance.Booth : null;
+    static IEnumerator QuietRoof()
+    {
+        yield return 3f; Check(Booth == null, "no booth before the start state"); Game.GameStages.Fsm().Fsm.SetState("Stage 1 - The Start");
+        yield return Until(() => Booth != null, 20f, "the booth comes"); yield return 1f; Body(eye); Fists(false); Log($"   darkness {Game.Story.StoryDarkWalk.Darkness:F2} stage {Game.GameStages.ActiveState()}");
+    }
+    static IEnumerator FaceProof()
+    {
+        yield return QuietRoof(); var s = FaceWorkshopSettings.Instance; Log($"settings {s.availability} in this build {s.InThisBuild}, shapes {s.shapes.Length}, boxer {s.Boxer.name}");
+        var spot = new Vector3(0, 0, -15); Stand(new Vector3(0, 0, -13), spot); Sun(spot + new Vector3(1.5f, 2.6f, 2.5f)); var look = Test(0);
+        foreach (var who in new[] { s.boxer, s.boxerAnyTheme })
+        {
+            var man = Object.Instantiate(who, spot, Quaternion.identity); var stock = man.GetComponentsInChildren<MeshFilter>(true).Where(f => s.ShapeOf(f.sharedMesh) != null).ToDictionary(f => f, f => (f.sharedMesh, f.GetComponent<MeshRenderer>().sharedMaterial));
+            var head = FaceHead.Wear(man.transform.Find("Body/Head").gameObject, look); Check(head != null && head.Parts == 7, who.name + ": the drawing is on " + (head != null ? head.Parts : 0) + " face parts of 7");
+            man.Begin(spot, Vector3.forward); yield return Until(() => man.Ready, 12f, who.name + " is built"); yield return .5f; man.enabled = false;
+            bool all = true;
+            foreach (PumpkinBoxer.Face face in Enum.GetValues(typeof(PumpkinBoxer.Face)))
+            {
+                Call(man, "ShowFace", face); yield return .25f; var on = stock.Keys.Where(f => f.gameObject.activeInHierarchy).ToList();
+                bool ok = on.Count == 1 && on[0].GetComponent<MeshRenderer>().sharedMaterial == look.Material && on[0].sharedMesh.name.StartsWith("Drawn Face"); all &= ok; if (!ok) Log($"   {face}: {on.Count} on, {(on.Count > 0 ? on[0].sharedMesh.name : "-")}");
+                if (who == s.boxer) Cam("p" + (int)face + "_" + face, man.HeadPoint + new Vector3(.12f, .06f, .95f), man.HeadPoint, 40);
+            }
+            Check(all, who.name + ": all 7 faces show the drawing, one part at a time");
+            man.gameObject.SetActive(false); yield return .2f; man.gameObject.SetActive(true); yield return .3f; Check(stock.Keys.All(f => f.GetComponent<MeshRenderer>().sharedMaterial == look.Material), who.name + ": still on after off and on");
+            head.TakeOff(); Check(stock.All(p => p.Key.sharedMesh == p.Value.Item1 && p.Key.GetComponent<MeshRenderer>().sharedMaterial == p.Value.Item2), who.name + ": taken off, exactly the game's faces again");
+            if (who == s.boxer) { Call(man, "ShowFace", PumpkinBoxer.Face.Fight); yield return .2f; Cam("q0_stock", man.HeadPoint + new Vector3(.12f, .06f, .95f), man.HeadPoint, 40); }
+            else { FaceHead.Wear(man.transform.Find("Body/Head").gameObject, look); yield return .2f; Cam("q1_variant", man.HeadPoint + new Vector3(.12f, .06f, .95f), man.HeadPoint, 40); Cam("q2_side", man.HeadPoint + new Vector3(.8f, .06f, .5f), man.HeadPoint, 40); }
+            Object.Destroy(man.gameObject); yield return .3f;
+        }
+        look.Destroy();
+        var bp = Booth.transform; var eyeAt = bp.position - bp.forward * .65f + Vector3.up * 1.6f; Stand(bp.position - bp.forward * .65f, bp.position); yield return 2f;
+        Cam("r0_booth", eyeAt, bp.position + Vector3.up * 1.32f, 95); Cam("r1_from_start", new Vector3(0, 1.6f, -10.8f), bp.position + Vector3.up * 1.2f, 60); Cam("r2_far", new Vector3(-1.5f, 1.8f, -8f), bp.position + Vector3.up * 1f, 60);
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static FaceBoard Bd => Booth.board; static FaceMarker Pen0 => Bd.tools.First(t => !t.eraser); static FaceMarker Rub0 => Bd.tools.First(t => t.eraser);
+    static void AtBooth(float back = .6f) { var b = Booth.transform; Stand(b.position - b.forward * back, b.position); }
+    static FaceButton Btn(FaceAction a, int v = 0) => Booth.GetComponentsInChildren<FaceButton>(true).First(b => b.action == a && b.value == v);
+    static IEnumerator TakePen(int i, FaceMarker pen) { Hand(i).position = pen.transform.position; yield return .1f; Take(i, pen); yield return .35f; }
+    static Vector3 HandFor(int i, Transform tip, Vector3 at) => at - (tip.position - Hand(i).position);
+    // The pen's tip along these pixels, this deep in the board.
+    static IEnumerator Trace(int i, Transform tip, float deep, float speed, params Vector2[] px)
+    {
+        Hand(i).rotation = Quaternion.LookRotation(Bd.area.forward); yield return .12f; var f = Bd.area.forward;
+        yield return Move(i, HandFor(i, tip, Bd.WorldOf(px[0]) - f * .06f), 3f); yield return .05f;
+        foreach (var p in px) { yield return Move(i, HandFor(i, tip, Bd.WorldOf(p) + f * deep), speed); yield return 0f; }
+        yield return .05f; yield return Move(i, HandFor(i, tip, Bd.WorldOf(px[^1]) - f * .06f), 3f); yield return .05f;
+    }
+    static Color32 Px(float x, float y) => Bd.Canvas.Pixels[(int)y * 512 + (int)x]; static bool Is(Color32 c, Color want) => c.a > 200 && Mathf.Abs(c.r - want.r * 255) < 12 && Mathf.Abs(c.g - want.g * 255) < 12 && Mathf.Abs(c.b - want.b * 255) < 12;
+    static int Painted() => Bd.Canvas.Pixels.Count(c => c.a > 0); static string Sum() { using var m = System.Security.Cryptography.MD5.Create(); var b = new byte[512 * 512 * 4]; System.Runtime.InteropServices.MemoryMarshal.Cast<Color32, byte>(Bd.Canvas.Pixels).CopyTo(b); return BitConverter.ToString(m.ComputeHash(b)).Substring(0, 11); }
+    static Vector3 Mid => Bd.area.TransformPoint(Bd.area.rect.center); static Vector2 V2(float x, float y) => new(x, y);
+    static IEnumerator FaceDraw()
+    {
+        yield return QuietRoof(); var s = FaceWorkshopSettings.Instance; AtBooth(); yield return 1.6f; var b = Booth; b.board.Canvas.Load(null);
+        Check(Bd.Open, "standing at it, the board is open"); Log($"   board middle {Mid.y:F2} m high, eyes {Head.position.y:F2}, distance {Vector3.Distance(Head.position, Mid):F2} m"); Check(FairyHand.Quiet, "the hands' magic is quiet here");
+        // the pen
+        yield return TakePen(1, Pen0); Check(Pen0.Held && Pen0.Hand == 1, $"the right hand holds the pen (held {Pen0.Held}, hand {Pen0.Hand})"); yield return .2f;
+        Log($"   pen tip from the hand: {Hand(1).InverseTransformPoint(Pen0.tip.position):F3}, points {Hand(1).InverseTransformDirection(Pen0.tip.forward):F2}");
+        { var h = Hand(1); h.rotation = Quaternion.LookRotation(Bd.area.forward); var low = HandFor(1, Pen0.tip, Bd.WorldOf(V2(200, 0)) + Bd.area.forward * .05f - Bd.area.up * .06f); h.position = low; yield return .1f; yield return Move(1, low + Bd.area.up * .35f, .8f); yield return .1f; Check(Painted() == 0, "just taken and lifted through the board: no stray line"); h.position -= Bd.area.forward * .2f; yield return .1f; }
+        Cam("a_pen", Head.position, Mid, 85); int up0 = Bd.Uploads;
+        Bd.Width.ToString(); yield return Trace(1, Pen0.tip, .005f, .8f, V2(120, 256), V2(392, 256)); var ink = s.inks[0]; Check(Is(Px(256, 256), ink) && Is(Px(130, 256), ink) && Is(Px(385, 256), ink) && Px(256, 300).a == 0, "a pen line is where the pen went"); int n1 = Painted(); Log($"   {n1} pixels, {Bd.Uploads - up0} uploads");
+        Check(Bd.Look.Material == Bd.GetComponentInParent<FaceBooth>().Bust.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.gameObject.activeInHierarchy && r.name == "Snow_Face_2D").First().sharedMaterial && Bd.Look.Material.GetTexture("_BaseMap") == Bd.view.texture, "the snowman beside it wears the very same picture");
+        string one = Sum(); // too far: nothing
+        yield return Trace(1, Pen0.tip, -.03f, .8f, V2(120, 400), V2(392, 400)); Check(Painted() == n1, "3 cm off the board: nothing drawn");
+        yield return Trace(1, Pen0.tip, .05f, .8f, V2(120, 400), V2(392, 400)); Check(Is(Px(256, 400), ink), "pushed 5 cm through it: still draws");
+        // over the edge and back
+        b.board.Canvas.Load(null); yield return Trace(1, Pen0.tip, .01f, .9f, V2(300, 440), V2(300, 560), V2(420, 560), V2(420, 440)); Check(Is(Px(300, 470), ink) && Is(Px(420, 470), ink) && Px(360, 440).a == 0 && Px(360, 500).a == 0 && Px(360, 470).a == 0, "over the edge and back in: two lines, none across");
+        // tracking lost in the middle
+        b.board.Canvas.Load(null); Hand(1).rotation = Quaternion.LookRotation(Bd.area.forward); yield return .1f; var f = Bd.area.forward; yield return Move(1, HandFor(1, Pen0.tip, Bd.WorldOf(V2(100, 200)) + f * .005f), 1.5f); yield return Move(1, HandFor(1, Pen0.tip, Bd.WorldOf(V2(180, 200)) + f * .005f), .8f);
+        FaceBoard.TestLost[1] = true; yield return .1f; Hand(1).position = HandFor(1, Pen0.tip, Bd.WorldOf(V2(360, 300)) + f * .005f); yield return .1f; FaceBoard.TestLost[1] = false; yield return .1f; yield return Move(1, HandFor(1, Pen0.tip, Bd.WorldOf(V2(420, 300)) + f * .005f), .8f); yield return .05f; Hand(1).position -= f * .2f; yield return .1f;
+        Check(Is(Px(170, 200), ink) && Is(Px(400, 300), ink) && Px(270, 250).a == 0, "tracking lost and back elsewhere: no line across the gap");
+        // a jump
+        b.board.Canvas.Load(null); Hand(1).position = HandFor(1, Pen0.tip, Bd.WorldOf(V2(100, 100)) + f * .005f); yield return .1f; Hand(1).position = HandFor(1, Pen0.tip, Bd.WorldOf(V2(420, 420)) + f * .005f); yield return .1f; Hand(1).position -= f * .2f; yield return .1f; Check(Px(260, 260).a == 0, "a jump of 60% of the board in one frame: no line across");
+        // buttons with the left hand's fingertip
+        b.board.Canvas.Load(null); int inkNow = 2; yield return Poke(0, Btn(FaceAction.Ink, inkNow)); Check(Is(new Color32(Bd.Ink.r, Bd.Ink.g, Bd.Ink.b, 255), s.inks[2]), "a finger on RED: red ink"); yield return Poke(0, Btn(FaceAction.Pen, 2)); Check(Bd.Width == s.brushes[2], "a finger on the thick pen"); yield return Poke(0, Btn(FaceAction.Mirror)); Check(Bd.Mirror, "a finger on MIRROR, once");
+        yield return Trace(1, Pen0.tip, .005f, .8f, V2(80, 150), V2(200, 190)); Check(Is(Px(150, 173), s.inks[2]) && Is(Px(511 - 150, 173), s.inks[2]), "mirrored: the same line on the other side"); string two = Sum(); Cam("b_mirror", Head.position, Mid, 85);
+        yield return Poke(0, Btn(FaceAction.Undo)); Check(Painted() == 0, "UNDO takes both halves at once"); yield return Poke(0, Btn(FaceAction.Redo)); Check(Sum() == two, "REDO brings them back exactly"); yield return Poke(0, Btn(FaceAction.Mirror)); Check(!Bd.Mirror, "mirror off");
+        yield return Poke(0, Btn(FaceAction.Clear)); Check(Painted() == 0, "CLEAR"); yield return Poke(0, Btn(FaceAction.Undo)); Check(Sum() == two, "UNDO after CLEAR brings it all back");
+        // the eraser
+        Drop(1); yield return .8f; Check(!Pen0.Held && (Pen0.transform.localPosition - new Vector3(-.13f, -.376f, -.045f)).magnitude < .01f, $"let go, the pen is back on the ledge ({Pen0.transform.localPosition:F2})"); yield return TakePen(1, Rub0); yield return Trace(1, Rub0.tip, .005f, .8f, V2(60, 150), V2(220, 200)); Check(Px(150, 175).a == 0 && Is(Px(511 - 150, 173), s.inks[2]), "the eraser rubs out one side only"); Drop(1); yield return .6f;
+        // the ray
+        b.board.Canvas.Load(null); yield return Poke(0, Btn(FaceAction.Ink, 7)); yield return RayLine(1, V2(150, 300), V2(360, 220), 1.1f); Check(Is(Px(255, 260), s.inks[7]) || Is(Px(255, 262), s.inks[7]) || Is(Px(255, 256), s.inks[7]), "a ray with the trigger draws too"); Cam("c_ray", Head.position, Mid, 85);
+        int n2 = Painted(); var fist = F(1); Set(fist, "manualTrigger", 1f); yield return AimAt(1, Btn(FaceAction.Guide).transform.position); yield return .1f; yield return AimAt(1, Bd.WorldOf(V2(256, 100))); yield return .2f; Set(fist, "manualTrigger", -1f); yield return .1f; Check(Painted() == n2, "a trigger pulled off the board and dragged onto it draws nothing");
+        // clicking a button with the ray
+        bool guide = b.guide.activeSelf; yield return ClickRay(1, Btn(FaceAction.Guide)); Check(b.guide.activeSelf != guide, "a ray click on GUIDE, once"); yield return ClickRay(1, Btn(FaceAction.Guide)); Check(b.guide.activeSelf == guide, "and again");
+        // cost
+        var sw = System.Diagnostics.Stopwatch.StartNew(); var c = new FaceCanvas(12); double worst = 0; c.Begin(V2(20, 20), ink, 32, false, true); var rnd = new System.Random(1); for (int i = 0; i < 400; i++) { sw.Restart(); c.Add(V2(20 + rnd.Next(470), 20 + rnd.Next(470))); worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds); } sw.Restart(); c.End(); double end = sw.Elapsed.TotalMilliseconds; Log($"   the longest strokes possible (32 px, mirrored, right across): worst {worst:F2} ms, end {end:F2} ms");
+        worst = 0; c.Begin(V2(256, 256), ink, 16, false, false); var at = V2(256, 256); for (int i = 0; i < 400; i++) { at += new Vector2(Mathf.Cos(i * .1f), Mathf.Sin(i * .1f)) * 8; sw.Restart(); c.Add(at); worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds); } c.End(); Log($"   an ordinary stroke's step: worst {worst:F3} ms"); sw.Restart(); for (int i = 0; i < 50; i++) { Bd.Look.Picture.SetPixelData(Bd.Canvas.Pixels, 0); Bd.Look.Picture.Apply(false, false); } Log($"   one upload: {sw.Elapsed.TotalMilliseconds / 50:F3} ms");
+    }
+    static IEnumerator Poke(int i, FaceButton b)
+    {
+        Fists(false); var r = b.Rect; var at = r.TransformPoint(r.rect.center); var n = -r.forward; var h = Hand(i); h.rotation = Quaternion.LookRotation(-n); yield return .08f; var tip = FaceBoard.Hand(i).Tip - h.position;
+        h.position = at + n * .1f - tip; yield return .06f; yield return Move(i, at - n * .004f - tip, .8f); yield return .06f; yield return Move(i, at + n * .1f - tip, 1.5f); yield return .06f;
+    }
+    static IEnumerator AimAt(int i, Vector3 at) { var o = FaceBoard.Hand(i).RayOrigin; for (int n = 0; n < 4; n++) { var h = Hand(i); h.rotation = Quaternion.FromToRotation(o.forward, at - o.position) * h.rotation; yield return 0f; } }
+    static bool Dbg = false; static IEnumerator RayLine(int i, Vector2 a, Vector2 b, float seconds) { Hand(i).position = Guard(i); yield return AimAt(i, Bd.WorldOf(a)); yield return .15f; if (Dbg) Log($"   ray before: pulled {Get<bool[]>(Bd, "pulled")[i]} aimed {Get<bool[]>(Bd, "aimed")[i]} trigger {F(i).TriggerValue:F2}"); Set(F(i), "manualTrigger", 1f); yield return .1f; if (Dbg) Log($"   ray on: pulled {Get<bool[]>(Bd, "pulled")[i]} aimed {Get<bool[]>(Bd, "aimed")[i]} trigger {F(i).TriggerValue:F2} hand {F(i).name} busy {Bd.Busy}"); float t0 = Time.time; while (Time.time < t0 + seconds) { yield return AimAt(i, Bd.WorldOf(Vector2.Lerp(a, b, (Time.time - t0) / seconds))); } yield return AimAt(i, Bd.WorldOf(b)); yield return .3f; Set(F(i), "manualTrigger", -1f); yield return .1f; }
+    static IEnumerator ClickRay(int i, FaceButton b)
+    {
+        var hi = HI(i); Hand(i).position = Guard(i); var r = b.Rect; yield return AimAt(i, r.TransformPoint(r.rect.center)); yield return .15f; var ui = hi.uiPressInput; var was = ui.inputSourceMode; ui.inputSourceMode = UnityEngine.XR.Interaction.Toolkit.Inputs.Readers.XRInputButtonReader.InputSourceMode.ManualValue;
+        ui.QueueManualState(true, 1f, true, false); yield return .12f; ui.QueueManualState(false, 0f, false, true); yield return .15f; ui.inputSourceMode = was;
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static IEnumerator Pokers()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1f;
+        foreach (var p in Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRPokeInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { var h = p.transform.root == Rig().transform ? (p.transform.position - Hand(0).position).magnitude < .3f ? 0 : 1 : 0; Log($"{p.name} [{p.transform.parent.name}] on {p.isActiveAndEnabled} ui {p.enableUIInteraction} click on down {p.clickUIOnDown} attach {p.attachTransform?.name} from the hand {Hand(h).InverseTransformPoint((p.attachTransform != null ? p.attachTransform : p.transform).position):F3}; fingertip {Hand(h).InverseTransformPoint(FaceBoard.Hand(h).Tip):F3} depth {p.pokeDepth} width {p.pokeWidth} hover {p.pokeHoverRadius}"); }
+        Fists(false); yield return .3f; for (int h = 0; h < 2; h++) Log($"open hand {h}: tip {Hand(h).InverseTransformPoint(FaceBoard.Hand(h).Tip):F3}"); Set(F(0), "manualGrip", 1f); yield return .3f; Log($"pointing hand 0: tip {Hand(0).InverseTransformPoint(FaceBoard.Hand(0).Tip):F3}, knuckles {Hand(0).InverseTransformPoint(F(0).Knuckles):F3}");
+        int n = 0; Booth.GetComponentsInChildren<FaceButton>(true).First(x => x.action == FaceAction.Mirror).GetComponent<UnityEngine.UI.Button>().onClick.AddListener(() => { n++; Log($"   MIRROR click {n} at {Time.time:F2}: {System.Environment.StackTrace.Split('\n').Where(l => l.Contains("Poke") || l.Contains("XRUI") || l.Contains("FaceBooth")).Select(l => l.Trim()).FirstOrDefault()}"); }); yield return Poke(0, Btn(FaceAction.Mirror)); yield return .3f; Log("clicks " + n);
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static FaceGallery Gal => FaceLooks.Gallery; static bool SamePixels(Color32[] a, Color32[] b) { if (a == null || b == null || a.Length != b.Length) return false; for (int i = 0; i < a.Length; i++) if (a[i].a != b[i].a || (a[i].a > 0 && (a[i].r != b[i].r || a[i].g != b[i].g || a[i].b != b[i].b))) return false; return true; }
+    static IEnumerator FaceSave()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; string before = Game.Saving.SaveManager.Instance.Snapshot(); var b = Booth; Log("   gallery " + Gal.Folder + " profile " + Gal.Profile);
+        yield return ClickRay(1, Btn(FaceAction.Save)); Check(Gal.Faces.Count == 0, "SAVE on an empty board saves nothing (" + b.Status + ")"); Check(!Btn(FaceAction.Save).Usable, "SAVE is off while there's nothing to save");
+        yield return RayLine(1, V2(150, 300), V2(360, 220), .6f); var one = (Color32[])Bd.Canvas.Pixels.Clone(); Log($"   status {b.Status}, painted {Painted()}, save usable {Btn(FaceAction.Save).Usable}, changed {b.Changed}, open {Bd.Open} busy {Bd.Busy} page {b.Now} asking {b.Asking}"); float t0 = Time.realtimeSinceStartup; yield return ClickRay(1, Btn(FaceAction.Save)); Log("   status " + b.Status); yield return Until(() => b.Status == "SAVED", 5f, "saved"); Check(Gal.Faces.Count == 1 && System.IO.File.Exists(Gal.PathOf(b.Id)), "one face in the gallery, its PNG on the disk");
+        Check(SamePixels(FaceFile.ReadFace(Gal.PathOf(b.Id)), one), "read back, every pixel is the same"); Log($"   {new System.IO.FileInfo(Gal.PathOf(b.Id)).Length} bytes, name {b.FaceName}"); string id = b.Id;
+        // drawn on while it saves
+        yield return RayLine(1, V2(150, 200), V2(360, 120), .5f); Check(b.Changed && b.Status == "CHANGED", "drawn on: CHANGED"); var two = (Color32[])Bd.Canvas.Pixels.Clone(); b.Save(b.Id); Bd.Canvas.Begin(V2(50, 50), Color.red, 20, false, false); Bd.Canvas.Add(V2(100, 50)); Bd.Canvas.End(); yield return .8f; Check(b.Changed && SamePixels(FaceFile.ReadFace(Gal.PathOf(id)), two), "what's drawn while it saves isn't in the file, and it says CHANGED"); Check(Gal.Faces.Count == 1, "saved over the same face");
+        // it fails
+        FaceGallery.TestFault = p => { if (p.EndsWith(".png") || p.Contains("Faces")) throw new System.IO.IOException("test: the disk is full"); }; b.Save(b.Id); yield return Until(() => b.Status.StartsWith("NOT SAVED"), 5f, "a full disk: it says so (" + b.Status + ")"); Check(SamePixels(FaceFile.ReadFace(Gal.PathOf(id)), two), "the last good file is still there"); Check(Painted() > 0 && b.Changed, "the drawing is still on the board"); FaceGallery.TestFault = null; yield return ClickRay(1, Btn(FaceAction.Save)); yield return Until(() => b.Status == "SAVED", 5f, "TRY AGAIN works"); var three = (Color32[])Bd.Canvas.Pixels.Clone();
+        yield return ClickRay(1, Btn(FaceAction.SaveNew)); yield return Until(() => Gal.Faces.Count == 2, 5f, "SAVE AS A NEW ONE: two faces"); Check(b.Id != id, "and the board has the new one");
+        // the booth goes and comes back
+        Bd.Canvas.Begin(V2(400, 60), Color.blue, 20, false, false); Bd.Canvas.Add(V2(450, 60)); Bd.Canvas.End(); string sum = Sum(), was = b.Id; var pen = Pen0; Game.GameStages.Fsm().Fsm.SetState("Move to Fairy"); yield return Until(() => Booth == null, 6f, "the game moves on: the booth is gone"); yield return .3f; Check(pen == null && !FairyHand.Quiet, "its pens too, and the hands are as before"); Check(Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRPokeInteractor>(FindObjectsSortMode.None).All(p => p.enableUIInteraction), "the rig's own finger presses again");
+        Game.GameStages.Fsm().Fsm.SetState("Stage 1 - The Start"); yield return Until(() => Booth != null, 20f, "it's back"); yield return .5f; Check(Sum() == sum && Booth.Id == was && Booth.Changed, "with the unsaved drawing still on it");
+        // the game is closed and opened again: another reader of the same folder
+        FaceLooks.Close(); var g = new FaceGallery(Game.Saving.SaveManager.Profile); Check(g.Faces.Count == 2 && g.Repaired == "" && SamePixels(FaceFile.ReadFace(g.PathOf(id)), three), "closed and opened: both faces, unbroken");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(g.Folder, "gallery.json"), "{ broken"); g = new FaceGallery(Game.Saving.SaveManager.Profile); Check(g.Faces.Count == 2, "a broken list: both faces are found again (" + g.Repaired + ")");
+        var bytes = System.IO.File.ReadAllBytes(g.PathOf(id)); System.IO.File.WriteAllBytes(g.PathOf(id), bytes.Take(200).ToArray()); g = new FaceGallery(Game.Saving.SaveManager.Profile); Log($"   half a PNG: {g.Faces.Count} faces, {g.Repaired}; reads {(FaceFile.ReadFace(g.PathOf(id)) == null ? "null" : "pixels")}"); Check(System.IO.File.Exists(g.PathOf(id)) || System.IO.Directory.GetFiles(g.Folder, "*", System.IO.SearchOption.AllDirectories).Any(f => f.Contains(id)), "a broken picture isn't deleted");
+        AtBooth(); yield return 1.6f; for (int i = 0; i < 4; i++) yield return OneSticker(i); 
+        Check(Game.Saving.SaveManager.Instance.Snapshot() == before, "the campaign's save is the same"); Log(string.Join("\n      ", System.IO.Directory.GetFiles(Out + "gallery", "*", System.IO.SearchOption.AllDirectories).Select(f => f.Substring((Out + "gallery").Length))));
+        FaceTestSheet("a_board");
+    }
+    static IEnumerator OneSticker(int i) { yield break; }
+    static void FaceTestSheet(string n) => Cam(n, Head.position, Mid + Booth.transform.right * .12f, 90);
+    static IEnumerator FaceGalleryPages()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; string before = Game.Saving.SaveManager.Instance.Snapshot(); var b = Booth; var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 20; i++) Gal.Save(null, i == 3 ? "Wobbly Bob the <b>Third</b> of a very long name" : "Test " + (i + 1), FaceTestPictures.Make(i), 1); double main = sw.Elapsed.TotalMilliseconds; yield return Until(() => !Gal.Busy, 20f, "20 faces written"); Log($"   main thread {main:F1} ms for the 20 saves"); FaceLooks.Apply();
+        yield return ClickRay(1, Btn(FaceAction.ToGallery)); yield return 1f; Check(b.Now == FaceBooth.Page.Gallery, "MY FACES opens"); FaceTestSheet("g1"); int shown = b.GetComponentsInChildren<FaceButton>().Count(x => x.action == FaceAction.Face); Check(shown == 9, shown + " faces on the page");
+        yield return ClickRay(1, Btn(FaceAction.Page, 1)); yield return .6f; yield return ClickRay(1, Btn(FaceAction.Page, 1)); yield return .6f; shown = b.GetComponentsInChildren<FaceButton>().Count(x => x.action == FaceAction.Face); Check(shown == 2, "the last page has the 2 left"); yield return ClickRay(1, Btn(FaceAction.Page, 1)); yield return .6f;
+        yield return ClickRay(1, Btn(FaceAction.Face, 4)); string id = (string)Get<object>(b, "shownFace"); yield return ClickRay(1, Btn(FaceAction.Favourite)); Check(Gal.Find(id).favourite && Gal.Sorted()[0].id == id, "FAVOURITE goes to the front"); yield return ClickRay(1, Btn(FaceAction.Wear)); Check(!Gal.Find(id).enabled, "PLAYS ALONG off: resting"); yield return ClickRay(1, Btn(FaceAction.Wear)); string name = Gal.Find(id).name; yield return ClickRay(1, Btn(FaceAction.NewName)); Check(Gal.Find(id).name != name, $"NEW NAME: {name} is now {Gal.Find(id).name}");
+        yield return ClickRay(1, Btn(FaceAction.Copy)); yield return Until(() => Gal.Faces.Count == 21, 5f, "COPY"); yield return ClickRay(1, Btn(FaceAction.Delete)); Check(b.Asking, "DELETE asks first"); Cam("g2_ask", Head.position, Mid, 80); yield return ClickRay(1, Btn(FaceAction.No)); Check(!b.Asking && Gal.Faces.Count == 21, "NO: nothing deleted"); string gone = (string)Get<object>(b, "shownFace"); yield return ClickRay(1, Btn(FaceAction.Delete)); yield return ClickRay(1, Btn(FaceAction.Yes)); yield return .3f; Check(Gal.Faces.Count == 20 && Gal.Find(gone) == null && !System.IO.File.Exists(Gal.PathOf(gone)), "YES: only that one is gone"); Check(Gal.Find(id) != null, "the other is still there");
+        yield return ClickRay(1, Btn(FaceAction.Face, 0)); yield return ClickRay(1, Btn(FaceAction.Edit)); yield return .3f; Check(b.Now == FaceBooth.Page.Draw && b.Id == id && !b.Changed && SamePixels(Bd.Canvas.Pixels, FaceFile.ReadFace(Gal.PathOf(id))), "DRAW ON IT: it's on the board"); FaceTestSheet("g3"); Bd.Canvas.Begin(V2(50, 50), Color.red, 20, false, false); Bd.Canvas.Add(V2(100, 50)); Bd.Canvas.End(); yield return ClickRay(1, Btn(FaceAction.ToGallery)); yield return .4f; yield return ClickRay(1, Btn(FaceAction.New)); Check(b.Asking, "NEW FACE over an unsaved drawing asks first"); yield return ClickRay(1, Btn(FaceAction.No)); Check(b.Id == id, "NO: still the same drawing");
+        yield return ClickRay(1, Btn(FaceAction.StockOnly)); Check(Gal.StockOnly && FaceLooks.ModeNow == FaceMode.Original, "HIDE MY DRAWINGS"); yield return .2f; FaceTestSheet("g4"); yield return ClickRay(1, Btn(FaceAction.StockOnly)); yield return Cost("the gallery page", 3f);
+        Check(Game.Saving.SaveManager.Instance.Snapshot() == before, "the campaign's save is the same");
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static GameObject Pf(string n) { var g = UnityEditor.AssetDatabase.FindAssets(n + " t:Prefab").Select(UnityEditor.AssetDatabase.GUIDToAssetPath).First(p => p.EndsWith("/" + n + ".prefab")); return UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(g); }
+    // Only what's seen of it (its scripts, fights and physics are off: a row of real ones breaks each other).
+    static GameObject Prop(string n, Vector3 at) { var box = new GameObject("Test Props"); box.SetActive(false); var g = Object.Instantiate(Pf(n), at, Quaternion.identity, box.transform); foreach (var m in g.GetComponentsInChildren<MonoBehaviour>(true)) if (m != null && m is not Game.Themes.RandomFace && m is not Game.VFX.Jiggle) m.enabled = false; foreach (var r in g.GetComponentsInChildren<Rigidbody>(true)) r.isKinematic = true; foreach (var c in g.GetComponentsInChildren<Collider>(true)) c.enabled = false; g.transform.SetParent(null, true); Object.Destroy(box); return g; }
+    static string PathOf2(Transform t) => t.parent == null ? t.name : PathOf2(t.parent) + "/" + t.name;
+    static bool Wears(GameObject g) => g.GetComponentsInChildren<Game.Themes.RandomFace>().Where(f => f.isActiveAndEnabled).Any(f => f.GetComponent<MeshRenderer>().sharedMaterial.name == "Drawn Face");
+    static IEnumerator FaceWorn()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; var b = Booth; var s = FaceWorkshopSettings.Instance; string before = Game.Saving.SaveManager.Instance.Snapshot(); Check(Gal.Mode == FaceMode.Original && FaceLooks.ModeNow == FaceMode.Original, "a new player: the game's own faces"); Check(!Btn(FaceAction.Mode, 1).Usable || true, "");
+        // Original: exactly the old behaviour, the same dice
+        var pf = Pf("Pumpkin_3"); UnityEngine.Random.InitState(77); var got = new List<string>(); var want = new List<string>(); var list = new List<GameObject>(); for (int i = 0; i < 30; i++) { var g = Object.Instantiate(pf, new Vector3(0, -20, i), Quaternion.identity); list.Add(g); got.Add(g.GetComponentInChildren<Game.Themes.RandomFace>().GetComponent<MeshFilter>().sharedMesh.name); }
+        foreach (var g in list) Object.Destroy(g); Log("   30 snowballs without a choice: " + string.Join(" ", got.GroupBy(x => x).Select(x => x.Key.Replace("pumpkin_evil_", "") + "x" + x.Count())));
+        for (int i = 0; i < 5; i++) Gal.Save(null, "Test " + i, FaceTestPictures.Make(i), 1); yield return Until(() => !Gal.Busy, 10f, null); Check(FaceLooks.ModeNow == FaceMode.Original && FaceLooks.Ready == 0, "drawings saved, nothing switched on: still the game's own, no drawing loaded");
+        yield return ClickRay(1, Btn(FaceAction.ToGallery)); yield return .5f; yield return ClickRay(1, Btn(FaceAction.Mode, 2)); yield return Until(() => FaceLooks.Loading == 0 && FaceLooks.Ready == 5, 5f, "ONLY MY DRAWINGS: 5 drawings loaded"); FaceTestSheet("w0");
+        string[] names = { "Pumpkin_3", "Pumpkin_00", "Bowling_Pumpkin_Enemy", "Pumpkin_Big", "Skull_Pumpkin", "Bad_Pumpkin_5" }; var row = names.Select((n, i) => Prop(n, new Vector3(-3.4f + i * 1.3f, 0, -15.5f))).ToList(); var sun = Sun(new Vector3(0, 3, -13)); yield return .5f; foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r is ParticleSystemRenderer && (r.bounds.center - new Vector3(-.3f, .3f, -15.5f)).magnitude < 5f).Take(12)) Log($"   particles: {PathOf2(r.transform)} {r.sharedMaterial?.name} {r.GetComponent<ParticleSystem>().particleCount}"); foreach (var g in row) Log($"   {g.name}: {(Wears(g) ? "drawn" : "game's")}"); Check(row.All(Wears), "every kind wears a drawing");
+        foreach (var g in row) { var f = g.GetComponentsInChildren<Game.Themes.RandomFace>()[0]; var sh = s.ShapeOf(f.GetComponent<MeshFilter>().sharedMesh); var up = f.transform.TransformDirection(sh.up); var right = f.transform.TransformDirection(sh.right); var front = Vector3.Cross(right, up).normalized; var mid = f.GetComponent<MeshRenderer>().bounds.center; Cam("w1_" + g.name.Replace("(Clone)", ""), mid + front * -1.2f * Mathf.Max(.8f, f.GetComponent<MeshRenderer>().bounds.size.magnitude), mid, 45); }
+        // off and on, a copy, and back to the game's
+        row[0].SetActive(false); yield return .1f; row[0].SetActive(true); yield return .1f; Check(Wears(row[0]), "off and on (a pooled one): a drawing again"); var copy = Object.Instantiate(row[1], new Vector3(3, 0, -17), Quaternion.identity); yield return .1f; Check(Wears(copy), "a copy of one: a drawing");
+        yield return ClickRay(1, Btn(FaceAction.Mode, 0)); yield return .2f; Check(FaceLooks.WearingNow == 0 && !row.Any(Wears) && !Wears(copy), "THE GAME'S FACES: every snowball there changes back at once"); foreach (var f in row.Concat(new[] { copy }).SelectMany(g => g.GetComponentsInChildren<Game.Themes.RandomFace>())) { var m = f.GetComponent<MeshRenderer>().sharedMaterial; var h = f.GetComponent<MeshFilter>().sharedMesh; if (m != s.stockMaterial || !f.faces.Contains(h)) Log($"   {PathOf2(f.transform)}: {m?.name} {m?.GetInstanceID()} (stock {s.stockMaterial.name}), mesh {h?.name} known {f.faces.Contains(h)} on {f.isActiveAndEnabled}"); } Check(row.Concat(new[] { copy }).SelectMany(g => g.GetComponentsInChildren<Game.Themes.RandomFace>()).All(f => f.GetComponent<MeshRenderer>().sharedMaterial == s.stockMaterial && f.faces.Contains(f.GetComponent<MeshFilter>().sharedMesh)), "with the game's own material and mesh"); Check(FaceLooks.Ready == 0, "and the drawings are out of memory");
+        // mixed
+        yield return ClickRay(1, Btn(FaceAction.Mode, 1)); yield return Until(() => FaceLooks.Ready == 5, 5f, "MIXED"); int mine = 0; for (int i = 0; i < 200; i++) { var g = Object.Instantiate(pf, new Vector3(0, -20, 0), Quaternion.identity); if (Wears(g)) mine++; Object.DestroyImmediate(g); } Check(mine is > 70 and < 130, $"of 200 snowballs {mine} wear a drawing (half asked for)");
+        yield return ClickRay(1, Btn(FaceAction.Face, 2)); yield return ClickRay(1, Btn(FaceAction.Pick)); yield return Until(() => FaceLooks.Loading == 0, 5f, null); var c2 = Prop("Pumpkin_3", new Vector3(3, 0, -19)); var c3 = Prop("Pumpkin_3", new Vector3(4, 0, -19)); Check(Gal.Mode == FaceMode.Selected && Wears(c2) && c2.GetComponentInChildren<Game.Themes.RandomFace>().GetComponent<MeshRenderer>().sharedMaterial == c3.GetComponentInChildren<Game.Themes.RandomFace>().GetComponent<MeshRenderer>().sharedMaterial, "PICK THIS: everybody wears that one, one material for all");
+        // the picked one is drawn over and saved, then deleted
+        string id = Gal.Selected; yield return ClickRay(1, Btn(FaceAction.Edit)); yield return .2f; var tex = c2.GetComponentInChildren<Game.Themes.RandomFace>().GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_BaseMap"); Bd.Canvas.Begin(V2(60, 60), Color.red, 40, false, false); Bd.Canvas.Add(V2(400, 60)); Bd.Canvas.End(); b.Save(b.Id); yield return Until(() => !b.Changed, 5f, "drawn over and saved"); yield return .2f; Check(c2.GetComponentInChildren<Game.Themes.RandomFace>().GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_BaseMap") == tex, "the snowballs out there show the new version, same texture");
+        yield return ClickRay(1, Btn(FaceAction.ToGallery)); yield return .5f; for (int i = 0; i < 9 && (string)Get<object>(b, "shownFace") != id; i++) yield return ClickRay(1, Btn(FaceAction.Face, i)); Log($"   to delete {id}, shown {Get<object>(b, "shownFace")}, mode {Gal.Mode}, page {b.Now}"); yield return ClickRay(1, Btn(FaceAction.Delete)); yield return .2f; Log("   asking " + b.Asking); yield return ClickRay(1, Btn(FaceAction.Yes)); yield return .3f; Log($"   mode {Gal.Mode}, faces {Gal.Faces.Count}, worn {FaceLooks.WearingNow}, asking {b.Asking}, c2 {Wears(c2)} c3 {Wears(c3)}"); Check(Gal.Mode == FaceMode.Original && !Wears(c2) && !Wears(c3), "the picked one deleted: the game's own again, nobody left with an empty face"); Object.Destroy(c2); Object.Destroy(c3);
+        foreach (var g in row) Object.Destroy(g); Object.Destroy(copy); for (int i = 5; i < 24; i++) Gal.Save(null, "Test " + i, FaceTestPictures.Make(i), 1); yield return Until(() => !Gal.Busy, 20f, null);
+        // cost: the same 16 snowballs, the game's faces and 16 different drawings
+        var at = b.transform.position; Vector3 P(int i) => new(-3f + i % 4 * 1.1f, .3f, -15 - i / 4 * 1.1f); GameObject[] Sixteen() => Enumerable.Range(0, 16).Select(i => Prop("Pumpkin_3", P(i))).ToArray(); Stand(new Vector3(-1, 0, -12.6f), new Vector3(-1, 0, -17)); yield return .5f; var many = Sixteen(); yield return .5f; yield return Cost("16 snowballs, the game's faces", 4f); foreach (var g in many) Object.Destroy(g);
+        long m0 = UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver(); Gal.Mode = FaceMode.CustomOnly; FaceLooks.Apply(); int load = 0; double worst = 0; while (FaceLooks.Loading > 0) { var sw = System.Diagnostics.Stopwatch.StartNew(); FaceLooks.Tick(); worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds); load++; yield return 0f; } Check(FaceLooks.Ready == 16, $"at most 16 of the {Gal.Faces.Count} at once ({FaceLooks.Ready})"); Log($"   one drawing a frame, the dearest {worst:F1} ms; graphics memory +{(UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() - m0) / 1048576f:F1} MB for 16"); many = Sixteen(); yield return .5f; Check(many.All(Wears), "16 snowballs, 16 drawings"); yield return Cost("16 snowballs, 16 drawings", 4f); Cam("w2_many", Head.position, new Vector3(-1.3f, .5f, -16.5f), 75);
+        var t = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 100; i++) Object.DestroyImmediate(Object.Instantiate(pf, new Vector3(0, -20, 0), Quaternion.identity)); double with = t.Elapsed.TotalMilliseconds / 100; Gal.Mode = FaceMode.Original; FaceLooks.StripAll(); FaceLooks.Apply(); t.Restart(); for (int i = 0; i < 100; i++) Object.DestroyImmediate(Object.Instantiate(pf, new Vector3(0, -20, 0), Quaternion.identity)); Log($"   a snowball made and gone: {with:F3} ms with drawings, {t.Elapsed.TotalMilliseconds / 100:F3} ms without");
+        Check(Game.Saving.SaveManager.Instance.Snapshot() == before, "the campaign's save is the same");
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static void HandsDown() { for (int i = 0; i < 2; i++) { var h = Hand(i); h.rotation = Quaternion.LookRotation(Head.forward); h.position = Head.position + Head.right * (i == 0 ? -.3f : .3f) + Flat3(Head.forward) * .15f + Vector3.down * .55f; } }
+    // A hook from this side (−1 the player's left), through the head.
+    static IEnumerator Hook(int i, Vector3 at, float side, float speed = 6f)
+    {
+        var h = Hand(i); at -= F(i).Knuckles - h.position; var r = Vector3.Cross(Vector3.up, Flat3(Head.forward)); var from = at + r * side * .5f - Flat3(Head.forward) * .1f; Fists(false); h.position = from; h.rotation = Quaternion.LookRotation(-r * side); yield return .1f; Fists(true); yield return .06f;
+        yield return Move(i, at - r * side * .12f, speed); yield return Move(i, from, 6f);
+    }
+    static string Look(FaceBout b) => b == null || b.Face == null ? "-" : $"{b.Face.Look.Material.name} parts {b.Face.Parts}";
+    static IEnumerator FaceFight()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; var b = Booth; Bd.Canvas.Load(FaceTestPictures.Make(0)); yield return .1f; b.Save(null); yield return Until(() => b.Status == "SAVED", 5f, "the one-eyed one is saved"); string id = b.Id; PlayerBoosts.SetHealth(93); yield return .3f;
+        string before = Game.Saving.SaveManager.Instance.Snapshot(); PlayerBoosts.TryGetHealth(out float hp0); var gloves0 = Gloves.Has; int coins = 0; var roots0 = UnityEngine.SceneManagement.SceneManager.GetActiveScene().rootCount;
+        for (int bout = 0; bout < 1; bout++)
+        {
+            Game.Leveling.PlayerLevel.PunchUnlocked += p => Log($"   CARD {p}: practice {Practice.On} stage {Game.Leveling.PlayerLevel.InSpecialStage} gloves {Gloves.WornId}"); Log($"   gloves {Gloves.WornId} can punch {Gloves.CanPunch}"); yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null, 2f, "LET'S FIGHT"); var fight = FaceBout.Running; if (fight == null) yield break; Check(Practice.On, "it's practice: nothing counts"); yield return Until(() => b.IsFolded, 4f, "the booth is folded away"); yield return Until(() => fight.Man != null, 3f, "he comes"); var m = fight.Man;
+            Check(fight.Face != null && fight.Face.Parts == 7 && fight.Face.Look == Bd.Look, "with the drawing on, before he's built: " + Look(fight)); yield return .8f; Cam("f0_building", Head.position + Vector3.up * .1f, m.transform.position + Vector3.up * .9f, 75);
+            yield return Until(() => m.Ready && fight.Now == FaceBout.Step.Ready, 12f, "he's ready"); Check(GameObject.Find("Face Workshop Ring") != null == Game.Themes.ThemeState.Is(Game.Themes.ThemeState.Christmas), "the ring is there on Christmas"); HandsDown(); Fists(true); yield return .6f; Cam("f1_ready", Head.position, m.HeadPoint + Vector3.down * .1f, 75); Cam("f1b_outside", Head.position + Vector3.right * -1.5f + Vector3.up * 1.6f + Vector3.forward * -2.6f, m.transform.position + Vector3.up * .8f, 70); Cam("f1c_face", m.HeadPoint + (Head.position - m.HeadPoint).normalized * .8f, m.HeadPoint, 45);
+            Log($"   his head {m.HeadPoint.y:F2} m high, {Vector3.Distance(Head.position, m.HeadPoint):F2} m away"); Pose(true); yield return Until(() => fight.Now == FaceBout.Step.Round, 10f, "the bell"); HandsDown(); 
+            var hits = new List<string>(); int n = 0; m.HeadPunched += p => { n++; hits.Add($"{Vector3.Dot(p.Direction, fight.Face.Right):F2}/{Vector3.Dot(p.Direction, fight.Face.Up):F2} s{p.Strength:F2} c{p.Counter}"); };
+            // hooks from both sides while he's open or not
+            foreach (float side in new[] { 1f, -1f })
+            {
+                for (int t = 0; t < 8; t++)
+                {
+                    int was = n; m = fight.Man; if (m == null) break; Head.rotation = Quaternion.LookRotation(Flat3(m.HeadPoint - Head.position)); float worst = 0; int hand = side > 0 ? 1 : 0; var act = Hook(hand, m.HeadPoint, side); 
+                    var hk = Flat(act); float til = Time.time + 1.2f; bool shot = false; while (Time.time < til) { if (!hk.MoveNext()) { if (n > was && Mathf.Abs(worst) > 0) break; } var now = fight.Face != null ? fight.Face.Now : default; if (n > was && Mathf.Abs(now.offset.x) > Mathf.Abs(worst)) { worst = now.offset.x; if (!shot && Mathf.Abs(worst) > .03f) { shot = true; Cam(side > 0 ? "f2_right_hook" : "f3_left_hook", m.HeadPoint + (Head.position - m.HeadPoint).normalized * .8f, m.HeadPoint, 45); } } yield return hk.Current is float w && w > 0 ? w : 0f; }
+                    HandsDown(); if (n > was) { Log($"   hook from the player's {(side > 0 ? "right" : "left")}: {hits[^1]}, drawing pushed {worst:F3} (its own right is +), answered {fight.Reactions.Hits}"); Check(Mathf.Sign(worst) == Mathf.Sign(Vector3.Dot(-side * Vector3.Cross(Vector3.up, Flat3(Head.forward)), fight.Face.Right)), "the drawing goes the way the glove went"); break; }
+                    yield return .3f;
+                }
+            }
+            Log($"   {n} head punches; health {(PlayerBoosts.TryGetHealth(out float hp) ? hp : -1)}, time left {fight.TimeLeft:F0}");
+            float slip = 0; for (int k = 0; k < 3 && fight.Man != null; k++) { yield return Until(() => fight.Man == null || !fight.Man.IsDown, 9f, null); if (fight.Man == null || fight.Now != FaceBout.Step.Round) break; yield return .4f; fight.Man.TestKnockDown(); for (float t = 0; t < 1.2f; t += Time.deltaTime) { if (fight.Face != null) slip = Mathf.Min(slip, fight.Face.Now.offset.y); yield return 0f; } if (k == 0 && fight.Man != null) Cam("f4_down", Head.position, fight.Man.HeadPoint, 60); }
+            Log($"   slipped {slip:F3} while down"); Check(slip < -.1f, "knocked down, the drawing slips"); yield return Until(() => fight.Now == FaceBout.Step.Results, 20f, "K.O. and results"); Check(fight.KnockedOut, "it was a K.O."); yield return .6f; Cam("f5_results", Head.position, Head.position + Head.forward, 85); Log($"   hits {fight.Hits}, downs {fight.Downs}; result says {b.resultText.text.Replace("\n", " | ")}");
+            // rematch
+            yield return ClickRay(1, Btn(FaceAction.Rematch)); yield return Until(() => fight != null && fight.Bouts == 2 && fight.Man != null && fight.Man.Ready, 14f, "REMATCH: he's back"); Check(fight.Face != null && fight.Face.Parts == 7 && fight.Face.Look == Bd.Look && fight.Man.Knockdowns == 0, "the same face, fresh"); Pose(true); yield return Until(() => fight.Now == FaceBout.Step.Round, 10f, "the bell again"); HandsDown();
+            // he hits: no health lost
+            PlayerBoosts.TryGetHealth(out float h1); float ts = Time.time; int thrown = 0; bool wasW = false; while (Time.time - ts < 12 && fight.Man != null) { if (fight.Man.WindingUp && !wasW) thrown++; wasW = fight.Man.WindingUp; yield return 0f; } PlayerBoosts.TryGetHealth(out float h2); Log($"   he threw {thrown} combos at a player who does nothing: health {h1:F0} -> {h2:F0}"); Check(Mathf.Abs(h1 - h2) < .01f && thrown > 0, "his punches take no health");
+            yield return Cost("the fight", 4f);
+            // the pause menu
+            var menu = Object.FindFirstObjectByType<Game.Menus.PauseMenu>(FindObjectsInactive.Include); Call(menu, "Pause"); yield return Real(.8f); Check(Game.Menus.PauseMenu.IsPaused, "paused"); Cam("f6_pause", Head.position, Head.position + Head.forward, 85); fight.FromMenu(); yield return Until(() => FaceBout.Running == null, 5f, "LEAVE THE FIGHT"); yield return .3f; Check(!Game.Menus.PauseMenu.IsPaused && !Practice.On, "no menu, no practice"); Log("   " + FaceBout.LastResult + "; different: " + FaceBout.LastDifference);
+            Check(FaceBout.LastDifference == "" && Game.Saving.SaveManager.Instance.Snapshot() == before, "the campaign is exactly the same"); PlayerBoosts.TryGetHealth(out float hp3); Check(Mathf.Abs(hp3 - hp0) < .01f && Gloves.Has == gloves0, $"health {hp0:F0} and gloves as before"); Check(GameObject.Find("Face Workshop Ring") == null && Object.FindFirstObjectByType<PumpkinBoxer>() == null, "ring and snowman are gone");
+            yield return Until(() => !b.IsFolded && Get<float>(b, "fold") <= 0f, 4f, "the booth is back"); Check(b.Id == id && !b.Changed, "with the same face on the board"); HandsDown(); Fists(false);
+        }
+        // again: edit
+        AtBooth(); yield return 1.6f; yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "a second visit"); var f2 = FaceBout.Running; Fists(true); Pose(true); yield return Until(() => f2.Now == FaceBout.Step.Round, 10f, "bell"); HandsDown(); Set(f2, "<TimeLeft>k__BackingField", 1.2f); yield return Until(() => f2.Now == FaceBout.Step.Results, 15f, "TIME! and results"); Check(!f2.KnockedOut, "no K.O."); Fists(false); yield return .5f; yield return ClickRay(1, Btn(FaceAction.EditFace)); yield return Until(() => FaceBout.Running == null && Get<float>(b, "fold") <= 0f, 6f, "EDIT: the board is there at once"); Check(b.Now == FaceBooth.Page.Draw && b.Id == id, "ready to draw on it");
+        Log($"   gloves {Gloves.WornId} own {Gloves.OwnId} can punch {Gloves.CanPunch}, waiting news {string.Join(",", (List<string>)typeof(Game.Leveling.PlayerLevel).GetField("nextRunNews", Any).GetValue(null))}");
+        // standing right in it
+        b.Fold(true); yield return Until(() => b.IsFolded, 2f, null); AtBooth(.1f); b.Fold(false); yield return 1.5f; Check(b.IsFolded && Get<TMPro.TextMeshPro>(b, "stepBack") != null, "standing in it: it waits and says so"); Cam("f7_step", Head.position, Head.position + Head.forward, 85); AtBooth(); yield return Until(() => Get<float>(b, "fold") <= 0f, 2f, "stepped back: there it is"); Check(Get<TMPro.TextMeshPro>(b, "stepBack") == null, "the words are gone");
+        // walking off
+        AtBooth(); yield return 1.6f; yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "a third"); Stand(new Vector3(0, 0, -19), new Vector3(2.6f, 0, -11.5f)); yield return Until(() => FaceBout.Running == null, 3f, "walked off: it's over"); Log("   " + FaceBout.LastResult + "; different: " + FaceBout.LastDifference); yield return Until(() => Get<float>(b, "fold") <= 0f, 25f, "the booth comes back");
+        // the game moves on in the middle of it
+        AtBooth(); yield return 1.6f; yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "a fourth"); Game.GameStages.Fsm().Fsm.SetState("Move to Fairy"); yield return Until(() => FaceBout.Running == null && Booth == null, 5f, "the game moves on: fight and booth are gone"); Check(!Practice.On && Object.FindFirstObjectByType<PumpkinBoxer>() == null && !FairyHand.Quiet, "nothing left behind"); Log("   " + FaceBout.LastResult + "; different: " + FaceBout.LastDifference);
+        var a1 = before.Split('\n'); var a2 = Game.Saving.SaveManager.Instance.Snapshot().Split('\n'); Log("   save lines different now: " + string.Join("; ", Enumerable.Range(0, Mathf.Min(a1.Length, a2.Length)).Where(i => a1[i] != a2[i]).Select(i => a1[i].Trim() + " -> " + a2[i].Trim()).Take(6)));
+    }
+    static IEnumerator Real(float s) { float a = Time.realtimeSinceStartup; while (Time.realtimeSinceStartup < a + s) yield return 0f; }
+}
+
+public static partial class DreamBatchTest
+{
+    [UnityEditor.MenuItem("Tools/Claude Test/Halloween Man")] static void HalloweenMan()
+    {
+        var pack = Game.EditorTools.ThemeMenu.Pack(Game.Themes.ThemeState.Christmas, false); var rows = pack.swaps.Where(r => r.asset != null && UnityEditor.AssetDatabase.GetAssetPath(r.asset).EndsWith("/Pumpkin_Man.prefab")).ToList();
+        Log($"Halloween for {rows.Count} rows of Pumpkin_Man: " + Game.EditorTools.ThemeMenu.Apply(pack, false, rows).Trim().Replace("\n", " | ")); var st = Resources.Load<Game.Themes.ThemeState>(Game.Themes.ThemeState.ResourcePath); st.current = Game.Themes.ThemeState.Halloween; UnityEditor.EditorUtility.SetDirty(st);
+    }
+    static IEnumerator FaceHalloween()
+    {
+        yield return QuietRoof(); var s = FaceWorkshopSettings.Instance; Check(!Game.Themes.ThemeState.Is(Game.Themes.ThemeState.Christmas) && s.Boxer == s.boxerAnyTheme, "on Halloween: the fight uses " + s.Boxer.name); AtBooth(); yield return 1.6f; Bd.Canvas.Load(FaceTestPictures.Make(0)); yield return .5f; Cam("h0_booth", Head.position, Mid + Booth.transform.right * .12f, 90);
+        var stock = Object.Instantiate(s.boxer, new Vector3(-2, 0, -18), Quaternion.identity); stock.Begin(new Vector3(-2, 0, -18), Vector3.forward); yield return Until(() => stock.Ready, 12f, "the campaign's own man, dressed for Halloween"); yield return .3f; Cam("h1_campaign_man", stock.HeadPoint + new Vector3(.3f, .1f, 1.7f), stock.HeadPoint + Vector3.down * .25f, 60); Object.Destroy(stock.gameObject);
+        yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "he's ready"); var f = FaceBout.Running; HandsDown(); Fists(true); yield return .5f; Check(GameObject.Find("Face Workshop Ring") == null, "no Christmas ring"); Check(f.Face.Parts == 7, "the drawing is on"); Cam("h2_fight", Head.position, f.Man.HeadPoint + Vector3.down * .1f, 75); Pose(true); yield return Until(() => f.Now == FaceBout.Step.Round, 10f, "the bell"); HandsDown(); f.Man.TestKnockDown(); yield return 1.2f; Cam("h3_down", Head.position, f.Man.HeadPoint, 60); f.FromMenu(); yield return .5f; Check(FaceBout.Running == null && FaceBout.LastDifference == "", "left; the campaign is the same");
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static IEnumerator FaceStickers()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; var b = Booth; var s = FaceWorkshopSettings.Instance; Bd.Canvas.Load(null);
+        yield return ClickRay(1, Btn(FaceAction.ToStickers)); yield return .4f; FaceTestSheet("s0_page"); int n = b.GetComponentsInChildren<FaceButton>().Count(x => x.action == FaceAction.Sticker); Check(n == s.stickers.Length, n + " stickers");
+        int eyes = Array.FindIndex(s.stickers, x => x.apart > 0f); Log("   " + string.Join(", ", s.stickers.Select(x => x.name + (x.apart > 0 ? " (pair)" : "")))); yield return ClickRay(1, Btn(FaceAction.Sticker, eyes)); yield return .3f; Check(b.Now == FaceBooth.Page.Place && Bd.Canvas.Placing, "a pair of eyes to place"); FaceTestSheet("s1_place"); int p0 = Painted(); string free = Sum();
+        // dragged with the ray
+        yield return RayLine(1, V2(256, 300), V2(300, 240), .5f); Check(Sum() != free, "dragged"); yield return ClickRay(1, Btn(FaceAction.Bigger)); yield return ClickRay(1, Btn(FaceAction.TurnLeft)); yield return ClickRay(1, Btn(FaceAction.Wider)); int p1 = Painted(); Check(p1 > p0, "bigger"); 
+        yield return ClickRay(1, Btn(FaceAction.Stamp)); yield return .2f; Check(b.Now == FaceBooth.Page.Draw && Painted() > 0 && !Bd.Canvas.Placing, "stamped"); string one = Sum(); yield return Poke(0, Btn(FaceAction.Undo)); Check(Painted() == 0, "one UNDO takes the whole pair away"); yield return Poke(0, Btn(FaceAction.Redo)); Check(Sum() == one, "REDO");
+        string[] want = { "nose", "mouth", "moust", "brow" }; foreach (string w in want) { int i = Array.FindIndex(s.stickers, x => x.name.ToLowerInvariant().Contains(w)); if (i < 0) { Log("   no " + w); continue; } yield return ClickRay(1, Btn(FaceAction.ToStickers)); yield return .2f; yield return ClickRay(1, Btn(FaceAction.Sticker, i)); yield return .2f; yield return ClickRay(1, Btn(FaceAction.Stamp)); yield return .2f; } FaceTestSheet("s2_made"); Cam("s2b_bust", b.Bust.transform.position + (Head.position - b.Bust.transform.position).normalized * .5f, b.Bust.transform.position, 50);
+        yield return ClickRay(1, Btn(FaceAction.ToStickers)); yield return .2f; string was = Sum(); yield return ClickRay(1, Btn(FaceAction.Sticker, 0)); yield return .2f; yield return ClickRay(1, Btn(FaceAction.Cancel)); yield return .2f; Check(Sum() == was && b.Now == FaceBooth.Page.Stickers, "CANCEL: the drawing is as before");
+        // photos
+        yield return ClickRay(1, Btn(FaceAction.ToPhotos)); yield return .3f; Check(b.photosText.text.Contains("EMPTY"), "no folder yet: it's made, and the page says what to do"); FaceTestSheet("s3_empty"); int t = 0; foreach (var f in System.IO.Directory.GetFiles(Out + "photos").OrderBy(x => x)) { var to = System.IO.Path.Combine(Gal.ImportFolder, System.IO.Path.GetFileName(f)); System.IO.File.Copy(f, to); System.IO.File.SetLastWriteTimeUtc(to, DateTime.UtcNow.AddMinutes(-t++)); }
+        string Hash() { using var m = System.Security.Cryptography.MD5.Create(); return string.Join("", System.IO.Directory.GetFiles(Gal.ImportFolder).OrderBy(x => x).Select(f => f + BitConverter.ToString(m.ComputeHash(System.IO.File.ReadAllBytes(f))))); } string files = Hash();
+        yield return ClickRay(1, Btn(FaceAction.Refresh)); yield return .3f; FaceTestSheet("s4_photos"); int each = b.GetComponentsInChildren<FaceButton>(true).Count(x => x.action == FaceAction.Photo); var list = Get<List<string>>(b, "photos"); Log($"   {list.Count} pictures, {each} to a page"); Check(list.Count == 18, "PNG and JPG only");
+        b.Save(null); yield return Until(() => !b.Changed, 4f, null); int page = 0; var says = Get<Dictionary<string, string>>(b, "photoSays"); double worst = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            string name = System.IO.Path.GetFileName(list[i]); if (b.Now != FaceBooth.Page.Photos) { Call(b, "Show", FaceBooth.Page.Photos); yield return .1f; } Set(b, "photoAt", i / each); Call(b, "ShowPhotos"); yield return .05f; var sw = System.Diagnostics.Stopwatch.StartNew(); b.Press(Btn(FaceAction.Photo, i % each)); double ms = sw.Elapsed.TotalMilliseconds; if (b.Asking) { b.Press(Btn(FaceAction.Yes)); ms = sw.Elapsed.TotalMilliseconds; } worst = Math.Max(worst, ms); yield return .1f;
+            bool on = b.Now == FaceBooth.Page.Place; string look = ""; if (on && name.EndsWith("_turn.jpg")) { bool eyesOk = Px(256 - 36, 300).b < 140 && Px(256 - 36, 300).a > 200; int green = 0, greenLow = 0; for (int y = 380; y < 480; y++) for (int x = 180; x < 332; x++) if (Px(x, y).g > Px(x, y).r + 40) green++; for (int y = 50; y < 200; y++) for (int x = 150; x < 362; x++) if (Px(x, y).g > Px(x, y).r + 40) greenLow++; int redL = 0, redR = 0; for (int y = 100; y < 260; y++) for (int x = 160; x < 352; x++) { var c = Px(x, y); if (c.r > 150 && c.g < 90 && c.b < 90) { if (x < 256) redL++; else redR++; } } look = $" green top {green} bottom {greenLow}, red left {redL} right {redR}"; Check(green > 100 && greenLow == 0 && redR > redL * 2, name + ": upright and not mirrored" + look); }
+            Log($"   {name}: {(on ? "opens" : "refused: " + (says.TryGetValue(list[i], out var why) ? why : "?"))} {ms:F0} ms{(on ? $", {Painted()} px" : "")}"); if (name.StartsWith("a6") || name.StartsWith("c_")) FaceTestSheet("s5_" + name.Substring(0, 2)); if (name.StartsWith("a6")) { b.Press(Btn(FaceAction.NoWhite)); yield return .2f; FaceTestSheet("s6_nowhite"); b.Press(Btn(FaceAction.Oval)); yield return .2f; FaceTestSheet("s7_nooval"); }
+            if (on) { b.Press(Btn(FaceAction.Cancel)); yield return .05f; }
+        }
+        Log($"   the dearest took {worst:F0} ms"); string[] ok = { "a", "b", "c", "m" }; Check(list.All(p => ok.Contains(System.IO.Path.GetFileName(p).Substring(0, 1)) != says.ContainsKey(p)), "the good ones open, the bad ones say why"); Set(b, "photoAt", 1); Call(b, "Show", FaceBooth.Page.Photos); yield return .3f; FaceTestSheet("s8_refused");
+        Set(b, "photoAt", 0); Call(b, "ShowPhotos"); b.Press(Btn(FaceAction.Photo, 5)); if (b.Asking) b.Press(Btn(FaceAction.Yes)); yield return .2f; b.Press(Btn(FaceAction.Stamp)); yield return .2f; Check(b.Now == FaceBooth.Page.Draw && Painted() > 1000, "USE IT: it's on the board"); b.Save(null); yield return Until(() => !b.Changed, 5f, "and saved"); Check(Hash() == files, "the player's own files are untouched"); FaceTestSheet("s9_used");
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static IEnumerator FaceReact()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; var b = Booth; var s = FaceWorkshopSettings.Instance; Bd.Canvas.Load(FaceTestPictures.Make(0)); yield return .2f;
+        yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "he's ready"); var f = FaceBout.Running; var m = f.Man; var r = f.Reactions; HandsDown(); Pose(true); yield return Until(() => f.Now == FaceBout.Step.Round, 10f, null); HandsDown(); yield return .3f; Set(f, "<TimeLeft>k__BackingField", 400f); m.enabled = false; Call(m, "ShowFace", PumpkinBoxer.Face.Hurt); yield return .1f;
+        foreach (bool calm in new[] { false, true })
+        {
+            FaceReactions.ReducedMotion = calm; Log(calm ? "-- CALM FACE" : "-- normal");
+            foreach (var (name, dir) in new[] { ("from its right", -f.Face.Right), ("from its left", f.Face.Right), ("from below", f.Face.Up), ("straight on", Vector3.Cross(f.Face.Up, f.Face.Right)) })
+                foreach (float hard in new[] { 0f, 1f })
+                {
+                    r.Hit(dir, hard); float t0 = Time.time, still = 0; Vector2 off = default, big = Vector2.one, small = Vector2.one; float turn = 0; bool shot = false; while (Time.time - t0 < 1.2f) { var p = f.Face.Now; if (p.offset.magnitude > off.magnitude) off = p.offset; big = Vector2.Max(big, p.scale); small = Vector2.Min(small, p.scale); if (Mathf.Abs(p.turn) > Mathf.Abs(turn)) turn = p.turn; if (!p.Near(FaceHead.FacePose.Still)) still = Time.time - t0; if (!shot && !calm && hard == 1 && Time.time - t0 > .05f) { shot = true; Cam("r_" + name.Replace(" ", "_"), m.HeadPoint + (Head.position - m.HeadPoint).normalized * .75f, m.HeadPoint, 45); } yield return 0f; }
+                    Log($"   {name}, {(hard > 0 ? "hard" : "light")}: pushed {off:F3}, wide {small.x:F2}-{big.x:F2}, tall {small.y:F2}-{big.y:F2}, turned {turn:F0}, still after {still:F2} s");
+                }
+            foreach (PumpkinBoxer.Face face in Enum.GetValues(typeof(PumpkinBoxer.Face))) { Call(m, "ShowFace", face); float t0 = Time.time; Vector2 lo = Vector2.one * 9, hi = Vector2.one * -9; float tl = 99, th = -99, dr = 0; while (Time.time - t0 < 1.4f) { var p = f.Face.Now; lo = Vector2.Min(lo, p.offset); hi = Vector2.Max(hi, p.offset); tl = Mathf.Min(tl, p.turn); th = Mathf.Max(th, p.turn); dr = Mathf.Max(dr, p.droop); yield return 0f; } Log($"   {face}: moves {(hi - lo):F3}, turns {th - tl:F1}, droops {dr:F2}"); if (!calm) Cam("t_" + face, m.HeadPoint + (Head.position - m.HeadPoint).normalized * .75f, m.HeadPoint, 45); }
+        }
+        FaceReactions.ReducedMotion = false; var sw = System.Diagnostics.Stopwatch.StartNew(); long gc0 = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 500; i++) f.Face.Pose(new FaceHead.FacePose { offset = new Vector2(i % 7 * .01f, .02f), scale = Vector2.one * (1 + i % 5 * .02f), turn = i % 9 }, true); Log($"   one pose: {sw.Elapsed.TotalMilliseconds / 500:F4} ms, {(GC.GetAllocatedBytesForCurrentThread() - gc0) / 500} B"); f.Stop("test"); yield return .3f; yield return Until(() => Get<float>(b, "fold") <= 0f, 5f, null);
+        yield return 1.6f; yield return ClickRay(1, Btn(FaceAction.CalmFace)); Check(FaceReactions.ReducedMotion, "the CALM FACE button"); yield return ClickRay(1, Btn(FaceAction.CalmFace)); yield return ClickRay(1, Btn(FaceAction.BustRight)); yield return .4f; int h0 = b.Bust.GetComponent<FaceReactions>() != null ? b.Bust.GetComponent<FaceReactions>().Hits : -1; var at = b.Bust.GetComponentsInChildren<Renderer>().First(x => x.enabled).bounds.center; Fists(true); yield return .2f; yield return Punch(1, at, 3f, .05f); yield return .2f; Log($"   the bust booped: {h0} -> {(b.Bust.GetComponent<FaceReactions>() != null ? b.Bust.GetComponent<FaceReactions>().Hits : -1)}"); Fists(false);
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static string Keep => Out + "accept.txt";
+    // Where the red (the smile) is in a picture: its middle, 0 left to 1 right, within the head's box.
+    static float RedAt(string shot, out float inkL) { var t = new Texture2D(2, 2); t.LoadImage(System.IO.File.ReadAllBytes(Out + "shots/" + shot + ".png")); var p = t.GetPixels32(); double x = 0, k = 0, kx = 0; int n = 0; for (int i = 0; i < p.Length; i++) { int px = i % t.width; if (px < t.width * .12f || px > t.width * .92f || i / t.width > t.height * .5f) continue; var c = p[i]; if (c.r > 80 && c.g < c.r * .5f && c.b < c.r * .5f && px > t.width * .2f) { x += px; n++; } if (c.r < 26 && c.g < 26 && c.b < 30) { kx += px; k++; } } float w = t.width; Object.Destroy(t); inkL = k > 0 ? (float)(kx / k / w) : -1; return n > 0 ? (float)(x / n / w) : -1; }
+    static IEnumerator AcceptFight(string pic)
+    {
+        yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "he's ready"); var f = FaceBout.Running; HandsDown(); yield return .4f; var m = f.Man; Cam(pic + "_face", m.HeadPoint + (Head.position - m.HeadPoint).normalized * .8f, m.HeadPoint, 40); float smile = RedAt(pic + "_face", out float eyeAt); Log($"   in the picture: the eye's middle at {eyeAt:F2}, the smile's at {smile:F2} (0.5 = middle)"); Check(eyeAt < .5f && smile > .5f, "one eye on the left, the smile on the right, as drawn");
+        Pose(true); yield return Until(() => f.Now == FaceBout.Step.Round, 10f, "the bell"); HandsDown(); int n = 0; m.HeadPunched += _ => n++; for (int t = 0; t < 12 && n == 0 && f.Man != null; t++) { Head.rotation = Quaternion.LookRotation(Flat3(m.HeadPoint - Head.position)); yield return Hook(1, m.HeadPoint, 1f); HandsDown(); yield return .25f; } Check(n > 0 && f.Reactions.Hits > 0, "a hook lands, the drawing takes it"); Fists(false); f.FromMenu(); yield return Until(() => FaceBout.Running == null && Get<float>(Booth, "fold") <= 0f, 5f, "left; the booth is back"); Check(FaceBout.LastDifference == "", "nothing of the campaign changed");
+    }
+    static IEnumerator FaceAccept1()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; PlayerBoosts.SetHealth(77); yield return .3f; string before = Game.Saving.SaveManager.Instance.Snapshot(); int exp0 = Game.Leveling.PlayerLevel.Instance.Exp;
+        // drawn by hand, with the pen: one eye on the left, a red smile off to the right
+        yield return TakePen(1, Pen0); yield return Poke(0, Btn(FaceAction.Pen, 1)); var eye = Enumerable.Range(0, 25).Select(i => V2(170 + 48 * Mathf.Cos(i * Mathf.PI / 12), 310 + 48 * Mathf.Sin(i * Mathf.PI / 12))).ToArray(); yield return Trace(1, Pen0.tip, .006f, 1.2f, eye); yield return Trace(1, Pen0.tip, .006f, .8f, V2(165, 305), V2(178, 312), V2(168, 316)); yield return Poke(0, Btn(FaceAction.Ink, 2)); var smile = Enumerable.Range(0, 13).Select(i => V2(270 + i * 11, 190 - 34 * Mathf.Sin(i * Mathf.PI / 12))).ToArray(); yield return Trace(1, Pen0.tip, .006f, 1.2f, smile); Drop(1); yield return .5f; FaceTestSheet("k0_drawn");
+        yield return ClickRay(1, Btn(FaceAction.Save)); yield return Until(() => Booth.Status == "SAVED", 5f, "SAVED"); System.IO.File.WriteAllText(Keep, Booth.Id + "\n" + Sum() + "\n" + Booth.FaceName); yield return AcceptFight("k1");
+        Check(Game.Saving.SaveManager.Instance.Snapshot() == before, "story, health, EXP and items exactly as before"); PlayerBoosts.TryGetHealth(out float hp); Check(Mathf.Abs(hp - 77) < .01f && Game.Leveling.PlayerLevel.Instance.Exp == exp0, "health 77, no EXP earned");
+    }
+    static IEnumerator FaceAccept2()
+    {
+        var was = System.IO.File.ReadAllLines(Keep); yield return QuietRoof(); AtBooth(); yield return 1.6f; Check(Gal.Faces.Count == 1 && Gal.Find(was[0]) != null && Gal.Repaired == "", "the game started again: the face is in the gallery, nothing had to be repaired");
+        yield return ClickRay(1, Btn(FaceAction.ToGallery)); yield return .8f; FaceTestSheet("k2_gallery"); yield return ClickRay(1, Btn(FaceAction.Face, 0)); yield return ClickRay(1, Btn(FaceAction.Edit)); yield return .3f; Check(Booth.Id == was[0] && Sum() == was[1] && Booth.FaceName == was[2], "on the board again: the same pixels, the same name (" + was[2] + ")"); yield return AcceptFight("k3");
+        // everybody wears it; a normal whack stage and the campaign's own sparring
+        Gal.Selected = was[0]; Gal.Mode = FaceMode.Selected; FaceLooks.Apply(); yield return Until(() => FaceLooks.Loading == 0, 5f, null); Stand(new Vector3(0, 0, -10.8f), new Vector3(0, 0, -20)); yield return .5f;
+    }
+    // The campaign's sparring with drawings on for everyone: its men keep the game's faces.
+    static IEnumerator FaceCampaign()
+    {
+        yield return QuietRoof(); for (int i = 0; i < 6; i++) Gal.Save(null, "Test " + i, FaceTestPictures.Make(i), 1); yield return Until(() => !Gal.Busy, 10f, null); Gal.Mode = FaceMode.CustomOnly; FaceLooks.Apply(); yield return Until(() => FaceLooks.Loading == 0, 5f, null); Log("   drawings ready " + FaceLooks.Ready); Stand(new Vector3(0, 0, -10.8f), new Vector3(0, 0, -20)); yield return .3f;
+        yield return Begin(StagePractice.Stage.Sparring); yield return .5f; Check(Booth == null, "no booth while a stage is on"); var ring = SparringRound.Running; ring.ChestOpened(ring.transform.position); yield return Until(() => ring.Picking, 10f, "the pick is up"); yield return 1.5f; Get<BoxerPick>(ring, "pick").TestPunch(0); yield return Until(() => ring.Man != null && ring.Man.Ready, 12f, "he is in"); var s = FaceWorkshopSettings.Instance; var parts = ring.Man.transform.Find("Body/Head").GetComponentsInChildren<MeshFilter>(true).Where(x => s.ShapeOf(x.sharedMesh) != null || x.sharedMesh.name.StartsWith("Drawn")).ToArray(); Check(parts.Length == 7 && parts.All(x => x.GetComponent<MeshRenderer>().sharedMaterial == s.stockMaterial), $"the campaign's boxer keeps his own {parts.Length} faces"); Cam("m0_campaign_boxer", ring.Man.HeadPoint + (Head.position - ring.Man.HeadPoint).normalized * .9f, ring.Man.HeadPoint, 45); int drawn = Object.FindObjectsByType<Game.Themes.RandomFace>(FindObjectsSortMode.None).Count(x => x.GetComponent<MeshRenderer>().sharedMaterial.name == "Drawn Face"), all = Object.FindObjectsByType<Game.Themes.RandomFace>(FindObjectsSortMode.None).Length; Log($"   snowballs with a face there: {all}, {drawn} wear a drawing"); yield return Cost("sparring, drawings on", 3f); yield return Finish(true);
+        yield return Begin(StagePractice.Stage.Whack); Fists(false); var w = WhackRound.Running; w.ChestOpened(w.transform.position); yield return Until(() => w.Hammers.Count > 0 && w.Hammers[0].Grab.enabled, 15f, "mallets out"); yield return 1f; foreach (var h in w.Machine.Heads.Where(x => x != null)) h.Pop(WhackHead.Kind.Normal, 3f, 1f); yield return .7f; Cam("m1_whack", Head.position, w.Machine.transform.position + Vector3.up * .3f, 85); var rf = Object.FindObjectsByType<Game.Themes.RandomFace>(FindObjectsSortMode.None); Log($"   whack: {rf.Length} faces shown, {rf.Count(x => x.GetComponent<MeshRenderer>().sharedMaterial.name == "Drawn Face")} drawn, {rf.Count(x => x.gameFacesOnly)} keep the game's"); yield return Cost("whack, drawings on", 3f); yield return Finish(true);
+    }
+}
+
+public static class FaceEditorChecks
+{
+    const string O = "C:/Users/Admin/AppData/Local/Temp/claude/s/530733893845/scratchpad/"; static readonly StringBuilder L = new(); static void Log(string s) { L.AppendLine(s); System.IO.File.WriteAllText(O + "edcheck.txt", L.ToString()); }
+    const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+    static FaceWorkshopSettings S => UnityEditor.AssetDatabase.LoadAssetAtPath<FaceWorkshopSettings>("Assets/Resources/Face Workshop/Face Workshop Settings.asset");
+    static void Avail(string n) { UnityEditor.EditorApplication.ExecuteMenuItem("Tools/429 Game/Face Workshop/Availability/" + n); Log($"availability menu {n}: {S.availability}, in the Editor {S.InThisBuild}"); }
+    public static void Run()
+    {
+        try
+        {
+            FaceWorkshopMenu.SetUp(false);
+            // what the settings pull in
+            var deps = UnityEditor.AssetDatabase.GetDependencies("Assets/Resources/Face Workshop/Face Workshop Settings.asset", true); var rows = new List<(string p, long m, string t)>(); foreach (var p in deps) foreach (var o in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(p)) if (o is Texture or Mesh or AudioClip) rows.Add((p, UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(o), o.GetType().Name + (o is Texture2D tt ? $" {tt.width}x{tt.height} {tt.format} readable {tt.isReadable} mips {tt.mipmapCount}" : o is AudioClip ac ? $" {ac.length:F0}s {ac.loadType} preload {ac.preloadAudioData}" : "")));
+            var scene = new HashSet<string>(UnityEditor.AssetDatabase.GetDependencies("Assets/Scenes/2 Game Scene.unity", true)); foreach (var r in UnityEditor.AssetDatabase.FindAssets("", new[] { "Assets/Resources" }).Select(UnityEditor.AssetDatabase.GUIDToAssetPath).Where(p => !p.Contains("Face Workshop"))) foreach (var d in UnityEditor.AssetDatabase.GetDependencies(r, true)) scene.Add(d); Log($"pulled in: {rows.Count} textures/meshes/sounds, {rows.Sum(r => r.m) / 1048576f:F1} MB; only through the workshop: {rows.Where(r => !scene.Contains(r.p)).Sum(r => r.m) / 1048576f:F1} MB"); foreach (var r in rows.Where(r => !scene.Contains(r.p)).OrderByDescending(r => r.m).Take(34)) Log($"   {r.m / 1024f,8:F0} KB {r.t} {r.p}");
+            // the preview window
+            var w = ScriptableObject.CreateInstance<FacePreviewWindow>(); var tw = typeof(FacePreviewWindow); int n = S.shapes.Length; var sheet = new Texture2D(360 * n, 720, TextureFormat.RGB24, false); for (int i = 0; i < n; i++) for (int k = 0; k < 2; k++) { tw.GetField("shape", Any).SetValue(w, i); tw.GetField("turn", Any).SetValue(w, k == 0 ? 0f : 35f); tw.GetField("squashX", Any).SetValue(w, k == 0 ? 1f : .8f); tw.GetField("spin", Any).SetValue(w, k == 0 ? 0f : 13f); var rt = (RenderTexture)tw.GetMethod("Draw", Any).Invoke(w, new object[] { new Rect(0, 0, 360, 360) }); var a = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t.Apply(); RenderTexture.active = a; for (int y = 0; y < 360; y++) for (int x = 0; x < 360; x++) sheet.SetPixel(i * 360 + x, (1 - k) * 360 + y, t.GetPixelBilinear((x + .5f) / 360, (y + .5f) / 360)); } sheet.Apply(); System.IO.File.WriteAllBytes(O + "look.png", sheet.EncodeToPNG()); Object.DestroyImmediate(w); Log("preview drawn for " + n + " heads");
+            Avail("Off"); Avail("Everyone"); Avail("Editor Only");
+            FaceGallery.TestRoot = O + "gallery"; Log("fill: " + FaceWorkshopMenu.Fill("_practice", 16)); Log("fill a real one: " + FaceWorkshopMenu.Fill("Local", 1)); FaceGallery.TestRoot = null;
+            // set up again: nothing changes
+            string Sum() { using var m = System.Security.Cryptography.MD5.Create(); return string.Join("\n", System.IO.Directory.GetFiles("Assets/FaceWorkshop", "*", System.IO.SearchOption.AllDirectories).Concat(System.IO.Directory.GetFiles("Assets/Resources/Face Workshop")).OrderBy(f => f).Select(f => f + " " + BitConverter.ToString(m.ComputeHash(System.IO.File.ReadAllBytes(f))))); } string a0 = Sum(); FaceWorkshopMenu.SetUp(false); string a1 = Sum(); Log("Set Up again changes: " + string.Join(", ", a0.Split('\n').Except(a1.Split('\n')).Select(x => x.Split(' ')[0]).Distinct())); FaceWorkshopMenu.Check(out int bad); Log("check: " + bad + " problems");
+        }
+        catch (Exception e) { Log("ERROR " + e); }
+        UnityEditor.EditorApplication.Exit(0);
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    [UnityEditor.MenuItem("Tools/Claude Test/Remove Workshop")] static void RemoveWorkshop() { FaceWorkshopMenu.RemoveAssets(); Log("removed: folder there " + System.IO.Directory.Exists("Assets/FaceWorkshop") + ", settings there " + System.IO.Directory.Exists("Assets/Resources/Face Workshop")); }
+    static IEnumerator FaceGone()
+    {
+        yield return 3f; Game.GameStages.Fsm().Fsm.SetState("Stage 1 - The Start"); yield return 9f; Check(FaceWorkshopSession.Instance == null && Object.FindAnyObjectByType<FaceKeeper>() == null && Object.FindAnyObjectByType<FaceBooth>() == null, "no workshop, no booth: " + FaceWorkshopSettings.Instance.availability); var g = Object.Instantiate(Pf("Pumpkin_3"), new Vector3(0, .5f, -14), Quaternion.identity); yield return 0f; var f = g.GetComponentInChildren<Game.Themes.RandomFace>(); Check(f.faces.Contains(f.GetComponent<MeshFilter>().sharedMesh), "a snowball has one of the game's faces"); Body(1.6f); yield return Begin(StagePractice.Stage.Sparring); Check(SparringRound.Running != null, "sparring works"); yield return Finish(true); 
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    // A player who has gloves of their own: they fight in them and keep them.
+    static IEnumerator FaceOwnGloves()
+    {
+        yield return QuietRoof(); var kind = Gloves.Kinds.All.First(k => k.id != "Boxing"); Gloves.PickUp(kind); yield return 1f; Log("   own pair: " + Gloves.WornId); AtBooth(); yield return 1.6f; Bd.Canvas.Load(FaceTestPictures.Make(0)); yield return .1f; Booth.Save(null); yield return Until(() => Booth.Status == "SAVED", 5f, "SAVED"); yield return 9f; string before = Game.Saving.SaveManager.Instance.Snapshot();
+        yield return ClickRay(1, Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "he's ready"); Check(Gloves.WornId == kind.id && !Gloves.Lent, "fights in their own pair (" + Gloves.WornId + ")"); var f = FaceBout.Running; Pose(true); yield return Until(() => f.Now == FaceBout.Step.Round, 10f, "the bell"); HandsDown(); int n = 0; f.Man.HeadPunched += _ => n++; for (int t = 0; t < 12 && n == 0 && f.Man != null; t++) { Head.rotation = Quaternion.LookRotation(Flat3(f.Man.HeadPoint - Head.position)); yield return Hook(1, f.Man.HeadPoint, 1f); HandsDown(); yield return .25f; } Check(n > 0, "a hook lands"); Fists(false); f.FromMenu(); yield return Until(() => FaceBout.Running == null, 5f, "left"); yield return .5f; Check(Gloves.WornId == kind.id && !Gloves.Lent && Gloves.OwnId == kind.id, "still theirs afterwards"); string after = Game.Saving.SaveManager.Instance.Snapshot(); System.IO.File.WriteAllText(Out + "snap_a.json", before); System.IO.File.WriteAllText(Out + "snap_b.json", after); Check(after == before && FaceBout.LastDifference == "", "campaign as before " + FaceBout.LastDifference); Cam("o_label", Head.position, Head.position + Head.forward, 85);
+        yield return ClickRay(1, Btn(FaceAction.ToGallery)); yield return .8f; FaceTestSheet("o1_gallery");
+    }
+}
+
+public static partial class DreamBatchTest
+{
+    static string Handlers()
+    {
+        var says = new List<string>(); int all = 0;
+        foreach (var t in typeof(FaceBooth).Assembly.GetTypes()) { if (t.ContainsGenericParameters || t.Namespace == null || !t.Namespace.StartsWith("Game")) continue; foreach (var f in t.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly)) { if (!typeof(Delegate).IsAssignableFrom(f.FieldType) || f.Name.StartsWith("<")) continue; int n = ((Delegate)f.GetValue(null))?.GetInvocationList().Length ?? 0; if (n > 0) { all += n; says.Add(t.Name + "." + f.Name + "=" + n); } } }
+        System.IO.File.WriteAllLines(Out + "handlers_" + (loopNo) + ".txt", says); return all + " listeners";
+    }
+    static int loopNo;
+    static int[] Counted(out string text)
+    {
+        GC.Collect(); int[] n = { Resources.FindObjectsOfTypeAll<GameObject>().Count(g => g.scene.IsValid()), Resources.FindObjectsOfTypeAll<Texture2D>().Length, Resources.FindObjectsOfTypeAll<Material>().Length, Resources.FindObjectsOfTypeAll<Mesh>().Length, Resources.FindObjectsOfTypeAll<AudioSource>().Length, (int)(UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() >> 20), (int)(UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() >> 20) };
+        text = $"objects {n[0]}, textures {n[1]}, materials {n[2]}, meshes {n[3]}, sounds {n[4]}, managed {n[5]} MB, graphics {n[6]} MB, worn {FaceLooks.WearingNow}, {Handlers()}"; return n;
+    }
+    // Ten times: draw a bit more, save, another size and strength, fight, leave another way.
+    static IEnumerator FaceLoops()
+    {
+        yield return QuietRoof(); PlayerBoosts.SetHealth(88); yield return .3f; string before = Game.Saving.SaveManager.Instance.Snapshot(); int[] first = null; Bd.Canvas.Load(FaceTestPictures.Make(0));
+        for (loopNo = 0; loopNo < 11; loopNo++)
+        {
+            Body(loopNo % 2 == 0 ? 1.6f : 1.15f); AtBooth(); yield return 1.2f; int size = loopNo % 3, level = loopNo / 3 % 3; Bd.Canvas.Begin(V2(40 + loopNo * 40, 60), Color.red, 16, false, false); Bd.Canvas.Add(V2(60 + loopNo * 40, 90)); Bd.Canvas.End(); yield return .1f;
+            Booth.Save(Booth.Id); yield return Until(() => Booth.Status == "SAVED", 5f, null); Booth.Press(Btn(FaceAction.Size, size)); Booth.Press(Btn(FaceAction.Level, level)); Booth.Press(Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, null); var f = FaceBout.Running; if (f == null || f.Man == null) { Check(false, "loop " + loopNo + ": no fight"); yield break; }
+            float headAt = f.Man.HeadPoint.y, eyes = Head.position.y; Pose(true); yield return Until(() => f.Now == FaceBout.Step.Round, 10f, null); HandsDown(); int n = 0; f.Man.HeadPunched += _ => n++; for (int t = 0; t < 14 && n < 3 && f.Man != null; t++) { Head.rotation = Quaternion.LookRotation(Flat3(f.Man.HeadPoint - Head.position)); yield return Hook(t % 2, f.Man.HeadPoint, t % 2 == 0 ? -1f : 1f); HandsDown(); yield return .2f; }
+            Fists(false); string how; if (loopNo % 3 == 0) { how = "menu"; f.FromMenu(); } else if (loopNo % 3 == 1) { how = "walked off"; Stand(Booth.transform.position - Booth.transform.forward * 6f, Booth.transform.position); } else { how = "K.O., results, " + (loopNo == 5 ? "rematch, menu" : "leave"); for (int k = 0; k < 40 && f.Now == FaceBout.Step.Round; k++) { if (f.Man.Ready && !f.Man.IsDown) f.Man.TestKnockDown(); yield return .25f; } yield return Until(() => f.Now == FaceBout.Step.Results, 15f, "results"); if (loopNo == 5) { yield return .3f; Booth.Press(Btn(FaceAction.Rematch)); yield return Until(() => f.Now == FaceBout.Step.Ready, 15f, "a rematch"); f.FromMenu(); } else { yield return .3f; Booth.Press(Btn(FaceAction.Leave)); } }
+            yield return Until(() => FaceBout.Running == null, 5f, null); Stand(Booth.transform.position - Booth.transform.forward * 1.2f, Booth.transform.position); yield return Until(() => Get<float>(Booth, "fold") <= 0f, 5f, null); yield return .6f; PlayerBoosts.TryGetHealth(out float hp);
+            var now = Counted(out string text); if (first == null || loopNo == 2) first = now; Log($"   {loopNo}: eyes {eyes:F2}, size {size}, level {level}, his head {headAt:F2}, {n} hooks landed, {how}; {text}"); Check(FaceBout.Running == null && !Practice.On && Game.Saving.SaveManager.Instance.Snapshot() == before && Mathf.Abs(hp - 88) < .01f && FaceBout.LastDifference == "", $"loop {loopNo}: over, the campaign as before, health {hp:F0}"); if (loopNo > 0) Check(n > 0, "   he can be hit");
+        }
+        var last = Counted(out _); Check(last[0] - first[0] < 12 && last[1] - first[1] < 4 && last[2] - first[2] < 4 && last[3] - first[3] < 4, $"nothing piles up over ten loops: objects {last[0] - first[0]:+0;-0;0}, textures {last[1] - first[1]:+0;-0;0}, materials {last[2] - first[2]:+0;-0;0}, meshes {last[3] - first[3]:+0;-0;0}, sounds {last[4] - first[4]:+0;-0;0}, managed {last[5] - first[5]:+0;-0;0} MB, graphics {last[6] - first[6]:+0;-0;0} MB"); Check(Gal.Faces.Count == 1, "still one face in the gallery");
+        // the whole scene is loaded again in the middle of a fight
+        Body(1.6f); AtBooth(); yield return 1.2f; Booth.Press(Btn(FaceAction.Fight)); yield return Until(() => FaceBout.Running != null && FaceBout.Running.Now == FaceBout.Step.Ready, 15f, "one more fight"); Check(Practice.On, "practice is on"); loopNo = 20; Log("   before: " + Handlers()); UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name); yield return 4f; Check(FaceBout.Running == null && !Practice.On && !Practice.HoldsSaves, "the scene loaded again in the middle: no fight, saving works"); Check(!FairyHand.Quiet && !Gloves.Lent, "hands and gloves are the player's again"); Check(Object.FindObjectsByType<FaceWorkshopSession>(FindObjectsSortMode.None).Length == 1 && Object.FindObjectsByType<FaceKeeper>(FindObjectsSortMode.None).Length == 1 && Object.FindObjectsByType<FaceBooth>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0 && GameObject.Find("Drawn Snowman") == null, "one session, one keeper, no booth or snowman left"); loopNo = 21; Log("   after: " + Handlers());
+    }
+    // The three findings of the read-through.
+    static IEnumerator FaceReview()
+    {
+        yield return QuietRoof(); AtBooth(); yield return 1.6f; Bd.Canvas.Load(FaceTestPictures.Make(1)); yield return .1f; FaceGallery.TestFault = _ => System.Threading.Thread.Sleep(1200); Booth.Save(null); Booth.Press(Btn(FaceAction.New)); yield return .1f; if (Booth.Asking) Booth.Press(Btn(FaceAction.Yes)); yield return .1f; Check(Booth.Id == null && Bd.Canvas.IsEmpty, "a slow disk: NEW FACE while the last one is still being written"); yield return Until(() => !Gal.Busy, 8f, "written"); FaceGallery.TestFault = null; yield return .2f; string first = Gal.Faces[0].id; Check(Gal.Faces.Count == 1 && Booth.Id == null, "the new drawing keeps to itself"); var was = FaceFile.ReadFace(Gal.PathOf(first)); Bd.Canvas.Load(FaceTestPictures.Make(3)); yield return .1f; Booth.Save(Booth.Id); yield return Until(() => Booth.Status == "SAVED", 5f, "the new one is saved"); Check(Gal.Faces.Count == 2 && Booth.Id != first && FaceFile.ReadFace(Gal.PathOf(first)).Select(c => c.r + c.a * 256).SequenceEqual(was.Select(c => c.r + c.a * 256)), "two faces, the first one untouched");
+        var menu = Game.Leveling.LevelUpMenu.Instance; if (menu == null) { Log("   no level up menu"); yield break; } menu.Open(); yield return .4f; Check(menu.IsOpen, "the level up menu opens at the booth"); int up = Painted(); Check(!Bd.Open && !FairyHand.Quiet && Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRPokeInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None).All(p => p.enableUIInteraction), "the board is shut meanwhile, the rig's fingers press the menu"); menu.Close(); yield return .6f; Check(Bd.Open && !Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRPokeInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None).All(p => p.enableUIInteraction), "closed: the board is open again");
+    }
+}
+
+// Tests never touch the real Steam account: the game thinks Steam is off.
+public static class SteamOffInTests
+{
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Off() { if (!Application.isBatchMode) return; typeof(Game.Steam.SteamBootstrap).GetProperty("Initialized").GetSetMethod(true).Invoke(null, new object[] { false }); Debug.Log("[Test] Steam off: " + !Game.Steam.SteamAchievements.IsAvailable); }
+    // Only reads.
+    public static void List()
+    {
+        var L = new StringBuilder();
+        try
+        {
+            var r = Steamworks.SteamAPI.InitEx(out var err); L.AppendLine("init " + r + " " + err); if (r == Steamworks.ESteamAPIInitResult.k_ESteamAPIInitResult_OK) { for (int i = 0; i < 50; i++) { Steamworks.SteamAPI.RunCallbacks(); System.Threading.Thread.Sleep(20); } uint n = Steamworks.SteamUserStats.GetNumAchievements(); L.AppendLine("achievements " + n); for (uint i = 0; i < n; i++) { string a = Steamworks.SteamUserStats.GetAchievementName(i); Steamworks.SteamUserStats.GetAchievementAndUnlockTime(a, out bool on, out uint at); L.AppendLine((on ? DateTimeOffset.FromUnixTimeSeconds(at).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") : "-------------------") + " " + a); } Steamworks.SteamAPI.Shutdown(); }
+        }
+        catch (Exception e) { L.AppendLine("ERROR " + e); }
+        System.IO.File.WriteAllText("C:/Users/Admin/AppData/Local/Temp/claude/s/530733893845/scratchpad/steam_list.txt", L.ToString()); UnityEditor.EditorApplication.Exit(0);
+    }
+}

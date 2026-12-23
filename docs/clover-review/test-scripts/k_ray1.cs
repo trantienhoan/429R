@@ -1,0 +1,11 @@
+var tdr = panel.GetComponent<UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster>();
+var page = Page(); var ptr = new UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceEventData(UnityEngine.EventSystems.EventSystem.current);
+ptr.layerMask = ~0; var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+var world = page.TransformPoint(new UnityEngine.Vector3(155f, 30f, 0f)); var fwd = panel.transform.forward;
+ptr.rayPoints = new System.Collections.Generic.List<UnityEngine.Vector3> { world - fwd * 0.3f, world + fwd * 0.05f };
+tdr.Raycast(ptr, hits);
+foreach (var h in hits) sb.Append(h.gameObject.name + "<" + h.gameObject.transform.parent.name + " d=" + h.depth + " dist=" + h.distance.ToString("F3") + "; ");
+var hit = Key("Home/Resume").transform.Find("Hit").GetComponent<UnityEngine.UI.Graphic>();
+sb.Append(" | hit.Raycast(cam)=" + hit.Raycast(UnityEngine.Camera.main.WorldToScreenPoint(world), UnityEngine.Camera.main) + " canvas=" + hit.canvas.name + " registered=" + UnityEngine.UI.GraphicRegistry.GetRaycastableGraphicsForCanvas(hit.canvas).Count + " has=" + System.Linq.Enumerable.Contains(UnityEngine.UI.GraphicRegistry.GetRaycastableGraphicsForCanvas(hit.canvas), hit));
+sb.Append(" panelCanvas=" + panel.GetComponent<UnityEngine.Canvas>().name + " eventCam=" + (tdr.eventCamera != null ? tdr.eventCamera.name : "null"));
+return sb.ToString();

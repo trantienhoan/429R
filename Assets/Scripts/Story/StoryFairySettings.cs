@@ -64,6 +64,14 @@ namespace Game.Story
         [Tooltip("Only a pumpkin this close to her along the floor counts (metres).")]
         [Min(0.1f)] [SerializeField] private float dodgeReach = 2.5f;
 
+        [Header("The gloves she leaves (first meeting only)")]
+        [Tooltip("The pair of gloves lying on the floor where she stood once she has dodged the first pumpkin (user " +
+                 "2026-12-22): the first run has no Knight to bring one. A random kind, as his. Empty = none.")]
+        [SerializeField] private GameObject glovesPrefab;
+        [Tooltip("How far from the middle of the pumpkin that lands on her spot they lie, towards the player (metres), so " +
+                 "it doesn't cover them.")]
+        [Min(0f)] [SerializeField] private float glovesAside = 1.3f;
+
         [Header("Looking")]
         [Tooltip("How fast she turns her body to what she looks at (1/s; higher = quicker).")]
         [Min(0.1f)] [SerializeField] private float turnSpeed = 6f;
@@ -126,6 +134,8 @@ namespace Game.Story
         public float DodgeLead => dodgeLead;
         public float DodgeHeight => dodgeHeight;
         public float DodgeReach => dodgeReach;
+        public GameObject GlovesPrefab => glovesPrefab;
+        public float GlovesAside => glovesAside;
         public float TurnSpeed => turnSpeed;
         public float FaceYaw => faceYaw;
         public float HeadTilt => headTilt;
@@ -176,6 +186,14 @@ namespace Game.Story
         {
             if (flashPrefab == null) flashPrefab = flash;
             if (teleportSound == null) teleportSound = teleport;
+        }
+
+        /// <summary>Editor menu: fills the gloves' slot if it's empty; whether it did.</summary>
+        public bool FillGloves(GameObject gloves)
+        {
+            if (glovesPrefab != null || gloves == null) return false;
+            glovesPrefab = gloves;
+            return true;
         }
 #endif
     }

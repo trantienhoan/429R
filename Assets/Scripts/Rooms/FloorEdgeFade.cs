@@ -70,6 +70,20 @@ namespace Game.Rooms
         /// <summary>The look's mesh now (null before the first build).</summary>
         public Mesh Mesh => mesh;
 
+        /// <summary>The outline of the floor showing now, one per closed loop: its corners (x, z in this object's space)
+        /// and, per corner, the way in over the floor (1 = one unit in from both sides). Cloud Sea lays its bank along it.</summary>
+        public IReadOnlyList<(Vector2[] corners, Vector2[] inward)> Rims => rims;
+        private readonly List<(Vector2[] corners, Vector2[] inward)> rims = new();
+
+        /// <summary>Goes up each time the outline is built again.</summary>
+        public int Version { get; private set; }
+
+        /// <summary>The floor's top, in this object's space.</summary>
+        public float Top => top;
+
+        /// <summary>How much of the look shows: 1 = the walls are down, 0 = they stand.</summary>
+        public float Shown => Mathf.Clamp01(shownFade);
+
         private void Awake()
         {
             view = GetComponent<MeshRenderer>();
@@ -147,6 +161,8 @@ namespace Game.Rooms
         {
             built = true;
             builtMask = mask;
+            Version++;
+            rims.Clear();
             verts.Clear();
             uvs.Clear();
             tris.Clear();
@@ -284,6 +300,7 @@ namespace Game.Rooms
                 float d = 1f + Vector2.Dot(a, b);
                 miters.Add(d > 0.1f ? (a + b) / d : b);
             }
+            rims.Add((corners.ToArray(), miters.ToArray()));
             float y0 = top + lift;
             float y1 = Mathf.Min(bottom, top) - 0.02f;
             float y2 = Mathf.Min(top - skirtDepth, y1 - 0.05f);

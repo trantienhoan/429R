@@ -299,7 +299,61 @@ namespace Game.Bonus
         {
             if (!Looking || Caught || over || Excused()) return false;
             Caught = true;
+            Why = Reason.Slime;
             return true;
+        }
+
+        /// <summary>What gave the player away, the first thing that did (Stage Trials > Bridge; for the icon and the log).</summary>
+        public enum Reason { None, Foot, Head, LeftHand, RightHand, Slime }
+
+        public Reason Why { get; private set; }
+
+        /// <summary>Restarts from half-way (its own preset).</summary>
+        public int HalfwayRestarts { get; private set; }
+
+        private StageTrials.BridgeTrial trial;
+        private TrackingWatch tracking;
+        private TrialCard whyCard;
+        // Where a fall puts the player back while this stage runs.
+        private Vector3 fallSpot;
+
+        // The icon of what moved, in front of the player for a moment; they fell meanwhile: in front of them again.
+        private IEnumerator ShowWhy(Reason why)
+        {
+            var picture = why == Reason.Head ? trial.headIcon : why == Reason.Foot ? trial.footIcon : trial.handIcon;
+            if (picture == null || head == null || trial.iconMaterial == null) yield break;
+            if (whyCard != null) Destroy(whyCard.gameObject);
+            whyCard = TrialCard.Make("Caught Why", transform, WhySpot(), trial.iconMaterial, Color.white, 0.3f, picture);
+            whyCard.Pulse = 0.08f;
+            whyCard.Beat = 2f;
+            var card = whyCard;
+            for (float t = 0f; t < trial.reasonSeconds && card != null; t += Time.deltaTime)
+            {
+                if (head != null && (card.transform.position - head.position).sqrMagnitude > 9f) card.Place = transform.InverseTransformPoint(WhySpot());
+                yield return null;
+            }
+            if (card != null) Destroy(card.gameObject);
+        }
+
+        private Vector3 WhySpot()
+        {
+            var ahead = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            ahead = ahead.sqrMagnitude > 0.001f ? ahead.normalized : transform.forward;
+            return head.position + ahead * 1.2f + Vector3.down * 0.26f;
+        }
+
+        // Punched off past the middle: back at the middle instead of the start (Stage Trials > Bridge > Halfway Restart).
+        private void PickFallSpot()
+        {
+            if (startSpot == null) return;
+            bool half = trial.halfwayRestart && pathStart != null && pathEnd != null && Progress() >= trial.halfwayShare;
+            fallSpot = startSpot.position;
+            if (half)
+            {
+                fallSpot = Vector3.Lerp(pathStart.position, pathEnd.position, trial.halfwayShare);
+                fallSpot.y = startSpot.position.y;
+            }
+            FallOutOfWorld.ReturnSpot = fallSpot;
         }
         public float TimeLeft => Mathf.Max(0f, endsAt - Time.time);
 
@@ -346,6 +400,8 @@ namespace Game.Bonus
         {
             if (Running != null && Running != this) { Destroy(gameObject); return; }
             Running = this;
+            trial = StageTrials.I.bridge;
+            if (trial.trackingGuard) tracking = gameObject.AddComponent<TrackingWatch>();
             StartCoroutine(Play(startDelay));
         }
 
@@ -418,7 +474,8 @@ namespace Game.Bonus
                 // gate 2's bridge killed the player the moment they got there).
                 Game.Runner.WorldEdgeHold.Hold(this);
                 MovePlayer(startSpot.position, startSpot.eulerAngles.y);
-                FallOutOfWorld.ReturnSpot = startSpot.position;
+                fallSpot = startSpot.position;
+                FallOutOfWorld.ReturnSpot = fallSpot;
                 FallOutOfWorld.ReturnYaw = startSpot.eulerAngles.y;
             }
             FallOutOfWorld.Fell += OnFell;
@@ -435,6 +492,7 @@ namespace Game.Bonus
 
             endsAt = Time.time + seconds;
             timing = true;
+            StageLog.Begin(this, "Snowman Bridge");
             while (!over)
             {
                 // Sing with its back turned.
@@ -498,6 +556,8 @@ namespace Game.Bonus
             HostColour(lookColour);
             PlayAt(turnSound, host != null ? host.transform.position : transform.position, 1f);
             if (lookLight != null) lookLight.enabled = true;
+            if (trial.stopSign) Status("STOP!");
+            StageLog.Count("looks");
             // The turn, then a moment to stop.
             yield return new WaitForSeconds(Mathf.Max(0.05f, 180f / Mathf.Max(1f, turnSpeed)));
             PlayAt(lookSound, host != null ? host.Mouth : transform.position, 1f);
@@ -510,6 +570,7 @@ namespace Game.Bonus
             // moved the rig itself by up to ~0.3 m and counted as walking whenever the player stood away from the play
             // area's middle (play test 2026-11-10); round the head it hardly moves. Leaning is the head check's job.
             var headAt = Local(head);
+            var headLast = headAt;
             var rigAt = RigSpot(headAt);
             var leftAt = Local(leftHand);
             var rightAt = Local(rightHand);
@@ -519,7 +580,7 @@ namespace Game.Bonus
                 // back from either: nothing counts, and getting up (or the punch that closes a notice) isn't moving.
                 if (Excused())
                 {
-                    headAt = Local(head);
+                    headAt = headLast = Local(head);
                     rigAt = origin != null ? RigSpot(headAt) : rigAt;
                     leftAt = Local(leftHand);
                     rightAt = Local(rightHand);
@@ -533,16 +594,39 @@ namespace Game.Bonus
                 var leftNow = Local(leftHand);
                 var rightNow = Local(rightHand);
                 float dt = Mathf.Max(0.0001f, Time.deltaTime);
-                bool moved = walk.magnitude > walkLimit
-                    || (headNow - headAt).magnitude > headLimit
-                    || (leftNow - leftAt).magnitude / dt > handSpeedLimit && leftHand != null
-                    || (rightNow - rightAt).magnitude / dt > handSpeedLimit && rightHand != null;
+                bool leftFine = leftHand != null, rightFine = rightHand != null;
+                if (tracking != null)
+                {
+                    leftFine &= !tracking.Quiet(TrackingWatch.Left, (leftNow - leftAt).magnitude);
+                    rightFine &= !tracking.Quiet(TrackingWatch.Right, (rightNow - rightAt).magnitude);
+                    if (tracking.Quiet(TrackingWatch.Head, (headNow - headLast).magnitude))
+                    {
+                        // No view to judge by (lost, just back, recentred): measured afresh from here.
+                        headAt = headLast = headNow;
+                        rigAt = origin != null ? RigSpot(headAt) : rigAt;
+                        leftAt = leftNow;
+                        rightAt = rightNow;
+                        yield return null;
+                        continue;
+                    }
+                }
+                var why = walk.magnitude > walkLimit ? Reason.Foot
+                    : (headNow - headAt).magnitude > headLimit ? Reason.Head
+                    : leftFine && (leftNow - leftAt).magnitude / dt > handSpeedLimit ? Reason.LeftHand
+                    : rightFine && (rightNow - rightAt).magnitude / dt > handSpeedLimit ? Reason.RightHand
+                    : Reason.None;
+                headLast = headNow;
                 leftAt = leftNow;
                 rightAt = rightNow;
-                if (moved) Caught = true;
+                if (why != Reason.None)
+                {
+                    Why = why;
+                    Caught = true;
+                }
                 yield return null;
             }
             Looking = false;
+            if (trial.stopSign && !Caught && !over) Status("");
         }
 
         private IEnumerator Catch()
@@ -550,6 +634,13 @@ namespace Game.Bonus
             caughtAt = Time.time;
             pushedAt = -10f;
             Status("CAUGHT!");
+            StageLog.Count("caught by " + Why);
+            if (trial.catchReason && Why != Reason.None && Why != Reason.Slime)
+            {
+                Status("CAUGHT!\n<size=60%>" + (Why == Reason.Head ? "Your head moved" : Why == Reason.Foot ? "Your feet moved" : "Your hand moved") + "</size>");
+                StartCoroutine(ShowWhy(Why));
+            }
+            PickFallSpot();
             PlayAt(caughtSound, host != null ? host.Mouth : transform.position, 1f);
             int falls = Falls;
             if (rocketFist != null)
@@ -962,6 +1053,11 @@ namespace Game.Bonus
         {
             Falls++;
             ClearBombers();
+            if (startSpot == null || (fallSpot - startSpot.position).sqrMagnitude < 0.01f) return;
+            // Half-way only for this one.
+            HalfwayRestarts++;
+            fallSpot = startSpot.position;
+            FallOutOfWorld.ReturnSpot = fallSpot;
         }
 
         private void Update()
@@ -988,14 +1084,18 @@ namespace Game.Bonus
             if (left <= 0f) StartCoroutine(LoseGame());
         }
 
-        // The host's body (its mesh renderers' bounds); false if there's none.
+        // The host's body (its mesh renderers' bounds); false if there's none. While an arm punches it doesn't count: stretched
+        // across the bridge it made him as wide as the way to the player, so one caught on the start platform (the catch ends
+        // there with the arm still out) had "touched" him and won (found 2026-12-22).
         private bool HostBody(out Bounds body)
         {
             body = new Bounds(host != null ? host.transform.position : transform.position, Vector3.zero);
             if (host == null) return false;
             bool any = false;
+            bool punching = arms != null && (arms.Busy(true) || arms.Busy(false));
             foreach (var r in host.GetComponentsInChildren<MeshRenderer>())
             {
+                if (punching && arms.IsArm(r)) continue;
                 if (!any) { body = r.bounds; any = true; } else body.Encapsulate(r.bounds);
             }
             return any;
@@ -1020,6 +1120,7 @@ namespace Game.Bonus
         {
             over = true;
             Won = true;
+            LogEnd("won");
             StopSinging();
             Status("YOU WIN!");
             if (host != null) { host.Kick(0.6f); host.OpenFor(1.2f); host.FaceTarget = head; }
@@ -1413,6 +1514,7 @@ namespace Game.Bonus
             over = true;
             StopSinging();
             HostColour(lookColour);
+            LogEnd("time up");
             Status("TIME'S UP!");
             if (timerText != null) timerText.text = "0";
             // The same laugh as at a fall (user 2026-12-10: "Yes, same laugh"); Laugh Sound only when Fall Laughs is empty.
@@ -1795,7 +1897,7 @@ namespace Game.Bonus
             timing = false;
             Game.Runner.WorldEdgeHold.Release(this);   // (it closes once the player is back inside)
             FallOutOfWorld.Fell -= OnFell;
-            if (startSpot != null && FallOutOfWorld.ReturnSpot.HasValue && (FallOutOfWorld.ReturnSpot.Value - startSpot.position).sqrMagnitude < 0.01f)
+            if (startSpot != null && FallOutOfWorld.ReturnSpot.HasValue && (FallOutOfWorld.ReturnSpot.Value - fallSpot).sqrMagnitude < 0.01f)
                 FallOutOfWorld.ReturnSpot = null;
             Fog(false);
             Teleporting(true);
@@ -1803,6 +1905,16 @@ namespace Game.Bonus
             ClearBombers();
             // The player's own stats back (switched off now; it goes with the stage).
             if (TryGetComponent(out Game.Leveling.SpecialStageStats stats)) stats.enabled = false;
+        }
+
+        private void LogEnd(string how)
+        {
+            StageLog.Count("falls", Falls);
+            StageLog.Count("half-way restarts", HalfwayRestarts);
+            StageLog.Count("tracking lost", tracking != null ? tracking.Times : 0);
+            StageLog.Count("pieces", Won && BackWhenDone ? WinPieces : 0);
+            StageLog.Note("left", TimeLeft.ToString("0.0") + " s");
+            StageLog.End(how);
         }
 
         private void ClearBombers()

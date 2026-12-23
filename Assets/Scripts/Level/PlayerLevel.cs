@@ -831,6 +831,7 @@ namespace Game.Leveling
         public static float AddCandyPoints(Stat stat, float points)
         {
             if (Instance == null) return 0f;
+            if (Game.Bonus.Practice.Refuse("candy points")) return Instance.candyPoints[(int)stat];
             if (!TakesCandy(stat))
             {
                 Debug.LogWarning($"[Player Level] Candy can't add {Name(stat)} points.", Instance);
@@ -892,7 +893,8 @@ namespace Game.Leveling
         // first time in this save slot (Show Once), so a Boxing pair doesn't stop the game with JAB every run.
         private static void TellOnce(string news)
         {
-            if (Game.Menus.ShowOnce.WasShown(GloveNewsKey + news)) return;
+            // (A pair lent for a practice stage or a Face Workshop fight is no news: the player's own first pair still is.)
+            if (Game.Bonus.Practice.On || Game.Menus.ShowOnce.WasShown(GloveNewsKey + news)) return;
             gloveNews.Add(news);
             if (!nextRunNews.Contains(news)) nextRunNews.Add(news);
         }
@@ -1205,7 +1207,7 @@ namespace Game.Leveling
 
         private void GainExpPart(float amount)
         {
-            if (amount <= 0f || IsMaxLevel) return;
+            if (amount <= 0f || IsMaxLevel || Game.Bonus.Practice.Refuse("exp")) return;
 
             expPart += amount;
             // A hair of slack so e.g. ten 0.1s still make a whole point.
@@ -1219,7 +1221,7 @@ namespace Game.Leveling
 
         private void GainExp(int amount)
         {
-            if (amount <= 0 || IsMaxLevel) return;
+            if (amount <= 0 || IsMaxLevel || Game.Bonus.Practice.Refuse("exp")) return;
 
             exp += amount;
             int before = level;

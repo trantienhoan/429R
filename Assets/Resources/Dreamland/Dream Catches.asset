@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d13e45302605b442becb2f50a9f1e07, type: 3}
+  m_Name: Dream Catches
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Dreamland.DreamCatches
+  entries:
+  - name: Pumpkin Fish
+    prefab: {fileID: 4686795620817418530, guid: 8885f45870f4f6e42b64c46e3316abb0,
+      type: 3}
+    weight: 30
+  - name: Sleeping Slime
+    prefab: {fileID: 4910552527449901603, guid: ec2c2395476021749a2d47e8fc5a6375,
+      type: 3}
+    weight: 20
+  - name: Old Boot
+    prefab: {fileID: 2171408144849834212, guid: d7562be5addfb5c45bea4c04888f9e29,
+      type: 3}
+    weight: 16
+  - name: Treasure Chest
+    prefab: {fileID: 6040567134810274807, guid: 1a52920fecf4f884db0135bd638b7a43,
+      type: 3}
+    weight: 12
+  - name: Oversized Cockroach
+    prefab: {fileID: 4979567370925172959, guid: afe04d77faa144546844a8d71301d006,
+      type: 3}
+    weight: 10
+  - name: Miniature Pumpkin Boss
+    prefab: {fileID: 3595954761848602365, guid: 9ff8de3c6d75762468a59a4a1912cb6f,
+      type: 3}
+    weight: 7
+  - name: Firework Bomb
+    prefab: {fileID: 2561650108039271921, guid: 73932d95bea479441860432386b9f7f8,
+      type: 3}
+    weight: 5

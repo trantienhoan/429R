@@ -45,6 +45,7 @@ namespace Game.Saving
         /// </summary>
         public static int Add(int pumpkins, int pumpkinCount, int punches, int perfectJabs)
         {
+            if (Game.Bonus.Practice.Refuse("score")) return -1;
             var entry = new Entry
             {
                 pumpkins = pumpkins,

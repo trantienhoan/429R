@@ -1,0 +1,1 @@
+System.AppDomain.CurrentDomain.SetData("k_hadpref", UnityEngine.PlayerPrefs.HasKey("429 Game.Clover.ReducedMotion")); System.AppDomain.CurrentDomain.SetData("k_nod", 0f); Clover429.CloverKey.ReducedMotion = true; return "reduced=" + Clover429.CloverKey.ReducedMotion;

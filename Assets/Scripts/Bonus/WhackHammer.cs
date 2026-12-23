@@ -64,6 +64,9 @@ namespace Game.Bonus
         /// <summary>Knocked out of the hand and still on its way back to its post (it can't be taken meanwhile).</summary>
         public bool Knocked => knocked;
 
+        /// <summary>Its post (world space).</summary>
+        public Vector3 Home => homePosition;
+
         /// <summary>Where the striking head is now (world space).</summary>
         public Vector3 StrikePoint => transform.TransformPoint(strikePoint);
 
