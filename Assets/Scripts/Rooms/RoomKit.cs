@@ -208,6 +208,36 @@ namespace Game.Rooms
         public static bool RoomMiddle(Vector3 spot, out Vector3 middle)
         {
             middle = spot;
+            if (!House(out _, out var room)) return false;
+            middle = new Vector3(room.middle.x, spot.y, room.middle.y);   // (the plan's middle: x and z, from above)
+            return true;
+        }
+
+        /// <summary>The height of the floor of the house room standing now (kits stand on their own floor).</summary>
+        public static bool RoomFloor(out float y)
+        {
+            y = House(out var kit, out _) ? kit.transform.position.y : 0f;
+            return kit != null;
+        }
+
+        /// <summary>
+        /// Whether a spot is inside the house room standing now, not behind its walls nor in the secret room next to it
+        /// (where a lost laughing pumpkin may come back). True when no kit room stands.
+        /// </summary>
+        public static bool InRoom(Vector3 spot)
+        {
+            if (!House(out var kit, out var room)) return true;
+            var at = new Vector2(spot.x, spot.z);
+            if (!Crosses(room.plan, at, room.middle)) return true;
+            var kitMiddle = new Vector2(kit.transform.position.x, kit.transform.position.z);
+            return Inside(room, kitMiddle) && !Crosses(room.plan, at, kitMiddle);
+        }
+
+        // The house room standing now: the biggest set.
+        private static bool House(out RoomKit its, out SetState room)
+        {
+            its = null;
+            room = null;
             float biggest = -1f;
             foreach (var kit in Kits)
             {
@@ -225,14 +255,15 @@ namespace Game.Rooms
                     float area = s.plan.Count > 0 ? (maxX - minX) * (maxZ - minZ) : 0f;
                     if (area <= biggest) continue;
                     biggest = area;
-                    middle = new Vector3(s.middle.x, spot.y, s.middle.y);   // (the plan's middle: x and z, from above)
+                    its = kit;
+                    room = s;
                 }
             }
-            return biggest >= 0f;
+            return room != null;
         }
 
         // The set's walls from above: each piece's box (its meshes, standing), and the middle of them all. A theme's
-        // decoration on a wall (Christmas lights, a wreath) isn't wall.
+        // decoration on a wall (Christmas lights, a wreath) isn't wall, nor are the lair's cobwebs, egg sacs and holes.
         private void MakePlan(SetState s)
         {
             s.plan = new List<Vector4>();
@@ -246,7 +277,7 @@ namespace Game.Rooms
                 foreach (var r in w.t.GetComponentsInChildren<Renderer>())
                 {
                     if (!(r is MeshRenderer || r is SkinnedMeshRenderer) || !r.enabled) continue;
-                    if (r.GetComponentInParent<Game.Themes.ThemeDecor>(true) != null) continue;
+                    if (r.GetComponentInParent<Game.Themes.ThemeDecor>(true) != null || IsLairDecor(r.transform, w.t)) continue;
                     if (!got) { box = r.bounds; got = true; }
                     else box.Encapsulate(r.bounds);
                 }
@@ -256,6 +287,16 @@ namespace Game.Rooms
                 else all.Encapsulate(box);
             }
             s.middle = any ? new Vector2(all.center.x, all.center.z) : new Vector2(transform.position.x, transform.position.z);
+        }
+
+        // The lair's decoration on a wall piece (Lair_Web_Corner ...). With its cobweb a corner post counted as 0.7 to 1.3 m
+        // of wall, so a laughing pumpkin on a wardrobe or behind the boxes there was "behind the wall" and taken out of its
+        // hiding place (found 2026-12-24).
+        private static bool IsLairDecor(Transform t, Transform piece)
+        {
+            for (; t != null && t != piece; t = t.parent)
+                if (t.name.StartsWith("Lair_")) return true;
+            return false;
         }
 
         private static bool Inside(SetState s, Vector2 p)

@@ -1,144 +1,181 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Game.Themes;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Game.EditorTools
 {
     /// <summary>
-    /// Tools > 429 Game > Theme > Christmas Setup > 14 Hat Table Snow (user, 2026-12-09: the magic hat tables "go up from
-    /// the snow, help me snow the table surface"). Run it on Halloween (it records the Halloween values); safe to run again.
-    /// - The bedroom's Lair_Hat_Table and the living room's Lair_LR_Hat_Table wear snowy copies of their materials at
-    ///   Christmas (429/Xmas Snow Lit with "Snow On Top" on): snow on the table top only. Their lower shelf (0.16 m) and the
-    ///   rails under the top (0.52 m) face up too, so the copies have "Only Above" 0.555 m (the top is at 0.58 m).
-    ///   Materials: Hat_Table_Wood_Snow_Mat_Xmas (Lair_Wood_Aged_Mat) and Hat_Table_Cloth_Snow_Mat_Xmas (Sofa_Furniture_Mat,
-    ///   the living room table's inlay).
-    /// - Their broken pieces (Lair_Hat_Table_Drop, Lair_LR_Hat_Table_Drop): the top piece (Livingroom_Table_2_Drop.000)
-    ///   wears Hat_Table_Top_Snow_Mat_Xmas (no height limit: its only up face is the top); the rails, legs and shelf
-    ///   stay wood, as they were under the top.
-    /// - Rows: note "Hat Table Snow". Theme > Christmas puts them on.
+    /// Tools > 429 Game > Theme > Christmas Setup > 14 Bare Tabletops (user, 2026-12-24: NO snow on any tabletop,
+    /// docs/clover-choices/429-Witch-Hats.md). Until then this menu put snow on the hat tables ("14 Hat Table Snow",
+    /// 2026-12-09); now it only takes it away. Works on Halloween and on Christmas; run again: nothing changes.
+    /// - Check: every table, desk, bench, counter and anvil in the project's prefabs (their broken pieces, and the ones other
+    ///   prefabs carry) and in the open scenes: what it wears, and whether there is snow on it. Changes nothing.
+    /// - Clean Up: the Christmas rows that put snow on a table go (Theme's own step: the Halloween wood and cloth go back
+    ///   first), and a table that still wears one of the three hat table snows gets its wood or cloth. Any other snow found is
+    ///   reported, not touched. The open scenes are only looked at.
+    /// Snow on everything else stays: floors, roofs, trees, gates, the snow in the air.
     /// </summary>
     public static class ThemeHatTableSnowMenu
     {
-        private const string Tag = "[Hat Table Snow]";
-        private const string MenuPath = "Tools/429 Game/Theme/Christmas Setup/14 Hat Table Snow";
+        private const string Tag = "[Bare Tabletops]";
+        private const string MenuRoot = "Tools/429 Game/Theme/Christmas Setup/14 Bare Tabletops/";
+        /// <summary>The note of the rows this menu made until 2026-12-24.</summary>
         public const string Note = "Hat Table Snow";
         private const string WoodPath = "Assets/Materials/Lair/Lair_Wood_Aged_Mat.mat";
         private const string ClothPath = "Assets/Materials/Sofa_Furniture_Mat.mat";
-        public const string WoodSnowPath = ChristmasThemeSetup.MaterialsFolder + "/Hat_Table_Wood_Snow_Mat_Xmas.mat";
-        public const string ClothSnowPath = ChristmasThemeSetup.MaterialsFolder + "/Hat_Table_Cloth_Snow_Mat_Xmas.mat";
-        public const string TopPieceSnowPath = ChristmasThemeSetup.MaterialsFolder + "/Hat_Table_Top_Snow_Mat_Xmas.mat";
-        private static readonly string[] Tables = { "Assets/Prefabs/Lair/Lair_Hat_Table.prefab", "Assets/Prefabs/Lair/Lair_LR_Hat_Table.prefab" };
-        private static readonly string[] Drops = { "Assets/Prefabs/Lair/Lair_Hat_Table_Drop.prefab", "Assets/Prefabs/Lair/Lair_LR_Hat_Table_Drop.prefab" };
-        private const string TopPiece = ".000";
 
-        public const float TopFrom = 0.55f;   // starts where the surface faces 57 degrees from straight up
-        public const float TopTo = 0.7f;      // full where it faces within 46 degrees of straight up
-        public const float TopNoise = 0.3f;   // how ragged the edge is
-        public const float OnlyAbove = 0.555f; // object height (m): the top is at 0.58, the rails at 0.52, the shelf at 0.16
-        private static readonly Color TopColour = new(0.88f, 0.91f, 0.96f, 1f);
-
-        [MenuItem(MenuPath, false, 53)]
-        private static void Menu() => Build(false);
-
-        /// <summary>Makes the snowy table materials and the rows (DryRun: only reports). Returns the report.</summary>
-        public static string Build(bool dryRun)
+        // The snowy copies it made (kept, nothing wears them now) and what a table wears instead.
+        private static readonly (string snow, string bare)[] Copies =
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return Log("not in Play mode.");
-            if (ThemeMenu.Current != ThemeState.Halloween) return Log("switch to Halloween first (Theme > Halloween).");
-            var report = new StringBuilder($"{Tag}{(dryRun ? " (dry run)" : "")}:\n");
-            var wood = FindMaterial(WoodPath, "Lair_Wood_Aged_Mat");
-            var cloth = FindMaterial(ClothPath, "Sofa_Furniture_Mat");
-            if (wood == null) return Log("missing Lair_Wood_Aged_Mat");
-            if (cloth == null) return Log("missing Sofa_Furniture_Mat");
-            if (Shader.Find(XmasSnowSetup.ShaderName) == null) return Log("missing shader " + XmasSnowSetup.ShaderName);
-            var pack = ThemeMenu.Pack(ThemeState.Christmas);
+            (ChristmasThemeSetup.MaterialsFolder + "/Hat_Table_Wood_Snow_Mat_Xmas.mat", WoodPath),
+            (ChristmasThemeSetup.MaterialsFolder + "/Hat_Table_Cloth_Snow_Mat_Xmas.mat", ClothPath),
+            (ChristmasThemeSetup.MaterialsFolder + "/Hat_Table_Top_Snow_Mat_Xmas.mat", WoodPath),
+        };
 
-            // what goes where: (prefab, part, slot, which snowy copy)
-            var plans = new List<(string prefab, string part, int slot, string matPath)>();
-            foreach (var path in Tables)
+        // A table by its object's name, its mesh's, or one it hangs under ("Livingroom_Table_2_Drop.000", "Dream_Table_86x60").
+        private static readonly Regex TableName = new("(?<![A-Za-z])[Tt]able|(?<=[a-z0-9])Table|(?i:desk(?![a-z])|anvil|bench|coffer|counter(?![a-z])|altar|stall(?![a-z])|worktop|plinth|pedestal)");
+        private static readonly Regex NotTable = new("(?i)chair|stool");
+        private static readonly string[] Skipped = { "/Samples/", "/XRI_Examples/", "/Pocket Portal" };
+
+        [MenuItem(MenuRoot + "Check (Changes Nothing)", false, 53)]
+        private static void CheckMenu() => CleanUp(true);
+
+        [MenuItem(MenuRoot + "Clean Up", false, 54)]
+        private static void CleanMenu() => CleanUp(false);
+
+        /// <summary>Takes the snow off every table (DryRun: only reports). Returns the report.</summary>
+        public static string CleanUp(bool dryRun)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return Log("not in Play mode or while scripts compile.");
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (!dryRun && stage != null && stage.scene.isDirty) return Log($"save or close {stage.assetPath} in Prefab Mode first.");
+            var said = new StringBuilder();
+            int changes = 0, odd = 0;
+            void Change(string what) { changes++; said.AppendLine((dryRun ? "  would change: " : "  changed: ") + what); }
+            void Odd(string what) { odd++; said.AppendLine("  LOOK AT: " + what); }
+
+            // 1. The Christmas rows that dress a table in snow.
+            var pack = ThemeMenu.Pack(ThemeState.Christmas, false);
+            var rows = pack == null ? new List<ThemeSwap>() : pack.swaps.Where(SnowsATable).ToList();
+            var going = new HashSet<string>();
+            foreach (var r in rows)
             {
-                var root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (root == null) { report.AppendLine("  missing " + path); continue; }
-                foreach (var s in ThemeTreePiecesSnowMenu.SlotsWearing(root, wood)) plans.Add((path, s.part, s.slot, WoodSnowPath));
-                foreach (var s in ThemeTreePiecesSnowMenu.SlotsWearing(root, cloth)) plans.Add((path, s.part, s.slot, ClothSnowPath));
+                going.Add(AssetDatabase.GetAssetPath(r.asset) + "|" + r.path + "|" + r.property);
+                Change($"row {r.Label}: {(r.themeObject != null ? r.themeObject.name : "shown")} goes, {(r.halloweenObject != null ? r.halloweenObject.name : "as on Halloween")} stays");
             }
-            foreach (var path in Drops)
+            if (rows.Count > 0 && !dryRun)
             {
-                var root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (root == null) { report.AppendLine("  missing " + path); continue; }
-                foreach (var s in ThemeTreePiecesSnowMenu.SlotsWearing(root, wood, r => r.name.EndsWith(TopPiece)))
-                    plans.Add((path, s.part, s.slot, TopPieceSnowPath));
-            }
-            foreach (var g in plans.GroupBy(p => p.prefab))
-                report.AppendLine($"  {g.Key}: " + string.Join(", ", g.Select(p => $"{p.part}[{p.slot}] -> {System.IO.Path.GetFileNameWithoutExtension(p.matPath)}")));
-            if (plans.Count == 0) return Log(report + "  nothing to do.");
-            if (dryRun)
-            {
-                report.AppendLine($"  would make 3 materials and {plans.Count} rows");
-                Debug.Log(report.ToString());
-                return report.ToString();
+                ThemeMenu.RemoveRows(pack, rows);
+                AssetDatabase.SaveAssetIfDirty(pack);
             }
 
-            var mats = new Dictionary<string, Material>
+            // 2. Every table in every prefab.
+            var bare = Copies.ToDictionary(c => c.snow, c => AssetDatabase.LoadAssetAtPath<Material>(c.bare));
+            var worn = new Dictionary<Material, string>();
+            var list = new StringBuilder();
+            int prefabs = 0, tables = 0;
+            foreach (string path in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath).Distinct().OrderBy(p => p))
             {
-                [WoodSnowPath] = Copy(pack, wood, WoodSnowPath, OnlyAbove, report),
-                [ClothSnowPath] = Copy(pack, cloth, ClothSnowPath, OnlyAbove, report),
-                [TopPieceSnowPath] = Copy(pack, wood, TopPieceSnowPath, -1000f, report),
-            };
-
-            var want = new HashSet<string>();
-            var specsBy = new List<(string prefab, List<ThemeSwap> specs)>();
-            foreach (var g in plans.GroupBy(p => p.prefab))
-            {
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(g.Key);
-                var specs = g.Select(p => new ThemeSwap
+                if (Skipped.Any(path.Contains)) continue;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) continue;
+                prefabs++;
+                int parts = 0, snowy = 0;
+                bool saved = false;
+                var looks = new SortedSet<string>();
+                foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
                 {
-                    path = p.part, component = "Renderer", property = $"m_Materials.Array.data[{p.slot}]",
-                    kind = ThemeValueKind.Object, themeObject = mats[p.matPath], note = Note
-                }).ToList();
-                foreach (var s in specs) want.Add(ThemeTreePiecesSnowMenu.KeyOf(asset, s.path, s.component, s.property));
-                specsBy.Add((g.Key, specs));
+                    if (r is ParticleSystemRenderer || !IsTable(r.transform, prefab.transform)) continue;
+                    parts++;
+                    string at = ThemeMenu.PathOf(r.transform, prefab.transform);
+                    if (Snowy(MeshOf(r))) { snowy++; Odd($"{path} {at}: a snow mesh ({MeshOf(r).name})"); }
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        if (mats[i] == null) continue;
+                        if (!Snowy(mats[i])) { looks.Add(mats[i].name); worn[mats[i]] = path; continue; }
+                        snowy++;
+                        if (dryRun && going.Contains($"{path}|{at}|m_Materials.Array.data[{i}]")) continue;    // (its row, above)
+                        bool mine = bare.TryGetValue(AssetDatabase.GetAssetPath(mats[i]), out var instead) && instead != null;
+                        if (!mine || PrefabUtility.IsPartOfPrefabInstance(r)) { Odd($"{path} {at}[{i}]: wears {mats[i].name}"); continue; }
+                        Change($"{path} {at}[{i}]: {mats[i].name} -> {instead.name}");
+                        if (dryRun) continue;
+                        var so = new SerializedObject(r);
+                        so.FindProperty($"m_Materials.Array.data[{i}]").objectReferenceValue = instead;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                        EditorUtility.SetDirty(r);
+                        saved = true;
+                        snowy--;
+                    }
+                }
+                if (saved) AssetDatabase.SaveAssetIfDirty(prefab);
+                if (parts == 0) continue;
+                tables++;
+                list.AppendLine($"  {(snowy > 0 ? "SNOW" : "bare")}: {path}: {parts} part{(parts > 1 ? "s" : "")}, {string.Join(", ", looks)}");
             }
-            var old = pack.swaps.Where(r => r.note == Note && !want.Contains(ThemeTreePiecesSnowMenu.KeyOf(r.asset, r.path, r.component, r.property))).ToList();
-            if (old.Count > 0) report.AppendLine($"  {ThemeMenu.RemoveRows(pack, old)} old rows dropped.");
-            foreach (var p in specsBy) ThemeMenu.SetRows(pack, p.prefab, p.specs);
-            EditorUtility.SetDirty(pack);
-            AssetDatabase.SaveAssets();
-            report.AppendLine($"  {plans.Count} rows. The Christmas pack has {pack.swaps.Count} rows now. Theme > Christmas puts them on.");
-            Debug.Log(report.ToString());
-            return report.ToString();
+
+            // 3. A shared material a table wears that Christmas gives a snowy picture.
+            if (pack != null)
+                foreach (var r in pack.swaps)
+                    if (r.asset is Material m && worn.TryGetValue(m, out string on) && Snowy(r.themeObject))
+                        Odd($"{m.name} (worn by {on}) gets {r.themeObject.name} at Christmas");
+
+            // 4. The open scenes (only looked at).
+            int inScenes = 0;
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (r is ParticleSystemRenderer || !IsTable(r.transform, null)) continue;
+                inScenes++;
+                if (Snowy(MeshOf(r)) || r.sharedMaterials.Any(Snowy) && !PrefabUtility.IsPartOfPrefabInstance(r)) Odd($"scene {r.gameObject.scene.name} {ThemeMenu.PathOf(r.transform, null)}: snow on it");
+            }
+
+            string text = $"{Tag} {(dryRun ? "Check" : "Clean up")} ({ThemeMenu.Current}): {changes} {(dryRun ? "to change" : "changed")}, {odd} to look at. {tables} of {prefabs} prefabs have a table in them, {inScenes} table parts in the open scenes.\n{said}{list}";
+            if (odd > 0) Debug.LogWarning(text); else Debug.Log(text);
+            return text;
         }
 
-        /// <summary>A snow-on-top copy of source with the Christmas textures its own rows give it (the menus run on Halloween).</summary>
-        private static Material Copy(ThemePack pack, Material source, string path, float onlyAbove, StringBuilder report)
+        /// <summary>Whether a Christmas row puts snow on a table: one of this menu's own, or any snowy thing on a table's part.</summary>
+        private static bool SnowsATable(ThemeSwap row)
         {
-            var textures = new Dictionary<string, Texture>();
-            foreach (var r in pack.swaps)
-                if (r.asset == source && r.themeObject is Texture t && string.IsNullOrEmpty(r.path)) textures[r.property] = t;
-            var mat = ThemeTreePiecesSnowMenu.SnowTopCopy(source, path, TopFrom, TopTo, TopNoise, TopColour, textures, out bool created);
-            mat.SetFloat("_SnowTopAbove", onlyAbove);
-            EditorUtility.SetDirty(mat);
-            AssetDatabase.SaveAssetIfDirty(mat);
-            report.AppendLine($"  {(created ? "made" : "updated")} {path} (from {source.name}, only above {onlyAbove} m" +
-                              (textures.Count > 0 ? ", Christmas " + string.Join(", ", textures.Keys) : "") + ")");
-            return mat;
+            if (row.note == Note) return true;
+            if (row.asset is not GameObject prefab || !Snowy(row.themeObject)) return false;
+            var part = ThemeMenu.FindPart(prefab.transform, row.path);
+            return part != null && IsTable(part, prefab.transform);
         }
 
-        private static Material FindMaterial(string path, string name)
+        private static bool IsTable(Transform t, Transform root)
         {
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (m != null) return m;
-            var guid = AssetDatabase.FindAssets(name + " t:Material").FirstOrDefault(g =>
-                System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(g)) == name);
-            return guid == null ? null : AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+            var r = t.GetComponent<Renderer>();
+            var mesh = r != null ? MeshOf(r) : null;
+            if (mesh != null && NotTable.IsMatch(mesh.name)) return false;
+            if (mesh != null && TableName.IsMatch(mesh.name)) return true;
+            for (; t != null; t = t == root ? null : t.parent)
+            {
+                if (NotTable.IsMatch(t.name)) return false;
+                if (TableName.IsMatch(t.name)) return true;
+            }
+            return false;
+        }
+
+        private static Mesh MeshOf(Renderer r) =>
+            r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
+
+        // Snow: a material with "Snow On Top" on, or anything of the Christmas theme with snow in its name.
+        private static bool Snowy(Object o)
+        {
+            if (o == null) return false;
+            if (o is Material m && m.HasProperty("_SnowTop") && m.GetFloat("_SnowTop") > 0.5f) return true;
+            return o.name.Contains("Snow") && !o.name.Contains("Snow_Face") && AssetDatabase.GetAssetPath(o).StartsWith("Assets/Themes/");
         }
 
         private static string Log(string message)
         {
-            string s = message.StartsWith(Tag) ? message : $"{Tag} {message}";
+            string s = $"{Tag} {message}";
             Debug.Log(s);
             return s;
         }

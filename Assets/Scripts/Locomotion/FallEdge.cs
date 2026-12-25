@@ -245,13 +245,16 @@ namespace Game.Locomotion
             // Ball Valley's balls (gate 3) have their own falling (its caves and lawn edge); taken here, a snake lost a
             // tail ball under its feet (2026-11-26: the rooftop's edges came while the valley's balls still rolled).
             if (thing.GetComponent<Balls.BallPart>() != null) return;
+            // Snow Bowling's snowmen go by themselves once they've dropped, and stand up again for the next rack.
+            if (thing.GetComponent<Game.Bowling.SnowPin>() != null || thing.name == Game.Bowling.SnowBowling.SmallBall) return;
             // Only once it's over the edge, not just touching it.
             var center = agent != null || body == null ? thing.transform.position : body.worldCenterOfMass;
             if (!Contains(center)) return;
 
             if (Kept(thing.name)) BringBack(thing);
-            // A young laughing (stage) pumpkin that fell with no help from the player: back in the room instead.
-            else if (Game.Rooms.StagePumpkinRescue.TrySave(thing, "over a fall edge")) return;
+            // The laughing pumpkin the room waits for is never lost: back in the room, or it waits for a spot, or it's
+            // breaking already (Stage Pumpkin Rescue; also another young one that fell with no help from the player).
+            else if (Game.Rooms.StagePumpkinRescue.Lost(thing, "over a fall edge") != Game.Rooms.RescueOutcome.NotObjective) return;
             else Lose(thing, agent);
         }
 

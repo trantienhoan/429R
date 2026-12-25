@@ -95,6 +95,9 @@ namespace Game.Locomotion
         /// <summary>How fast you're walking right now, from 0 to 1 (1 = full Move Speed).</summary>
         public float SwingAmount => amount;
 
+        /// <summary>The button to hold (the tips name it).</summary>
+        public InputAction SwingAction => swingButton.action;
+
         /// <summary>Hold the button, no button, or off. Remembered on this device when changed.</summary>
         public SwingMode Mode
         {
@@ -224,6 +227,7 @@ namespace Game.Locomotion
             float settleTime = !held ? ReleaseStopTime : (target > amount ? speedUpTime : slowDownTime);
             amount = Mathf.Lerp(amount, target, 1f - Mathf.Exp(-deltaTime / settleTime));
             if (amount < 0.01f) amount = 0f;
+            if (amount > 0.5f) Game.Menus.TipCoach.Did("arm-swing");
 
             if (TemporaryForward != null)
             {

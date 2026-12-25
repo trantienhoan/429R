@@ -50,7 +50,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4607073756594266607}
-  m_Mesh: {fileID: -574898678508333829, guid: 515adce0fc92d744c8eadd857231f96e, type: 3}
+  m_Mesh: {fileID: 6014931621892312520, guid: 0997e361c95116b48bf388e42ab5affc, type: 3}
 --- !u!23 &3215324249507102041
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -76,7 +76,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 72b800a6d9bd6224480ba06a571245b0, type: 2}
+  - {fileID: 2100000, guid: 44bda1489f372ce4ea2c17542a3e5a94, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -121,7 +121,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 1
   m_CookingOptions: 30
-  m_Mesh: {fileID: 1459254960431136218, guid: c5a5219df8b42e045b91637749860ab1, type: 3}
+  m_Mesh: {fileID: -4986823043035317301, guid: 0997e361c95116b48bf388e42ab5affc, type: 3}
 --- !u!54 &4755983178540337979
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -585,6 +585,10 @@ MonoBehaviour:
   power: 1
   damage: 1
   thrownBonus: 1
+  stunSeconds: 0
+  knockBackTimes: 0
+  hitSounds: []
+  hitVolume: 0.9
 --- !u!114 &7798634366425333530
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -617,7 +621,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4802207752719429003
 Transform:
   m_ObjectHideFlags: 0

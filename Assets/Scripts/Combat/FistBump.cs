@@ -108,6 +108,7 @@ namespace Game.Combat
         private float openedAt = -100f;
         // After a first bump: the fists came Second Apart apart again since (the second bump's way in).
         private bool apartAgain;
+        private bool wasPaused;
         // Why the last touch didn't count (for tests): "" when it did.
         private string miss = "";
 
@@ -116,6 +117,9 @@ namespace Game.Combat
 
         /// <summary>Both arms are open wide right now (for tests).</summary>
         public bool ArmsOpenNow { get; private set; }
+
+        /// <summary>The first bump counted and the second one still has time (the notice's first clover mark).</summary>
+        public static bool FirstDone { get; private set; }
 
         /// <summary>Raised at every fist bump.</summary>
         public static event Action Bumped;
@@ -126,6 +130,7 @@ namespace Game.Combat
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            FirstDone = false;
             Bumped = null;
             DoubleBumped = null;
         }
@@ -143,10 +148,37 @@ namespace Game.Combat
             if (bumpEffectSize > 0f) EffectPool.Warm(bumpEffect, 2);
         }
 
+        // The open arms and a first bump are forgotten: the double bump starts over.
+        private void Forget()
+        {
+            touching = false;
+            armsOpened = false;
+            apartAgain = false;
+            lastBump = -100f;
+        }
+
+        private void OnDisable() => FirstDone = false;
+
         private void Update()
+        {
+            Watch();
+            FirstDone = Time.unscaledTime - lastBump <= secondHitSeconds;
+        }
+
+        private void Watch()
         {
             var a = fists[0];
             var b = fists[1];
+            // A menu opened or closed, or a controller lost its place: a half-made double bump doesn't carry over.
+            var feedback = HandsFeedbackSettings.I;
+            if (feedback != null && feedback.freshGesture)
+            {
+                bool paused = Game.Menus.PauseMenu.IsPaused;
+                bool lost = HandTracking.Lost(true) || HandTracking.Lost(false);
+                if (paused != wasPaused || lost) Forget();
+                wasPaused = paused;
+                if (lost) return;
+            }
             if (a == null || b == null || !a.isActiveAndEnabled || !b.isActiveAndEnabled)
             {
                 touching = false;

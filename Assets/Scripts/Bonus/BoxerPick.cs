@@ -407,6 +407,7 @@ namespace Game.Bonus
             go.transform.SetParent(SpawnedStuff(), true);
             var text = go.AddComponent<TextMeshPro>();
             if (font != null) text.font = font;
+            Game.Adventure.KnightSkin.Letters(text);
             text.fontSize = 6f;
             text.alignment = TextAlignmentOptions.Center;
             text.outlineWidth = 0.2f;

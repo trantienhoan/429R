@@ -266,8 +266,10 @@ namespace Game.Leveling
             if (levelNoticesFlyOut)
             {
                 // A card like the unlocks' (user, 2026-11-12): no pause, a hit breaks it, it fades away by itself.
-                UnlockCard.Show(panel, title, body, continueText, Fill(titleText, level, points), Fill(text, level, points),
+                var card = UnlockCard.Show(panel, title, body, continueText, Fill(titleText, level, points), Fill(text, level, points),
                     levelCardSeconds, cardDistance, levelCardScale);
+                // Two clover marks on it: each of the two bumps fills one.
+                BumpMarks.Add(card);
                 nextCardAt = Time.time + cardEvery;
                 return;
             }

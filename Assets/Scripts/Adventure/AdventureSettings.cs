@@ -36,6 +36,7 @@ namespace Game.Adventure
 
         [Header("The rooms (P1-P2)")]
         public Rooms rooms = new();
+        public Rewards rewards = new();
         public Powers powers = new();
 
         [Header("The look of the choice boards")]
@@ -87,7 +88,7 @@ namespace Game.Adventure
             public string line;
             [Tooltip("About how long it takes, as shown.")]
             public string time;
-            [Tooltip("Candies for not playing it: about a quarter of what a good round pays.")]
+            [Tooltip("Wraps for not playing it: about a quarter of what a good round pays.")]
             [Min(0)] public int candies = 10;
             [Tooltip("What stands next to the choice (only looks).")]
             public GameObject model;
@@ -99,8 +100,9 @@ namespace Game.Adventure
             [Tooltip("An earned bonus round asks first: play it, or take a small reward and go on. Off: it starts by itself.")]
             public bool on = true;
             public Offer[] list = Array.Empty<Offer>();
-            [Tooltip("The candy item (wraps) the small reward is paid in, straight into the pocket: no healing, no candy buffs.")]
+            [Tooltip("The Wrap item (Candy) the rooms and the small reward are paid in, straight into the pocket: no healing, no candy buffs.")]
             public Game.Inventory.ItemDefinition candy;
+            [Tooltip("Not shown any more (the card shows the shop's green Wrap): kept for old assets.")]
             public GameObject candyLook;
             public AudioClip paidSound;
             [Tooltip("In the main run's Sparring his landed punches take this share of the health they took before (1 = as before, " +
@@ -163,7 +165,7 @@ namespace Game.Adventure
             public IEnumerable<Activity> For(int gate)
             {
                 foreach (var a in list)
-                    if (a != null && a.gate == gate && FreeGame.Can(a)) yield return a;
+                    if (a != null && a.gate == gate && WinterRangeSettings.Shows(a) && FreeGame.Can(a)) yield return a;
             }
 
             public Card FindChallenge(int gate) => Array.Find(challenges, c => c != null && c.gate == gate);
@@ -188,6 +190,10 @@ namespace Game.Adventure
         {
             QuickFight, Workout, TotemTower, SnowmanBridge, DrawOpponent, Cooking, ShootingSlimes, Whack, Barrels6, Barrels7, PaintBees,
             BallValley, PeacefulSnooker, Bowling, BackRoad, JustPunch, Archery, Gallery, KitchenToss, DestructionYard,
+            // Gate 1's slime field (2026-12-24): Winter Range Settings.
+            RangeBow, RangeHammer,
+            // Gates 2 and 3 (2026-12-25): Gate Games.
+            BoxingArena, FightClub, WinterValley, SnowBowling,
         }
 
         [Serializable]
@@ -326,7 +332,8 @@ namespace Game.Adventure
             public string risk;
             public GameObject look;
             public Skull skull;
-            [Tooltip("Paid once a run, straight into the pocket, when it's won.")]
+            [Tooltip("Wraps, paid once a run straight into the pocket when it's won. The real candies beside the chest go by this " +
+                     "number: Rewards, Tiers.")]
             [Min(0)] public int candies;
 
             [Header("How it plays")]
@@ -346,6 +353,62 @@ namespace Game.Adventure
             [Min(0)] public int wave;
             [Tooltip("Spawn points of the room's set that stay empty (any whose name has one of these in it).")]
             public string[] leaveOut = Array.Empty<string>();
+        }
+
+        [Serializable]
+        public class RewardTier
+        {
+            [Tooltip("A room that pays this many Wraps...")]
+            [Min(0)] public int wraps;
+            [Tooltip("... gives this many real candies too.")]
+            [Min(0)] public int candies;
+        }
+
+        [Serializable]
+        public class Rewards
+        {
+            [Tooltip("How many real candies come with a room's Wraps (user, 2026-12-24). The hat's sign and the payout both read it " +
+                     "here. A number of Wraps that isn't in it gets the row under it.")]
+            public RewardTier[] tiers =
+            {
+                new() { wraps = 0, candies = 0 }, new() { wraps = 10, candies = 1 }, new() { wraps = 15, candies = 2 },
+                new() { wraps = 20, candies = 3 }, new() { wraps = 25, candies = 4 },
+            };
+
+            [Header("The receipt")]
+            [Tooltip("Seconds it can be read: what went into the pocket, and what's in it now. It waits while the game is paused.")]
+            [Range(1f, 5f)] public float receiptSeconds = 2.6f;
+
+            [Header("The chest (only a show: the Wraps are in the pocket already)")]
+            public bool chest = true;
+            [Tooltip("Its look: the model with its lid's animation, no colliders, no loot.")]
+            public GameObject chestLook;
+            [Tooltip("How wide it stands (metres), how far in front of the player, and how far under the eyes its floor is: within " +
+                     "reach of somebody sitting.")]
+            [Range(0.15f, 0.8f)] public float chestSize = 0.28f;
+            [Range(0.3f, 1.2f)] public float chestAhead = 0.62f;
+            [Range(0.2f, 1f)] public float chestUnderEyes = 0.7f;
+            [Tooltip("Green Wraps that fly from it to the wrist (pictures: they count for nothing).")]
+            [Range(0, 16)] public int flying = 9;
+            [Tooltip("Seconds from the lid to the chest's going.")]
+            [Range(1f, 6f)] public float chestSeconds = 2.8f;
+            [Tooltip("No flight and no hopping: the chest stands open and fades. The same Wraps, the same candies.")]
+            public bool lessMotion;
+            [Tooltip("The real candies (the six in the game, picked at random). They wait in the air beside the chest, and fall after " +
+                     "this many seconds if nobody took them.")]
+            public GameObject[] candies = Array.Empty<GameObject>();
+            [Range(2f, 60f)] public float candiesWait = 14f;
+
+            /// <summary>What a room pays when it's won: Wraps for the pocket and real candies.</summary>
+            public (int wraps, int candies) Of(Variant variant) => variant == null ? (0, 0) : (variant.candies, CandiesWith(variant.candies));
+
+            public int CandiesWith(int wraps)
+            {
+                int best = 0, at = -1;
+                foreach (var t in tiers)
+                    if (t != null && t.wraps <= wraps && t.wraps > at) (best, at) = (t.candies, t.wraps);
+                return wraps > 0 ? best : 0;
+            }
         }
 
         [Serializable]

@@ -87,6 +87,9 @@ namespace Game.Combat
             public float heat;
             // The glow on the way there (Warm Glow): only looks.
             public float warm;
+            // One hit short: the gold seam, and how long that hit had when it lit up.
+            public GoldSeam seam;
+            public float seamFull;
             public ParticleSystem embers;
         }
 
@@ -159,20 +162,35 @@ namespace Game.Combat
         {
             instance = this;
             Fist.Landed += OnLanded;
+            KnightArmor.RunSet += Forget;
         }
 
         private void OnDisable()
         {
             Fist.Landed -= OnLanded;
+            KnightArmor.RunSet -= Forget;
             foreach (var hand in hands.Values)
             {
                 hand.hot = false;
                 hand.heat = 0f;
                 hand.warm = 0f;
                 Untint(hand);
+                hand.seam?.Show(0f);
                 if (hand.embers != null) hand.embers.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
             if (instance == this) instance = null;
+        }
+
+        // A new run (or a loaded one): the hits counted so far and the red are forgotten.
+        private void Forget()
+        {
+            bothHits.Clear();
+            foreach (var hand in hands.Values)
+            {
+                hand.hits.Clear();
+                hand.lastHitOn.Clear();
+                if (hand.hot) CoolDown(hand);
+            }
         }
 
         private void Start()
@@ -302,6 +320,37 @@ namespace Game.Combat
                 hand.warm = Mathf.MoveTowards(hand.warm, warm, Time.deltaTime / (warm > hand.warm ? heatUpSeconds : coolDownSeconds));
                 if (hand.heat > 0f || hand.warm > 0f) Tint(hand);
                 else if (hand.painted.Count > 0) Untint(hand);
+                Seam(hand, bothHands ? bothHits : hand.hits);
+            }
+        }
+
+        // One strong hit short of red: a gold seam round the glove, fading out exactly when the first hit stops counting.
+        private void Seam(Hand hand, Queue<float> hits)
+        {
+            float left = 0f;
+            if (!hand.hot && punchesNeeded > 1 && hits.Count >= punchesNeeded - 1) left = withinSeconds - (Time.time - hits.Peek());
+            if (left <= 0f)
+            {
+                hand.seamFull = 0f;
+                hand.seam?.Show(0f);
+                return;
+            }
+            var settings = HandsFeedbackSettings.I;
+            if (settings == null || !settings.goldSeam) return;
+            hand.seam ??= new GoldSeam(hand.fist, settings);
+            hand.seamFull = Mathf.Max(hand.seamFull, left);
+            hand.seam.Show(left / hand.seamFull);
+        }
+
+        /// <summary>For tests: whether a gold seam shows now, the strong hits counted, and the numbers in use.</summary>
+        public static string Now
+        {
+            get
+            {
+                if (instance == null) return "none";
+                bool seam = false;
+                foreach (var hand in instance.hands.Values) seam |= hand.seam != null && hand.seam.Showing;
+                return $"{instance.punchesNeeded} in {instance.withinSeconds} s; hits {instance.bothHits.Count}; seam {seam}; hot {Active}";
             }
         }
 

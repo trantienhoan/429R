@@ -450,10 +450,12 @@ namespace Game.Adventure
             if (three.Count == 0) { Over = true; return; }
             AdventureRun.SetChoice(key, string.Join(",", three.ConvertAll(p => p.id)));
             AdventureRun.SaveNow();
+            // (In the Clover look all of them share one line; the old look says it on each card.)
+            bool shared = Clover429.CloverLook.On;
             var choices = new List<ChoiceBoard.Choice>();
             foreach (var p in three)
-                choices.Add(new ChoiceBoard.Choice { id = p.id, title = p.title, line = p.line, tag = "UNTIL THIS RUN ENDS", model = p.model, colour = p.colour, sign = PowerSigns.Of(p.id) });
-            board = ChoiceBoard.Open("PICK A MAGIC CANDY", "Both hands get it.", choices, Picked);
+                choices.Add(new ChoiceBoard.Choice { id = p.id, title = p.title, line = p.line, tag = shared ? "" : "UNTIL THIS RUN ENDS", model = p.model, colour = p.colour, sign = PowerSigns.Of(p.id) });
+            board = ChoiceBoard.Open("PICK A MAGIC CANDY", shared ? "Both hands \u2022 Until this run ends" : "Both hands get it.", choices, Picked);
         }
 
         private bool Picked(string id)

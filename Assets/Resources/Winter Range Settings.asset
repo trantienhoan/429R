@@ -1,0 +1,223 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbc9f25382a5205449434415fa085562, type: 3}
+  m_Name: Winter Range Settings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.WinterRangeSettings
+  on: 1
+  seconds: 60
+  pop: 10
+  flyingPop: 15
+  windUpPop: 25
+  bonus: 5
+  hoppers: 2
+  flyers: 1
+  giants: 1
+  giantAfter: 8
+  secondFlyerAfter: 25
+  backAfter: 0.9
+  unseenMost: 0.35
+  freshPileShare: 0.35
+  slime: {fileID: 6724392077070641046, guid: bff7bf9969726a545a2d3ce3080819cc, type: 3}
+  flyer: {fileID: 7025718450706353857, guid: 65649f6b136148a40aa4a9ccd99a2fbd, type: 3}
+  hopperSize: 0.85
+  giantSize: 1.9
+  flyerSize: 2.4
+  hopperPaint: {fileID: 2100000, guid: ea3088d8a782ee5489f65d32b4c653cd, type: 2}
+  hopperColours:
+  - {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  - {r: 1, g: 0.4, b: 0.7, a: 1}
+  - {r: 0.35, g: 0.7, b: 1, a: 1}
+  - {r: 1, g: 0.75, b: 0.2, a: 1}
+  flyerColours:
+  - {r: 0.35, g: 0.95, b: 0.35, a: 1}
+  - {r: 1, g: 0.45, b: 0.75, a: 1}
+  - {r: 0.4, g: 0.75, b: 1, a: 1}
+  - {r: 1, g: 0.85, b: 0.25, a: 1}
+  popEffect: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
+    type: 3}
+  popEffectSize: 0.8
+  popSounds:
+  - {fileID: 8300000, guid: 88909dae6e6d990428b177b9a9066a4f, type: 3}
+  laughs:
+  - {fileID: 8300000, guid: 64c902c22be75c84c9d3f1b2fd5b7d76, type: 3}
+  - {fileID: 8300000, guid: f81c01b366ac0de49ade00d023caa213, type: 3}
+  hopSounds:
+  - {fileID: 8300000, guid: 586eef9b8d39dc5469c76bf13be5d8eb, type: 3}
+  - {fileID: 8300000, guid: 898328a8c2e9ea548808f6e92363476c, type: 3}
+  bellSound: {fileID: 8300000, guid: 6c1f355a1875edf4fb720dadc9b62880, type: 3}
+  hammer: {fileID: 6657298731994470010, guid: 5d78ad6094a62f24382790258073dcaf, type: 3}
+  outline: {fileID: 1719329868222581121, guid: 825c0038e7ebe454882711061665cf50, type: 3}
+  hammers: 12
+  throwTimes: 1.4
+  throwMost: 16
+  throwGravity: 0.8
+  hammerRadius: 0.16
+  helpSpeed: 8
+  helpTurn: 9
+  helpWithin: 16
+  dropBelow: 0.9
+  throwSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+  throwVolume: 0.35
+  christmas:
+    boxes:
+    - {fileID: 5124797224671751731, guid: 1faff6dad93f18945b6e797999b87964, type: 3}
+    boxSize: 0.5
+    boxStuff: 1
+    block: {fileID: 6521862290855105303, guid: 156368d1159e0d94ab4edbdee2dc5fb6, type: 3}
+    blockStuff: 0
+    post: {fileID: 6464349724300114992, guid: e99b497463f0f314c8ec1208e3c7bf95, type: 3}
+    postStuff: 2
+    archOfPosts: 1
+    beam: {fileID: 6521862290855105303, guid: 156368d1159e0d94ab4edbdee2dc5fb6, type: 3}
+    bell: {fileID: 1019357937559213146, guid: c67438add7b7bff4e9c5e88b616e53d6, type: 3}
+    trees:
+    - {fileID: 173477788835519126, guid: 263a848480c202142895d83ac32990aa, type: 3}
+    treeStuff: 4
+    sled: {fileID: 9198468453169550132, guid: 09061dcf90ddc964a8e732f1afd6a818, type: 3}
+    crate: {fileID: 5207612310302211006, guid: b3c1fc4f7c52d724298e1450ebdef240, type: 3}
+    sledStuff: 3
+    farTree: {fileID: 919132149155446097, guid: 555b3fbcff3effe40b9f841294dd1a27,
+      type: 3}
+    ground: {fileID: 0}
+    hills: {fileID: 3824611333063134673, guid: a8d04bc53ac6d254c94f73c71a6f8dab, type: 3}
+    hat: {fileID: 8825517617449973925, guid: 751d82c363d70d245b311481c2ba90b8, type: 3}
+    ball: {fileID: 8747390926588771815, guid: b20c950f4123e184b8575f0e3442b2b4, type: 3}
+  halloween:
+    boxes:
+    - {fileID: 936478556243301555, guid: 253a601c1505b47459b484f46ab69527, type: 3}
+    - {fileID: 936478556243301555, guid: ca5e683eb456911458feecc6c0365434, type: 3}
+    boxSize: 0.5
+    boxStuff: 6
+    block: {fileID: 5207612310302211006, guid: b3c1fc4f7c52d724298e1450ebdef240, type: 3}
+    blockStuff: 0
+    post: {fileID: 1230381260508177144, guid: a94ff2f9261bd84409357e81d0035575, type: 3}
+    postStuff: 2
+    archOfPosts: 0
+    beam: {fileID: 5207612310302211006, guid: b3c1fc4f7c52d724298e1450ebdef240, type: 3}
+    bell: {fileID: 1019357937559213146, guid: c67438add7b7bff4e9c5e88b616e53d6, type: 3}
+    trees:
+    - {fileID: 919132149155446097, guid: 8fdd9121bbdac8447a8e44e622319419, type: 3}
+    treeStuff: 7
+    sled: {fileID: 7814512754222136791, guid: 90ec80353e4db204a9a2a62f35e512d0, type: 3}
+    crate: {fileID: 5207612310302211006, guid: b3c1fc4f7c52d724298e1450ebdef240, type: 3}
+    sledStuff: 3
+    farTree: {fileID: 919132149155446097, guid: 555b3fbcff3effe40b9f841294dd1a27,
+      type: 3}
+    ground: {fileID: 2100000, guid: 4d5c7ca4dc0e8e443912c35b283d2918, type: 2}
+    hills: {fileID: 4397567628224975262, guid: 9b77fa1a828fbf14fbba5d5b7d772d60, type: 3}
+    hat: {fileID: 5685657403379002289, guid: ff69cd836091d17498df86a5f9aa41a6, type: 3}
+    ball: {fileID: 6564618743009479867, guid: cc2587a97480a914d809630780d898cc, type: 3}
+  chunks:
+  - stuff: 0
+    meshes:
+    - {fileID: 4300000, guid: 0a35e6abcb931174190c2d49f4e1df8f, type: 2}
+    - {fileID: 4300000, guid: a5cced1b1fff6b645b14db132340af54, type: 2}
+    - {fileID: 4300000, guid: b26b2d783c981064a87142ce394834f7, type: 2}
+    - {fileID: 4300000, guid: 3e06013f9dc5dad45b99bcbd702073d5, type: 2}
+    material: {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
+    size: {x: 0.111999996, y: 0.192}
+    count: 8
+    sounds:
+    - {fileID: 8300000, guid: 6a08c26071f27f4409416ccfb99d1d04, type: 3}
+    volume: 0.7
+  - stuff: 1
+    meshes:
+    - {fileID: 4300000, guid: 294ad5fead626464ca64c012d6bff04b, type: 2}
+    - {fileID: 4300000, guid: d367954fee6b8ae4786b25a472b1d6f9, type: 2}
+    - {fileID: 4300000, guid: d0a8d0eadc8f9004d8393f568346be77, type: 2}
+    - {fileID: 4300000, guid: 219799810c716b242b5919f3dbf0e9a4, type: 2}
+    material: {fileID: 2100000, guid: b79d7845c8d004f4885b11c52b463846, type: 2}
+    size: {x: 0.14, y: 0.24000001}
+    count: 8
+    sounds:
+    - {fileID: 8300000, guid: 0feea7d1d9712454dabb3f3d0ee408c9, type: 3}
+    - {fileID: 8300000, guid: a49d8eaef092c384a9ffddc26a48d2ea, type: 3}
+    volume: 0.7
+  - stuff: 2
+    meshes:
+    - {fileID: 4300000, guid: c2ce67a811c48ac41b4d9bf473de6a4b, type: 2}
+    - {fileID: 4300000, guid: 0c7d6df417dd2814e976d7912c29cb79, type: 2}
+    - {fileID: 4300000, guid: f1cc7ff73a576e94792da9a45a4ed0ab, type: 2}
+    - {fileID: 4300000, guid: ac4ceba43c6593e4cb27af577c46c226, type: 2}
+    material: {fileID: 2100000, guid: b79d7845c8d004f4885b11c52b463846, type: 2}
+    size: {x: 0.084, y: 0.14400001}
+    count: 8
+    sounds:
+    - {fileID: 8300000, guid: 13f91cb6868675c488381166c9aab1f9, type: 3}
+    volume: 0.7
+  - stuff: 3
+    meshes:
+    - {fileID: 4300000, guid: 23cfbdd782ce7814c9eefae4b368e8d4, type: 2}
+    - {fileID: 4300000, guid: 79cc407bdddf16547a0ce8b4253a3eaf, type: 2}
+    - {fileID: 4300000, guid: ee574356d7a2a164a9d6627ef403b46a, type: 2}
+    - {fileID: 4300000, guid: d5c227fa115e1a546aec2794ad50095f, type: 2}
+    material: {fileID: 2100000, guid: 61b911b3cfc2119429562f2bd28e3730, type: 2}
+    size: {x: 0.14, y: 0.24000001}
+    count: 8
+    sounds:
+    - {fileID: 8300000, guid: 13f91cb6868675c488381166c9aab1f9, type: 3}
+    - {fileID: 8300000, guid: 6c2cd6069380b994c8691af36086d705, type: 3}
+    volume: 0.7
+  - stuff: 5
+    meshes:
+    - {fileID: 4300000, guid: f39071c1349ca794ea2e0e5cb090aa35, type: 2}
+    material: {fileID: 2100000, guid: 0958c5ecb6dd39c4a92045a33ba27c2a, type: 2}
+    size: {x: 0.091, y: 0.156}
+    count: 8
+    sounds: []
+    volume: 0.7
+  - stuff: 4
+    meshes:
+    - {fileID: 4300000, guid: c5c22bdb559c2c549988bc3a8ec5a9ec, type: 2}
+    - {fileID: 4300000, guid: 06b45f6045c560645b66d591e2e5bde7, type: 2}
+    - {fileID: 4300000, guid: fa56cf3b90e45904ea526bca7157c104, type: 2}
+    - {fileID: 4300000, guid: 4235b827b1151fd47bbe0f6380a8c89f, type: 2}
+    material: {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
+    size: {x: 0.111999996, y: 0.192}
+    count: 8
+    sounds:
+    - {fileID: 8300000, guid: 7ba568ac3c3de214cab3bd5445123028, type: 3}
+    volume: 0.7
+  - stuff: 6
+    meshes:
+    - {fileID: 4300000, guid: a238bb172611a62458ae5848aa7504d6, type: 2}
+    - {fileID: 4300000, guid: d3129db93890de348878301f7ab7b6db, type: 2}
+    - {fileID: 4300000, guid: 46117587c9165a843871853cce565ded, type: 2}
+    - {fileID: 4300000, guid: 7739e69ad64b0f94fa057af94fee3fb9, type: 2}
+    material: {fileID: 2100000, guid: dabc195ed7c7abf448e16c3a8c6bb0a5, type: 2}
+    size: {x: 0.14, y: 0.24000001}
+    count: 8
+    sounds:
+    - {fileID: 8300000, guid: 0feea7d1d9712454dabb3f3d0ee408c9, type: 3}
+    - {fileID: 8300000, guid: a49d8eaef092c384a9ffddc26a48d2ea, type: 3}
+    volume: 0.7
+  - stuff: 7
+    meshes:
+    - {fileID: 4300000, guid: c7a1c7dcc34747947b6143a785c4fde4, type: 2}
+    - {fileID: 4300000, guid: 2adf65e5ae80f2c459fb855a8a386069, type: 2}
+    - {fileID: 4300000, guid: 7188a87b2ed6f1449a7f14728d002a00, type: 2}
+    - {fileID: 4300000, guid: 1706a5aa565c38f458711f2ee3ca7298, type: 2}
+    material: {fileID: 2100000, guid: 87eaaace84c8fcf4984bd78299bcca9b, type: 2}
+    size: {x: 0.111999996, y: 0.192}
+    count: 8
+    sounds:
+    - {fileID: 8300000, guid: 7ba568ac3c3de214cab3bd5445123028, type: 3}
+    volume: 0.7
+  puff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+  puffSize: 0.4
+  knockSounds:
+  - {fileID: 8300000, guid: be9beca93dc0f514c8220a12fd387f63, type: 3}
+  - {fileID: 8300000, guid: 1ab0a3a1ae573ae4a83eec9c81323797, type: 3}
+  fog: {x: 16, y: 38}
+  christmasLight: {r: 0.62, g: 0.66, b: 0.78, a: 1}
+  halloweenLight: {r: 0.52, g: 0.46, b: 0.5, a: 1}
+  sky: {fileID: 5936307086787590551, guid: 23c0623fbfde4004ea28b1e0397c399a, type: 3}

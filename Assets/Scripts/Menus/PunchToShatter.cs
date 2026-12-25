@@ -125,6 +125,8 @@ namespace Game.Menus
                 main = image.color;
                 break;
             }
+            // (A Clover panel is drawn, not an image.)
+            if (panel.GetComponentInChildren<Clover429.CloverFrame>() != null) main = Clover429.CloverLook.Emerald;
             var text = panel.GetComponentInChildren<TMP_Text>();
             if (text != null) accent = text.color;
             main = Color.Lerp(main, Color.white, Lighten);

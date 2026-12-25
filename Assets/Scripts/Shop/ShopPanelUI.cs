@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Clover429;
 using Game.Inventory;
 using TMPro;
 using UnityEngine;
@@ -60,6 +61,8 @@ namespace Game.Shopping
         private float clicksFrom;
         private int shownSeconds = -1;
         private TMP_Text specialTitle;
+        private bool clover;
+        private CloverIcon wrap;
 
         public Shop Owner { get; private set; }
 
@@ -67,6 +70,49 @@ namespace Game.Shopping
         {
             if (rowTemplate != null) rowTemplate.gameObject.SetActive(false);
             if (closeButton != null) closeButton.onClick.AddListener(OnCloseClicked);
+            if (CloverLook.On && transform is RectTransform panel) DressShop(panel);
+        }
+
+        // Keep the hand canvas and its bottom pivot. The frame stretches as candy rows come and go.
+        private void DressShop(RectTransform panel)
+        {
+            if (clover) return;
+            clover = true;
+            if (panel.Find("Background") is RectTransform bg && bg.TryGetComponent(out Image old))
+                old.enabled = false;
+            CloverLook.Panel(panel, true, 24f, 40f);
+            wrap = ShopItemRow.MakeWrap(currencyIcon);
+            if (title != null)
+            {
+                title.alignment = TextAlignmentOptions.Center;
+                CloverLook.Place(title, 64f, 18f, panel.rect.width - 128f, 40f);
+            }
+            Style(title, true, CloverLook.Gold, 29f);
+            Style(currencyCount, false, CloverLook.Ivory, 21f);
+            Style(restockText, false, CloverLook.GoldLight, 18f);
+            Style(statusText, false, CloverLook.Ivory, 19f);
+            if (closeButton != null && closeButton.TryGetComponent(out Image close))
+            {
+                ((RectTransform)closeButton.transform).anchoredPosition = new Vector2(-16f, -15f);
+                CloverLevelUp.Key(closeButton, close, closeButton.GetComponentInChildren<TMP_Text>(true), out _, out _);
+            }
+            if (specialSection != null && specialSection.transform.Find("Title") is Transform heading)
+            {
+                specialTitle = heading.GetComponent<TMP_Text>();
+                Style(specialTitle, true, CloverLook.Gold, 19f);
+            }
+            if (specialRow != null) specialRow.Dress(CloverLook.Gold);
+        }
+
+        private static void Style(TMP_Text text, bool heading, Color colour, float size)
+        {
+            if (text == null) return;
+            CloverLook.Dress(text, heading, colour);
+            text.fontStyle = FontStyles.Normal;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = size;
+            text.fontSizeMin = 13f;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         private void OnDisable()
@@ -95,7 +141,7 @@ namespace Game.Shopping
             int seconds = Mathf.CeilToInt(Owner.SecondsToRestock);
             if (seconds == shownSeconds) return;
             shownSeconds = seconds;
-            restockText.text = $"New items in {seconds / 60}:{seconds % 60:00}";
+            restockText.text = (clover ? "Restock " : "New items in ") + $"{seconds / 60}:{seconds % 60:00}";
         }
 
         private void LateUpdate()
@@ -146,18 +192,19 @@ namespace Game.Shopping
             var currency = catalog.Currency;
             int money = inventory != null && currency != null ? inventory.GetCount(currency) : 0;
 
-            if (currencyIcon != null)
-            {
-                currencyIcon.sprite = currency != null ? currency.Icon : null;
-                currencyIcon.enabled = currencyIcon.sprite != null;
-            }
-            if (currencyCount != null) currencyCount.text = currency != null ? $"You have {money} {currency.DisplayName}" : "";
+            ShopItemRow.CurrencyIcon(currencyIcon, wrap, currency, true);
+            if (currencyCount != null) currencyCount.text = currency == null ? "" :
+                clover ? $"{currency.DisplayName}  {money}" : $"You have {money} {currency.DisplayName}";
 
             // Only what's on sale right now; the shop picks new items every few minutes.
             var entries = catalog.Entries;
             var onSale = Owner.OnSale;
             while (rows.Count < onSale.Count)
-                rows.Add(Instantiate(rowTemplate, rowParent));
+            {
+                var row = Instantiate(rowTemplate, rowParent);
+                if (clover) row.Dress(Color.clear);
+                rows.Add(row);
+            }
 
             for (int i = 0; i < rows.Count; i++)
             {
@@ -182,7 +229,8 @@ namespace Game.Shopping
             {
                 var row = Instantiate(rowTemplate, rowParent);
                 row.name = "Candy Row";
-                row.Tint(candyRowTint);
+                if (clover) row.Dress(CloverLook.LeafLight);
+                else row.Tint(candyRowTint);
                 candyRows.Add(row);
             }
 

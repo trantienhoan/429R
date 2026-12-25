@@ -1,4 +1,5 @@
 using Game.Combat;
+using Clover429;
 using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEngine;
@@ -21,6 +22,9 @@ namespace Game.Menus
     /// knocked about, fades away once the player has walked past it (from then on touching it does nothing), and goes
     /// away with the knight. Tools > 429 Game > Menu > Set Up Knight Tip Board builds it, gives it its hit box and adds
     /// the tips.
+    /// Since 2026-12-24 the cards come from the Tip Catalog (one that fits what the player is doing: Tip Coach), each with
+    /// an icon or a button's letter, and a Next key under the board does what a hard hit does. With the catalog off, First Tip
+    /// and Tips below are used, as before.
     /// </summary>
     public class TipBoard : MonoBehaviour
     {
@@ -127,6 +131,11 @@ namespace Game.Menus
         private int writtenTip = int.MinValue;
         private int writtenAlpha = -1;
         private float nextStrong;
+        // The Tip Catalog's card showing (null: the old tips), its words now, and its icon.
+        private TipCatalog.Tip card;
+        private TipCatalog.Tip writtenCard;
+        private string cardTitle, cardDetail;
+        private GameObject cardIcon;
 
         // The player's hands (each controller's Fist), checked against the board's face.
         private Fist[] hands = { };
@@ -162,6 +171,7 @@ namespace Game.Menus
         {
             if (board != null)
             {
+                DressSign(board, text, true);
                 // Left where it is, so a knight knocked about doesn't swing it around; next to the knight, so it's
                 // cleared away with everything else the game spawned.
                 board.SetParent(transform.parent, true);
@@ -178,7 +188,74 @@ namespace Game.Menus
                 shadowLightIntensity = shadowLight.intensity;
             }
             current = PickTip();
+            if (board != null && TipCatalog.I != null)
+            {
+                SetCard(current < 0 ? TipCatalog.I.opening : TipCoach.Pick(false));
+                if (TipCatalog.I.nextKey) TipFace.NextKey(board, PressNext);
+            }
             Write();
+        }
+
+        /// <summary>The card showing now (null: the old tips), for tests.</summary>
+        public TipCatalog.Tip Card => card;
+
+        /// <summary>For tests: shows this card, its detail too.</summary>
+        public void ShowCard(TipCatalog.Tip tip)
+        {
+            SetCard(tip);
+            hintWanted = true;
+            hintAlpha = 1f;
+            Write();
+        }
+
+        private void SetCard(TipCatalog.Tip tip)
+        {
+            card = tip;
+            if (cardIcon != null) Destroy(cardIcon);
+            cardIcon = null;
+            if (tip == null) return;
+            cardTitle = TipCoach.Words(tip.title);
+            cardDetail = TipCoach.Detail(tip);
+            cardIcon = TipFace.Icon(board, tip);
+        }
+
+        // The Next key: as a hard hit, without the knock.
+        private void PressNext()
+        {
+            if (!Listening || Time.time < nextStrong) return;
+            nextStrong = Time.time + 0.2f;
+            TipCoach.Did("curious");
+            NextTip();
+            StartKnock(SoftKnock, 1f);
+        }
+
+        // Keep the authored canvas, hit box, text and hint animation. The two walking signs
+        // have the same Frame/Wood hierarchy, plus a controller illustration in the middle.
+        internal static void DressSign(RectTransform panel, TMP_Text body, bool knight)
+        {
+            if (!CloverLook.On || panel == null || body == null || panel.Find("Clover Face") != null) return;
+            if (panel.Find("Frame") is not RectTransform frame || panel.Find("Wood") is not RectTransform wood) return;
+            if (frame.TryGetComponent(out UnityEngine.UI.Image rim)) rim.enabled = false;
+            if (wood.TryGetComponent(out UnityEngine.UI.Image planks)) planks.enabled = false;
+            CloverLook.Panel(panel, true, 42f, 76f);
+            var title = panel.Find("Title")?.GetComponent<TMP_Text>();
+            if (title != null)
+            {
+                CloverLook.Dress(title, true, CloverLook.Gold);
+                title.fontStyle = FontStyles.Normal;
+                title.enableAutoSizing = true;
+                title.fontSizeMin = 30f;
+                title.fontSizeMax = knight ? 48f : 58f;
+                CloverLook.Place(title, 40f, 44f, panel.rect.width - 80f, knight ? 60f : 74f);
+            }
+            CloverLook.Dress(body, false, CloverLook.Ivory);
+            body.fontStyle = FontStyles.Normal;
+            body.enableAutoSizing = true;
+            if (knight)
+            {
+                body.rectTransform.offsetMax = new Vector2(-40f, -110f);
+                body.fontSizeMax = 65f;
+            }
         }
 
         private void Update()
@@ -284,6 +361,7 @@ namespace Game.Menus
 
         private void Touched(float speed, Vector3 at, bool onKnight = false)
         {
+            TipCoach.Did("curious");
             // Where it was hit across the board, from -1 (the reader's left edge) to 1 (the right): it turns that way.
             var local = board.InverseTransformPoint(at);
             var area = board.rect;
@@ -316,7 +394,8 @@ namespace Game.Menus
         // The tip after the one showing (after the last, the first again), with its hint already showing.
         private void NextTip()
         {
-            if (tips != null && tips.Length > 0)
+            if (card != null) SetCard(TipCoach.Next(card));
+            else if (tips != null && tips.Length > 0)
             {
                 current = current < 0 || current >= tips.Length ? 0 : (current + 1) % tips.Length;
                 // The next knight doesn't start with the same one.
@@ -438,6 +517,15 @@ namespace Game.Menus
         private void Write()
         {
             if (text == null) return;
+            if (card != null)
+            {
+                int see = card.detailAtOnce ? 255 : Mathf.RoundToInt(Mathf.Clamp01(hintAlpha) * 255f);
+                if (card == writtenCard && see == writtenAlpha) return;
+                writtenCard = card;
+                writtenAlpha = see;
+                WriteOut(cardTitle, string.IsNullOrEmpty(cardDetail) ? null : cardDetail, see, true);
+                return;
+            }
             if (tips == null || current >= tips.Length) current = -1;
             string hint = Game.Themes.ThemeWords.Text(HintOf(current));
             int alpha = hint != null ? Mathf.RoundToInt(Mathf.Clamp01(hintAlpha) * 255f) : 255;
@@ -445,7 +533,12 @@ namespace Game.Menus
             writtenTip = current;
             writtenAlpha = alpha;
 
-            string tip = Game.Themes.ThemeWords.Text(current < 0 ? firstTip : tips[current]);
+            WriteOut(Game.Themes.ThemeWords.Text(current < 0 ? firstTip : tips[current]), hint, alpha, current < 0);
+        }
+
+        // (One Line: the tip isn't broken over two lines.)
+        private void WriteOut(string tip, string hint, int alpha, bool oneLine)
+        {
             if (hint == null)
             {
                 text.text = tip;
@@ -454,10 +547,12 @@ namespace Game.Menus
             // The tip, then a gap (a line holding only a space, Hint Gap tall), then the hint on its own lines under it
             // in smaller letters. The First Tip is kept on one line. A hidden hint is there but see-through, so the tip
             // doesn't jump when it fades in.
-            if (current < 0) tip = $"<nobr>{tip}</nobr>";
+            if (oneLine) tip = $"<nobr>{tip}</nobr>";
             string gap = hintGap > 0.01f ? $"\n<size={Mathf.RoundToInt(hintGap * 100f)}%> </size>" : "";
             string see = alpha < 255 ? $"<alpha=#{alpha:X2}>" : "";
-            text.text = $"{tip}{gap}\n<size={Mathf.RoundToInt(hintSize * 100f)}%>{see}{hint}</size>";
+            if (CloverLook.On) see = $"<color=#{ColorUtility.ToHtmlStringRGB(CloverLook.LeafLight)}{alpha:X2}>";
+            string end = CloverLook.On ? "</color>" : "";
+            text.text = $"{tip}{gap}\n<size={Mathf.RoundToInt(hintSize * 100f)}%>{see}{hint}{end}</size>";
         }
     }
 }

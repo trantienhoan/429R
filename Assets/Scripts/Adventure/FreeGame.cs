@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Dreamland;
 using Game.Locomotion;
@@ -39,6 +40,9 @@ namespace Game.Adventure
         public virtual void OnExtra() { }
         /// <summary>AGAIN was pressed: what the next try keeps.</summary>
         public virtual void OnAgain() { }
+        /// <summary>The one other game to go to straight from this one's results and the pause menu ("SWITCH WEAPON"), or null: the
+        /// gate's other games, picked on a board.</summary>
+        public virtual AdventureSettings.Activity Switch => null;
         /// <summary>It has no end of its own: leaving by the pause menu shows its results first.</summary>
         public virtual bool Endless => false;
 
@@ -57,10 +61,14 @@ namespace Game.Adventure
             return Start();
         }
 
+        /// <summary>Games from other files, by their kind: if one can be played now, and a new one (Gate Games List fills it).</summary>
+        public static readonly Dictionary<AdventureSettings.Kind, (System.Func<AdventureSettings.Activity, bool> can, System.Func<FreeGame> make)> More = new();
+
         /// <summary>This game can be played in this scene now (its parts are there).</summary>
         public static bool Can(AdventureSettings.Activity a)
         {
             if (a == null || !a.on) return false;
+            if (More.TryGetValue(a.kind, out var more)) return more.can(a);
             switch (a.kind)
             {
                 case AdventureSettings.Kind.DrawOpponent: return Object.FindAnyObjectByType<Game.FaceWorkshop.FaceBooth>() != null;
@@ -71,6 +79,8 @@ namespace Game.Adventure
                 case AdventureSettings.Kind.Gallery: return AdventureSettings.I.games.bow != null;
                 case AdventureSettings.Kind.KitchenToss: return AdventureSettings.I.games.pot != null;
                 case AdventureSettings.Kind.DestructionYard: return AdventureSettings.I.games.stack.Length > 0;
+                case AdventureSettings.Kind.RangeBow: return WinterRangeSettings.I != null && AdventureSettings.I.games.bow != null;
+                case AdventureSettings.Kind.RangeHammer: return WinterRangeSettings.I != null;
                 default: return a.prefab != null;
             }
         }
@@ -98,7 +108,9 @@ namespace Game.Adventure
                 AdventureSettings.Kind.KitchenToss => new TossGame(),
                 AdventureSettings.Kind.DestructionYard => new DestructionGame(),
                 AdventureSettings.Kind.JustPunch => new JustPunchGame(),
-                _ => null,
+                AdventureSettings.Kind.RangeBow => new FieldBowGame(),
+                AdventureSettings.Kind.RangeHammer => new FieldHammerGame(),
+                _ => More.TryGetValue(a.kind, out var more) ? more.make() : null,
             };
             if (game == null) throw new System.InvalidOperationException("no game for " + a.kind);
             game.A = a;

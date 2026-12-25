@@ -338,6 +338,8 @@ namespace Game.PlayGround
         private static float crowdAt = -10f;
         // Behind the room's walls since (-1: not), when it looks again, and whether it's running back in (until when).
         private float outsideSince = -1f;
+        // Put back twice in a row: no running off until then (Put Back).
+        private float calmUntil = -1f;
         private float nextRoomCheck;
         private bool comingBack;
         private float comeBackUntil;
@@ -517,6 +519,7 @@ namespace Game.PlayGround
             switch (mood)
             {
                 case Mood.Watching:
+                    if (Time.time < calmUntil) break;
                     if (distance <= (blending ? BlendFleeRange : range))
                     {
                         if (staminaLeft >= Mathf.Max(1f, stamina * 0.1f)) StartFleeing(head);
@@ -1137,6 +1140,13 @@ namespace Game.PlayGround
         {
             comingBack = false;
             outsideSince = -1f;
+            // The one the room waits for: Stage Pumpkin Rescue finds it a tested spot (user 2026-12-24).
+            var outcome = Game.Rooms.StagePumpkinRescue.Lost(gameObject, "behind the room's walls, " + why);
+            if (outcome != Game.Rooms.RescueOutcome.NotObjective)
+            {
+                nextRoomCheck = Time.time + 0.5f;
+                return;
+            }
             if (!Game.Rooms.RoomKit.RoomMiddle(body.position, out var middle))
             {
                 GiveUp(why + " (no room to blink into)");
@@ -1176,11 +1186,28 @@ namespace Game.PlayGround
             Debug.Log($"[Run Away Pumpkin] {name} was behind the room's walls ({why}): it blinks back in to {land} and runs.");
         }
 
+        /// <summary>
+        /// Stage Pumpkin Rescue put it back in the room: it forgets the way it was going and runs off to hide again, with the
+        /// breath it had. Calm Seconds: it stays where it is that long first, however near the player.
+        /// </summary>
+        public void PutBack(float calmSeconds)
+        {
+            comingBack = false;
+            outsideSince = -1f;
+            hasTarget = false;
+            nextPath = 0f;
+            nextRoomCheck = Time.time + 0.5f;
+            calmUntil = Time.time + calmSeconds;
+            if (mood != Mood.Watching && mood != Mood.Fleeing) return;
+            if (calmSeconds <= 0f) StartFleeing(Camera.main != null ? Camera.main.transform : null);
+            else mood = Mood.Watching;
+        }
+
         private void GiveUp(string why)
         {
             comingBack = false;
-            // Young and the player had no part in it: somewhere else in the room instead (Stage Pumpkin Rescue).
-            if (Game.Rooms.StagePumpkinRescue.TrySave(gameObject, "behind the room's walls, " + why))
+            // Not what the room waits for, but young and the player had no part in it: another chance (Stage Pumpkin Rescue).
+            if (Game.Rooms.StagePumpkinRescue.Lost(gameObject, "behind the room's walls, " + why) != Game.Rooms.RescueOutcome.NotObjective)
             {
                 outsideSince = -1f;
                 nextRoomCheck = Time.time + 0.5f;

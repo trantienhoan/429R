@@ -108,6 +108,9 @@ namespace Game.Paths
                 Game.Adventure.GatePicker.Open(this, gate, () => SetOn(true, true), back, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
                 return;
             }
+            asked = true;   // (Once: not again before the player steps off.)
+            if (Game.Adventure.GatePicker.Retired(gate)) return;
+            asked = false;
             SetOn(true, true);
         }
 
@@ -167,6 +170,9 @@ namespace Game.Paths
             countdown.alignment = TextAlignmentOptions.Center;
             countdown.color = Color.white;
             countdown.rectTransform.sizeDelta = new Vector2(1.5f, 1f);
+            if (!Clover429.CloverLook.On) return;
+            Clover429.CloverLook.Dress(countdown, true, Clover429.CloverLook.Gold);
+            countdown.fontStyle = FontStyles.Normal;
         }
 
         // The done sound plays on its own, so stepping out right after doesn't cut it off.

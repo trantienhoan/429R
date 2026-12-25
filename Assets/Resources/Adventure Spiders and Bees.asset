@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c57942324437ebb419e3dfa3cda9ce19, type: 3}
+  m_Name: Adventure Spiders and Bees
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.AdventureSpidersAndBees
+  spiders: 1
+  bees: 1
+  spiderManagers:
+  - -EnemyManager 0
+  - -EnemyManager 1
+  spiderPrefabs:
+  - {fileID: 9003613759866821804, guid: e99e0ff83f2a2134db4a1ec3a6357312, type: 3}
+  - {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618, type: 3}
+  - {fileID: 4674015440478736664, guid: e4b60aebb0eaadd4fbde8b38551bc066, type: 3}
+  beePrefabs:
+  - {fileID: 396583835813438451, guid: cfee7d5c491885c48bea91abd92e5624, type: 3}
+  - {fileID: 9019946547082665896, guid: 5dfe3e6e6cc1a014bb570cdd4f91fbd5, type: 3}
+  copycatNear: 4.5
+  copycatFriends: 3
+  copycatGap: 0.12
+  copycatSeconds: 0.25
+  feetUp: 80
+  startleCount: 2
+  startleRange: 3
+  startleHop: 0.25
+  startleSeconds: 0.22
+  pairRange: 3.5
+  pairEvery: 5
+  pairViewAngle: 60
+  shooterRecoil: 0.55
+  helperRecoil: 0.35
+  scuttleDistance: 0.45
+  scuttleSeconds: 0.65
+  tapSeconds: 0.35
+  diveShare: 0.5
+  diveGap: 1.25
+  quietAfterDive: 0.5
+  diveSide: 28
+  diveFrom: 2.4
+  diveViewAngle: 45
+  lineUpSeconds: 3.5
+  diveWindUp: 0.7
+  diveTouch: 0.25
+  bankAngle: 55
+  bankDistance: 1.1
+  bankSeconds: 0.4
+  missedPause: 0.7
+  landingRest: 0.6
+  stingStep: 0.35
+  stingStepSeconds: 0.18
+  stingStepEvery: 5
+  stuckSeconds: 0.85
+  spiderBodyHeight: 0.2
+  beeBodyHeight: 0.2

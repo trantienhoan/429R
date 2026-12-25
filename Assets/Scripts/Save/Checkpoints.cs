@@ -90,6 +90,9 @@ namespace Game.Saving
         // Game Over has settled it already (as the player died): Go To Checkpoint only has to go there.
         private static bool gameOver;
 
+        /// <summary>The game is over and the new run isn't there yet: nothing more is won (Wrap Pay).</summary>
+        public static bool IsGameOver => gameOver;
+
         /// <summary>The run is at the boss fight (a No Resume checkpoint): quitting now means Re-Dream.</summary>
         public static bool AtBoss => Array.IndexOf(NoResume, Current) >= 0;
 
@@ -145,7 +148,8 @@ namespace Game.Saving
             Changed = null;
             Reached = null;
             Resumed = null;
-            RunStarted = null;
+            // (Not RunStarted: Adventure Run and Seeds Into Soil start listening to it in this same step, and Unity runs those in
+            // no fixed order. Emptied here, a game over left the last run's claims and magic candies to the next one.)
             IsLoaded = false;
             HasResumed = false;
         }
@@ -227,8 +231,15 @@ namespace Game.Saving
         /// </summary>
         public static void StartNewRun()
         {
-            gameOver = false;
-            StartOver("");
+            SaveManager.HoldSaves();
+            try
+            {
+                // Re-Dream with the revive coins still in the air: leaving then is the game over it would have been.
+                if (IsDying) WrapLoss.Charge("a new run with the coins in the air");
+                gameOver = false;
+                StartOver("");
+            }
+            finally { SaveManager.LetSavesGo(false); }
         }
 
         // All revives again and nothing a run carries (candy points, gloves, armor), from this checkpoint ("" = the start).
@@ -262,7 +273,8 @@ namespace Game.Saving
         /// <summary>A clover got the player up again (or the flip was called off): the save keeps the run again, at once.</summary>
         public static void StopDying()
         {
-            if (!IsDying) return;
+            // (Quitting with the coins in the air closes the scene, and the flip with it: that never takes the game over back.)
+            if (!IsDying || SaveManager.Closing) return;
             IsDying = false;
             var saves = SaveManager.Instance;
             if (saves != null) saves.SaveNow();
@@ -272,14 +284,24 @@ namespace Game.Saving
         /// The player died with no revive left (Try Revive's game over): back to the last checkpoint, or the start when
         /// there's none (Game Over Checkpoint; user, 2026-12-22), with all revives again but without what the run carried.
         /// Saved at once, so quitting during the game over (Get a Rest, closing the game) can't dodge it; Go To Checkpoint
-        /// after dying then goes there.
+        /// after dying then goes there. It costs half the Wraps (Wrap Loss), in the same save, and only once: asked again
+        /// before Go To Checkpoint went there, it takes nothing.
         /// </summary>
         public static void GameOver()
         {
-            StartOver(GameOverCheckpoint);
-            gameOver = true;
-            var saves = SaveManager.Instance;
-            if (saves != null) saves.SaveNow();
+            SaveManager.HoldSaves();
+            try
+            {
+                if (!gameOver)
+                {
+                    // (What a room still owes them was won before this.)
+                    Game.Adventure.WrapPay.PayOwed("game over");
+                    gameOver = true;
+                    WrapLoss.Charge("game over");
+                }
+                StartOver(GameOverCheckpoint);
+            }
+            finally { SaveManager.LetSavesGo(true); }
         }
 
         /// <summary>One more revive every run, for good (and one more right now).</summary>

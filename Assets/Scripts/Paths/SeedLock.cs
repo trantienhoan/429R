@@ -134,14 +134,33 @@ namespace Game.Paths
         private Collider[] colliders;
         private Transform head;
         private PlayerInventory inventory;
+        // A decorated pine in the stone's place (Gate Trees.asset), or null.
+        private GateTree tree;
 
         public bool IsOpen => opened;
 
         /// <summary>The GAMESTAGES bool it turns on when paid for (e.g. Cube_1).</summary>
         public string CubeBool => cubeBool;
 
+        /// <summary>What it costs (one of these).</summary>
+        public IReadOnlyList<Price> Prices => prices;
+        public float HideDistance => hideDistance;
+
+        /// <summary>How many of this price's seeds the player has.</summary>
+        public int Has(int index) => PlayerInventory.Instance != null && prices[index]?.item != null ? PlayerInventory.Instance.GetCount(prices[index].item) : 0;
+
+        /// <summary>Pays this price and opens the path (once). False: not enough, or it's open.</summary>
+        public bool Pay(int index)
+        {
+            if (opened || index < 0 || index >= prices.Length || prices[index]?.item == null) return false;
+            if (PlayerInventory.Instance == null || !PlayerInventory.Instance.TryRemove(prices[index].item, prices[index].amount)) return false;
+            Open();
+            return true;
+        }
+
         private void Awake()
         {
+            tree = GateTree.Dress(this);
             colliders = GetComponentsInChildren<Collider>();
             // Already bought in an earlier session: not even shown for a frame.
             if (Unlocks.Has(cubeBool))
@@ -216,15 +235,24 @@ namespace Game.Paths
             if (byBody || Game.Combat.HeldThings.ByPlayer(collision)) ShowBoard();
         }
 
+        /// <summary>It still has a price in seeds to pay.</summary>
+        public bool IsSealed => !opened && prices.Length > 0;
+
         /// <summary>Shows the price board above the block.</summary>
         public void ShowBoard()
         {
             if (opened) return;
+            if (tree != null)
+            {
+                tree.Hit();
+                return;
+            }
             if (board == null) BuildBoard();
 
             lastTouch = Time.time;
             if (!board.gameObject.activeSelf)
             {
+                Game.Menus.TipCoach.Did("sealed-path");
                 board.gameObject.SetActive(true);
                 boardPlaced = false;
                 SetStatus("", Color.white, 0f);
@@ -238,6 +266,7 @@ namespace Game.Paths
         {
             if (inventory != null) inventory.Changed -= OnInventoryChanged;
             inventory = null;
+            if (tree != null) tree.Hide();
             if (board != null) board.gameObject.SetActive(false);
         }
 
@@ -254,7 +283,8 @@ namespace Game.Paths
             Unlocks.Add(cubeBool);
             GameStages.SetBool(cubeBool, true, this);
             OpenGate();
-            if (rocketAway) RocketAway.Launch(gameObject, rumbleSound, launchSound, thrustSound, flameMaterial, smokeMaterial, rumbleEffects, launchEffects, launchEffectSize, smokeLook);
+            if (tree != null) tree.Fold();
+            else if (rocketAway) RocketAway.Launch(gameObject, rumbleSound, launchSound, thrustSound, flameMaterial, smokeMaterial, rumbleEffects, launchEffects, launchEffectSize, smokeLook);
             else Break();
         }
 
@@ -396,7 +426,7 @@ namespace Game.Paths
             bool any = false;
             foreach (var c in colliders)
             {
-                if (c == null || c.isTrigger) continue;
+                if (c == null || c.isTrigger || !c.enabled) continue;
                 if (any) bounds.Encapsulate(c.bounds);
                 else bounds = c.bounds;
                 any = true;

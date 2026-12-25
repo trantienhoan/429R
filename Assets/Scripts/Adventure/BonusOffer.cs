@@ -7,8 +7,8 @@ namespace Game.Adventure
 {
     /// <summary>
     /// An earned bonus round asks first (docs/429-Adventure-and-Gates.md P0): play it, or take a small reward now and go on.
-    /// Never both, once a run each (Adventure Run's keys), and a quit in between asks again. The small reward is candies straight
-    /// into the pocket (no healing, no candy buffs, no achievement). In the Bedroom the stop's small HEAL is on the same board
+    /// Never both, once a run each (Adventure Run's keys), and a quit in between asks again. The small reward is Wraps straight
+    /// into the pocket (Wrap Pay, as the rooms'; no healing, no candy buffs, no achievement). In the Bedroom the stop's small HEAL is on the same board
     /// (while it helps), and no second board comes after it.
     /// </summary>
     public class BonusOffer
@@ -40,7 +40,7 @@ namespace Game.Adventure
             var choices = new List<ChoiceBoard.Choice>
             {
                 new() { id = "play", title = offer.title, line = offer.line, tag = offer.time, model = offer.model, colour = new Color(0.36f, 0.22f, 0.08f) },
-                new() { id = "take", title = $"{offer.candies} CANDIES", line = "Take them and go on.", tag = "NO GAME", model = set.offers.candyLook },
+                new() { id = "take", title = $"TAKE {offer.candies} WRAPS", line = "Into your pocket, and go on.", tag = "NO GAME", wrap = true },
             };
             // (The Bedroom's stop: a small HEAL too, while it helps. It never answers the offer.)
             bool heal = set.rest.on && offer.key == RestBoard.WithBonus && RestBoard.CanHeal();
@@ -52,34 +52,20 @@ namespace Game.Adventure
         {
             if (RestBoard.Do(id, board)) return false;
             if (id != "play" && id != "take") return false;
-            // Answered: the key goes, and what it changes goes into the save with it.
-            bool first = AdventureRun.Settle(offer.key);
             // (The Bedroom's stop was this board: no second one after the round.)
             if (offer.key == RestBoard.WithBonus) RestBoard.Pass();
+            board = null;
+            // Answered: the key goes, and what it changes goes into the save with it.
             if (id == "play")
             {
+                bool first = !WrapPay.Taken(offer.key) && AdventureRun.Settle(offer.key);
                 AdventureRun.SaveNow();
-                board = null;
                 if (first) play(); else skip();
                 return true;
             }
-            if (first) Pay();
-            AdventureRun.SaveNow();
-            board = null;
+            WrapPay.Pay(offer.key, offer.candies, offer.key, "bonus offer taken");
             skip();
             return true;
-        }
-
-        private void Pay()
-        {
-            var set = AdventureSettings.I.offers;
-            var inventory = Game.Inventory.PlayerInventory.Instance;
-            int got = inventory != null && set.candy != null ? inventory.Add(set.candy, offer.candies) : 0;
-            Debug.Log($"[Adventure] {offer.key}: {got} candies instead of the round.");
-            var eyes = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
-            TrialSound.Play(set.paidSound, eyes, 0.8f);
-            var notice = UnityEngine.Object.FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
-            if (notice != null) notice.ShowTitleCard($"+{got} CANDIES", "Straight into your pocket.", 2f);
         }
 
         /// <summary>The state was left (dead, the game over): the board goes. The offer still waits, unless a game over ends it.</summary>

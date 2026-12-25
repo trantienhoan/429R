@@ -75,6 +75,11 @@ namespace Game.Combat
         [SerializeField] private float metresPerDamage = 0.4f;
         [Min(1)]
         [SerializeField] private int maxShapeDamage = 5;
+        [Tooltip("TRIAL 2026-12-24, off: 1 more damage for every Trial Metres instead, so the most (5) comes at 1.4 m; with " +
+                 "0.4 it needs 1.6 m, more than one charge's ink. Same shortest line, seed bonus and most damage.")]
+        [SerializeField] private bool shorterTiersTrial;
+        [Min(0.05f)]
+        [SerializeField] private float trialMetresPerDamage = 0.35f;
 
         [Header("Palm charge (trigger only)")]
         [Tooltip("Untick to turn the palm charge off.")]
@@ -250,7 +255,9 @@ namespace Game.Combat
         public int ShapeDamage(float length, int seeds = 0)
         {
             int extra = Mathf.Max(0, seeds) * seedShapeDamage;
-            return Mathf.Clamp(1 + Mathf.FloorToInt(length / metresPerDamage) + extra, 1, maxShapeDamage + extra);
+            // (The small extra: a line of exactly 4 steps counts as 4, however it was added up.)
+            float steps = shorterTiersTrial ? length / trialMetresPerDamage + 0.001f : length / metresPerDamage;
+            return Mathf.Clamp(1 + Mathf.FloorToInt(steps) + extra, 1, maxShapeDamage + extra);
         }
 
         /// <summary>The damage times for this much palm charge (0 to 1).</summary>

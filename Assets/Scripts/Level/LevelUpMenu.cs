@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Clover429;
 using Game.Combat;
 using Game.Menus;
 using TMPro;
@@ -71,6 +72,8 @@ namespace Game.Leveling
         private bool bonusOpen;
         private TMP_Text arrowText;
         private Image arrowImage;
+        // The Clover look: what glows on the arrow instead of its image.
+        private CanvasRenderer arrowGlow;
 
         public static LevelUpMenu Instance { get; private set; }
 
@@ -109,6 +112,11 @@ namespace Game.Leveling
                 bonusArrow.onClick.AddListener(ToggleBonus);
                 arrowText = bonusArrow.GetComponentInChildren<TMP_Text>(true);
                 arrowImage = bonusArrow.targetGraphic as Image;
+            }
+            if (CloverLook.On)
+            {
+                CloverLevelUp.Wear(panel, levelText, pointsText, expText, expFill, bonusArrow, bonusPanel, bonusPointsText, out arrowGlow);
+                if (rowTemplate != null) rowTemplate.Wear();
             }
             if (bonusPanel != null) bonusPanel.gameObject.SetActive(false);
             panel.gameObject.SetActive(false);
@@ -162,6 +170,12 @@ namespace Game.Leveling
             var level = PlayerLevel.Instance;
             bool waiting = level != null && level.UnspentBonusPoints > 0;
             float glow = waiting ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
+            if (arrowGlow != null)
+            {
+                // (Reduced Motion: lit, and still.)
+                arrowGlow.SetAlpha(waiting && CloverKey.ReducedMotion ? 1f : glow);
+                return;
+            }
             arrowImage.color = Color.Lerp(arrowColor, new Color(1f, 0.95f, 0.6f, arrowColor.a), glow * 0.6f);
         }
 

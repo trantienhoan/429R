@@ -72,6 +72,7 @@ namespace Game.Weapons
 
             if (!player || string.IsNullOrEmpty(playerEvent)) return false;
             Game.Combat.DamageVignette.HitFrom(point);
+            if (byPlayer) Game.Menus.TipCoach.Happened(Game.Menus.TipWhen.AfterOwnBlast);
             SendToPlayer(playerEvent);
             return true;
         }

@@ -38,6 +38,15 @@ namespace Game.EditorTools
             }
 
             EditorGUILayout.Space();
+            // The cards that show are the catalog's; these are kept for when it's off.
+            var catalog = AssetDatabase.LoadAssetAtPath<TipCatalog>(TipCatalogSetup.AssetPath);
+            if (catalog != null)
+            {
+                EditorGUILayout.HelpBox(catalog.on
+                    ? "The Tip Catalog's cards show in the game. First Tip and the tips below are only used when it's off."
+                    : "The Tip Catalog is off: First Tip and the tips below show in the game.", MessageType.Info);
+                if (GUILayout.Button("Open The Tip Catalog")) Selection.activeObject = catalog;
+            }
             open = EditorGUILayout.Foldout(open, $"Tips ({tips.arraySize})", true);
             if (open) DrawTips();
             serializedObject.ApplyModifiedProperties();

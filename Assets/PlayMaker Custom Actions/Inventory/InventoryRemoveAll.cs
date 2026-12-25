@@ -1,10 +1,12 @@
+using System;
 using Game.Inventory;
 
 namespace HutongGames.PlayMaker.Actions
 {
     [ActionCategory("Inventory")]
-    [Tooltip("Takes away every one of an item the player carries, e.g. all their Wraps (Candy) when they die. It doesn't " +
-             "count as spent in the shop.")]
+    [Tooltip("Takes away every one of an item the player carries. It doesn't count as spent in the shop. The Wraps (Candy) " +
+             "in a state with Try Revive (PlayerDeath's Revive?): not here. A clover keeps them all, and a game over takes " +
+             "half, once (Wrap Loss).")]
     public class InventoryRemoveAll : FsmStateAction
     {
         [RequiredField]
@@ -32,10 +34,19 @@ namespace HutongGames.PlayMaker.Actions
                 return;
             }
 
+            // The player just died and Try Revive, right after this, decides: until it's a game over nothing is lost.
+            var what = item.Value as ItemDefinition;
+            if (what != null && what == Game.Saving.WrapLoss.Item && Array.Exists(State.Actions, a => a is TryRevive && a.Enabled))
+            {
+                if (storeRemoved != null && !storeRemoved.IsNone) storeRemoved.Value = 0;
+                Finish();
+                return;
+            }
+
             var inventory = PlayerInventory.Instance;
             if (inventory == null) LogWarning("There is no PlayerInventory in the scene.");
 
-            int removed = inventory != null ? inventory.RemoveAll(item.Value as ItemDefinition) : 0;
+            int removed = inventory != null ? inventory.RemoveAll(what) : 0;
             if (storeRemoved != null && !storeRemoved.IsNone) storeRemoved.Value = removed;
             Finish();
         }

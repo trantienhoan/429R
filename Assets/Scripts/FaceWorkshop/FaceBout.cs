@@ -445,6 +445,7 @@ namespace Game.FaceWorkshop
             go.transform.SetParent(transform, false);
             board = go.AddComponent<TextMeshPro>();
             if (settings.font != null) board.font = settings.font;
+            Game.Adventure.KnightSkin.Letters(board);
             board.fontSize = 6f;
             board.alignment = TextAlignmentOptions.Center;
             board.outlineWidth = 0.2f;

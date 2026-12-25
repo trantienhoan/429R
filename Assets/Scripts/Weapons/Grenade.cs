@@ -253,6 +253,7 @@ namespace Game.Weapons
                 ? Mathf.Min(BlastSkills.Values.TossHandSpeed * (grab != null ? grab.throwVelocityScale : 1f), HardThrowSpeed)
                 : HardThrowSpeed;
             if (throwSpeed < needed) return;
+            Game.Menus.TipCoach.Did(Charged ? "shake-throw" : "explosive-throw");
             if (Charged) ExplodeCharged(point, false, bomberMan);
             else
             {

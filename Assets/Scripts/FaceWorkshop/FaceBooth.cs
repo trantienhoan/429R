@@ -121,6 +121,7 @@ namespace Game.FaceWorkshop
         {
             settings = FaceWorkshopSettings.Instance;
             buttons = GetComponentsInChildren<FaceButton>(true);
+            Game.Adventure.KnightSkin.Booth(this, buttons);
             board.Dragged += OnDragged;
             board.LineDone += _ => Refresh();
             for (int i = 0; i < pressed.Length; i++) pressed[i] = true;
@@ -254,6 +255,7 @@ namespace Game.FaceWorkshop
                 stepBack = new GameObject("Step Back").AddComponent<TextMeshPro>();
                 stepBack.transform.SetParent(transform, false);
                 if (settings.font != null) stepBack.font = settings.font;
+                Game.Adventure.KnightSkin.Letters(stepBack);
                 stepBack.fontSize = 6f;
                 stepBack.alignment = TextAlignmentOptions.Center;
                 stepBack.color = new Color(1f, 0.82f, 0.25f, 1f);

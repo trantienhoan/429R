@@ -1769,6 +1769,8 @@ namespace Game.Combat
             // The Elon and Green Boong buffs: every fist flies farther by the same metres (not more for a Double Punch's
             // farther one).
             flyer.Launch(from, direction, reach + Game.Leveling.PlayerBuffs.FlyReach, hitSpeed, move, flyRadius);
+            if (move == Move.Swing) Game.Menus.TipCoach.Did("sweep-crowd");
+            else if (move == Move.Uppercut) Game.Menus.TipCoach.Did("lift-them");
             // A jab flies from where the hand stopped as far as it is big, measured now that it's sized (user, 2026-11-10:
             // "if the fist size = 15cm, then the flying fist can fly 15cm"), so Fist Size, a swollen hand and the Green
             // Boong's bigger fist take it farther; the boongs' extra reach still comes on top.

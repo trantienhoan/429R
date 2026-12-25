@@ -97,7 +97,7 @@ namespace Game.EditorTools
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             Selection.activeGameObject = menu.gameObject;
             Debug.Log("[Pause Menu Setup] Done: " + (notes.Count > 0 ? string.Join("; ", notes) : "everything was already set up") +
-                      ". Edit the tips on the Pause Menu object, then save the scene.");
+                      ". Its tips are the Tip Catalog's (Menu > Tip Cards); the ones on the Pause Menu object are for when that's off. Save the scene.");
         }
 
         private static void BuildPanel(PauseMenu menu, TMP_FontAsset font)

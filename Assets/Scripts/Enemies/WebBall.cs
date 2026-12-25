@@ -8,6 +8,9 @@ using FsmVariables = HutongGames.PlayMaker.FsmVariables;
 
 namespace Game.Enemies
 {
+    /// <summary>How a web ball ended: swatted (a fist, a held thing, a legendary shield), on the player, on scenery, or just gone.</summary>
+    public enum WebEnd { Swatted, HitPlayer, Missed, Gone }
+
     /// <summary>
     /// A spider's web shot (Spider Brain launches it). It flies with gravity (straight, with its Rigidbody's Use Gravity
     /// off: the bees' purple poison web, Bee_Poison_Sting); reaching the player's body it hurts them (Player Event, sent
@@ -100,6 +103,9 @@ namespace Game.Enemies
         private float dieAt;
         private bool done;
         private bool held;
+        // Who hears how it ends, once, and under which shot's number (Tell End; user 2026-12-24).
+        private SpiderBrain listener;
+        private int shotNumber;
 
         private void Awake()
         {
@@ -118,6 +124,7 @@ namespace Game.Enemies
         public void Hold()
         {
             held = true;
+            listener = null;
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.None;
         }
@@ -129,6 +136,7 @@ namespace Game.Enemies
         public void Launch(Vector3 velocity, Transform from)
         {
             shooter = from;
+            listener = null;
             if (held)
             {
                 held = false;
@@ -156,10 +164,32 @@ namespace Game.Enemies
             smashes = smashDamage > 0f;
         }
 
+        /// <summary>The longest it flies, in seconds.</summary>
+        public float Lifetime => lifetime;
+
+        /// <summary>
+        /// Once it's flying: it tells this spider how it ended (Web Ended), once, with the shot's number. Launching it again
+        /// forgets that.
+        /// </summary>
+        public void TellEnd(SpiderBrain who, int shot)
+        {
+            listener = who;
+            shotNumber = shot;
+        }
+
+        private void Tell(WebEnd end)
+        {
+            var who = listener;
+            listener = null;
+            if (who != null) who.WebEnded(shotNumber, end);
+        }
+
+        private void OnDestroy() => Tell(WebEnd.Gone);
+
         /// <summary>Bursts where it is, e.g. a half-made ball when its spider is interrupted.</summary>
         public void Burst()
         {
-            if (!done) Splat(transform.position, splatSound);
+            if (!done) Splat(transform.position, splatSound, WebEnd.Gone);
         }
 
         /// <summary>
@@ -207,7 +237,7 @@ namespace Game.Enemies
                 }
             }
             lastPosition = now;
-            if (Time.time >= dieAt) Splat(now, splatSound);
+            if (Time.time >= dieAt) Splat(now, splatSound, WebEnd.Gone);
         }
 
         // What it can hit: the player (any of their colliders), held weapons and fists, and solid scenery. Not its
@@ -264,12 +294,12 @@ namespace Game.Enemies
         {
             if (IsHeldOrFist(other))
             {
-                Splat(point, splatSound);
+                Splat(point, splatSound, WebEnd.Swatted);
                 return;
             }
             if (IsPlayer(other) && Game.Weapons.LegendaryGear.TryBlock(lastPosition))
             {
-                Splat(point, splatSound);
+                Splat(point, splatSound, WebEnd.Swatted);
                 return;
             }
             if (IsPlayer(other))
@@ -283,17 +313,18 @@ namespace Game.Enemies
                 if (webAdded > 0f) Game.VFX.WebOnView.ReportHit(shooter != null ? shooter.position : point);
                 PlayerWeb.Add(webAdded, webHoldTimes, webColour);
                 if (poisonSeconds > 0f && poisonPerSecond > 0f) PlayerPoison.Add(poisonPerSecond, poisonSeconds);
-                Splat(point, hitSound != null ? hitSound : splatSound);
+                Splat(point, hitSound != null ? hitSound : splatSound, WebEnd.HitPlayer);
                 return;
             }
-            Splat(point, splatSound);
+            Splat(point, splatSound, WebEnd.Missed);
         }
 
-        private void Splat(Vector3 point, AudioClip sound)
+        private void Splat(Vector3 point, AudioClip sound, WebEnd end)
         {
             done = true;
             PlaySplat(point, 1f);
             if (sound != null) AudioSource.PlayClipAtPoint(sound, point, volume);
+            Tell(end);
             Destroy(gameObject);
         }
 

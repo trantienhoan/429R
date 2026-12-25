@@ -9,6 +9,8 @@ namespace HutongGames.PlayMaker.Actions
         public override void OnEnter()
         {
             EnemyWave.Start(Fsm);
+            // (Its spiders' group starts over too: Adventure Spiders and Bees.)
+            AdventureSpidersAndBees.NewEncounter(Fsm.GameObject);
             Finish();
         }
     }
@@ -29,8 +31,24 @@ namespace HutongGames.PlayMaker.Actions
 
         public override void OnEnter()
         {
+            // The later rooms' roaches (Adventure Roaches, user 2026-12-24): made this very moment, before its Start.
+            var prefab = PrefabOf(enemy.Value);
+            AdventureRoaches.GiveRole(enemy.Value, prefab, Fsm.GameObject);
+            // ...and the early rooms' spiders join their group (Adventure Spiders and Bees, user 2026-12-24).
+            AdventureSpidersAndBees.GiveRole(enemy.Value, prefab, Fsm.GameObject);
             EnemyWave.Add(Fsm, enemy.Value);
             Finish();
+        }
+
+        // What it was made from: the prefab of this state's Create Object that stored it.
+        private UnityEngine.GameObject PrefabOf(UnityEngine.GameObject made)
+        {
+            if (made == null) return null;
+            foreach (var action in State.Actions)
+            {
+                if (action is CreateObject create && create.storeObject.Value == made) return create.gameObject.Value;
+            }
+            return null;
         }
     }
 

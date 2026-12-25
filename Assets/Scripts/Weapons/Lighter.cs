@@ -149,6 +149,7 @@ namespace Game.Weapons
             Sparks(relightSparks);
             Play(relightSound);
             SetLit(true);
+            if (grab != null && grab.isSelected) Game.Menus.TipCoach.Did("candle-out");
         }
 
         private void Awake()

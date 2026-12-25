@@ -131,6 +131,7 @@ namespace Game.Weapons
         {
             if (twoHanded == IsTwoHanded) return;
             IsTwoHanded = twoHanded;
+            if (twoHanded) Game.Menus.TipCoach.Did("two-hands");
 
             // Multiplied in and divided out, so other boosts on the same weapon (Weapon Power's boost) stay as they are.
             if (weapon != null)

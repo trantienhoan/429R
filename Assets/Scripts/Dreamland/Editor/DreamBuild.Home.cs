@@ -207,13 +207,16 @@ namespace Game.Dreamland.EditorTools
         private static GameObject Sweet(int i)
         {
             var (file, kind, colour) = Sweets[i];
-            return K.Toy("Dream_" + file, go => K.Centre(K.Model(go.transform, "Look", K.M + "Bedroom_Stuffs/" + file + ".fbx", 0.115f), false), 0.15f,
+            // The wrapped sweet (2026-12-24); its ball to hold stays the size it was with the old candies.
+            int number = int.Parse(file.Substring(6));
+            return K.Toy("Dream_" + file, go => K.Centre(K.Model(go.transform, "Look", Game.EditorTools.WrappedCandiesMenu.ModelPath(number), Game.EditorTools.WrappedCandiesMenu.DreamSize), false), 0.15f,
                 new[] { "bubble_pop_1" }, true, go =>
                 {
                     var f = go.AddComponent<DreamFood>();
                     f.kind = kind;
                     f.colour = colour;
                     go.GetComponent<DreamToy>().knockVolume = 0.12f;
+                    go.GetComponent<SphereCollider>().radius = Game.EditorTools.WrappedCandiesMenu.DreamRadius;
                 });
         }
 

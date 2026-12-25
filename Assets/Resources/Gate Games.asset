@@ -1,0 +1,189 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57f80b31c78c0374ca2f5b412237cee4, type: 3}
+  m_Name: Gate Games
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.GateGameSettings
+  gate2: 1
+  gate3: 1
+  road: 1
+  rivals:
+  - name: THE CLOWN
+    hint: He laughs when he misses. Hit him then.
+    way: 1
+    knockdowns: 1
+    size: 1
+    gloves: {r: 1, g: 0.55, b: 0.8, a: 1}
+    hat: {fileID: 0}
+    hatUp: 0.2
+    hatSize: 0.3
+    belt: {fileID: 0}
+    beltUp: 0.62
+    beltSize: 0.7
+    beltAhead: 0
+  - name: THE WALL
+    hint: Hit his body. Then his head.
+    way: 2
+    knockdowns: 1
+    size: 1.1
+    gloves: {r: 0.45, g: 0.6, b: 0.85, a: 1}
+    hat: {fileID: 0}
+    hatUp: 0.2
+    hatSize: 0.3
+    belt: {fileID: 0}
+    beltUp: 0.62
+    beltSize: 0.7
+    beltAhead: 0
+  - name: THE RABBIT
+    hint: Let him tire. Then hit.
+    way: 3
+    knockdowns: 1
+    size: 0.92
+    gloves: {r: 0.95, g: 0.95, b: 1, a: 1}
+    hat: {fileID: 0}
+    hatUp: 0.2
+    hatSize: 0.3
+    belt: {fileID: 0}
+    beltUp: 0.62
+    beltSize: 0.7
+    beltAhead: 0
+  - name: THE BRAWLER
+    hint: Lean away. Then he stumbles.
+    way: 4
+    knockdowns: 1
+    size: 1.06
+    gloves: {r: 0.85, g: 0.2, b: 0.15, a: 1}
+    hat: {fileID: 0}
+    hatUp: 0.2
+    hatSize: 0.3
+    belt: {fileID: 0}
+    beltUp: 0.62
+    beltSize: 0.7
+    beltAhead: 0
+  - name: THE TRICKSTER
+    hint: The first glove lies. Wait.
+    way: 5
+    knockdowns: 1
+    size: 1
+    gloves: {r: 0.65, g: 0.4, b: 0.95, a: 1}
+    hat: {fileID: 0}
+    hatUp: 0.2
+    hatSize: 0.3
+    belt: {fileID: 0}
+    beltUp: 0.62
+    beltSize: 0.7
+    beltAhead: 0
+  - name: THE CHAMPION
+    hint: Three knockdowns. Use it all.
+    way: 6
+    knockdowns: 3
+    size: 1.12
+    gloves: {r: 1, g: 0.8, b: 0.25, a: 1}
+    hat: {fileID: 6013149843579982991, guid: b9742c6f1f0b5d04f910f3473c873f6a, type: 3}
+    hatUp: 0.2
+    hatSize: 0.3
+    belt: {fileID: 1057300257592333056, guid: e955cf45b53a66648a77ffda609a93b0, type: 3}
+    beltUp: 0.62
+    beltSize: 0.7
+    beltAhead: 0
+  comes: 1.9
+  greets: 0.9
+  knightHealth: 120
+  healthBack: 30
+  hurts: {x: 8, y: 12, z: 22}
+  levelHurts: {x: 1, y: 1.25, z: 1.5}
+  powerHurts: 1.5
+  clubSeconds: 180
+  rebuild: 2
+  engaged: 4
+  valley:
+    racks:
+    - {x: 0, y: 5}
+    - {x: -1.9, y: 7.1}
+    - {x: 1.9, y: 7.1}
+    - {x: -5.6, y: 6.2}
+    - {x: 5.6, y: 6.2}
+    - {x: 0, y: 9}
+    - {x: -1.6, y: 6.6}
+    - {x: 1.6, y: 6.6}
+    - {x: -4.6, y: 5.4}
+    - {x: 4.6, y: 5.4}
+    - {x: -6.9, y: 3}
+    - {x: 6.9, y: 3}
+    - {x: -4.8, y: 4.8}
+    - {x: -1.6, y: 4.8}
+    - {x: 1.6, y: 4.8}
+    - {x: 4.8, y: 4.8}
+    - {x: -1.7, y: 7.8}
+    - {x: 1.7, y: 7.8}
+    preview: 3
+    group: 5
+    groupEvery: 5
+    spitAfter: 0.9
+    edgeAhead: 8
+    lateSeconds: 60
+    blackWarning: 2
+    blackAtLeast: 0
+    rim: {fileID: 2100000, guid: bc9851ce3bdedc745bd1e83d25654119, type: 2}
+    lines: {fileID: 2100000, guid: 31ec0b79b1a2b494e80a423618d113cf, type: 2}
+    face: {fileID: 7041372134809580066, guid: 10a5d822bd9173646a2711c6531d8f1f, type: 3}
+    faceBehind: 0.35
+    crown: {fileID: 6013149843579982991, guid: b9742c6f1f0b5d04f910f3473c873f6a, type: 3}
+  bowling:
+    seconds: {x: 45, y: 55, z: 60}
+    goals:
+    - {x: 1, y: 2, z: 2}
+    - {x: 2, y: 3, z: 3}
+    - {x: 2, y: 3, z: 4}
+    waits: 6
+    between: 3.5
+    lastRoll: 6
+    throwLine: 4
+    settleMost: 4.5
+    clearSeconds: 0.7
+    stands: {x: 0.8, y: 0.05}
+    letGo: 1.5
+    goldWeight: 2.5
+    rubberKeeps: 0.95
+    splitAt: 9
+    burstReach: 1.1
+    pin: {fileID: 5391232174383080034, guid: c11ce2dd41457ac469cdf4353a7adf32, type: 3}
+    stand: {fileID: 9170722332700744238, guid: 5aab21a2391df77438cfff625adf03c0, type: 3}
+    standTop: 0.7
+    puff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+    decor:
+    - {fileID: 160406059417592091, guid: 6ec91c92533d8ee498dd2ac48e0e233d, type: 3}
+    - {fileID: 168540850116365277, guid: 380c154bc7436a045a0f995f9930042d, type: 3}
+    decorHalloween:
+    - {fileID: 6632035476070207474, guid: 34fee4553c3821a4cabf08e827483c6c, type: 3}
+    - {fileID: 5006490880930964215, guid: c759860444194d24fbb79dc9dd4a348e, type: 3}
+    decorAt:
+    - 5.5
+    - 8.5
+    - 11.5
+    decorAside: 0.75
+    pinSound: {fileID: 8300000, guid: e0223e15ca33742104b45bcfdd0445ca, type: 3}
+    pinVolume: 0.5
+  backRoad:
+    line: 1.2
+    lands: 5
+    resultsAfter: 2.2
+    part: 50
+    steer: 0.35
+    runs: 1
+    knight:
+    - {fileID: 21300000, guid: 2c0436b3c389c4a43b9dbf8ac9552157, type: 3}
+    - {fileID: 21300000, guid: 86cbe9031833caa4baaec75d15e0ee2b, type: 3}
+    - {fileID: 21300000, guid: 52558ba8d69b91a4ca2ecb2445a2b7c1, type: 3}
+    - {fileID: 21300000, guid: d9b7584b6c360414397311fb164ab6bc, type: 3}
+    knightSpeed: 6
+    trail: 9
+    trailSpeed: 1.8

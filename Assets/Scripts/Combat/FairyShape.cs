@@ -26,7 +26,15 @@ namespace Game.Combat
         // How much farther than the fist ball and the line's own width a punch still counts, in metres.
         private const float PunchSlack = 0.03f;
 
-        private enum State { Drawing, Floating, Flying, Done }
+        // A stroke too short to punch goes out this quickly.
+        private const float ShortFadeSeconds = 0.25f;
+        // The glint: how long it takes along the line, how long a rest between two, how much of the line it covers.
+        private const float GlintSeconds = 0.45f;
+        private const float GlintRest = 0.55f;
+        private const float GlintShare = 0.16f;
+        private const int GlintPoints = 6;
+
+        private enum State { Drawing, Floating, Flying, Fading, Done }
 
         private static readonly Collider[] nearby = new Collider[64];
 
@@ -42,6 +50,30 @@ namespace Game.Combat
         private Vector3 flyVelocity;
         private bool restoreVelocity;
         private static readonly List<Collider> fistColliders = new();
+        private LineRenderer glint;
+        // When the glint started its first run, or -1 while the line is too short to punch.
+        private float glintFrom = -1f;
+        // The tail's fade, shared by every shape (set again each frame it's used).
+        private static readonly Gradient tail = new();
+        private static readonly Gradient whole = new();
+        private static readonly GradientColorKey[] tailColour = { new(Color.white, 0f), new(Color.white, 1f) };
+        private static readonly GradientAlphaKey[] tailAlpha = { new(0f, 0f), new(0f, 0f), new(1f, 1f), new(1f, 1f) };
+
+        /// <summary>A finished shape was punched away.</summary>
+        public static event System.Action Punched;
+
+        /// <summary>A shape long enough to punch was finished (false), or went out with nobody punching it (true).</summary>
+        public static event System.Action<bool> Drawn;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Punched = null;
+            Drawn = null;
+        }
+
+        /// <summary>What it would hurt now without Seed Power: 0 while it's too short to punch.</summary>
+        public int Worth => settings != null && length >= settings.MinShapeLength ? settings.ShapeDamage(length) : 0;
 
         /// <summary>How much more line it may still take, in metres.</summary>
         public float InkLeft => settings != null ? settings.Ink - length : 0f;
@@ -85,14 +117,18 @@ namespace Game.Combat
         public void Finish()
         {
             if (state != State.Drawing) return;
+            since = Time.time;
             if (length < settings.MinShapeLength)
             {
-                state = State.Done;
-                Destroy(gameObject);
+                // Too short: it goes out quietly.
+                var looks = HandsFeedbackSettings.I;
+                bool quiet = looks != null && looks.drawingTail && points.Count > 1;
+                state = quiet ? State.Fading : State.Done;
+                if (!quiet) Destroy(gameObject);
                 return;
             }
             state = State.Floating;
-            since = Time.time;
+            Drawn?.Invoke(false);
         }
 
         private void MakeLine()
@@ -110,16 +146,70 @@ namespace Game.Combat
             line.startColor = line.endColor = Color.white;
         }
 
+        // A white glint runs along a line that can be punched: once as it gets long enough, then again and again while it
+        // floats. A short bright piece on top of the line, nothing that can be hit.
+        private void Glint()
+        {
+            var looks = HandsFeedbackSettings.I;
+            bool usable = (state == State.Drawing || state == State.Floating) && length >= settings.MinShapeLength;
+            float at = -1f;
+            if (looks != null && looks.drawingGlint && usable)
+            {
+                if (glintFrom < 0f) glintFrom = Time.time;
+                float age = Time.time - glintFrom;
+                if (state == State.Floating) age = Mathf.Repeat(Time.time - since, GlintSeconds + GlintRest);
+                if (age < GlintSeconds) at = age / GlintSeconds;
+                // None on the way out.
+                if (state == State.Floating && Time.time - since > settings.ShapeSeconds - FadeSeconds) at = -1f;
+            }
+            if (at < 0f)
+            {
+                if (glint != null && glint.enabled) glint.enabled = false;
+                return;
+            }
+            if (glint == null)
+            {
+                glint = looks.MakeLine("Glint", transform, settings.LineWidth * 0.75f);
+                glint.positionCount = GlintPoints;
+                glint.widthCurve = new AnimationCurve(new Keyframe(0f, 0.1f), new Keyframe(0.7f, 1f), new Keyframe(1f, 0.3f));
+            }
+            glint.enabled = true;
+            float covers = length * GlintShare, start = at * (length + covers) - covers;
+            for (int i = 0; i < GlintPoints; i++)
+                glint.SetPosition(i, Along(Mathf.Clamp(start + covers * i / (GlintPoints - 1), 0f, length)));
+        }
+
+        // The point this many metres along the line (its own space).
+        private Vector3 Along(float metres)
+        {
+            for (int i = 1; i < points.Count; i++)
+            {
+                float step = (points[i] - points[i - 1]).magnitude;
+                if (metres <= step && step > 0f) return Vector3.Lerp(points[i - 1], points[i], metres / step);
+                metres -= step;
+            }
+            return points[points.Count - 1];
+        }
+
         private void Update()
         {
+            Glint();
             switch (state)
             {
+                case State.Fading:
+                    float gone = Time.time - since;
+                    line.startColor = line.endColor = new Color(1f, 1f, 1f, Mathf.Clamp01(1f - gone / ShortFadeSeconds));
+                    if (gone < ShortFadeSeconds) break;
+                    state = State.Done;
+                    Destroy(gameObject);
+                    break;
                 case State.Floating:
                     float age = Time.time - since;
-                    Fade(age, settings.ShapeSeconds);
+                    if (!Tail(age)) Fade(age, settings.ShapeSeconds);
                     if (age >= settings.ShapeSeconds)
                     {
                         state = State.Done;
+                        Drawn?.Invoke(true);
                         Destroy(gameObject);
                         return;
                     }
@@ -135,6 +225,25 @@ namespace Game.Combat
                     }
                     break;
             }
+        }
+
+        // Floating, its last Fade Seconds: it goes out from where it was started to where it ended. False: not with this look.
+        private bool Tail(float age)
+        {
+            var looks = HandsFeedbackSettings.I;
+            if (looks == null || !looks.drawingTail) return false;
+            float left = Mathf.Clamp01((settings.ShapeSeconds - age) / FadeSeconds);
+            if (left >= 1f) return true;
+            const float soft = 0.25f;
+            float edge = (1f - left) * (1f + soft);
+            // (Its start is out at 'edge - soft' along the line, still whole from 'edge' on.)
+            tailAlpha[2] = new GradientAlphaKey(edge <= 1f ? 1f : Mathf.Clamp01((1f - edge + soft) / soft), Mathf.Clamp01(edge));
+            tailAlpha[0] = new GradientAlphaKey(edge >= soft ? 0f : 1f - edge / soft, 0f);
+            tailAlpha[1] = new GradientAlphaKey(tailAlpha[0].alpha, Mathf.Clamp01(edge - soft));
+            tailAlpha[3] = new GradientAlphaKey(tailAlpha[2].alpha, 1f);
+            tail.SetKeys(tailColour, tailAlpha);
+            line.colorGradient = tail;
+            return true;
         }
 
         // Thinner and fainter over the last Fade Seconds of its life.
@@ -181,6 +290,9 @@ namespace Game.Combat
         {
             state = State.Flying;
             since = Time.time;
+            Punched?.Invoke();
+            // Whole again, if its tail was going out.
+            line.colorGradient = whole;
             line.startColor = line.endColor = Color.white;
             line.widthMultiplier = settings.LineWidth;
             gameObject.tag = "Weapon";

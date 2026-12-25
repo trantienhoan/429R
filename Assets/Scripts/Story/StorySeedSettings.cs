@@ -155,9 +155,13 @@ namespace Game.Story
         public AudioClip Voice => voice;
         public float VoiceVolume => voiceVolume;
 
-        /// <summary>The voice or one of its other takes, at random (null when there are none).</summary>
+        /// <summary>
+        /// One of the "please find me" takes at random. None once this save slot has beaten the final boss: she is free then
+        /// (user 2026-12-24).
+        /// </summary>
         public AudioClip RandomVoice()
         {
+            if (Game.Saving.Unlocks.Has(StoryStart.BossBeaten)) return null;
             int count = voice != null ? 1 : 0;
             if (moreVoices != null) foreach (var take in moreVoices) if (take != null) count++;
             if (count == 0) return null;

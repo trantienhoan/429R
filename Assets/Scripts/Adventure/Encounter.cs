@@ -135,7 +135,7 @@ namespace Game.Adventure
             // (One whose goal is the pumpkin itself: only when it is what broke, not a game over or a quit.)
             if (broken && Goal == 0 && !GaveUp) Won = true;
             StepAside();
-            if (Won && broken) RoomReward.Pay(Variant);
+            if (Won && broken) RoomReward.Pay(Variant, "encounter won");
         }
 
         /// <summary>The room is being cleared (or another starts): all of it goes. Puff: with one at each thing.</summary>
@@ -289,19 +289,30 @@ namespace Game.Adventure
         }
     }
 
-    /// <summary>A hat's reward: candies straight into the pocket, once a run for each room.</summary>
+    /// <summary>
+    /// A hat's reward: Wraps straight into the pocket and real candies to eat, once a run for each room (Wrap Pay). What the sign
+    /// promises and what is paid are the same numbers (Adventure Settings, Rewards). The receipt, the chest and the candies come
+    /// when the Wraps really went in (Reward Show).
+    /// </summary>
     public static class RoomReward
     {
-        public static void Pay(AdventureSettings.Variant variant)
+        private const string Keys = "room.";
+
+        public static string KeyOf(string room) => Keys + room;
+        public static bool IsRoom(string key) => key != null && key.StartsWith(Keys, StringComparison.Ordinal);
+
+        /// <summary>What this room still pays this run. Nothing once it's paid (or owed): not promised again.</summary>
+        public static (int wraps, int candies) Left(AdventureSettings.Variant variant) =>
+            variant == null || AdventureSettings.I == null || WrapPay.Taken(KeyOf(variant.room)) ? (0, 0) : AdventureSettings.I.rewards.Of(variant);
+
+        public static void Pay(AdventureSettings.Variant variant, string source)
         {
-            if (variant == null || variant.candies <= 0 || !AdventureRun.Settle("room." + variant.room)) return;
-            var offers = AdventureSettings.I.offers;
-            var inventory = Game.Inventory.PlayerInventory.Instance;
-            int got = inventory != null && offers.candy != null ? inventory.Add(offers.candy, variant.candies) : 0;
-            Debug.Log($"[Adventure] {variant.id} won: {got} of {variant.candies} candies.");
-            var at = Camera.main != null ? Camera.main.transform.position : Vector3.up;
-            TrialSound.Play(offers.paidSound, at, 0.8f);
-            Encounter.Say($"+{variant.candies} CANDIES", "Straight into your pocket.");
+            if (variant == null) return;
+            WrapPay.Pay(KeyOf(variant.room), AdventureSettings.I.rewards.Of(variant).wraps, variant.id, source);
         }
+
+        /// <summary>The sign's words: "+15 WRAPS", and the candies to eat on their own line.</summary>
+        public static string WrapsLine(int wraps) => wraps > 0 ? $"+{wraps} WRAPS" : "";
+        public static string CandiesLine(int candies) => candies > 0 ? $"+{candies} {(candies == 1 ? "CANDY" : "CANDIES")} TO EAT" : "";
     }
 }

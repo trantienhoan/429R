@@ -13,7 +13,9 @@ namespace Game.Adventure
     public static class GatePicker
     {
         private const int APage = 6;
-        private static readonly Color Warm = new(0.36f, 0.22f, 0.08f), Cool = new(0.12f, 0.26f, 0.42f);
+        public const float CardGlow = 2.2f;
+        private const float CardRock = 35f;
+        private static readonly Color Cool = new(0.12f, 0.26f, 0.42f);
 
         private static ChoiceBoard board;
         private static object asker;
@@ -36,7 +38,13 @@ namespace Game.Adventure
         /// the demo's end.
         /// </summary>
         public static bool Asks(int gate) => gate > 0 && AdventureSettings.On && AdventureSettings.I.gates.picker && !Steam.DemoBuild.IsDemo &&
-                                             !FreePlay.On && AdventureSettings.I.gates.For(gate).Any();
+                                             !FreePlay.On;
+
+        /// <summary>
+        /// Its old challenge is gone (user, 2026-12-25): when it can't ask, nothing starts, whatever is switched off. (The demo's
+        /// circle isn't a gate: it leads to the demo's end.)
+        /// </summary>
+        public static bool Retired(int gate) => gate > 0 && !Steam.DemoBuild.IsDemo;
 
         /// <summary>
         /// Opens it. Start: what the gate did before. Back: where a Free Play game brings the player back to, outside the circle.
@@ -65,59 +73,64 @@ namespace Game.Adventure
             challenge = null;
         }
 
-        private static void First(int gate)
+        private static void First(int gate) => Range(gate);
+
+        // Gate 1's slime field: its two games and BACK, on one board. Defend the Pot is retired (user, 2026-12-25: "Remove all
+        // legacy gate challenges and their entrances. Do not relocate them."): a gate with nothing on is closed for now.
+        private static void Range(int gate)
         {
-            var set = AdventureSettings.I.gates;
-            var games = set.For(gate).ToList();
-            var main = set.FindChallenge(gate);
-            var choices = new List<ChoiceBoard.Choice>
+            var games = AdventureSettings.I.gates.For(gate).ToList();
+            string why = FreePlay.WhyNot();
+            var choices = games.Select(a =>
             {
-                new() { id = "challenge", title = main != null ? main.title : "CHALLENGE", line = main != null ? main.line : "", tag = main != null ? main.gives : "SEED PIECES", model = main?.model, colour = Warm },
-                new() { id = "free", title = "FREE PLAY", line = games.Count == 1 ? Nice(games[0].title) : games.Count + " games to pick from", tag = "JUST FOR FUN", model = set.freeLook, colour = Cool },
-            };
-            string lastId = FreePlayBests.LastAt(gate);
-            var last = lastId != null ? games.Find(a => a.id == lastId) : null;
-            if (last != null) choices.Add(new ChoiceBoard.Choice { id = "last", title = last.title, line = "The last one again.", tag = "JUST FOR FUN", model = last.model, colour = Cool });
-            choices.Add(new ChoiceBoard.Choice { id = "no", title = "NOT NOW", small = true });
-            board = ChoiceBoard.Open("GATE " + gate, "Free Play gives nothing and costs nothing.", choices, id =>
+                string best = FreePlayBests.BestLine(a);
+                return new ChoiceBoard.Choice { id = a.id, title = a.title, line = a.line, tag = best.Length > 0 ? best : a.time, model = a.model, colour = Cool };
+            }).ToList();
+            choices.Add(new ChoiceBoard.Choice { id = "no", title = "BACK", small = true });
+            board = ChoiceBoard.Open(gate == 2 ? "BOXING CLUB" : gate == 3 ? "WINTER SPORTS CLUB" : "SLIME RANGE",
+                games.Count == 0 ? "Closed for now." : "Just for fun.", choices, id =>
             {
-                switch (id)
-                {
-                    case "challenge":
-                        var go = challenge;
-                        Forget();
-                        go?.Invoke();
-                        break;
-                    case "free":
-                        Games(gate, 0, Start, () => First(gate));   // (another board takes its place)
-                        break;
-                    case "last":
-                        Start(last);
-                        break;
-                    default:
-                        Forget();
-                        break;
-                }
+                if (id == "no") Forget();
+                else Start(games.Find(a => a.id == id));
                 return true;
             });
-            if (GameStages.ActiveState() != "Stage 1 - The Start") board.Allow("challenge", false, "NOT YET");
-            string why = FreePlay.WhyNot();
+            // (A dark weapon on a dark card: lit by its own colours.)
+            Light(board);
+            if (games.Count == 0) return;
             if (why == null)
             {
-                // Its corner: the medals, and one bang on the pan for the last game (or the first there is).
-                var again = last ?? games[0];
+                string lastId = FreePlayBests.LastAt(gate);
+                var again = games.Find(a => a.id == lastId) ?? games[0];
                 GateLobby.Open(gate, board, "BANG IT: " + again.title, () => Bang(again, Start));
                 return;
             }
-            board.Allow("free", false);
-            board.Allow("last", false);
+            foreach (var a in games) board.Allow(a.id, false);
+            board.Say("Not now.");
             Debug.Log("[Free Play] Not now: " + why + ".");
+        }
+
+        /// <summary>A board's models shine by themselves and rock with their front to the player.</summary>
+        public static void Light(ChoiceBoard board)
+        {
+            foreach (var look in board.GetComponentsInChildren<ModelLook>(true))
+            {
+                look.Glow(CardGlow);
+                // (A thin one like the bow leans on its card and stays so.)
+                if (look.Turn <= 0f) continue;
+                look.Face = look.Deep ? 90f : 0f;
+                look.Rock = CardRock;
+            }
         }
 
         // The gate's games, six a page.
         private static void Games(int gate, int page, Action<AdventureSettings.Activity> picked, Action back)
         {
             var all = AdventureSettings.I.gates.For(gate).ToList();
+            if (all.Count == 0)
+            {
+                picked(null);
+                return;
+            }
             int pages = Mathf.Max(1, (all.Count + APage - 1) / APage);
             page %= pages;
             var choices = all.Skip(page * APage).Take(APage).Select(a =>
@@ -167,8 +180,6 @@ namespace Game.Adventure
                 picked(a);
             }, null);
         }
-
-        private static string Nice(string title) => title.Length < 2 ? title : title[0] + title.Substring(1).ToLowerInvariant();
 
         /// <summary>
         /// Where a game brings the player back to: Metres from a circle's middle towards the rooftop's, on the floor.

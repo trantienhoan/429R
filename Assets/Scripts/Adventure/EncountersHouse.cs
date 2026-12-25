@@ -145,7 +145,12 @@ namespace Game.Adventure
                 {
                     bees = true;
                     Say("BEES!", "One swarm. No more.");
-                    for (int i = 0; i < Variant.bees; i++) Enemy(Set.bee, Quaternion.Euler(0f, i * 360f / Variant.bees, 0f) * Vector3.forward * (Half * 0.6f));
+                    for (int i = 0; i < Variant.bees; i++)
+                    {
+                        var bee = Enemy(Set.bee, Quaternion.Euler(0f, i * 360f / Variant.bees, 0f) * Vector3.forward * (Half * 0.6f));
+                        // They dive one at a time (Adventure Spiders and Bees): before their Start.
+                        Game.Enemies.AdventureSpidersAndBees.GiveBeeRole(bee, Set.bee, gameObject);
+                    }
                 }
                 yield return null;
             }

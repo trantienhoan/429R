@@ -33,6 +33,21 @@ namespace Game.EditorTools
         [MenuItem(Root + "Set Up Assets", false, 1)]
         private static void SetUpMenu() => SetUp();
 
+        [MenuItem(Root + "Set Up Room Rewards", false, 2)]
+        private static void SetUpRewardsMenu() => SetUpRewardsOnly();
+
+        /// <summary>Only the rewards' empty slots (the chest's look, the six candies): nothing else in the asset is touched.</summary>
+        public static string SetUpRewardsOnly()
+        {
+            var report = new StringBuilder(Tag + " Set Up Room Rewards:\n");
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return Log(report.Append("  not in Play mode.").ToString());
+            var set = Load();
+            SetUpRewards(set, report);
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssetIfDirty(set);
+            return Log(report.ToString());
+        }
+
         [MenuItem(Root + "Off (The Game As It Was)", false, 20)]
         public static void Off() => Switch(AdventureSettings.Availability.Off);
 
@@ -103,6 +118,7 @@ namespace Game.EditorTools
 
             SetUpGates(set, report);
             SetUpRooms(set, report);
+            SetUpRewards(set, report);
             SetUpGames(set, report);
 
             var b = set.boards;
@@ -113,6 +129,70 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
             report.Append($"  the switch: {set.where}.");
             return Log(report.ToString());
+        }
+
+        // ------------------------------------------------------------------------------------------------ what rooms pay
+
+        private const string ChestSource = Items + "Chest/Treasure_Chest_and_Seed.prefab";
+        private const string ChestLook = Items + "Chest/Reward_Chest_Look.prefab";
+
+        private static void SetUpRewards(AdventureSettings set, StringBuilder report)
+        {
+            var w = set.rewards;
+            if (w.chestLook == null)
+            {
+                w.chestLook = MakeChestLook(report);
+                if (w.chestLook != null) report.AppendLine("  + the reward chest's look: " + ChestLook);
+            }
+            // (Always the six in the game, never a retired one.)
+            var six = Game.Inventory.CandyKinds.Paths.Select(AssetDatabase.LoadAssetAtPath<GameObject>).Where(c => c != null).ToArray();
+            if (six.Length == Game.Inventory.CandyKinds.Numbers.Length && !six.SequenceEqual(w.candies ?? new GameObject[0]))
+            {
+                w.candies = six;
+                report.AppendLine("  + the six candies to eat");
+            }
+        }
+
+        // The seed chest's model with its lid's animation, and nothing else of it: no FSM, no seed, no colliders, no body, no
+        // particles.
+        private static GameObject MakeChestLook(StringBuilder report)
+        {
+            var made = AssetDatabase.LoadAssetAtPath<GameObject>(ChestLook);
+            if (made != null) return made;
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(ChestSource);
+            var lid = source != null ? source.GetComponentInChildren<Animator>(true) : null;
+            if (lid == null)
+            {
+                report.AppendLine("  ! no chest with an Animator in " + ChestSource);
+                return null;
+            }
+            var root = new GameObject("Reward_Chest_Look");
+            var copy = Object.Instantiate(lid.gameObject, root.transform, false);
+            copy.name = lid.name;
+            copy.transform.localPosition = Vector3.zero;
+            copy.SetActive(true);
+            foreach (var t in copy.GetComponentsInChildren<Transform>(true).Reverse().ToArray())
+            {
+                if (t == null) continue;
+                bool shows = t.GetComponentsInChildren<Renderer>(true).Any(r => r is MeshRenderer or SkinnedMeshRenderer);
+                if (t != copy.transform && !shows && t.GetComponentsInParent<Animator>(true).Length > 0 && t.GetComponent<ParticleSystem>() != null)
+                {
+                    Object.DestroyImmediate(t.gameObject);
+                    continue;
+                }
+                // (Twice: some can only go after what needs them.)
+                for (int round = 0; round < 2; round++)
+                    foreach (var part in t.GetComponents<Component>())
+                        if (part != null && part is not (Transform or MeshFilter or MeshRenderer or SkinnedMeshRenderer or Animator)) Object.DestroyImmediate(part);
+            }
+            foreach (var r in copy.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            made = PrefabUtility.SaveAsPrefabAsset(root, ChestLook);
+            Object.DestroyImmediate(root);
+            return made;
         }
 
         // ------------------------------------------------------------------------------------------------ the gates
@@ -365,12 +445,12 @@ namespace Game.EditorTools
             Fill(ref w.freezeSound, Sfx + "Clear,_resonant_bell_2.wav", report);
             Fill(ref w.bubblePop, "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Circle_Puff.prefab", report);
             Fill(ref w.bubbleSound, Sfx + "bubble_pop_1.wav", report);
-            Power_(w, report, RunPowers.Chain, "CHAIN ZAP", "Spark hits one nearby bug.", "Candy_1", new Color(0.4f, 0.29f, 0.03f));
-            Power_(w, report, RunPowers.Freeze, "DEEP FREEZE", "Hit a bug 3 times quickly to freeze it.", "Candy_2", new Color(0.07f, 0.32f, 0.58f));
-            Power_(w, report, RunPowers.Push, "BIG SHOVE", "Knock small bugs farther away.", "Candy_4", new Color(0.56f, 0.2f, 0.05f));
-            Power_(w, report, RunPowers.Bubble, "BUBBLE", "Blocks a hit. Recharges in 25s.", "Candy_5", new Color(0.03f, 0.38f, 0.34f));
-            Power_(w, report, RunPowers.Magnet, "CANDY MAGNET", "Pull nearby sweets to you.", "Candy_7", new Color(0.38f, 0.14f, 0.52f));
-            Power_(w, report, RunPowers.Heal, "SWEET HEART", "Candy heals 50% more.", "Candy_8", new Color(0.58f, 0.1f, 0.28f));
+            Power_(w, report, RunPowers.Chain, "CHAIN ZAP", "Spark hits one nearby bug.", new Color(0.4f, 0.29f, 0.03f));
+            Power_(w, report, RunPowers.Freeze, "DEEP FREEZE", "Hit a bug 3 times quickly to freeze it.", new Color(0.07f, 0.32f, 0.58f));
+            Power_(w, report, RunPowers.Push, "BIG SHOVE", "Knock small bugs farther away.", new Color(0.56f, 0.2f, 0.05f));
+            Power_(w, report, RunPowers.Bubble, "BUBBLE", "Blocks a hit. Recharges in 25s.", new Color(0.03f, 0.38f, 0.34f));
+            Power_(w, report, RunPowers.Magnet, "CANDY MAGNET", "Pull nearby sweets to you.", new Color(0.38f, 0.14f, 0.52f));
+            Power_(w, report, RunPowers.Heal, "SWEET HEART", "Candy heals 50% more.", new Color(0.58f, 0.1f, 0.28f));
         }
 
         // One variant: added when its id isn't there yet; one that is keeps its words and numbers.
@@ -389,7 +469,7 @@ namespace Game.EditorTools
             Fill(ref v.look, look, report);
         }
 
-        private static void Power_(AdventureSettings.Powers w, StringBuilder report, string id, string title, string line, string candy, Color colour)
+        private static void Power_(AdventureSettings.Powers w, StringBuilder report, string id, string title, string line, Color colour)
         {
             var p = w.Find(id);
             if (p == null)
@@ -398,7 +478,12 @@ namespace Game.EditorTools
                 w.list = w.list.Append(p).ToArray();
                 report.AppendLine($"  Magic candy: {id}");
             }
-            Fill(ref p.model, Break + candy + ".prefab", report);
+            // The magic candies have models of their own (2026-12-24, docs/candy-art). Before, a card showed a candy to eat: that
+            // one is changed for its own; a model picked by hand stays.
+            string now = p.model != null ? AssetDatabase.GetAssetPath(p.model) : "";
+            if (now.Length > 0 && now == WrappedCandiesMenu.OldPreviewPath(id)) p.model = null;
+            else if (now.Length > 0 && now != WrappedCandiesMenu.PreviewPath(id)) report.AppendLine($"  Magic candy {id}: shows {now} (picked by hand, kept)");
+            Fill(ref p.model, WrappedCandiesMenu.PreviewPath(id), report);
         }
 
         private static void All<T>(ref T[] slot, StringBuilder report, params string[] paths) where T : Object

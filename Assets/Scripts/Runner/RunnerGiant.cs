@@ -32,6 +32,8 @@ namespace Game.Runner
             Landing,
             Eating,
             Caught,
+            Over,
+            Happy,
         }
 
         [Header("Look")]
@@ -234,6 +236,12 @@ namespace Game.Runner
                     at.y = spot.y + 4f * h * u * (1f - u);
                     transform.position = at;
                     Shape(new Vector3(0.9f, 1.14f, 0.9f));
+                    // The playful catch: this hop would come down on them, so it goes over their head instead.
+                    if (u >= 0.5f && runner.Playful && runner.CanCatch && runner.PlayerWithin(to - runner.PlayerVelocity * ((1f - u) * stepSeconds), radius + catchReach))
+                    {
+                        runner.Catch();
+                        break;
+                    }
                     if (u >= 1f) Landed(false);
                     break;
                 }
@@ -251,6 +259,28 @@ namespace Game.Runner
                 case Step.Caught:
                     Settle(Mathf.Clamp01(u * 2f));
                     break;
+                case Step.Over:
+                {
+                    var at = Vector3.Lerp(from, to, u);
+                    at.y = Mathf.Lerp(from.y, spot.y, u) + 4f * OverHeight * u * (1f - u);
+                    transform.position = at;
+                    FacePlayer(12f);
+                    Shape(new Vector3(0.9f, 1.14f, 0.9f));
+                    if (u >= 1f) DownInFront();
+                    break;
+                }
+                case Step.Happy:
+                {
+                    // Little hops on the spot: it has won, and it is pleased.
+                    float hop = Mathf.Abs(Mathf.Sin(u * 2f * Mathf.PI));
+                    transform.position = spot + Vector3.up * (0.3f * hop);
+                    Shape(new Vector3(1.06f - 0.12f * hop, 0.92f + 0.16f * hop, 1.06f - 0.12f * hop));
+                    FacePlayer(4f);
+                    if (u < 1f) break;
+                    if (hasLaugh) animator.SetTrigger(LaughTrigger);
+                    Go(Step.Happy, HappySeconds);
+                    break;
+                }
             }
             if (hasWalking) animator.SetBool(WalkingBool, false);
         }
@@ -307,6 +337,35 @@ namespace Game.Runner
         {
             if (voice != null && roar != null) voice.PlayOneShot(roar, roarVolume);
             if (hasLaugh) animator.SetTrigger(LaughTrigger);
+        }
+
+        private const float OverHeight = 5f, OverSeconds = 1f, HappySeconds = 1.6f;
+
+        /// <summary>The playful catch: high over the player's head and down in front of them, where it laughs.</summary>
+        public void HopOver(Vector3 front)
+        {
+            from = transform.position;
+            to = new Vector3(front.x, spot.y, front.z);
+            if (growl != null && voice != null) voice.PlayOneShot(growl, growlVolume);
+            Go(Step.Over, OverSeconds);
+        }
+
+        private void DownInFront()
+        {
+            spot = to;
+            transform.position = to;
+            if (voice != null && thud != null) voice.PlayOneShot(thud, thudVolume);
+            foreach (var effect in landEffects)
+                if (effect != null) EffectPool.Play(effect, to + Vector3.up * 0.1f, landEffectSize);
+            // (Whatever stood there is eaten, and candies fly.)
+            runner.EatBarrels(to, to, radius + 0.3f, mouth != null ? mouth : transform);
+            if (voice != null && nom != null) voice.PlayOneShot(nom, nomVolume);
+            var at = mouth != null ? mouth.position : to + Vector3.up * radius;
+            foreach (var effect in eatEffects)
+                if (effect != null) EffectPool.Play(effect, at, eatEffectSize);
+            if (jiggle != null) jiggle.Hit(1f);
+            if (hasLaugh) animator.SetTrigger(LaughTrigger);
+            Go(Step.Happy, HappySeconds);
         }
 
         /// <summary>It gives up (the player went back to the rooftop): a puff, and it's gone.</summary>
@@ -391,7 +450,7 @@ namespace Game.Runner
         private void LateUpdate()
         {
             if (runner == null || bodyBlock <= 0f) return;
-            if (Now == Step.Off || Now == Step.Dropping || Now == Step.Flying || Now == Step.Caught) return;
+            if (Now == Step.Off || Now == Step.Dropping || Now == Step.Flying || Now is Step.Caught or Step.Over) return;
             if (origin == null) origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
             if (origin == null || origin.Camera == null) return;
             var head = origin.Camera.transform.position;

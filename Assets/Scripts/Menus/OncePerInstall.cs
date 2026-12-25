@@ -45,6 +45,17 @@ namespace Game.Menus
                 signs.Decide();
         }
 
+        private void Awake()
+        {
+            if (key != "WalkTutorialSigns") return;
+            foreach (var canvas in GetComponentsInChildren<Canvas>(true))
+            {
+                var line = canvas.transform.Find("Line")?.GetComponent<TMPro.TMP_Text>();
+                TipBoard.DressSign((RectTransform)canvas.transform, line, false);
+                foreach (var picture in canvas.GetComponentsInChildren<UnityEngine.UI.RawImage>(true)) TutorialPictures.Dress(picture);
+            }
+        }
+
         private void OnEnable() => Decide();
 
         private void Decide()

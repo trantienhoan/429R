@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Clover429;
 using Game.Bonus;
 using TMPro;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace Game.Adventure
     /// - A choice with no way back asks SURE? and wants a second press.
     /// - One press is one choice: once taken, everything else on it is dead.
     /// - Only one is open at a time; it hides while the pause menu or a notice is up.
+    /// - It wears the Clover look (Clover Look.asset; off: the plain look it had before).
     /// </summary>
     public class ChoiceBoard : MonoBehaviour
     {
@@ -28,7 +30,9 @@ namespace Game.Adventure
             // What it gives or whether it counts ("Campaign rewards", "Practice: nothing counts").
             public string tag = "";
             public GameObject model;
-            // A small white sign in the card's corner, next to the model.
+            // Instead of a model: the shop's green Wrap, drawn (it gives Wraps, nothing to eat).
+            public bool wrap;
+            // A small white sign on the card, shown when it has no model (a magic candy wears its sign itself).
             public Sprite sign;
             // Asks this and wants a second press ("SURE?"). Null: one press.
             public string sure;
@@ -41,6 +45,11 @@ namespace Game.Adventure
         public static ChoiceBoard Current { get; private set; }
         public static bool IsOpen => Current != null;
 
+        // A magic candy rocks this many degrees to each side (user 2026-12-24), so the sign on it can always be read.
+        private const float CandyRock = 25f;
+        // ... and glows by this share of its colours, so it isn't dim beside the bright board (user 2026-12-24). The candy's own
+        // material has 0.13; from about 0.45 the yellow and the blue wash out in a bright room.
+        private const float CandyGlow = 0.35f;
         private const float Pad = 18f, Gap = 14f, CardWidth = 224f, PictureHeight = 118f, CardHeight = 240f, SmallHeight = 58f;
         private const float TitleSize = 34f, LineSize = 24f, LineStep = 30f;
 
@@ -49,7 +58,21 @@ namespace Game.Adventure
         private float picture = PictureHeight, cardHigh = CardHeight;
         private RectTransform panel;
         private TMP_Text titleText, lineText;
-        private readonly List<(Choice choice, Button button, Image face, TMP_Text label, Color colour)> made = new();
+        private readonly List<Made> made = new();
+
+        // A card or a button on it. Face: the old look's. On, touch, line and warning: the Clover look's.
+        private class Made
+        {
+            public Choice choice;
+            public Button button;
+            public Image face;
+            public TMP_Text label, line;
+            public Color colour;
+            public RectTransform on;
+            public CloverTouch touch;
+            public GameObject warning;
+        }
+
         private Func<string, bool> picked;
         private float openedAt, sureUntil;
         private Choice sure;
@@ -59,6 +82,11 @@ namespace Game.Adventure
         private Vector3 at;
         private bool placed;
         private float awaySince = -1f;
+
+        /// <summary>Where it is, for what must not hide it (a receipt): its middle, and the height of its top edge.</summary>
+        public bool Placed => placed && panel != null && panel.gameObject.activeSelf;
+        public Vector3 Middle => transform.position;
+        public float Top => transform.position.y + panel.rect.height * look.scale * 0.5f;
 
         public IReadOnlyList<string> Ids => made.ConvertAll(m => m.choice.id);
         public string Title => titleText != null ? titleText.text : "";
@@ -89,7 +117,9 @@ namespace Game.Adventure
         /// <summary>Other words under the title.</summary>
         public void Say(string line)
         {
-            if (lineText != null) lineText.text = line;
+            if (lineText == null) return;
+            lineText.text = CloverLook.Safe(lineText.font, line);
+            if (CloverLook.On && panel != null) Across(panel.sizeDelta.x - 2f * Side);
         }
 
         /// <summary>Shuts a choice off (it stays, dimmed), or on again; Label: other words on it.</summary>
@@ -99,6 +129,7 @@ namespace Game.Adventure
             {
                 if (m.choice.id != id) continue;
                 m.button.interactable = on;
+                if (m.touch != null) m.touch.Refresh();
                 if (label != null)
                 {
                     m.choice.title = label;
@@ -135,7 +166,7 @@ namespace Game.Adventure
                     // (The same finger still on it isn't the second press.)
                     openedAt = Time.unscaledTime;
                     m.label.text = m.choice.sure;
-                    m.face.color = look.sure;
+                    Asking(m, true);
                     return true;
                 }
                 taken = true;
@@ -162,8 +193,20 @@ namespace Game.Adventure
             foreach (var m in made)
             {
                 m.label.text = m.choice.title;
-                m.face.color = m.colour;
+                Asking(m, false);
             }
+        }
+
+        private void Asking(Made m, bool sure)
+        {
+            if (m.touch == null)
+            {
+                m.face.color = sure ? look.sure : m.colour;
+                return;
+            }
+            m.touch.Sure = sure;
+            if (m.warning != null) m.warning.SetActive(sure);
+            if (m.line != null) m.line.text = sure ? "Press again." : m.choice.line;
         }
 
         private Vector3 Eyes()
@@ -241,7 +284,12 @@ namespace Game.Adventure
             var cards = new List<Choice>();
             var small = new List<Choice>();
             foreach (var c in choices) (c.small ? small : cards).Add(c);
-            if (cards.TrueForAll(c => c.model == null))
+            if (CloverLook.On)
+            {
+                BuildClover(title, line, cards, small);
+                return;
+            }
+            if (cards.TrueForAll(c => c.model == null && !c.wrap))
             {
                 picture = 8f;
                 cardHigh = CardHeight - PictureHeight + picture;
@@ -307,20 +355,38 @@ namespace Game.Adventure
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
                 // A little out of the card, towards the eyes.
                 rect.anchoredPosition3D = new Vector3(0f, -PictureHeight * 0.5f - 2f, -0.055f / look.scale);
-                ModelLook.Make(c.model, holder.transform, PictureHeight * 0.86f * look.scale, card: true);
-                if (c.sign != null)
-                {
-                    var sign = WorldUI.CreateImage("Sign", face.transform, Color.white);
-                    sign.sprite = c.sign;
-                    WorldUI.Place(sign, 8f, 8f, 46f, 46f);
-                }
+                var shown = ModelLook.Make(c.model, holder.transform, PictureHeight * 0.86f * look.scale, card: true);
+                if (c.sign != null && shown != null) Liven(shown);
+            }
+            else if (c.wrap) Wrap(face.transform, -PictureHeight * 0.5f - 2f);
+            // (Only for a power without a model: a magic candy wears its sign itself.)
+            else if (c.sign != null)
+            {
+                var sign = WorldUI.CreateImage("Sign", face.transform, Color.white);
+                sign.sprite = c.sign;
+                WorldUI.Place(sign, 8f, 8f, 46f, 46f);
             }
             Note(c, face, label);
         }
 
+        // The green Wrap where a model would stand.
+        private static void Wrap(Transform face, float down)
+        {
+            var at = CloverIcon.Make(face, "Wrap", CloverIcon.Kind.Candy, Color.white).rectTransform;
+            at.anchorMin = at.anchorMax = new Vector2(0.5f, 1f);
+            at.sizeDelta = new Vector2(96f, 74f);
+            at.anchoredPosition = new Vector2(0f, down);
+        }
+
+        private static void Liven(ModelLook candy)
+        {
+            candy.Rock = CandyRock;
+            candy.Glow(CandyGlow);
+        }
+
         private void Note(Choice c, Image face, TMP_Text label)
         {
-            made.Add((c, face.transform.parent.GetComponent<Button>(), face, label, face.color));
+            made.Add(new Made { choice = c, button = face.transform.parent.GetComponent<Button>(), face = face, label = label, colour = face.color });
         }
 
         // The frame is the button (its edge lights when pointed at); the face lies on it.
@@ -357,6 +423,141 @@ namespace Game.Adventure
             text.fontSizeMin = least;
             text.fontSizeMax = most;
             text.overflowMode = TextOverflowModes.Ellipsis;
+        }
+
+        // ------------------------------------------------------------------------------------------------ the Clover look
+
+        private const float Side = 26f, Head = 25f, TitleHigh = 42f, NameHigh = 33f, TagHigh = 25f, LineWide = CardWidth - 28f;
+        private const float NameSize = 26f, TextSize = 20f, TagSize = 18f, LabelSize = 23f;
+
+        // As the plain one: the same scale, pivot, columns and boxes to hit. Only each row is as tall as its words need.
+        private void BuildClover(string title, string line, List<Choice> cards, List<Choice> small)
+        {
+            int columns = cards.Count == 4 ? 2 : Mathf.Clamp(cards.Count, 0, 3);
+            int rows = columns == 0 ? 0 : Mathf.CeilToInt(cards.Count / (float)columns);
+            float width = Mathf.Max(columns * CardWidth + (columns - 1) * Gap + 2f * Side, small.Count * 150f + 2f * Side, 2f * CardWidth + Gap + 2f * Side);
+
+            panel = WorldUI.CreatePanel("Panel", width, 100f, look.scale, Color.clear);
+            panel.SetParent(transform, false);
+            panel.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>();
+            panel.GetComponent<Canvas>().sortingOrder = 21;
+            CloverLook.Panel(panel, true);
+
+            float inside = width - 2f * Side;
+            var shadow = CloverLook.Text("Title Shadow", panel, title, true, 40f, 18f, new Color(0f, 0.05f, 0.03f, 0.9f), wrap: false);
+            CloverLook.Place(shadow, Side + 2f, Head + 3f, inside, TitleHigh);
+            titleText = CloverLook.Text("Title", panel, title, true, 40f, 18f, CloverLook.Gold, wrap: false);
+            CloverLook.Place(titleText, Side, Head, inside, TitleHigh);
+            lineText = CloverLook.Text("Line", panel, line ?? "", false, LineSize, 15f, CloverLook.Ivory);
+            // (Room for each of its lines in full size, those that come later too: a blank line keeps its place.)
+            float lines = string.IsNullOrEmpty(line) ? 0f : Mathf.Max(CloverLook.Tall(lineText, line, LineSize, inside), line.Split('\n').Length * LineStep) + 4f;
+            CloverLook.Place(lineText, Side, Head + TitleHigh - 2f, inside, Mathf.Max(LineStep, lines));
+            if (lines > LineStep * 1.5f && line.IndexOf('\n') < 0) Across(CloverLook.Even(lineText, line, LineSize, inside));
+            float top = Head + TitleHigh + lines + 10f;
+
+            // Every card as tall as the one with the most to say.
+            bool pictures = !cards.TrueForAll(c => c.model == null && !c.wrap), tags = !cards.TrueForAll(c => string.IsNullOrEmpty(c.tag));
+            float words = 0f;
+            foreach (var c in cards) words = Mathf.Max(words, CloverLook.Tall(lineText, c.line, TextSize, LineWide));
+            picture = pictures ? PictureHeight + 4f : 10f;
+            cardHigh = Mathf.Max(96f, picture + NameHigh + words + (tags ? TagHigh + 3f : 0f) + 17f);
+
+            for (int i = 0; i < cards.Count; i++)
+            {
+                int row = i / columns, inRow = Mathf.Min(columns, cards.Count - row * columns);
+                float rowWidth = inRow * CardWidth + (inRow - 1) * Gap;
+                float left = (width - rowWidth) * 0.5f + (i - row * columns) * (CardWidth + Gap);
+                CloverCard(cards[i], left, top + row * (cardHigh + Gap), words);
+            }
+            float y = top + rows * (cardHigh + Gap);
+            float each = small.Count > 0 ? (inside - (small.Count - 1) * Gap) / small.Count : 0f;
+            for (int i = 0; i < small.Count; i++)
+            {
+                var m = Plate(small[i], Side + i * (each + Gap), y, each, SmallHeight, CloverFrame.Kind.Key);
+                m.label = CloverLook.Text("Label", m.on, small[i].title, true, LabelSize, 13f, CloverLook.Ivory, wrap: false);
+                CloverLook.Place(m.label, 12f, 6f, each - 24f, SmallHeight - 14f);
+            }
+            panel.sizeDelta = new Vector2(width, y + (small.Count > 0 ? SmallHeight + Gap : 0f) - Gap + Side);
+        }
+
+        // The line under the title this wide, in the middle.
+        private void Across(float width)
+        {
+            var at = lineText.rectTransform;
+            at.sizeDelta = new Vector2(width, at.sizeDelta.y);
+            at.anchoredPosition = new Vector2((panel.sizeDelta.x - width) * 0.5f, at.anchoredPosition.y);
+        }
+
+        private void CloverCard(Choice c, float left, float top, float words)
+        {
+            var m = Plate(c, left, top, CardWidth, cardHigh, CloverFrame.Kind.Card);
+            var face = m.on;
+            // (No picture where the others have one: its words stand in the middle.)
+            float at = picture, own = CloverLook.Tall(lineText, c.line, TextSize, LineWide);
+            if (c.model == null && !c.wrap)
+            {
+                words = own;
+                at = Mathf.Max(8f, (cardHigh - NameHigh - own - (c.tag.Length > 0 ? TagHigh + 3f : 0f)) * 0.5f - 2f);
+            }
+            float even = CloverLook.Even(lineText, c.line, TextSize, LineWide);
+            m.label = CloverLook.Text("Name", face, c.title, true, NameSize, 13f, CloverLook.Gold, wrap: false);
+            CloverLook.Place(m.label, 12f, at, CardWidth - 24f, NameHigh);
+            m.line = CloverLook.Text("Line", face, c.line, false, TextSize, 14f, CloverLook.Ivory, TextAlignmentOptions.Top);
+            CloverLook.Place(m.line, (CardWidth - even) * 0.5f, at + NameHigh, even, words + 2f);
+            if (c.tag.Length > 0)
+            {
+                var tag = CloverLook.Text("Tag", face, c.tag, true, TagSize, 12f, CloverLook.LeafLight, wrap: false);
+                CloverLook.Place(tag, 12f, at + NameHigh + words + 3f, CardWidth - 24f, TagHigh);
+            }
+            if (c.model != null)
+            {
+                var holder = new GameObject("Model Holder", typeof(RectTransform));
+                holder.transform.SetParent(face, false);
+                var rect = (RectTransform)holder.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+                // A little out of the card, towards the eyes. A magic candy (it has a sign) wears its sign itself (user
+                // 2026-12-24: no badge beside it), so it rocks and never turns its side to you. It is long and low: made bigger.
+                bool candy = c.sign != null;
+                rect.anchoredPosition3D = new Vector3(0f, -PictureHeight * 0.5f - 3f, (candy ? -0.07f : -0.045f) / look.scale);
+                var shown = ModelLook.Make(c.model, holder.transform, PictureHeight * (candy ? 1.05f : 0.77f) * look.scale, card: true);
+                if (candy && shown != null) Liven(shown);
+            }
+            else if (c.wrap) Wrap(face, -PictureHeight * 0.5f - 4f);
+            // (Only for a power without a model.)
+            else if (c.sign != null)
+            {
+                var badge = CloverLook.Badge(face, c.sign, 74f, m.colour).rectTransform;
+                badge.anchorMin = badge.anchorMax = new Vector2(0.5f, 1f);
+                badge.anchoredPosition = new Vector2(0f, -PictureHeight * 0.5f - 6f);
+            }
+            if (c.sure == null) return;
+            var warning = CloverIcon.Make(face, "Warning", CloverIcon.Kind.Warning, Color.white);
+            CloverLook.Place(warning, 16f, 15f, 42f, 40f);
+            m.warning = warning.gameObject;
+            m.warning.SetActive(false);
+        }
+
+        // The box is the button, all of it (clear, but hit to its corners); what shows lies on it and never takes a hit.
+        private Made Plate(Choice c, float left, float top, float width, float height, CloverFrame.Kind kind)
+        {
+            var box = WorldUI.CreateImage(c.id, panel, Color.clear);
+            box.raycastTarget = true;
+            WorldUI.Place(box, left, top, width, height);
+            var button = box.gameObject.AddComponent<Button>();
+            button.targetGraphic = box;
+            string id = c.id;
+            button.onClick.AddListener(() => Press(id));
+            box.canvasRenderer.cullTransparentMesh = true;
+            var face = (RectTransform)new GameObject("Face", typeof(RectTransform)).transform;
+            face.gameObject.layer = panel.gameObject.layer;
+            face.SetParent(box.transform, false);
+            WorldUI.Stretch(face);
+            var frame = CloverFrame.Make(face, "Plate", kind, kind == CloverFrame.Kind.Card ? 20f : 14f);
+            // (A magic candy's own colour is on its sign already.)
+            if (c.colour.HasValue && c.sign == null) frame.Accent = c.colour.Value;
+            var m = new Made { choice = c, button = button, on = face, colour = c.colour ?? look.card, touch = CloverTouch.Add(button, face, frame) };
+            made.Add(m);
+            return m;
         }
     }
 }

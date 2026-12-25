@@ -12,7 +12,72 @@ namespace Game.Adventure
         /// <summary>Degrees a second.</summary>
         public float Turn { get; set; } = 25f;
 
-        private void Update() => transform.Rotate(0f, Turn * Time.unscaledDeltaTime, 0f, Space.Self);
+        /// <summary>Above 0: it doesn't turn round but rocks this many degrees to each side, so its front stays in view.</summary>
+        public float Rock { get; set; }
+
+        /// <summary>Long from front to back (a hammer lying along the way you look): on a card its side says more.</summary>
+        public bool Deep { get; private set; }
+        /// <summary>The side it shows while it rocks (degrees round).</summary>
+        public float Face { get; set; }
+
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+
+        /// <summary>
+        /// Lights it by this share of its own colours, so it shows in the dark. This look only: the material stays as it is.
+        /// </summary>
+        public void Glow(float share)
+        {
+            var block = new MaterialPropertyBlock();
+            block.SetVector(EmissionColor, new Vector4(share, share, share, 1f));
+            var tinted = new MaterialPropertyBlock();
+            foreach (var part in GetComponentsInChildren<Renderer>(true))
+            {
+                part.SetPropertyBlock(block);
+                // (A material without a glow takes no light from the block: a copy that has one, in its own picture and colour.)
+                var own = part.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < own.Length; i++)
+                {
+                    var lit = Lit(own[i]);
+                    if (lit == null) continue;
+                    var tint = lit.HasProperty("_BaseColor") ? lit.GetColor("_BaseColor") : Color.white;
+                    tinted.SetVector(EmissionColor, new Vector4(tint.r * share, tint.g * share, tint.b * share, 1f));
+                    part.SetPropertyBlock(tinted, i);
+                    own[i] = lit;
+                    changed = true;
+                }
+                if (changed) part.sharedMaterials = own;
+            }
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<Material, Material> glowing = new();
+
+        // Null: it glows already, or can't.
+        private static Material Lit(Material plain)
+        {
+            if (plain == null || plain.IsKeywordEnabled("_EMISSION") || !plain.HasProperty(EmissionColor) || !plain.HasProperty("_EmissionMap")) return null;
+            if (glowing.TryGetValue(plain, out var made) && made != null) return made;
+            made = new Material(plain) { name = plain.name + " (card)" };
+            made.EnableKeyword("_EMISSION");
+            made.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            if (plain.HasProperty("_BaseMap")) made.SetTexture("_EmissionMap", plain.GetTexture("_BaseMap"));
+            return glowing[plain] = made;
+        }
+
+        // One rock there and back takes this long.
+        private const float RockSeconds = 5f;
+        private float rocked;
+
+        private void Update()
+        {
+            if (Rock <= 0f)
+            {
+                transform.Rotate(0f, Turn * Time.unscaledDeltaTime, 0f, Space.Self);
+                return;
+            }
+            rocked = Mathf.Repeat(rocked + Time.unscaledDeltaTime / RockSeconds, 1f);
+            transform.localRotation = Quaternion.Euler(0f, Face + Rock * Mathf.Sin(rocked * 2f * Mathf.PI), 0f);
+        }
 
         /// <summary>
         /// Makes one under Parent: its longest side is Size metres (below 0: that many times the prefab at scale 1, e.g. -0.5),
@@ -81,10 +146,12 @@ namespace Game.Adventure
                 part.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var look = part.AddComponent<MeshRenderer>();
                 look.sharedMaterials = mats;
+                if (prefab.TryGetComponent(out Bowling.SeasonPaint season)) season.Paint(look);
                 look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 look.receiveShadows = false;
             }
             var made = go.AddComponent<ModelLook>();
+            made.Deep = box.size.z > 1.3f * Mathf.Max(box.size.x, box.size.y);
             // (And doesn't turn its back.) Something thin from the front (the bow) shows its side.
             bool thin = card && !flat && box.size.x < longest * 0.25f && box.size.z > box.size.x * 1.5f;
             if (thin)

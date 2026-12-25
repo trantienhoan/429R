@@ -10,7 +10,8 @@ namespace Game.Menus
     /// - the black stays on until GAMESTAGES has left those states and After Restart seconds more (the room has come),
     ///   then fades out over Fade Seconds; never longer than Most Seconds in all;
     /// - GAMESTAGES' Game Over wait (4.29 s, the black already hides it) is cut to Game Over Seconds;
-    /// - the HEE HEE words go after Words Seconds; only the black stays.
+    /// - the HEE HEE words go after Words Seconds; only the black stays;
+    /// - under them, as long as they're up, what it cost: "7 Wraps lost, 8 kept" (Wrap Loss; nothing lost: no line).
     /// Made by itself in any scene with GAMESTAGES; nothing to set up.
     /// </summary>
     public class GameOverHold : MonoBehaviour
@@ -106,6 +107,7 @@ namespace Game.Menus
                     shown = true;
                     shownAt = now;
                     fade.alpha = 1f;
+                    SayLoss();
                     Laugh();
                     Shown?.Invoke();
                 }
@@ -146,6 +148,30 @@ namespace Game.Menus
             over.SetActive(false);
             fade.alpha = 1f;
             SetBlack(0f);
+        }
+
+        // What the game over took from the pocket: on the same picture, so it comes, fades and goes with it.
+        private TMPro.TMP_Text loss;
+
+        /// <summary>For tests: the line as it's shown ("" = none).</summary>
+        public string LossLine => loss != null && loss.gameObject.activeSelf ? loss.text : "";
+
+        private void SayLoss()
+        {
+            int lost = Game.Saving.WrapLoss.Lost, kept = Game.Saving.WrapLoss.Kept;
+            if (loss != null) loss.gameObject.SetActive(lost > 0);
+            if (lost <= 0) return;
+            if (loss == null)
+            {
+                loss = Clover429.CloverLook.Text("Wraps Lost", over.transform, "", false, 9f, 6f, Clover429.CloverLook.Ivory, wrap: false);
+                var at = loss.rectTransform;
+                at.anchorMin = at.anchorMax = at.pivot = new Vector2(0.5f, 0.5f);
+                at.sizeDelta = new Vector2(170f, 13f);
+                at.anchoredPosition = new Vector2(0f, -66f);
+                // (Over the headset fade, like the HEE HEE: after all skulls the view is dark by then.)
+                loss.fontMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Overlay + 1;
+            }
+            loss.text = Clover429.CloverLook.Safe(loss.font, $"{lost} {(lost == 1 ? "Wrap" : "Wraps")} lost \u2022 {kept} kept");
         }
 
         // The laughing pumpkin's HEE HEE as the picture comes up (Story Laugh Settings' Death Laughs, user 2026-11-26):

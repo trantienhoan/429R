@@ -91,7 +91,8 @@ namespace Game.Combat
                 if (hand.IsLeft) left = hand;
                 else right = hand;
             }
-            if (!settings.Beam || left == null || right == null || Time.timeScale <= 0f)
+            // (A controller that lost its place ends it at once: nothing is hurt by a hand nobody can see.)
+            if (!settings.Beam || left == null || right == null || Time.timeScale <= 0f || HandTracking.Lost(true) || HandTracking.Lost(false))
             {
                 if (state != State.Idle) Stop();
                 return;

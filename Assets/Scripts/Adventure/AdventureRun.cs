@@ -12,6 +12,8 @@ namespace Game.Adventure
     /// of it (Version 0): the pieces are then worked out from its checkpoint.
     /// What stays for good (items, level, unlocks, scores) is not in here.
     /// - A new run (the start, Re-Dream, beating the game): all of it goes, a new ID and a new seed number.
+    /// - A reward won and not (all) in the pocket yet is owed: "room.storage=15/15" (what's left / all of it), until it's paid
+    ///   (Wrap Pay). Only then is its key used up.
     /// - A game over back to a checkpoint: the powers go, as the candy points, gloves and armor do; what was decided and paid stays.
     /// </summary>
     public static class AdventureRun
@@ -46,6 +48,8 @@ namespace Game.Adventure
             public int bonusPieces;
             // The Seed Power at the checkpoint (older saves: 0, as it was then).
             public int seedPower;
+            // Rewards won and not in the pocket yet, "key=left/all" (Wrap Pay; older saves: none).
+            public List<string> owed = new();
         }
 
         private const int CurrentVersion = 1;
@@ -99,6 +103,7 @@ namespace Game.Adventure
 
         private static void NewRun()
         {
+            foreach (string s in now.owed) Debug.LogWarning($"[Wraps] A new run starts with this still owed from the last one: {s}.");
             var recent = now.recent;
             for (int i = now.variants.Count - 1; i >= 0; i--) recent.Insert(0, now.variants[i]);
             if (recent.Count > RecentKept) recent.RemoveRange(RecentKept, recent.Count - RecentKept);
@@ -146,6 +151,38 @@ namespace Game.Adventure
             if (now.pending == key) now.pending = "";
             Tell();
             return true;
+        }
+
+        /// <summary>A key used up a moment ago whose reward went nowhere: it can be paid again (Wrap Pay only).</summary>
+        internal static void Unsettle(string key)
+        {
+            if (now.settled.Remove(key)) Tell();
+        }
+
+        // ------------------------------------------------------------------------------------------------ owed rewards
+
+        public static bool OwesAny => now.owed.Count > 0;
+        /// <summary>The keys of the rewards still owed (a copy).</summary>
+        public static List<string> OwedKeys => now.owed.ConvertAll(s => s.Substring(0, s.LastIndexOf('=')));
+
+        /// <summary>What's still owed of this reward (0: nothing), and how much all of it was.</summary>
+        public static int Owed(string key, out int all)
+        {
+            all = 0;
+            string[] two = Read(now.owed, key)?.Split('/');
+            if (two == null || two.Length != 2 || !int.TryParse(two[0], out int left) || !int.TryParse(two[1], out all)) return 0;
+            return Mathf.Max(0, left);
+        }
+
+        /// <summary>Won, but not (all) in the pocket: kept with this run until it is. Left 0: nothing is owed any more.</summary>
+        internal static void Owe(string key, int left, int all)
+        {
+            if (Read(now.owed, key) == (left > 0 ? $"{left}/{all}" : null)) return;
+            // (Taken instead of a bonus round: that question is answered.)
+            if (left > 0 && now.pending == key) now.pending = "";
+            now.owed.RemoveAll(s => s.StartsWith(key + "=", StringComparison.Ordinal));
+            if (left > 0) now.owed.Add($"{key}={left}/{all}");
+            Tell();
         }
 
         /// <summary>A bonus was earned and is being offered: kept until it's settled, also over a quit.</summary>
@@ -219,11 +256,15 @@ namespace Game.Adventure
             now.settled ??= new List<string>();
             now.recent ??= new List<string>();
             now.pieces ??= new List<string>();
+            now.owed ??= new List<string>();
+            now.owed.RemoveAll(s => string.IsNullOrEmpty(s) || s.LastIndexOf('=') <= 0);
             now.pending ??= "";
             bool old = now.version == 0;
             // At the very start (nothing reached yet, or the boss was left: Re-Dream): a fresh run.
             if (string.IsNullOrEmpty(checkpoint))
             {
+                // (What it still owed is paid first: the Wraps are read by now, and all of it is written together.)
+                WrapPay.PayOwed("the save's last run");
                 NewRun();
                 return;
             }

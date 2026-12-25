@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e365cf8be7a4e284e8218205700a1ca5, type: 3}
+  m_Name: Hands Feedback
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.HandsFeedbackSettings
+  goldSeam: 1
+  seamColour: {r: 1.2, g: 0.68, b: 0.065, a: 1}
+  seamThickness: 0.006
+  gloveSeamAt: {x: 0, y: -0.025, z: -0.083}
+  gloveSeamHalf: {x: 0.05, y: 0.057}
+  guardRim: 1
+  rimColour: {r: 1, g: 0.82, b: 0.36, a: 0.75}
+  rimSize: 0.6
+  rimDistance: 0.5
+  rimThickness: 0.006
+  rimAfter: 0.12
+  rimFade: 0.3
+  guardCrack: 1
+  crackColour: {r: 0.85, g: 0.97, b: 1, a: 0.95}
+  crackSeconds: 1.2
+  crackLength: 0.34
+  levelUpMarks: 1
+  drawingGlint: 1
+  drawingTail: 1
+  tierSparkle: 1
+  freshGesture: 1
+  line: {fileID: 2100000, guid: 0c45631f64ccddd41b1dc1d9220fb14a, type: 2}

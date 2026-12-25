@@ -71,6 +71,7 @@ namespace Game.Weapons
             grows.localScale = lastWritten;
             wrote = true;
 
+            if (Grown >= 0.9f) Game.Menus.TipCoach.Did("bigger-hammer");
             weapon.Damage = baseDamage * Mathf.Lerp(1f, damageBoost, Grown);
             weapon.Power = basePower * Mathf.Lerp(1f, powerBoost, Grown);
         }

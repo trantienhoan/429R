@@ -40,6 +40,9 @@ namespace Game.Menus
             Changed = null;
         }
 
+        /// <summary>A save slot has been read (before that, this install's own memory decides).</summary>
+        public static bool HasSlot => slotSeen != null;
+
         /// <summary>Whether this tutorial was seen: in the save slot being played (before one is read: on this install).</summary>
         public static bool WasShown(string key)
         {
@@ -92,6 +95,8 @@ namespace Game.Menus
             slotSeen = seen != null ? new HashSet<string>(seen) : new HashSet<string>(Keys);
             HutongGames.PlayMaker.Actions.ShowNotice.ForgetShown();
             OncePerInstall.Recheck();
+            // (The tip cards learned are kept the same way, as "Tip." and the card's id.)
+            TipCoach.UseSlot(slotSeen);
         }
 
         /// <summary>The tutorials the save slot being played has seen, for its save.</summary>
@@ -100,6 +105,7 @@ namespace Game.Menus
         /// <summary>Forgets every tutorial, so they all show again (this install, and the save slot being played).</summary>
         public static void ForgetAll()
         {
+            TipCoach.UseSlot(null);
             if (slotSeen != null && slotSeen.Count > 0)
             {
                 slotSeen.Clear();

@@ -56,23 +56,27 @@ namespace Game.EditorTools
         // Candy pink, so the Candy Box can be told from Paper_Box_0 (its glow is brown-orange).
         private static readonly Color BoxGlow = new(1f, 0.45f, 0.78f, 1f);
 
-        // How the candies look today (the user's remodel, 2026-11-10); the stat's HUD tag goes after it.
-        // Candy number -> degrees its shop icon is turned so its face shows (the eyeballs' iris points away from the
-        // icon camera). Set after a test render (2026-11-10).
+        // The candies' names in the shop (user, 2026-12-24: named for what they give); the stat's HUD tag goes after it.
+        // Candy number -> degrees its shop icon is turned so its face shows: the wrapped candies' emblem nearly faces the
+        // icon camera (2026-12-24; the eyeballs before them were turned 180).
         private static readonly Dictionary<int, float> IconYaws = new()
         {
-            { 7, 180f },
-            { 8, 180f },
+            { 1, Game.EditorTools.WrappedCandiesMenu.IconYaw },
+            { 2, Game.EditorTools.WrappedCandiesMenu.IconYaw },
+            { 4, Game.EditorTools.WrappedCandiesMenu.IconYaw },
+            { 5, Game.EditorTools.WrappedCandiesMenu.IconYaw },
+            { 7, Game.EditorTools.WrappedCandiesMenu.IconYaw },
+            { 8, Game.EditorTools.WrappedCandiesMenu.IconYaw },
         };
 
         private static readonly Dictionary<int, string> Looks = new()
         {
-            { 1, "Pumpkin Candy" },
-            { 2, "Teal Candy" },
-            { 4, "Candy Corn" },
-            { 5, "Marshmallow" },
-            { 7, "Olive Eyeball" },
-            { 8, "Red Eyeball" },
+            { 1, "Health Candy" },
+            { 2, "Weapon Candy" },
+            { 4, "Speed Candy" },
+            { 5, "Tough Candy" },
+            { 7, "Throw Candy" },
+            { 8, "Fist Candy" },
         };
 
         [MenuItem(MenuPath)]
@@ -163,7 +167,7 @@ namespace Game.EditorTools
             return found;
         }
 
-        // E.g. "Candy Corn +SPD": how it looks, and the HUD's tag for its stat.
+        // E.g. "Speed Candy +SPD": its name, and the HUD's tag for its stat.
         private static string ShownName(int number) =>
             (Looks.TryGetValue(number, out var look) ? look : "Candy " + number) + " " + StatTag(CandyKinds.StatOf(number));
 
@@ -491,7 +495,7 @@ namespace Game.EditorTools
             }
         }
 
-        // How far each candy is turned for its shop icon: the eyeballs' iris faces away from the icon camera.
+        // How far each candy is turned for its shop icon: its emblem nearly faces the icon camera.
         private static float IconYaw(ItemDefinition item)
         {
             foreach (var pair in IconYaws)
@@ -506,7 +510,7 @@ namespace Game.EditorTools
         {
             string iconPath = $"{IconFolder}/{item.name}.png";
             Backup(iconPath, notes);
-            if (PrefabIconMaker.MakeNow(prefab, item, IconYaw(item))) notes.Add($"{iconPath}: icon drawn from {prefab.name}.");
+            if (PrefabIconMaker.MakeNow(prefab, item, IconYaw(item), IconYaw(item) != 0f ? Game.EditorTools.WrappedCandiesMenu.IconZoom : 1f)) notes.Add($"{iconPath}: icon drawn from {prefab.name}.");
             else
             {
                 PrefabIconMaker.Queue(prefab, item);
@@ -533,7 +537,7 @@ namespace Game.EditorTools
             Backup(path, notes);
             float yaw = 0f;
             IconYaws.TryGetValue(number, out yaw);
-            notes.Add(PrefabIconMaker.MakeSprite(prefab, path, yaw) != null
+            notes.Add(PrefabIconMaker.MakeSprite(prefab, path, yaw, yaw != 0f ? Game.EditorTools.WrappedCandiesMenu.IconZoom : 1f) != null
                 ? $"{path}: recipe picture drawn from Candy_{number}."
                 : $"Candy_{number}: nothing to draw, its recipe picture is unchanged.");
         }

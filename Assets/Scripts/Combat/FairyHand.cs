@@ -89,6 +89,10 @@ namespace Game.Combat
         private float pointingSince = -1f;
         private bool fullCharged, inkSpent;
         private FairyShape shape;
+        // What the line was worth when it last sparkled (Tier Sparkle).
+        private int worth;
+        // Cut short by a menu, the face board or a lost controller: grip and trigger must both be let go first.
+        private bool mustLetGo;
         private bool charging;
         private float charge;
         private bool chargeCued;
@@ -208,6 +212,7 @@ namespace Game.Combat
             hands.Remove(this);
             PalmPose = false;
             IsOpen = false;
+            mustLetGo = false;
             StopPointing();
             charging = false;
             charge = 0f;
@@ -231,7 +236,11 @@ namespace Game.Combat
             // Paused (a menu or a notice up): the trigger is clicking buttons, so nothing charges or lights (2026-12-03:
             // the palm light stayed on through menus, and a kept charge's clock stands still while paused).
             bool paused = Time.timeScale <= 0f;
-            bool empty = working && !fist.IsHolding && !paused && !Quiet;
+            bool lost = working && HandTracking.Lost(fist.IsLeftHand);
+            var feedback = HandsFeedbackSettings.I;
+            if (grip <= settings.Loose && trigger <= settings.Loose) mustLetGo = false;
+            else if ((paused || Quiet || lost) && feedback != null && feedback.freshGesture) mustLetGo = true;
+            bool empty = working && !fist.IsHolding && !paused && !Quiet && !lost && !mustLetGo;
             bool pointing = empty && settings.FingerLight && grip >= settings.Squeeze && trigger <= settings.Loose;
             PalmPose = empty && trigger >= settings.Squeeze && grip <= settings.Loose;
             IsOpen = empty && trigger <= settings.Loose && grip <= settings.Loose;
@@ -256,7 +265,13 @@ namespace Game.Combat
                 var centre = palm != null ? palm.position : transform.position;
                 palmGlow.Show(centre + fist.PalmFacing * 0.045f, paused ? 0f : palmGlow.level * settings.PalmSize);
             }
-            if (shape != null) shape.Add(FingerTip);
+            if (shape == null) return;
+            shape.Add(FingerTip);
+            // Worth one more damage: a few sparkles (the line itself shows the first step, its glint).
+            int now = shape.Worth;
+            var feedback = HandsFeedbackSettings.I;
+            if (now > worth && now > 1 && feedback != null && feedback.tierSparkle && finger?.sparkles != null) finger.sparkles.Emit(8);
+            worth = now;
         }
 
         // ------------------------------------------------------------------ the finger
@@ -282,7 +297,11 @@ namespace Game.Combat
 
             // Painting: fully charged, ink left, not walking by swinging the arms, the game running.
             bool paint = fullCharged && !inkSpent && Time.timeScale > 0f && !ArmSwinging();
-            if (paint && shape == null) shape = FairyShape.Begin(FingerTip, settings);
+            if (paint && shape == null)
+            {
+                shape = FairyShape.Begin(FingerTip, settings);
+                worth = 0;
+            }
             else if (!paint && shape != null) EndShape();
             if (shape != null && shape.InkLeft <= 0f) EndShape();
         }

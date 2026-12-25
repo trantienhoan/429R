@@ -11,6 +11,9 @@ namespace Game.Story
     /// and her green light could flow out of the jar into the boss as a stream of sparks along a glowing arc (Flow To Boss:
     /// off since the user's 2026-12-02 "remove that green line on Pumpkin_Boss_Z's head"). When the boss is beaten (GAMESTAGES "wait": the Story Fairy Jar Break action) the lock breaks, the jar
     /// shatters and she flashes away (her teleport flash); she is the Fairy who then waits in the middle of the arena.
+    /// Only until the first win (user 2026-12-24: "she stays free, but the evil has no holiday, they will keep coming for
+    /// the Green power"): once this save slot has beaten the final boss (Story Start's Boss Beaten) there is no jar, no
+    /// lock and no calls in the final fight, and nothing shatters after it.
     /// Built by Tools > 429 Game > Story > Set Up Fairy Jar At The Boss, which puts it on the Boss_Area prefab.
     /// </summary>
     public class StoryFairyJar : MonoBehaviour
@@ -85,9 +88,13 @@ namespace Game.Story
         /// <summary>The jars in the game now.</summary>
         public static IReadOnlyList<StoryFairyJar> All => all;
 
-        /// <summary>Breaks every jar (the boss is beaten). How many there were.</summary>
+        // Freed for good by an earlier win. The win that frees her is only remembered after her jar has broken.
+        private static bool FreedBefore => Game.Saving.Unlocks.Has(StoryStart.BossBeaten);
+
+        /// <summary>Breaks every jar (the boss is beaten). How many there were (none once she has been freed before).</summary>
         public static int BreakAll()
         {
+            if (FreedBefore) return 0;
             int count = 0;
             foreach (var jar in all.ToArray())
                 if (jar != null && !jar.broken) { jar.Break(); count++; }
@@ -139,11 +146,12 @@ namespace Game.Story
             DrawBeam(from, bend, to, flowing);
         }
 
-        // In one of Show States (no game flow, e.g. a preview: always).
+        // In one of Show States, until she has been freed (no game flow, e.g. a preview: always).
         private bool ShowNow()
         {
             var fsm = Game.GameStages.Fsm();
             if (fsm == null || fsm.Fsm == null) return true;
+            if (FreedBefore) return false;
             string state = fsm.Fsm.ActiveStateName;
             if (showStates == null) return true;
             foreach (var name in showStates)

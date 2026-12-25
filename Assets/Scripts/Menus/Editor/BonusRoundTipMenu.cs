@@ -9,6 +9,7 @@ namespace Game.EditorTools
     /// earned). Adds one tip and its hint to the knight's Tip Board (Knight.prefab), at the end of its list, if that tip
     /// isn't there yet; the user's own tips are never changed. Re-runnable: a second run finds the tip and does nothing.
     /// Not per theme (the board has no theme lines).
+    /// Since 2026-12-24 the card that shows is the Tip Catalog's (bonus-round); this one is for when the catalog is off.
     /// </summary>
     public static class BonusRoundTipMenu
     {
@@ -58,6 +59,7 @@ namespace Game.EditorTools
                 PrefabUtility.UnloadPrefabContents(root);
             }
             Debug.Log("[Tip Board] " + result);
+            if (AssetDatabase.LoadAssetAtPath<TipCatalog>(TipCatalogSetup.AssetPath) != null) TipCatalogSetup.SetUp();
         }
     }
 }

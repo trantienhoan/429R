@@ -323,6 +323,9 @@ namespace Game.Enemies
             Hide,
             Special,
             Cling,
+            Panic,
+            PlayDead,
+            Gang,
             Dead,
         }
 
@@ -1549,6 +1552,8 @@ namespace Game.Enemies
             lastSquash = null;
             lastSquashExtra = null;
             clinger = null;
+            playingDead = null;
+            ForcePlayDeadChance = null;
             voiceEnds.Clear();
             soundStarted.Clear();
             player = null;
@@ -1663,7 +1668,8 @@ namespace Game.Enemies
             giant = true;
             fullScale *= Mathf.Max(1f, bigger);
             transform.localScale *= Mathf.Max(1f, bigger);
-            if (health == null) return;
+            // (The secret pumpkin's giant roach with its own health, Adventure Roaches: never both.)
+            if (health == null || HasGiantHealth) return;
             health.Value = Mathf.Max(1f, Mathf.Round(health.Value * Mathf.Max(1f, tougher)));
             startHealth = health.Value;
         }
@@ -1702,6 +1708,7 @@ namespace Game.Enemies
 
         private void Start()
         {
+            hasStarted = true;
             GetComponents(fsms);
             foreach (var fsm in fsms)
             {
@@ -1785,6 +1792,10 @@ namespace Game.Enemies
         {
             spiders.Remove(this);
             if (clinger == this) clinger = null;
+            LeaveTrick();
+            // (Dying, it turns upright by itself: Died In Trick.)
+            if (state != State.Dead || !gameObject.activeInHierarchy) StandUpright();
+            if (gang != null) LeaveGang();
             GiveUpTurn();
             StopShooting();
             Land();
@@ -1899,6 +1910,8 @@ namespace Game.Enemies
                 if (knockback.IsKnockedBack)
                 {
                     if (state == State.Cling) LetGo(true);
+                    KnockedOutOfTrick();
+                    if (gang != null) KnockedOutOfAct();
                     flungLeft = 0f;
                     FallIfLifted();
                     return;
@@ -1957,6 +1970,11 @@ namespace Game.Enemies
                 if (state == State.Dead) return;
             }
 
+            // The later rooms' roaches, low on health: their one trick (Adventure Roaches, user 2026-12-24).
+            UpdateTrick();
+            // The early rooms' spiders and the barrel bees, in their group (Adventure Spiders and Bees, user 2026-12-24).
+            if (gang != null) UpdateGang();
+
             switch (state)
             {
                 case State.Appear: DoAppear(); break;
@@ -1976,6 +1994,9 @@ namespace Game.Enemies
                 case State.Hide: DoHide(); break;
                 case State.Special: DoSpecial(); break;
                 case State.Cling: DoCling(); break;
+                case State.Panic: DoPanic(); break;
+                case State.PlayDead: DoPlayDead(); break;
+                case State.Gang: DoGang(); break;
             }
             FallIfLifted();
             if (flies) UpdateHeight();
@@ -2313,6 +2334,8 @@ namespace Game.Enemies
             float distance = PlayerDistance();
             if (hasTurn || TryTakeTurn())
             {
+                // A barrel bee first gets in place for its dive.
+                if (DoLineUp()) return;
                 if (distance <= WindUpDistance())
                 {
                     // A flier first comes down to the player's chest.
@@ -2432,6 +2455,7 @@ namespace Game.Enemies
             // A feinting flier's strike-back winds up quickly, while the arm that swung is still out.
             // A rare one's lasts a random share of that (Rare Bugs): sometimes it hardly warns.
             float windUp = prepareSeconds * kind.windUp * (quickWindUp ? feintWindUp : 1f) * RareWindUp();
+            windUp = DiveWindUp(windUp);
             Enter(State.Prepare, windUp);
             LockAim(windUp + LeadStrikeSeconds);
             quickWindUp = false;
@@ -2509,6 +2533,8 @@ namespace Game.Enemies
             shoveDistance = 0f;
             // A homing sting may go further, up to its whole budget, if the player backs off.
             if (HomingExtra > 0f && !move.leapToFace) lungeLeft = move.lunge + HomingExtra;
+            // A barrel bee without wings: its angry sting, a short straight step instead.
+            StartStingStep(distance);
             Play(move.animation, true);
             if (move.sound != null) PlayOne(move.sound);
             SendToOwnFsms("Attack");
@@ -2527,12 +2553,13 @@ namespace Game.Enemies
                 return;
             }
             var target = AimFloor();
-            bool homing = HomingExtra > 0f && !move.leapToFace;
+            bool homing = HomingExtra > 0f && !move.leapToFace && !stingStep;
             if (t < move.hitFrom || (homing && t <= move.hitUntil)) Face(target);
 
             // A face leap covers the distance while it springs up; a bite lunges until its bite window ends.
             float lungeStart = move.leapToFace ? Mathf.Max(0f, move.hitFrom - leapRiseFall.x) : Mathf.Max(0f, move.hitFrom - LungeLead);
             float lungeEnd = move.leapToFace ? move.hitFrom : move.hitUntil;
+            if (stingStep) StingStepWindow(ref lungeStart, ref lungeEnd);
             if (t >= lungeStart && t <= lungeEnd && lungeLeft > 0f)
             {
                 float window = Mathf.Max(0.05f, lungeEnd - lungeStart);
@@ -2594,6 +2621,8 @@ namespace Game.Enemies
                     KamikazeBlast(KamikazeMissPoint(), false, false);
                     return;
                 }
+                // A barrel bee banks off, or its sting is stuck in the floor.
+                if (gang != null && MissedInDuel()) return;
                 // A face leap that missed flies on instead of passing on and stopping to turn round.
                 if (move.leapToFace)
                 {
@@ -3078,6 +3107,8 @@ namespace Game.Enemies
             // The player's colliders sit on the rig, not always under their head (room-scale), and a small spider's
             // bite is small: the body around where they stand counts too.
             if (!bitPlayer) bitPlayer = ReachesBody(mouth, move.biteRadius * size);
+            // A barrel bee's dive must reach the middle of their body: leaning out of its line dodges it.
+            if (bitPlayer && IsDuelDiving) bitPlayer = TouchesBody(mouth);
             if (!bitPlayer) return false;
             // A legendary shield held between it and the player's head stops it, even if the bite missed the shield.
             if (heldThingsBlock && Game.Weapons.LegendaryGear.TryBlock(mouth))
@@ -3185,6 +3216,7 @@ namespace Game.Enemies
             SendToOwnFsms("Blocked");
             Play(HitLook, true);
             hitShownUntil = Time.time + flinchSeconds;
+            if (gang != null && BlockedInDuel()) return;
             StartRetreat(retreatDistance + 0.5f, 0.8f);
         }
 
@@ -3251,6 +3283,7 @@ namespace Game.Enemies
 
             if (LowEnoughToFlee)
             {
+                if (TrickMustWait) return;
                 FleeOnce();
                 return;
             }
@@ -3264,14 +3297,18 @@ namespace Game.Enemies
             Enter(noticed ? State.Chase : State.Idle, 1f);
         }
 
-        // Low enough on health to run away (Flee Below Health), and it hasn't yet.
-        private bool LowEnoughToFlee => !fled && fleeBelowHealth > 0f && health != null && health.Value / startHealth <= fleeBelowHealth;
+        // Low enough on health to run away (Flee Below Health, or an Adventure roach's trick at its own mark), and it hasn't
+        // yet.
+        private bool LowEnoughToFlee => !fled && fleeBelowHealth > 0f && health != null && health.Value / startHealth <= FleeMark;
+        private float FleeMark { get { var tricks = Tricks; return tricks != null ? tricks.BelowHealth : fleeBelowHealth; } }
 
         // It runs away, once; now and then it hides in a tree pumpkin instead (Hiding in pumpkins).
         private void FleeOnce()
         {
             fled = true;
             if (hideChance > 0f && !anomaly && Random.value < hideChance && StartHide(true)) return;
+            // The later rooms' roaches: a Panic Run, or playing dead (Adventure Roaches, user 2026-12-24).
+            if (StartTrick()) return;
             StartFlee();
         }
 
@@ -3788,6 +3825,7 @@ namespace Game.Enemies
             hasTurn = true;
             turnCounted = false;
             feinting = strikeBack = quickWindUp = calledIn = false;
+            if (gang != null) TakeDive();
             if (kamikazeFlash)
             {
                 FindFlashRenderers();
@@ -4416,6 +4454,7 @@ namespace Game.Enemies
             // Without a Hit Effect, the big hit pop where the wings break off.
             if (hitEffect == null && TryGetComponent(out EnemyHitDamage hits))
                 hits.PlayHitEffect(wings.Count > 0 ? wings[0].position : transform.position + Vector3.up * 0.3f, true);
+            if (gang != null) StartTumble();
             SendToOwnFsms("WingsOff");
         }
 
@@ -4481,6 +4520,8 @@ namespace Game.Enemies
                 case State.Attack:
                     return AttackHeight();
                 case State.Chase:
+                    return hasTurn && !LiningUp ? AttackHeight() : CruiseHeight();
+                case State.Gang:
                     return hasTurn ? AttackHeight() : CruiseHeight();
                 case State.Flinch:
                     return flyLift;
@@ -4665,15 +4706,21 @@ namespace Game.Enemies
             }
             if (webBall == null || !kind.webs) return false;
             if (!volley && (Time.time < nextWeb || webShootersNow >= maxWebShooters)) return false;
+            // (Too close to shoot, a barrel bee may still dive: they mostly circle closer than that.)
+            if (distance < webRange.x && gang != null && flies) return CanSeePlayer() && !HoldsFire() && TryStartDive(true);
             if (distance < webRange.x || distance > webRange.y || !CanSeePlayer()) return false;
             if (volley) volleyAt = 0f;
+            // The barrel bees: nobody shoots during one's dive.
+            else if (gang != null && HoldsFire()) return false;
             // About one attack in Kamikaze Chance is its suicide dive instead of a sting.
-            else if (KamikazeMode && (ForceKamikaze || Random.value < kamikazeChance))
+            else if (KamikazeMode && (gang == null || MayKamikaze) && (ForceKamikaze || Random.value < kamikazeChance))
             {
                 nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y));
                 StartKamikaze();
                 return true;
             }
+            // ...and one of theirs may dive instead of shooting.
+            else if (gang != null && TryStartDive(false)) return true;
 
             isShooting = true;
             webShootersNow++;
@@ -4685,6 +4732,7 @@ namespace Game.Enemies
             Play(!string.IsNullOrEmpty(webAnimation) && HasAnimation(webAnimation) ? webAnimation : AlertLook, true);
             if (playing == webAnimation) StartMakingWeb();
             SendToOwnFsms("WebShot");
+            wantsHelper = gang != null && !flies;
             return true;
         }
 
@@ -4726,6 +4774,8 @@ namespace Game.Enemies
                 ShowLeap();
             }
             RareLateUpdate();
+            if (roach != null) TrickLateUpdate();
+            if (gang != null) GangLateUpdate();
             if (heldWeb == null || webHold == null) return;
             heldWeb.transform.SetPositionAndRotation(webHold.position, webHold.rotation);
             float parentScale = webHold.parent != null ? Mathf.Max(0.0001f, webHold.parent.lossyScale.x) : 1f;
@@ -4737,8 +4787,17 @@ namespace Game.Enemies
         {
             var target = AimFloor();
             Face(target);
+            if (wantsHelper && !webLaunched) PairUp();
             if (!webLaunched && Time.time - webStart >= webReleaseTime)
             {
+                // A dive has begun meanwhile (the barrel bees): this shot is off.
+                if (gang != null && flies && HoldsFire())
+                {
+                    StopShooting();
+                    Signalled?.Invoke(this, "HeldFire");
+                    Enter(State.Circle, 0f);
+                    return;
+                }
                 webLaunched = true;
                 LaunchWeb();
             }
@@ -4792,6 +4851,7 @@ namespace Game.Enemies
             {
                 if (giant) web.MakeGiant(specialPlayerEvent, PlayerHealthFsm, giantWebSize);
                 web.Launch(velocity, transform);
+                if (gang != null && !giant) WebLeft(web);
             }
             else if (ball.TryGetComponent(out Rigidbody body)) body.linearVelocity = velocity;
             // A rare one spits a fan (Rare Bugs).
@@ -4825,6 +4885,7 @@ namespace Game.Enemies
                 heldWeb = null;
             }
             if (!isShooting) return;
+            if (gang != null && !webLaunched) LeavePair();
             isShooting = false;
             webShootersNow = Mathf.Max(0, webShootersNow - 1);
             nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y));
@@ -5230,6 +5291,8 @@ namespace Game.Enemies
             }
             // Any hit knocks it off the face, whatever else it shrugs off.
             if (state == State.Cling) LetGo(true);
+            // Hit while it plays dead: it always flinches, and the game is up.
+            if (state == State.PlayDead) nextFlinch = 0f;
 
             if (hitEffect != null) hitEffect.SetActive(true);
             PlayOne(hitSounds, true);
@@ -5314,6 +5377,9 @@ namespace Game.Enemies
                 case State.WebShot:
                 case State.WingsOff:
                 case State.Special:
+                case State.Panic:
+                case State.PlayDead:
+                case State.Gang:
                     return;
             }
 
@@ -5349,6 +5415,7 @@ namespace Game.Enemies
             if (state == State.Cling) LetGo(false);
             if (anomaly && state != State.Dead) AnomalyKilled();
             if (kindName == SizeClass.Boss && !anomaly && state != State.Dead) BossKilled();
+            if (gang != null) DiedInGang();
             bool flattened = state != State.Dead && FlattenIfStamped();
             // Beaten before its bomb went off: defused.
             if (bombAt >= 0f)
@@ -5357,6 +5424,7 @@ namespace Game.Enemies
                 SendToOwnFsms("BombDefused");
             }
             state = State.Dead;
+            DiedInTrick(flattened);
             GiveUpTurn();
             StopShooting();
             Stop();
@@ -5566,6 +5634,7 @@ namespace Game.Enemies
         {
             // A kamikaze dive given up (a hit, lost wings, calming down, losing its nerve, dying) is over without a blast.
             EndKamikaze();
+            if (gang != null) LeaveDive();
             if (!hasTurn) return;
             hasTurn = false;
             if (turnCounted) attackersNow = Mathf.Max(0, attackersNow - 1);
@@ -5866,6 +5935,8 @@ namespace Game.Enemies
             if (next != State.Prepare && next != State.Attack && next != State.Special && next != State.WebShot) aimLocked = false;
             // Anything that ends a stuck leap early (its death, a stage clean-up) brings it down on the NavMesh first.
             if (stuckLeaping && next != State.Special) Land();
+            if (trickPhase != TrickPhase.None && next != state) LeaveTrick();
+            if (act != Act.None && next != State.Gang) LeaveAct();
             state = next;
             stateUntil = Time.time + seconds;
             stillSince = -1f;

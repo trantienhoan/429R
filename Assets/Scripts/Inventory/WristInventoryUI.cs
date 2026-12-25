@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Coins;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -60,6 +61,9 @@ namespace Game.Inventory
         private readonly List<Vector3> handPoints = new();
         private Vector3 handCenter;
 
+        /// <summary>The button that shows it (the tips name it).</summary>
+        public InputAction ShowAction => showButton.action;
+
         private void Awake()
         {
             group = GetComponent<CanvasGroup>();
@@ -83,7 +87,11 @@ namespace Game.Inventory
             // Only switch off our own button; a referenced action may be used elsewhere.
             if (showButton.reference == null) showButton.action?.Disable();
 
-            if (inventory != null) inventory.Changed -= OnInventoryChanged;
+            if (inventory != null)
+            {
+                inventory.Changed -= OnInventoryChanged;
+                CloverWallet.Changed -= Rebuild;
+            }
             inventory = null;
         }
 
@@ -93,6 +101,7 @@ namespace Game.Inventory
             {
                 inventory = PlayerInventory.Instance;
                 inventory.Changed += OnInventoryChanged;
+                CloverWallet.Changed += Rebuild;
                 Rebuild();
             }
 
@@ -100,6 +109,7 @@ namespace Game.Inventory
             float target = ShouldShow() ? 1f : 0f;
             group.alpha = Mathf.MoveTowards(group.alpha, target, fadeSpeed * Time.unscaledDeltaTime);
             if (canvas != null) canvas.enabled = group.alpha > 0.001f;
+            if (group.alpha >= 1f && showMode != ShowMode.Always) Game.Menus.TipCoach.Did("pack-bag");
 
             if (showMode != ShowMode.LookAtWrist && group.alpha > 0f && TryGetHead(out var eyes))
             {
@@ -227,17 +237,19 @@ namespace Game.Inventory
                 return byOrder != 0 ? byOrder : string.Compare(a.Key.DisplayName, b.Key.DisplayName, StringComparison.OrdinalIgnoreCase);
             });
 
-            while (rows.Count < items.Count)
+            // Clover Coins aren't in the inventory (they have their own file): their line comes last, once there are some.
+            int coins = CoinSettings.I != null ? CloverWallet.Balance : 0, lines = items.Count + (coins > 0 ? 1 : 0);
+            while (rows.Count < lines)
                 rows.Add(Instantiate(rowTemplate, rowParent));
 
             for (int i = 0; i < rows.Count; i++)
             {
-                bool used = i < items.Count;
-                rows[i].gameObject.SetActive(used);
-                if (used) rows[i].Set(items[i].Key, items[i].Value);
+                rows[i].gameObject.SetActive(i < lines);
+                if (i < items.Count) rows[i].Set(items[i].Key, items[i].Value);
+                else if (i < lines) rows[i].Set(CoinSettings.I.icon, "Clover Coin", coins);
             }
 
-            if (emptyLabel != null) emptyLabel.SetActive(items.Count == 0);
+            if (emptyLabel != null) emptyLabel.SetActive(lines == 0);
         }
     }
 }

@@ -34,6 +34,8 @@ namespace Game.EditorTools
         // between the shelf and the wardrobe (about 0.24 m clear of each; the outer column 0.72 m lower, as the user moved
         // its two bottom boxes to the south end of the wall); and "this picture is at the wrong place, it
         // should be on the right": the portrait's point goes back to the south part of the east wall, where the room had it.
+        // 2026-12-24: the laughing pumpkin's hiding spot on the south west wardrobe, 0.25 m towards the room (it slipped down
+        // behind the wardrobe).
         private static readonly (string point, Vector3 was, Vector3 to)[] Places =
         {
             ("Paper_Box_5_Pos (1)", new Vector3(3.2064f, 0.0170f, 2.2927f), new Vector3(3.2150f, 0.0170f, 2.4890f)),
@@ -51,6 +53,7 @@ namespace Game.EditorTools
             ("Paper_Box_3_Pos (5)", new Vector3(2.9626f, 1.9789f, 2.5383f), new Vector3(3.2386f, 1.9789f, 2.6563f)),
             ("Paper_Box_2_Pos (4)", new Vector3(2.9531f, 2.1776f, 2.5462f), new Vector3(3.2291f, 2.1776f, 2.6642f)),
             ("Picture_4_Pos", new Vector3(3.5326f, 1.3700f, 2.4493f), new Vector3(3.7400f, 1.3700f, -2.1190f)),
+            ("Pumpkin_1_Pos/2", new Vector3(-3.5040f, 2.6400f, -3.5830f), new Vector3(-3.3290f, 2.6400f, -3.4040f)),
         };
 
         [MenuItem("Tools/429 Game/Lair/Arrange Storage Room")]

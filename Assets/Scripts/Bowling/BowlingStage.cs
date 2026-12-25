@@ -258,6 +258,18 @@ namespace Game.Bowling
         /// <summary>The lanes in play (1-3 after the lane pick; all of them without one).</summary>
         public int LanesUsed => lanes.Length;
 
+        /// <summary>
+        /// Set before its first frame (gate 3's Snow Bowling, 2026-12-25: 1, 2 or 3 lanes): it's only the arena then, with its
+        /// lanes, fog, roll help and the player kept on the island. No slimes, chests, pick or rounds: Snow Bowling runs them.
+        /// </summary>
+        public int ArenaOnly { get; set; }
+
+        public BowlingBallSupply Supply => balls;
+        public Vector3 Middle => CentrePoint();
+
+        /// <summary>The strike's sound (or a miss's) at the player, this loud a share of its own.</summary>
+        public void StrikeSound(bool strike, float share = 1f) => PlayAtPlayer(strike ? strikeSound : missSound, (strike ? strikeVolume : missVolume) * share);
+
         /// <summary>The lane pick: -1 before it (or without one), then 0 EASY, 1 NORMAL, 2 HARD.</summary>
         public int PickedLevel { get; private set; } = -1;
 
@@ -354,6 +366,11 @@ namespace Game.Bowling
                 lane.SetCounter(null);
             }
             Phase = 0;
+            if (ArenaOnly > 0)
+            {
+                UseLanes(ArenaOnly, false);
+                return;
+            }
             run = GetComponent<GateRun>();
             if (pickFirst)
             {
@@ -380,7 +397,7 @@ namespace Game.Bowling
                 nextMoveCheck = Time.unscaledTime + 0.5f;
                 MovementOff();
             }
-            if (won) return;
+            if (won || ArenaOnly > 0) return;
             Prune();
             var floor = HeadFloor();
             foreach (var f in flyers) if (f.slime != null) f.slime.SetCircleCentre(floor);

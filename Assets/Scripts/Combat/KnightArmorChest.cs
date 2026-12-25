@@ -18,6 +18,9 @@ namespace Game.Combat
         private bool opened;
         private float nextLook;
 
+        /// <summary>It has been opened.</summary>
+        public bool Opened => opened;
+
         private void OnEnable()
         {
             told = false;
@@ -44,6 +47,7 @@ namespace Game.Combat
             }
             if (control.ActiveStateName != openState) return;
             opened = true;
+            Game.Menus.TipCoach.Did("crack-open");
             hider.ChestOpened(this);
         }
     }

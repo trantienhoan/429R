@@ -134,6 +134,9 @@ namespace Game.Shopping
         public event Action Opened;
         public event Action Closed;
 
+        /// <summary>The button that opens it (the tips name it).</summary>
+        public InputAction OpenAction => openButton.action;
+
         public ShopCatalog Catalog => catalog;
         public Transform Hand => hand;
         public bool IsOpen { get; private set; }
@@ -290,6 +293,7 @@ namespace Game.Shopping
 
             IsOpen = true;
             openedByHold = false;
+            Game.Menus.TipCoach.Did("candy-shop");
             panel.Show(this, shopName);
             PlaySound(openSound, panel.transform.position);
             Opened?.Invoke();

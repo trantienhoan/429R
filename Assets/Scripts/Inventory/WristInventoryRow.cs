@@ -11,14 +11,17 @@ namespace Game.Inventory
         [SerializeField] private TMP_Text label;
         [SerializeField] private TMP_Text count;
 
-        public void Set(ItemDefinition item, int amount)
+        public void Set(ItemDefinition item, int amount) => Set(item.Icon, item.DisplayName, amount);
+
+        /// <summary>A line for something that isn't an item (Clover Coins).</summary>
+        public void Set(Sprite sign, string words, int amount)
         {
             if (icon != null)
             {
-                icon.sprite = item.Icon;
-                icon.enabled = item.Icon != null;
+                icon.sprite = sign;
+                icon.enabled = sign != null;
             }
-            if (label != null) label.text = item.DisplayName;
+            if (label != null) label.text = words;
             if (count != null) count.text = "x" + amount;
         }
     }

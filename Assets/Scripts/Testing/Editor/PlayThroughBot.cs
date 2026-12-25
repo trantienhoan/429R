@@ -27,7 +27,7 @@ namespace Game.EditorTools.Testing
     /// - after each room (its clean-up stage: Clean ..., clean ..., Destroy PlayGroundZ..., Game Over, with the purple
     ///   hole) what is LEFT OVER: everything that room made that is still there (enemies, props, pieces, pickups...);
     /// - stalls (no stage change for a long time; then it uses a shortcut and says so) and every Console warning/error.
-    /// THE GATES (user 2026-11-26: "test all main game and 3 gates, take some pictures along the way"): after the main
+    /// THE GATES (retired 2026-12-25, no longer run; user 2026-11-26: "test all main game and 3 gates, take some pictures along the way"): after the main
     /// game's ending it jumps to each gate as the gate tests do (GAMESTAGES "Clean for Path N") and plays it until the
     /// rooftop's whack starts; a gate's own test buttons are used only after a stall, and said in the report.
     /// PICTURES: from the player's eyes (a copy of the main camera), 2.5 s into every stage and every 40 s in a long one
@@ -80,13 +80,6 @@ namespace Game.EditorTools.Testing
             Begin();
         }
 
-        [MenuItem("Tools/429 Game/Test/Play-Through Bot/Start (Gates Only)")]
-        public static void StartGatesOnly()
-        {
-            SessionState.SetBool(PrefGatesOnly, true);
-            StartBot();
-        }
-
         // User 2026-12-08: "Do the main game only, but do it full": ends at the main game's ending, no gates.
         [MenuItem("Tools/429 Game/Test/Play-Through Bot/Start (Main Game Only)")]
         public static void StartMainOnly()
@@ -100,9 +93,6 @@ namespace Game.EditorTools.Testing
 
         [MenuItem("Tools/429 Game/Test/Play-Through Bot/Acceptance: Main Game, Bonuses Played")]
         public static void AcceptPlayed() => Accept("play", true, false);
-
-        [MenuItem("Tools/429 Game/Test/Play-Through Bot/Acceptance: The Three Gates To The Ending")]
-        public static void AcceptGates() => Accept("take", false, true);
 
         private static void Accept(string boards, bool main, bool gates)
         {
@@ -156,8 +146,9 @@ namespace Game.EditorTools.Testing
         private static void Begin()
         {
             SessionState.SetBool(PrefRan, true);
-            bool gatesOnly = SessionState.GetBool(PrefGatesOnly, false);
-            bool mainOnly = SessionState.GetBool(PrefMainOnly, false);
+            // The old gate challenges are retired (owner, 2026-12-25): the main game only. The six games of the gates and the
+            // Back Road have a bench of their own (docs/429-all-gates-progress.md).
+            bool gatesOnly = false, mainOnly = true;
             SessionState.SetBool(PrefGatesOnly, false);
             SessionState.SetBool(PrefMainOnly, false);
             runner = new Runner(gatesOnly, mainOnly, SessionState.GetBool(PrefStrict, false), SessionState.GetString(PrefBoards, "play"));

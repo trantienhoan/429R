@@ -6,6 +6,12 @@ using UnityEngine;
 
 namespace Game.Adventure
 {
+    /// <summary>A game whose medals go by something else than its score (the slime field: slimes, not points).</summary>
+    public interface ICountsForMedal
+    {
+        int MedalCount { get; }
+    }
+
     /// <summary>
     /// The best of each Free Play game, per save slot, in a file of its own (FreePlay.json next to the slots): never in the
     /// campaign's save, its scores or Steam. Kept apart by game, difficulty and help (the game's Best Key). A medal is only a
@@ -77,8 +83,9 @@ namespace Game.Adventure
         public static int? Best(string key) => Find(key)?.best;
         public static int Plays(string key) => Find(key)?.plays ?? 0;
 
-        /// <summary>A try is over: the line about its best and medal for the results ("" when it isn't scored).</summary>
-        public static string Note(AdventureSettings.Activity a, string key, int score, bool scored)
+        /// <summary>A try is over: the line about its best and medal for the results ("" when it isn't scored). Counts: what its
+        /// medal goes by when that isn't the score; its best medal is kept beside it.</summary>
+        public static string Note(AdventureSettings.Activity a, string key, int score, bool scored, int? counts = null)
         {
             RememberLast(a);
             if (!scored)
@@ -94,7 +101,8 @@ namespace Game.Adventure
             if (better) e.best = score;
             e.plays++;
             Write();
-            string medal = Medal(a, score);
+            if (counts.HasValue) Most(MedalKey + a.id, MedalOf(a, counts.Value));
+            string medal = Medal(a, counts ?? score);
             string line = better && !first ? "NEW BEST! Before: " + Say(a, was) : first ? "Your first one here." : "Best: " + Say(a, was);
             return medal.Length > 0 ? medal + "  " + line : line;
         }
@@ -171,6 +179,12 @@ namespace Game.Adventure
             bool At(int mark) => a.lowerIsBetter ? score <= mark : score >= mark;
             return At(m.z) ? 3 : At(m.y) ? 2 : At(m.x) ? 1 : 0;
         }
+
+        private const string MedalKey = "medal of ";
+
+        /// <summary>The best medal ever won in a game: 3 gold, 2 silver, 1 bronze, 0 none.</summary>
+        public static int BestMedal(AdventureSettings.Activity a) =>
+            Find(MedalKey + a.id)?.best ?? (!WinterRangeSettings.IsRange(a.kind) && BestOf(a) is int best ? MedalOf(a, best) : 0);
 
         private static void RememberLast(AdventureSettings.Activity a) => Put(Now.last, a.gate.ToString(), a.id);
 

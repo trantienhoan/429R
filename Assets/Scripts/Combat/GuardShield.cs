@@ -13,7 +13,8 @@ namespace Game.Combat
     /// make a shield, silently. It takes the player's hits (Absorb, from Float Subtract Random with Player Toughness:
     /// before a run's Bubble, the Knight's armor and health) until it has taken its Strength (+ Strength Per Toughness for every Toughness
     /// point), then it shatters in front of the face. The fists must come down before the pose makes a new one; while one
-    /// is up, the pose does nothing. A new run (or a loaded one) starts without. Numbers: Resources/Guard Shield Settings.
+    /// is up, the pose does nothing. Since 2026-12-24 a thin rim closes while the fists are held up, and a shield below half
+    /// shows one crack (Guard Rim; Resources/Hands Feedback has a tick for each). A new run (or a loaded one) starts without. Numbers: Resources/Guard Shield Settings.
     /// The Fists put it on the XR Origin by themselves.
     /// </summary>
     [DisallowMultipleComponent]
@@ -70,6 +71,7 @@ namespace Game.Combat
             float taken = Mathf.Min(damage, Left);
             Left -= taken;
             if (Left <= 0.001f) Break();
+            else if (BelowHalf && current != null) GuardRim.Crack(current.Head);
             return damage - taken;
         }
 
@@ -78,7 +80,11 @@ namespace Game.Combat
         {
             Up = false;
             Left = 0f;
+            GuardRim.Hide();
         }
+
+        // Under half of what it could take: it shows a crack.
+        private static bool BelowHalf => Up && Left < Strength * 0.5f;
 
         private void OnEnable()
         {
@@ -111,11 +117,24 @@ namespace Game.Combat
             {
                 held = 0f;
                 waitForRelease = false;
+                GuardRim.Cancel();
+                GuardRim.Hold(Head, false);
                 return;
             }
+            GuardRim.Hold(Head, BelowHalf);
             if (Up || waitForRelease) return;
             held += Time.deltaTime;
-            if (held >= GuardShieldSettings.Instance.HoldSeconds) Raise();
+            float hold = GuardShieldSettings.Instance.HoldSeconds;
+            if (held >= hold) Raise();
+            else ShowRim(hold);
+        }
+
+        // The rim closes over what's left of the hold after its small wait (a punch past the face shows nothing).
+        private void ShowRim(float hold)
+        {
+            var settings = HandsFeedbackSettings.I;
+            if (settings == null || held < settings.rimAfter || hold <= settings.rimAfter) return;
+            GuardRim.Form(Head, (held - settings.rimAfter) / (hold - settings.rimAfter));
         }
 
         /// <summary>How much a shield made now would take in all (Toughness as it counts now; for the Level Up menu too).</summary>
@@ -134,6 +153,7 @@ namespace Game.Combat
             Left = Strength;
             Up = true;
             held = 0f;
+            GuardRim.Close();
             Raised?.Invoke();
         }
 
@@ -146,7 +166,7 @@ namespace Game.Combat
             int up = 0;
             foreach (var fist in Fist.All)
             {
-                if (fist == null || !fist.isActiveAndEnabled || !fist.IsMadeFist) continue;
+                if (fist == null || !fist.isActiveAndEnabled || !fist.IsMadeFist || HandTracking.Lost(fist.IsLeftHand)) continue;
                 var d = fist.Knuckles - eyes.position;
                 float ahead = Vector3.Dot(d, eyes.forward);
                 float side = Vector3.Dot(d, eyes.right);
@@ -162,6 +182,7 @@ namespace Game.Combat
         {
             Up = false;
             Left = 0f;
+            GuardRim.Hide();
             if (current != null)
             {
                 current.held = 0f;

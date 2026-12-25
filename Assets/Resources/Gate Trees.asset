@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861dae1542002c04f9ce8c7227e973fe, type: 3}
+  m_Name: Gate Trees
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Paths.GateTreeSettings
+  on: 1
+  pine: {fileID: 919132149155446097, guid: 555b3fbcff3effe40b9f841294dd1a27, type: 3}
+  height: 3.5
+  width: 2.4
+  pineMaterial: {fileID: 2100000, guid: c45782f7ab6345749a3e9600e3e9e169, type: 2}
+  trimMaterials:
+  - {fileID: 2100000, guid: 35d1c46f5caeb1d4d9952f5b91d317de, type: 2}
+  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+  trees:
+  - gate: 1
+    ornaments:
+    - look: {fileID: 1606837555536939793, guid: c2dd0b37db088d642924ca6ca7454c33,
+        type: 3}
+      size: 1.25
+      high: 1.42
+      round: 0
+      off: 0.1
+      turn: {x: 0, y: 90, z: -45}
+      glow: 2.2
+      wears: {fileID: 0}
+    - look: {fileID: 4337052619155732277, guid: 5ca3bf199d243574fb78ee340276753f,
+        type: 3}
+      size: 0.95
+      high: 1.42
+      round: 0
+      off: 0.2
+      turn: {x: 0, y: 90, z: -45}
+      glow: 1.6
+      wears: {fileID: 0}
+    - look: {fileID: 771133705099980346, guid: 65649f6b136148a40aa4a9ccd99a2fbd, type: 3}
+      size: 0.42
+      high: 1
+      round: -42
+      off: 0.1
+      turn: {x: 0, y: 35, z: 0}
+      glow: 0
+      wears: {fileID: 0}
+    trim: {fileID: 4300000, guid: d271500faf6c96b44a58629b1709ce1f, type: 2}
+    rattle: {fileID: 8300000, guid: 64c902c22be75c84c9d3f1b2fd5b7d76, type: 3}
+    volume: 0.5
+  - gate: 2
+    ornaments:
+    - look: {fileID: 1057300257592333056, guid: e955cf45b53a66648a77ffda609a93b0,
+        type: 3}
+      size: 1
+      high: 1.86
+      round: 0
+      off: -0.05
+      turn: {x: -14, y: 0, z: 0}
+      glow: 0
+      wears: {fileID: 2100000, guid: 35d1c46f5caeb1d4d9952f5b91d317de, type: 2}
+    - look: {fileID: 8994010118876300428, guid: 7bf0b7166396b23499cebb1ba83e0bce,
+        type: 3}
+      size: 0.5
+      high: 1.3
+      round: -19
+      off: 0.1
+      turn: {x: 0, y: 0, z: 0}
+      glow: 0
+      wears: {fileID: 2100000, guid: ac0325fb76bf90a4f803514a06f65227, type: 2}
+    - look: {fileID: 3817488562104546561, guid: 162ef733e7fe6494caf6bc8cf2c5bc34,
+        type: 3}
+      size: 0.5
+      high: 1.3
+      round: 19
+      off: 0.1
+      turn: {x: 0, y: 0, z: 0}
+      glow: 0
+      wears: {fileID: 2100000, guid: ac0325fb76bf90a4f803514a06f65227, type: 2}
+    trim: {fileID: 4300000, guid: cbcc6e7f404c79543af5ccaeae8e4c4f, type: 2}
+    rattle: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+    volume: 0.5
+  - gate: 3
+    ornaments:
+    - look: {fileID: 5280704345239146108, guid: 16d25e886054cfb48a3f90bdadaba974,
+        type: 3}
+      size: 1.75
+      high: 1.42
+      round: 0
+      off: 0.1
+      turn: {x: 0, y: 0, z: -52}
+      glow: 0
+      wears: {fileID: 0}
+    - look: {fileID: 3354361433117581547, guid: aa4fa7357246d6246b4fac65513f21c2,
+        type: 3}
+      size: 0.56
+      high: 1.3
+      round: 0
+      off: 0.3
+      turn: {x: 0, y: 0, z: 0}
+      glow: 0
+      wears: {fileID: 0}
+    - look: {fileID: 234037256169528019, guid: 5c2af5250f6305341a4683b765788612, type: 3}
+      size: 0.72
+      high: 1.2
+      round: -40
+      off: 0.12
+      turn: {x: 0, y: 0, z: 12}
+      glow: 0
+      wears: {fileID: 0}
+    - look: {fileID: 234037256169528019, guid: 5c2af5250f6305341a4683b765788612, type: 3}
+      size: 0.72
+      high: 1.2
+      round: 40
+      off: 0.12
+      turn: {x: 0, y: 0, z: -12}
+      glow: 0
+      wears: {fileID: 0}
+    trim: {fileID: 4300000, guid: 3616f2323ab48f64c96e268d565be380, type: 2}
+    rattle: {fileID: 8300000, guid: be9beca93dc0f514c8220a12fd387f63, type: 3}
+    volume: 0.45
+  shakeEffect: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
+    type: 3}
+  shakeSize: 0.6
+  shakeSounds:
+  - {fileID: 8300000, guid: 6a08c26071f27f4409416ccfb99d1d04, type: 3}
+  foldEffects:
+  - {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd, type: 3}
+  - {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+  foldSize: 0.8
+  foldSound: {fileID: 8300000, guid: 6a81bae95f440394080179d00c295591, type: 3}
+  foldVolume: 0.8
+  foldSeconds: 0.9
+  hints:
+  - item: {fileID: 11400000, guid: cfa008b6390c847ac90ede1f2377d257, type: 2}
+    words: Beat the big boss to get one.

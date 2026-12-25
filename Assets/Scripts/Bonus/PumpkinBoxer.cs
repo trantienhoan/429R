@@ -53,7 +53,7 @@ namespace Game.Bonus
     /// The Sparring Round runs it (Difficulty, Begin, Round, Fighting, Leave) and pays out its Candies.
     /// </summary>
     [DisallowMultipleComponent]
-    public class PumpkinBoxer : MonoBehaviour
+    public partial class PumpkinBoxer : MonoBehaviour
     {
         // (Swing last: the numbers of the others stay as they were.)
         public enum Move { Jab, Hook, Uppercut, Haymaker, Swing }
@@ -1522,6 +1522,8 @@ namespace Game.Bonus
                 Level.Devil => devil,
                 _ => easy,
             } ?? new Style();
+            // (A fighter of the boxing club has his own way on top of it: Pumpkin Boxer.Manners.)
+            style = Shaped(style);
             combos = Read(style.combos);
             counters = Read(style.counters);
             breath = StaminaMax;
@@ -3919,17 +3921,18 @@ namespace Game.Bonus
                         bodyRunSince = Time.time;
                         bodyRun = 0;
                     }
-                    if (++bodyRun >= bodyShotsToDrop && mode == Mode.Guard)
+                    if (++bodyRun >= BodyToDrop && mode == Mode.Guard)
                     {
                         bodyRun = 0;
                         mode = Mode.LowGuard;
-                        modeUntil = Time.time + lowGuardSeconds;
+                        modeUntil = Time.time + LowFor;
                         nextActionAt = modeUntil + 0.3f;
                     }
                     // A body shot takes its breath too.
                     Tire(1f);
                     break;
             }
+            ReadArea(hit.part);
             if (daze >= KnockdownDaze) KnockDown();
         }
 
@@ -4019,9 +4022,9 @@ namespace Game.Bonus
                 rb.AddTorque(Random.insideUnitSphere * 4f, ForceMode.VelocityChange);
                 bodies.Add(rb);
             }
-            ShowStars(downSeconds + 0.6f);
+            ShowStars(DownFor + 0.6f);
             KnockedDown?.Invoke(Knockdowns);
-            yield return new WaitForSeconds(downSeconds);
+            yield return new WaitForSeconds(DownFor);
             if (lastOne)
             {
                 // Beaten for good (the Boxing Gate): it stays down, and its pumpkins burst away where they lie.
@@ -4096,6 +4099,7 @@ namespace Game.Bonus
                 fromRot[i] = t.localRotation;
             }
             Play(thumpSounds, HeadPoint, volume * 0.6f);
+            bool carried = CatchesHead();
             for (float t = 0f; t < 0.7f; t += Time.deltaTime)
             {
                 float k = Smooth(t / 0.7f);
@@ -4107,6 +4111,7 @@ namespace Game.Bonus
                     part.localPosition = Vector3.Lerp(fromPos[i], stack[i].Item2.pos, k) + Vector3.up * hop;
                     part.localRotation = Quaternion.Slerp(fromRot[i], stack[i].Item2.rot, k);
                 }
+                if (carried) CarryHead(t / 0.7f, lyingAt[5], lyingAt[6]);
                 yield return null;
             }
             for (int i = 0; i < stack.Length; i++)
@@ -4184,7 +4189,7 @@ namespace Game.Bonus
                     t.localPosition = rest.pos + Vector3.up * drop;
                 }
                 if (first == null) continue;
-                for (float k = 0f; k < 1f; k += Time.deltaTime / 0.42f)
+                for (float k = 0f; k < 1f; k += Time.deltaTime * BuildSpeed / 0.42f)
                 {
                     foreach (var (t, rest) in step)
                         if (t != null) t.localPosition = Vector3.Lerp(rest.pos + Vector3.up * drop, rest.pos, k * k);
@@ -4199,7 +4204,7 @@ namespace Game.Bonus
                     Puff(t.position, 0.5f * scale);
                 }
                 Play(thumpSounds, Middle(first), volume * 0.7f);
-                yield return new WaitForSeconds(0.12f);
+                yield return new WaitForSeconds(0.12f / BuildSpeed);
             }
             foreach (var g in gloves)
             {
@@ -4207,7 +4212,7 @@ namespace Game.Bonus
                 g.t.gameObject.SetActive(true);
                 var to = GuardPoint(g);
                 var from = to + transform.right * (g.side * 1.2f) + Vector3.up * 0.4f;
-                for (float k = 0f; k < 1f; k += Time.deltaTime / 0.3f)
+                for (float k = 0f; k < 1f; k += Time.deltaTime * BuildSpeed / 0.3f)
                 {
                     g.pos = Vector3.Lerp(from, GuardPoint(g), Smooth(k));
                     Show(g);
@@ -4219,7 +4224,7 @@ namespace Game.Bonus
                 Play(gloveSounds, g.pos, volume * 0.5f);
             }
             // Built (acting): a tap of its gloves, "let's go".
-            if (acting > 0f) yield return TapGloves();
+            if (acting > 0f && manner == Manner.None) yield return TapGloves();
             building = false;
             Ready = true;
             mode = fighting ? Mode.Guard : Mode.Waiting;
@@ -4245,6 +4250,7 @@ namespace Game.Bonus
                 tauntKind = style.shuffle ? r < 0.5f ? TauntKind.Wiggle : r < 0.75f ? TauntKind.Flex : TauntKind.Chin
                                           : (TauntKind)(((int)lastKind + Random.Range(1, 4)) % 4);
                 flexSide = Random.value < 0.5f ? -1f : 1f;
+                if (OwnTaunt is { } own) tauntKind = own;
             }
             foreach (var g in gloves) if (g != null) g.blockUntil = 0f;
             Taunts++;
@@ -4463,7 +4469,7 @@ namespace Game.Bonus
             if (mode == Mode.Open || t < flinchUntil || (Broken(gloves[0]) && Broken(gloves[1]))) return Face.Scared;
             if (mode == Mode.LowGuard || (mode == Mode.Waiting && fought)) return Face.Tired;
             if (fighting && daze >= KnockdownDaze * tiredAtDaze) return Face.Tired;
-            return Face.Fight;
+            return RestFace;
         }
 
         private void ShowFace(Face face)
@@ -4500,7 +4506,7 @@ namespace Game.Bonus
                 Mode.LowGuard => lowGuard,
                 Mode.Waiting => restGuard,
                 // (A broken glove hangs at its belly.)
-                _ => g.broken ? lowGuard : style.guard switch
+                _ => g.broken ? lowGuard : GuardNow switch
                 {
                     GuardKind.Closed => closedAt,
                     GuardKind.Low => lowAt,
@@ -4544,7 +4550,7 @@ namespace Game.Bonus
                     break;
                 default:
                     // (A closed guard pumps less: the gloves are almost touching.)
-                    float pump = style.guard == GuardKind.Closed ? 0.5f : 1f;
+                    float pump = GuardNow == GuardKind.Closed ? 0.5f : 1f;
                     local.y += Mathf.Sin(t * beat * Mathf.PI * 2f + g.side * 1.6f) * 0.018f * pump;
                     local.z += Mathf.Sin(t * beat * Mathf.PI + g.side * 2.1f) * 0.02f * pump;
                     break;
@@ -4620,7 +4626,7 @@ namespace Game.Bonus
             // A boxing glove (knuckles +Z, thumb +Y; user 2026-12-07): in guard its knuckles point up and a little at the
             // player, its palm in and its thumb back and a little in (a boxer's guard seen from the front); punching, its
             // knuckles at the player's eyes, thumb up, palm in. Turned by any knock.
-            var guard = style.guard == GuardKind.Closed ? (g.side < 0f ? ClosedTurnL : ClosedTurnR) : g.side < 0f ? GuardTurnL : GuardTurnR;
+            var guard = GuardNow == GuardKind.Closed ? (g.side < 0f ? ClosedTurnL : ClosedTurnR) : g.side < 0f ? GuardTurnL : GuardTurnR;
             g.t.rotation = AngleAxis(g.spin) * Quaternion.LookRotation(at.normalized, Vector3.up) *
                            Quaternion.Slerp(guard, Quaternion.identity, g.aim);
             // (Tapping its gloves together: knuckles to knuckles, thumbs up.)

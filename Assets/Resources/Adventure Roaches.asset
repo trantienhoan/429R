@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48537b92aa72ad5489ba67d5fee99511, type: 3}
+  m_Name: Adventure Roaches
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.AdventureRoaches
+  stats: 1
+  panicRun: 1
+  playDead: 1
+  waveManagers:
+  - -EnemyManager 2
+  - -EnemyManager 3
+  rows:
+  - role: 0
+    prefab: {fileID: 8879391879696220359, guid: 05da503bb47783844a68712d2fd9719c,
+      type: 3}
+    health: {x: 10, y: 14}
+    speed: 1.25
+    panics: 1
+    playsDead: 1
+  - role: 1
+    prefab: {fileID: 3397754568903227887, guid: 9d68f40626cd378448edce75bb037da3,
+      type: 3}
+    health: {x: 16, y: 20}
+    speed: 1.3
+    panics: 1
+    playsDead: 1
+  - role: 2
+    prefab: {fileID: 5833219143814321128, guid: f4b86746759f0ff438055fff204c3979,
+      type: 3}
+    health: {x: 24, y: 32}
+    speed: 0.8
+    panics: 1
+    playsDead: 0
+  - role: 3
+    prefab: {fileID: 1344431340539031513, guid: 429c4164913462648b81503419ca58c1,
+      type: 3}
+    health: {x: 45, y: 55}
+    speed: 0
+    panics: 0
+    playsDead: 0
+  belowHealth: 0.3
+  twitchSeconds: 0.2
+  twitchDegrees: 14
+  dashDistance: {x: 1.2, y: 1.8}
+  dashSeconds: {x: 0.6, y: 0.9}
+  dashSpeed: 1.2
+  dashMaxAngle: 80
+  playDeadChance: 0.2
+  tipSeconds: 0.2
+  wiggleSeconds: 1.2
+  lastOneWiggleSeconds: 0.5
+  rollUpSeconds: 0.3
+  wiggleLegSpeed: 1.6
+  rockDegrees: 9
+  bodyHeight: 0.34
+  tipHop: 0.1

@@ -28,7 +28,7 @@ namespace Game.Bonus
     /// Bonus Round adds Special Stage Stats).
     /// </summary>
     [DisallowMultipleComponent]
-    public class SparringRound : MonoBehaviour, IBonusGame
+    public partial class SparringRound : MonoBehaviour, IBonusGame
     {
         [Header("Stage")]
         [Tooltip("What comes first (the nesting round's chest, Treasure_Chest_PUMPKIN_EXTRA): opening it brings the man.")]
@@ -218,6 +218,8 @@ namespace Game.Bonus
             public PumpkinBoxer.Temper mood;
             /// <summary>0: only the clock ends it.</summary>
             public int koKnockdowns = 3;
+            /// <summary>The boxing club's own fight instead of rounds (Sparring Round.Club).</summary>
+            public ClubTerms club;
         }
 
         /// <summary>The next Sparring Round made takes these terms (set it, make the round, set it back to null).</summary>
@@ -264,7 +266,11 @@ namespace Game.Bonus
             // Gone before it was over (e.g. a game over): its things go with it.
             if (man != null) Destroy(man.gameObject);
             if (madeChest != null) Destroy(madeChest);
-            if (board != null) Destroy(board.gameObject);
+            if (board != null)
+            {
+                Destroy(board.fontMaterial);   // (its outline made it a material of its own)
+                Destroy(board.gameObject);
+            }
             if (madeRing != null) Destroy(madeRing);
             // (The level heads go with their Boxer Pick, on this object.)
         }
@@ -289,6 +295,11 @@ namespace Game.Bonus
 
         private IEnumerator Run()
         {
+            if (bout?.club != null)
+            {
+                yield return RunClub(bout.club);
+                yield break;
+            }
             // 1. The chest.
             if (chest != null)
             {
@@ -553,6 +564,7 @@ namespace Game.Bonus
             go.transform.SetParent(SpawnedStuff(), true);
             var text = go.AddComponent<TextMeshPro>();
             if (font != null) text.font = font;
+            Game.Adventure.KnightSkin.Letters(text);
             text.fontSize = 6f;
             text.alignment = TextAlignmentOptions.Center;
             text.outlineWidth = 0.2f;

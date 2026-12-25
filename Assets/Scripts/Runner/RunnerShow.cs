@@ -33,6 +33,8 @@ namespace Game.Runner
             public TMP_FontAsset milestoneFont;
             public AudioClip milestoneSound;
             public float milestoneVolume;
+            /// <summary>The furthest run so far, in metres: a sign stands there. 0: none.</summary>
+            public int bestAt;
         }
 
         // The sparkle field: its middle this far ahead of the player and this high, this big (across, up, along).
@@ -94,6 +96,7 @@ namespace Game.Runner
             {
                 Fireworks(s);
                 Milestones(s);
+                Best(s);
             }
             Sign(s);
         }
@@ -195,22 +198,44 @@ namespace Game.Runner
             Debug.Log($"[Back Road] {metres} m: the sign and {setup.milestoneCandies} candies.");
         }
 
+        private TextMeshPro best;
+
+        // Where the furthest run ended: a sign over the road there, till it's behind the player.
+        private void Best(float s)
+        {
+            if (setup.bestAt <= 20) return;
+            if (best == null)
+            {
+                if (s < setup.bestAt - 40f || s > setup.bestAt) return;
+                best = MakeSign("Back Road Best");
+                best.text = $"BEST {setup.bestAt} m";
+                best.fontSize *= 0.6f;
+                best.color = setup.milestoneColour;
+                best.transform.localPosition = new Vector3(0f, SignHeight - 0.4f, setup.bestAt);
+            }
+            else if (best.gameObject.activeSelf && s > setup.bestAt + 1f) best.gameObject.SetActive(false);
+        }
+
+        private TextMeshPro MakeSign(string called)
+        {
+            var go = new GameObject(called);
+            go.transform.SetParent(road.transform, false);
+            var made = go.AddComponent<TextMeshPro>();
+            if (setup.milestoneFont != null) made.font = setup.milestoneFont;
+            if (runner.Playful) Game.Adventure.KnightSkin.Letters(made);
+            made.textWrappingMode = TextWrappingModes.NoWrap;
+            made.alignment = TextAlignmentOptions.Center;
+            made.fontStyle = FontStyles.Bold;
+            made.fontSize = Mathf.Max(1f, setup.milestoneSize);
+            made.rectTransform.sizeDelta = new Vector2(16f, 4f);
+            made.outlineWidth = 0.25f;
+            made.outlineColor = new Color32(40, 20, 0, 255);
+            return made;
+        }
+
         private void ShowSign(string text)
         {
-            if (sign == null)
-            {
-                var go = new GameObject("Back Road Milestone");
-                go.transform.SetParent(road.transform, false);
-                sign = go.AddComponent<TextMeshPro>();
-                if (setup.milestoneFont != null) sign.font = setup.milestoneFont;
-                sign.textWrappingMode = TextWrappingModes.NoWrap;
-                sign.alignment = TextAlignmentOptions.Center;
-                sign.fontStyle = FontStyles.Bold;
-                sign.fontSize = Mathf.Max(1f, setup.milestoneSize);
-                sign.rectTransform.sizeDelta = new Vector2(16f, 4f);
-                sign.outlineWidth = 0.25f;
-                sign.outlineColor = new Color32(40, 20, 0, 255);
-            }
+            if (sign == null) sign = MakeSign("Back Road Milestone");
             sign.text = text;
             sign.color = setup.milestoneColour;
             sign.gameObject.SetActive(true);

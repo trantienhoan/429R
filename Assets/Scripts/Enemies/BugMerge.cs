@@ -372,7 +372,18 @@ namespace Game.Enemies
             var turn = toPlayer.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toPlayer) : Quaternion.identity;
 
             var fat = Instantiate(prefab, at, turn, left[0].t.parent);
-            if (fat.TryGetComponent(out SpiderBrain brain)) brain.MadeByMerge(startHealth, sizeAt);
+            if (fat.TryGetComponent(out SpiderBrain brain))
+            {
+                brain.MadeByMerge(startHealth, sizeAt);
+                // All of them the later rooms' roaches: so is the fat one (Adventure Roaches, user 2026-12-24).
+                bool roaches = true, trickDone = false;
+                foreach (var m in left)
+                {
+                    roaches &= m.brain.IsAdventureRoach;
+                    trickDone |= m.brain.TrickDone;
+                }
+                if (roaches) AdventureRoaches.GiveFatRole(brain, prefab, trickDone);
+            }
             if (fat.TryGetComponent(out EnemyHitDamage fatHits))
             {
                 if (settings.AddUpExp && exp > 0) fatHits.Exp = exp;

@@ -8,7 +8,8 @@ namespace HutongGames.PlayMaker.Actions
              "it flips them and waits. A clover sends Revive (one coin used up, the health the clovers won); all skulls, " +
              "or no coin left, sends Game Over. Without Revive Coins: with a revive left it uses one up and sends " +
              "Revive; otherwise Game Over, and the game over goes on as before. A Game Over with no revive left is " +
-             "saved at once: back to the last checkpoint with all revives (or the start). Every death takes the boongs' leftover buffs.")]
+             "saved at once: back to the start with all revives, and half the Wraps gone (Wrap Loss; a revive costs none). Every " +
+             "death takes the boongs' leftover buffs.")]
     public class TryRevive : FsmStateAction
     {
         [RequiredField]
@@ -36,6 +37,7 @@ namespace HutongGames.PlayMaker.Actions
             if (Game.Combat.DeathWithoutLoss.On)
             {
                 Game.Combat.DeathWithoutLoss.End();
+                WrapLoss.Forget();
                 Finish();
                 Fsm.Event(gameOver);
                 return;

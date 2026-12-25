@@ -43,6 +43,7 @@ namespace Game.Adventure
         private FlowPatch patch;
         private PlayMakerFSM stages;
         private string state = "";
+        private float payAt;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -79,6 +80,7 @@ namespace Game.Adventure
             }
             patch = new FlowPatch(stages);
             Lay(AdventureSettings.I);
+            RewardShow.Begin(gameObject);
             Debug.Log($"[Adventure] The shorter road is laid: {patch.Done.Count} changes in memory.");
             foreach (string p in patch.Problems) Debug.LogError("[Adventure] Couldn't lay a part of the road: " + p + ".");
         }
@@ -167,8 +169,15 @@ namespace Game.Adventure
         private void Update()
         {
             if (stages == null) return;
+            // (A reward that couldn't go into the pocket as it was won.)
+            if (AdventureRun.OwesAny && Time.unscaledTime >= payAt)
+            {
+                payAt = Time.unscaledTime + 2f;
+                if (Game.Saving.Checkpoints.HasResumed && !Game.Saving.Checkpoints.IsDying) WrapPay.PayOwed("tried again");
+            }
             string now = stages.ActiveStateName ?? "";
             if (now == state) return;
+            string before = state;
             state = now;
             switch (now)
             {
@@ -182,10 +191,11 @@ namespace Game.Adventure
                 case RooftopState: AdventureRun.SetRoom("Rooftop"); break;
                 case "BR_Magic_Table": Hats(RoomPlan.Bedroom); break;
                 case "Magic_Table": Hats(RoomPlan.Living); break;
-                case "Green Path - Storage": Won(RoomPlan.Storage); break;
-                case "Green Path - Bedroom": Won(RoomPlan.Bedroom); break;
-                case "Green Path - Living Room": Won(RoomPlan.Living); break;
-                case "Green Path - Playroom": Won(RoomPlan.Playroom); break;
+                // (Each room's fight ends here only by its seed piece being taken.)
+                case "Green Path - Storage": Won(RoomPlan.Storage, before == "Mini Enemy"); break;
+                case "Green Path - Bedroom": Won(RoomPlan.Bedroom, before == "Enemy1 - Wait"); break;
+                case "Green Path - Living Room": Won(RoomPlan.Living, before == "Enemy2 - Wait"); break;
+                case "Green Path - Playroom": Won(RoomPlan.Playroom, before == "Enemy 3 Stuffs"); break;
                 case "Clean Mini":
                 case "Clean Enemy 1":
                 case "Clean Enemy 2":
@@ -203,9 +213,9 @@ namespace Game.Adventure
             if (RoomSets.Instance != null && AdventureSettings.I.rooms.twoHats) HatOffer.Begin(room);
         }
 
-        private static void Won(string room)
+        private static void Won(string room, bool fought)
         {
-            if (RoomSets.Instance != null) RoomSets.Instance.RoomWon(room);
+            if (RoomSets.Instance != null) RoomSets.Instance.RoomWon(room, fought);
         }
 
         // The rooftop's own FSM guards the tree until its song ends (or the tree is dead); here its song fades out sooner, and

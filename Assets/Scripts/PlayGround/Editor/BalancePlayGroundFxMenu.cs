@@ -94,6 +94,7 @@ namespace Game.PlayGround.Editor
                 var copy = Object.Instantiate(glow.gameObject, hatBlack.transform);
                 copy.transform.SetParent(null, false);
                 copy.name = AuraPrefabName;
+                copy.SetActive(true); // (the room-choice hats' own glow is off: Room Choice Hats menu, 2026-12-24)
                 copy.transform.localPosition = Vector3.zero;
                 copy.transform.localRotation = Quaternion.identity;
                 copy.transform.localScale = Vector3.one * AuraScale;

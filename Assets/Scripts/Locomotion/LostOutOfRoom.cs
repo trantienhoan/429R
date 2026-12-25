@@ -10,6 +10,7 @@ namespace Game.Locomotion
     /// Behind the room's walls (user 2026-11-28: "if the laughing pumpkin get outside of walls, make it find its way into
     /// the room, if can't, drop its health to 0"): one that can't walk (no Run Away Pumpkin, which runs back in by
     /// itself) can't find its way in, so after Behind Wall Seconds its health runs out too.
+    /// Not the one the room waits for (user 2026-12-24): Stage Pumpkin Rescue puts that one back, with the health it had.
     /// </summary>
     [DisallowMultipleComponent]
     public class LostOutOfRoom : MonoBehaviour
@@ -63,11 +64,12 @@ namespace Game.Locomotion
                 if (Time.time - behindSince < behindWallSeconds) return;
                 why = "behind the room's walls, no way in";
             }
-            // Young and the player had no part in it: back in the room instead (Stage Pumpkin Rescue).
-            if (Game.Rooms.StagePumpkinRescue.TrySave(gameObject, why))
+            // The one the room waits for (or a young one the player had no part in): back in the room instead.
+            var outcome = Game.Rooms.StagePumpkinRescue.Lost(gameObject, why);
+            if (outcome != Game.Rooms.RescueOutcome.NotObjective)
             {
                 behindSince = -1f;
-                startY = transform.position.y;
+                if (outcome == Game.Rooms.RescueOutcome.Returned) startY = transform.position.y;
                 return;
             }
             done = true;

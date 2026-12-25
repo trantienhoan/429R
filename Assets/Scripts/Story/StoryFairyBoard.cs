@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Clover429;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -70,6 +71,13 @@ namespace Game.Story
         private static readonly Color Lit = new Color(0.75f, 1f, 0.6f);
         private static readonly Color Pressed = new Color(1f, 0.95f, 0.55f);
         private static readonly Color DotOff = new Color(0.3f, 0.45f, 0.33f);
+        // The Knight's look (Clover Look, as every other board): gold on emerald, and room for the clover on the top edge.
+        private const float CrestRoom = 18f, RimRoom = 8f;
+        private float cardTop = CardTop, foot = Pad;
+        private static Color Frame => CloverLook.On ? CloverLook.GoldDark : FrameColor;
+        private static Color Arrows => CloverLook.On ? CloverLook.Gold : ArrowColor;
+        private static Color Bright => CloverLook.On ? CloverLook.GoldLight : Lit;
+        private static Color Dim => CloverLook.On ? CloverLook.Dull : DotOff;
 
         // The user's words: the title, the choices' names (The Path first), the hint.
         private const string Title = "Choose your path";
@@ -79,6 +87,8 @@ namespace Game.Story
         private const string StonePicture = "FairyBoard/Stone";
         private const string ArrowPicture = "FairyBoard/Arrow";
         private const string Hint = "Hit a stone\nto unlock a gate";
+        // (With trees in the stones' place: Gate Trees.asset.)
+        private const string TreePicture = "FairyBoard/Tree", TreeHint = "Hit a tree\nto unlock a gate";
 
         private RectTransform board;
         private RawImage cardPicture;
@@ -253,7 +263,7 @@ namespace Game.Story
             dots.gameObject.SetActive(more);
             hint.gameObject.SetActive(noGate);
 
-            float y = CardTop + CardHeight + Gap;
+            float y = cardTop + CardHeight + Gap;
             if (more)
             {
                 for (int i = 0; i < dotImages.Count; i++)
@@ -272,7 +282,7 @@ namespace Game.Story
                 Place(hint, CardLeft, y, CardWidth, HintHeight);
                 y += HintHeight;
             }
-            board.sizeDelta = new Vector2(BoardWidth, y + Pad);
+            board.sizeDelta = new Vector2(BoardWidth, y + foot);
             ShowCard();
         }
 
@@ -292,7 +302,7 @@ namespace Game.Story
             cardName.text = Names[showing];
             int at = choices.IndexOf(showing);
             for (int i = 0; i < dotImages.Count; i++)
-                dotImages[i].color = i == at ? Lit : DotOff;
+                dotImages[i].color = i == at ? Bright : Dim;
         }
 
         private void OnPick(int index)
@@ -325,6 +335,7 @@ namespace Game.Story
                 Adventure.GatePicker.Open(this, index, () => Leave(index), here, head.eulerAngles.y);
                 return;
             }
+            if (Adventure.GatePicker.Retired(index)) return;
             Leave(index);
         }
 
@@ -359,7 +370,10 @@ namespace Game.Story
             int uiLayer = LayerMask.NameToLayer("UI");
             if (uiLayer >= 0) root.layer = uiLayer;
             board = (RectTransform)root.transform;
-            board.sizeDelta = new Vector2(BoardWidth, CardTop + CardHeight + Pad);
+            bool knight = CloverLook.On;
+            cardTop = CardTop + (knight ? CrestRoom : 0f);
+            foot = Pad + (knight ? RimRoom : 0f);
+            board.sizeDelta = new Vector2(BoardWidth, cardTop + CardHeight + foot);
             board.pivot = new Vector2(0.5f, 0f);
             board.localScale = Vector3.one * boardScale;
             var canvas = root.GetComponent<Canvas>();
@@ -368,17 +382,18 @@ namespace Game.Story
             canvas.sortingOrder = 20;
             root.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 10f;
             for (int i = 0; i < Pictures.Length; i++)
-                textures[i] = Resources.Load<Texture2D>(Pictures[i]);
+                textures[i] = Picture(Pictures[i]);
 
-            Fill(MakeImage("Background", board, BoardColor).rectTransform, 0f);
-            Place(MakeText("Title", board, Title, 28f, FontStyles.Bold, Color.white).rectTransform, Pad, 6f, BoardWidth - 2f * Pad, TitleHeight);
+            if (knight) CloverLook.Panel(board, true);
+            else Fill(MakeImage("Background", board, BoardColor).rectTransform, 0f);
+            Place(MakeText("Title", board, Title, knight ? 34f : 28f, FontStyles.Bold, Color.white, true).rectTransform, Pad, cardTop - CardTop + 6f, BoardWidth - 2f * Pad, TitleHeight);
 
             // The card: a frame (the button; only its edge shows and lights when pointed at), the picture of where the
             // choice leads, and its name on a dark band along the picture's bottom.
             var frame = MakeImage("Card", board, Color.white);
             frame.raycastTarget = true;
-            Place(frame.rectTransform, CardLeft, CardTop, CardWidth, CardHeight);
-            Clickable(frame.gameObject, frame, FrameColor, () => OnPick(showing));
+            Place(frame.rectTransform, CardLeft, cardTop, CardWidth, CardHeight);
+            Clickable(frame.gameObject, frame, Frame, () => OnPick(showing));
             frame.gameObject.AddComponent<RectMask2D>();
             cardPicture = MakePicture("Picture", frame.transform, null);
             Fill(cardPicture.rectTransform, Border);
@@ -393,14 +408,14 @@ namespace Game.Story
             band.rectTransform.anchorMax = new Vector2(1f, 0.2f);
             band.rectTransform.offsetMin = Vector2.zero;
             band.rectTransform.offsetMax = Vector2.zero;
-            cardName = MakeText("Name", band.transform, Names[0], 26f, FontStyles.Bold, Color.white);
+            cardName = MakeText("Name", band.transform, Names[0], 26f, FontStyles.Bold, Color.white, true);
             cardName.enableAutoSizing = true;
             cardName.fontSizeMin = 10f;
             cardName.fontSizeMax = 26f;
             Fill(cardName.rectTransform, 1f);
 
             // The arrows, one each side of the card, halfway down it.
-            float arrowTop = CardTop + (CardHeight - ArrowHeight) / 2f;
+            float arrowTop = cardTop + (CardHeight - ArrowHeight) / 2f;
             leftArrow = MakeArrow("Left Arrow", Pad, arrowTop, true, () => Step(-1));
             rightArrow = MakeArrow("Right Arrow", BoardWidth - Pad - ArrowWidth, arrowTop, false, () => Step(1));
 
@@ -411,7 +426,7 @@ namespace Game.Story
             dots = (RectTransform)dotsGo.transform;
             for (int i = 0; i < Names.Length; i++)
             {
-                var dot = MakeImage("Dot", dots, DotOff);
+                var dot = MakeImage("Dot", dots, Dim);
                 var rect = dot.rectTransform;
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
@@ -425,15 +440,22 @@ namespace Game.Story
             hintGo.layer = board.gameObject.layer;
             hintGo.transform.SetParent(board, false);
             hint = (RectTransform)hintGo.transform;
-            var stoneFrame = MakeImage("Stone", hint, FrameColor);
+            var stoneFrame = MakeImage("Stone", hint, Frame);
             Place(stoneFrame.rectTransform, 0f, 0f, HintHeight, HintHeight);
-            Fill(MakePicture("Picture", stoneFrame.transform, Resources.Load<Texture2D>(StonePicture)).rectTransform, Border);
-            var hintText = MakeText("Text", hint, Hint, 22f, FontStyles.Normal, HintColor);
+            Fill(MakePicture("Picture", stoneFrame.transform, Resources.Load<Texture2D>(Paths.GateTreeSettings.On ? TreePicture : StonePicture)).rectTransform, Border);
+            var hintText = MakeText("Text", hint, Paths.GateTreeSettings.On ? TreeHint : Hint, 22f, FontStyles.Normal, HintColor);
             hintText.alignment = TextAlignmentOptions.MidlineLeft;
             hintText.enableWordWrapping = true;
             Place(hintText.rectTransform, HintHeight + 12f, 0f, CardWidth - HintHeight - 12f, HintHeight);
 
             root.SetActive(false);
+        }
+
+        // A card's picture: the theme's own ("Gate_1_Christmas") when there is one.
+        private static Texture2D Picture(string path)
+        {
+            var own = Resources.Load<Texture2D>(path + "_" + Themes.ThemeState.Current);
+            return own != null ? own : Resources.Load<Texture2D>(path);
         }
 
         private GameObject MakeArrow(string objectName, float left, float top, bool pointsLeft, UnityEngine.Events.UnityAction onClick)
@@ -443,7 +465,7 @@ namespace Game.Story
             // The picture points right; the left one is the same, flipped.
             if (pointsLeft) arrow.uvRect = new Rect(1f, 0f, -1f, 1f);
             Place(arrow.rectTransform, left, top, ArrowWidth, ArrowHeight);
-            Clickable(arrow.gameObject, arrow, ArrowColor, onClick);
+            Clickable(arrow.gameObject, arrow, Arrows, onClick);
             return arrow.gameObject;
         }
 
@@ -453,7 +475,7 @@ namespace Game.Story
             button.targetGraphic = target;
             var colors = ColorBlock.defaultColorBlock;
             colors.normalColor = normal;
-            colors.highlightedColor = Lit;
+            colors.highlightedColor = Bright;
             colors.pressedColor = Pressed;
             colors.selectedColor = normal;
             colors.fadeDuration = 0.08f;
@@ -502,7 +524,7 @@ namespace Game.Story
             return picture;
         }
 
-        private static TMP_Text MakeText(string objectName, Transform parent, string text, float size, FontStyles style, Color color)
+        private static TMP_Text MakeText(string objectName, Transform parent, string text, float size, FontStyles style, Color color, bool title = false)
         {
             var go = new GameObject(objectName, typeof(RectTransform));
             go.layer = parent.gameObject.layer;
@@ -515,6 +537,9 @@ namespace Game.Story
             label.color = color;
             label.raycastTarget = false;
             label.overflowMode = TextOverflowModes.Ellipsis;
+            if (!CloverLook.On) return label;
+            CloverLook.Dress(label, title, title ? CloverLook.Gold : CloverLook.Ivory);
+            if (title) label.fontStyle = FontStyles.Normal;
             return label;
         }
     }

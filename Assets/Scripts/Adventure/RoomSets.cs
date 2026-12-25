@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Clover429;
 using Game.Combat;
 using Game.Enemies;
 using Game.Rooms;
@@ -148,12 +149,20 @@ namespace Game.Adventure
             if (Encounter.Current != null) Encounter.Current.Clear(true);
         }
 
-        /// <summary>The room's seed was taken: a hat whose reward was for the whole fight pays now.</summary>
-        public void RoomWon(string room)
+        /// <summary>
+        /// The room's way out opens: a hat whose reward was for the whole fight pays now. Fought: from the room's fight, by its
+        /// seed piece being taken, which is what wins a room (it isn't needed that the player's own blow was the last one on a
+        /// bug). Any other way here (a jump, a clean-up) pays nothing.
+        /// </summary>
+        public void RoomWon(string room, bool fought)
         {
             if (Now == null || Now.room != room) return;
             // (A room with an encounter paid as that was won.)
-            if (!Encounter.MakesPumpkin(Now.kind) && kills > 0) RoomReward.Pay(Now);
+            if (!Encounter.MakesPumpkin(Now.kind))
+            {
+                if (fought) RoomReward.Pay(Now, "seed taken");
+                else Debug.Log($"[Wraps] {Now.id}: its way out opened without its fight, so nothing is paid.");
+            }
             Now = null;
         }
 
@@ -332,8 +341,17 @@ namespace Game.Adventure
 
         private void Card(Hat h)
         {
+            if (CloverLook.On)
+            {
+                CloverSign(h);
+                return;
+            }
             var v = h.variant;
-            const float w = 300f, high = 262f;
+            // (Paid once a run: not promised again after a game over sent the player back here.)
+            var (wraps, candies) = RoomReward.Left(v);
+            float sweet = candies > 0 ? 26f : 0f;
+            const float w = 300f;
+            float high = 262f + sweet;
             var look = set.boards;
             var card = WorldUI.CreatePanel("Hat Card " + v.id, w, high, look.scale, look.back);
             card.SetParent(transform, false);
@@ -348,9 +366,9 @@ namespace Game.Adventure
             }
             Text(v.title, 104f, 38f, 30f, Color.white, true);
             Text(v.line, 142f, 44f, 20f, new Color(0.88f, 0.92f, 1f), false);
-            // (Paid once a run: not promised again after a game over sent the player back here.)
-            Text(v.candies > 0 && !AdventureRun.IsSettled("room." + room) ? $"+{v.candies} CANDIES" : "", 188f, 30f, 22f, look.lit, true);
-            Text(v.risk, 220f, 34f, 18f, new Color(1f, 0.55f, 0.45f), false);
+            Text(RoomReward.WrapsLine(wraps), 188f, 30f, 22f, look.lit, true);
+            Text(RoomReward.CandiesLine(candies), 216f, 26f, 18f, look.lit, false);
+            Text(v.risk, 220f + sweet, 34f, 18f, new Color(1f, 0.55f, 0.45f), false);
             if (v.look != null)
             {
                 var holder = new GameObject("Model Holder", typeof(RectTransform));
@@ -361,6 +379,87 @@ namespace Game.Adventure
                 ModelLook.Make(v.look, holder.transform, 0.15f, card: true);
             }
             Hold(h);
+        }
+
+        private const float SignWide = 420f, SignNarrow = 300f, SignSide = 25f, SignPicture = 142f;
+
+        // In the Clover look: the picture on the left and its words on the right, or (the hats too close together for two of
+        // those) the picture on top. As tall as its words need. Only a sign: the hat under it is what's lifted.
+        private void CloverSign(Hat h)
+        {
+            var v = h.variant;
+            var look = set.boards;
+            var card = WorldUI.CreatePanel("Hat Card " + v.id, SignWide, 100f, look.scale, Color.clear);
+            card.SetParent(transform, false);
+            h.card = card;
+            CloverLook.Panel(card, true, 26f, 46f);
+            // (Some looks show nothing: then the words stand in the middle.)
+            var holder = new GameObject("Model Holder", typeof(RectTransform)).GetComponent<RectTransform>();
+            holder.SetParent(card, false);
+            var picture = ModelLook.Make(Picture(v, out bool over), holder, 0.15f, card: true);
+
+            float apart = float.PositiveInfinity;
+            foreach (var other in hats)
+                if (other != h && other.at != null && h.at != null) apart = Mathf.Min(apart, Vector3.Distance(other.at.position, h.at.position));
+            bool wide = picture != null && apart >= (SignWide + 12f) * look.scale, stacked = picture != null && !wide;
+            float width = wide ? SignWide : SignNarrow, left = wide ? SignSide + SignPicture + 8f : SignSide, words = width - left - SignSide + (wide ? 6f : 0f);
+            var align = wide ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.Top;
+
+            var name = CloverLook.Text("Name", card, v.title, true, 30f, 17f, CloverLook.Gold, wide ? TextAlignmentOptions.Left : TextAlignmentOptions.Center, false);
+            var line = CloverLook.Text("Line", card, v.line, false, 20f, 15f, CloverLook.Ivory, align);
+            float lineHigh = CloverLook.Tall(line, v.line, 20f, words);
+            // (Paid once a run: not promised again after a game over sent the player back here.)
+            var (wraps, candies) = RoomReward.Left(v);
+            bool pays = wraps > 0, sweet = candies > 0, risky = !string.IsNullOrEmpty(v.risk);
+            float all = 36f + lineHigh + (pays ? 38f : 0f) + (sweet ? 28f : 0f) + (risky ? 36f : 0f);
+            float high = Mathf.Max(wide ? SignPicture : 0f, all + (stacked ? 100f : 0f)) + 2f * SignSide;
+            float top = stacked ? SignSide + 100f : (high - all) * 0.5f;
+            card.sizeDelta = new Vector2(width, high);
+
+            CloverLook.Place(name, left, top, words, 34f);
+            top += 36f;
+            float even = CloverLook.Even(line, v.line, 20f, words);
+            CloverLook.Place(line, wide ? left : left + (words - even) * 0.5f, top, even, lineHigh + 2f);
+            top += lineHigh;
+            if (pays)
+            {
+                CloverLook.IconRow(card, CloverIcon.Kind.Candy, RoomReward.WrapsLine(wraps), true, 23f, CloverLook.LeafLight, left, top + 9f, words, 28f, !wide);
+                top += 38f;
+            }
+            if (sweet)
+            {
+                // The candies to eat: under the Wraps' words, without their icon (that's the Wrap's).
+                var eat = CloverLook.Text("Candies To Eat", card, RoomReward.CandiesLine(candies), false, 20f, 14f, CloverLook.Gold,
+                    wide ? TextAlignmentOptions.Left : TextAlignmentOptions.Center, false);
+                float under = wide ? 28f * 1.3f + 9f : 0f;
+                CloverLook.Place(eat, left + under, top + 3f, words - under, 25f);
+                top += 28f;
+            }
+            if (risky) CloverLook.IconRow(card, CloverIcon.Kind.Warning, v.risk, false, 20f, CloverLook.Peach, left + (wide ? 4f : 0f), top + 8f, words, 27f, !wide);
+
+            if (picture != null)
+            {
+                holder.anchorMin = holder.anchorMax = new Vector2(wide ? 0f : 0.5f, 1f);
+                holder.anchoredPosition3D = new Vector3(wide ? SignSide + SignPicture * 0.5f : 0f, wide ? -high * 0.5f : -SignSide - 46f, -0.06f / look.scale);
+                if (stacked) holder.localScale *= 0.85f;
+                // Seen a little from above and from its corner. (Upside down: only this little copy; the room does that itself.)
+                if (picture.Turn != 0f)
+                {
+                    holder.localRotation = Quaternion.Euler(-16f, 0f, 0f) * (over ? Quaternion.Euler(0f, 0f, 170f) : Quaternion.identity);
+                    picture.transform.localRotation = Quaternion.Euler(0f, -35f, 0f);
+                }
+            }
+            Hold(h);
+        }
+
+        // What stands for the room on its sign: its own look; a chaos room (its look is its skull): the room as it was, upside down.
+        private GameObject Picture(AdventureSettings.Variant v, out bool over)
+        {
+            over = false;
+            if (v.skull != AdventureSettings.Skull.Chaos) return v.look;
+            var plain = System.Array.Find(set.rooms.list, o => o != null && o.room == v.room && o.fallback);
+            over = plain != null && plain != v && plain.look != null;
+            return over ? plain.look : v.look;
         }
 
         // Over its hat, turned to the player (and up out of the hat's way).
@@ -424,16 +523,24 @@ namespace HutongGames.PlayMaker.Actions
                 return;
             }
             broke = Fsm.Variables.FindFsmBool(pumpkinBool);
+            Game.Rooms.StagePumpkinRescue.StartWaiting();
+            if (broke == null) UnityEngine.Debug.LogError($"[Adventure] GAMESTAGES has no bool '{pumpkinBool}' ({room}): the room waits for its pumpkin itself to break.");
         }
+
+        /// <summary>Its room waits, and GAMESTAGES has no bool by that name.</summary>
+        public bool NoBool => mine && broke == null;
+
+        // (No such bool: a wrong name must never open the next room. The pumpkin itself tells.)
+        private bool Broke => broke != null ? broke.Value : Game.Rooms.StagePumpkinRescue.BrokeIn(State.Name);
 
         public override void OnUpdate()
         {
-            if (mine && (broke == null || broke.Value)) Finish();
+            if (mine && Broke) Finish();
         }
 
         public override void OnExit()
         {
-            if (mine && Game.Adventure.RoomSets.Instance != null) Game.Adventure.RoomSets.Instance.PumpkinBroke(broke == null || broke.Value);
+            if (mine && Game.Adventure.RoomSets.Instance != null) Game.Adventure.RoomSets.Instance.PumpkinBroke(Broke);
             mine = false;
         }
     }

@@ -98,7 +98,7 @@ namespace Game.Adventure
             var block = new MaterialPropertyBlock();
             for (int i = 0; i < games.Count; i++)
             {
-                int medal = FreePlayBests.BestOf(games[i]) is int best ? FreePlayBests.MedalOf(games[i], best) : 0;
+                int medal = FreePlayBests.BestMedal(games[i]);
                 var cup = ModelLook.Make(set.cup, transform, Mathf.Min(step * 0.92f, 0.17f), true);
                 if (cup == null) continue;
                 cup.Turn = medal > 0 ? 30f : 0f;
@@ -126,16 +126,22 @@ namespace Game.Adventure
             ball.transform.SetParent(pan, false);
             ball.transform.localPosition = Vector3.down * 0.36f;
             HitTarget.Make(ball, OnBang, 0.13f, Vector3.zero);
-            var label = WorldUI.CreatePanel("Says", 260f, 60f, 0.0011f, new Color(0.1f, 0.08f, 0.16f, 0.9f));
+            var label = WorldUI.CreatePanel("Says", 260f, 60f, 0.0011f, Clover429.CloverLook.On ? Color.clear : new Color(0.1f, 0.08f, 0.16f, 0.9f));
             label.SetParent(transform, false);
             label.localPosition = new Vector3(0.66f, 0.98f, 0.45f);
             label.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(label.position - transform.position, Vector3.up));
+            ready = Time.unscaledTime + 1f;
+            if (Clover429.CloverLook.On)
+            {
+                Clover429.CloverLook.Panel(label, false, 16f);
+                Clover429.CloverLook.Stretch(Clover429.CloverLook.Text("Text", label, says, true, 26f, 12f, Clover429.CloverLook.Gold).rectTransform, 14f);
+                return;
+            }
             var text = WorldUI.CreateText("Text", label, says, 26f, TMPro.FontStyles.Bold, TMPro.TextAlignmentOptions.Center, Color.white, null);
             WorldUI.Stretch(text.rectTransform);
             text.enableAutoSizing = true;
             text.fontSizeMin = 12f;
             text.fontSizeMax = 26f;
-            ready = Time.unscaledTime + 1f;
         }
 
         private void OnBang(HitTarget.Hit h) => Bang();

@@ -418,6 +418,94 @@ MonoBehaviour:
       unit: GAME POINTS
       lowerIsBetter: 0
       medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: range.bow
+      gate: 1
+      kind: 20
+      title: ARCHERY
+      line: Shoot the slimes.
+      time: 1 MINUTE
+      model: {fileID: 1606837555536939793, guid: c2dd0b37db088d642924ca6ca7454c33,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 3, y: 7, z: 11}
+    - on: 1
+      id: range.hammer
+      gate: 1
+      kind: 21
+      title: INFINITY HAMMER
+      line: Grab, throw, grab again.
+      time: 1 MINUTE
+      model: {fileID: 4337052619155732277, guid: 5ca3bf199d243574fb78ee340276753f,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 3, y: 7, z: 11}
+    - on: 1
+      id: box.arena
+      gate: 2
+      kind: 22
+      title: BOXING ARENA
+      line: Five fighters. Then the Champion.
+      time: ABOUT 3 MINUTES
+      model: {fileID: 6013149843579982991, guid: b9742c6f1f0b5d04f910f3473c873f6a,
+        type: 3}
+      prefab: {fileID: 4421876331624908978, guid: 722d2d7355ca54445920ff0a2ecf17f8,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: time
+      lowerIsBetter: 1
+      medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: box.club
+      gate: 2
+      kind: 23
+      title: FIGHT CLUB
+      line: Three minutes. Every knockdown counts.
+      time: 3 MINUTES
+      model: {fileID: 6531153243230455873, guid: 135d5b581144f96439e34d6f109bbd09,
+        type: 3}
+      prefab: {fileID: 4421876331624908978, guid: 722d2d7355ca54445920ff0a2ecf17f8,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: KOs
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: sport.valley
+      gate: 3
+      kind: 24
+      title: BALL VALLEY
+      line: Peaceful, or Battle.
+      time: 1 TO 5 MINUTES
+      model: {fileID: 8738432897051054182, guid: 9642afb8c5dd0d240a0c19592fc4236e,
+        type: 3}
+      prefab: {fileID: 7863378838843977471, guid: dd8c6f0abada05a4f9ff78f5b39a241d,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: time
+      lowerIsBetter: 1
+      medals: {x: 0, y: 0, z: 0}
+    - on: 1
+      id: sport.bowling
+      gate: 3
+      kind: 25
+      title: SNOW BOWLING
+      line: Three rounds. Two throws a rack.
+      time: ABOUT 3 MINUTES
+      model: {fileID: 8800242849709110355, guid: c11ce2dd41457ac469cdf4353a7adf32,
+        type: 3}
+      prefab: {fileID: 4338345306093740166, guid: 51e26c02e3820ca43a359575a40e642d,
+        type: 3}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
     club: {fileID: 2923074159076393939, guid: 65dc20a2fd57fde43979dacf8012c648, type: 3}
     ground: {fileID: 2100000, guid: f7f67cb5344e5fb4ba16ca6d3bf2ea55, type: 2}
     snowGround: {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
@@ -842,7 +930,7 @@ MonoBehaviour:
       line: No swarm. One big one.
       goal: 
       risk: He hits hard
-      look: {fileID: 1466277309599601579, guid: d8aa458306020af4c9d7b94e3462b698,
+      look: {fileID: 1466277309599601579, guid: 5d748bfcd0965bc4cabf508af3003159,
         type: 3}
       skull: 0
       candies: 25
@@ -1039,6 +1127,36 @@ MonoBehaviour:
     popSound: {fileID: 8300000, guid: 9fa3ff2a48ede5a43bc3e1b550e1dc2d, type: 3}
     bucketDistance: 0.55
     bucketHeight: 0.55
+  rewards:
+    tiers:
+    - wraps: 0
+      candies: 0
+    - wraps: 10
+      candies: 1
+    - wraps: 15
+      candies: 2
+    - wraps: 20
+      candies: 3
+    - wraps: 25
+      candies: 4
+    receiptSeconds: 2.6
+    chest: 1
+    chestLook: {fileID: 8823073463811484197, guid: b945a4a775d0c6147a935063e5bbccfc,
+      type: 3}
+    chestSize: 0.28
+    chestAhead: 0.62
+    chestUnderEyes: 0.7
+    flying: 9
+    chestSeconds: 2.8
+    lessMotion: 0
+    candies:
+    - {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
+    - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+    - {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307, type: 3}
+    - {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40, type: 3}
+    - {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
+    - {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f, type: 3}
+    candiesWait: 14
   powers:
     on: 1
     list:
@@ -1046,42 +1164,42 @@ MonoBehaviour:
       on: 1
       title: CHAIN ZAP
       line: Spark hits one nearby bug.
-      model: {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696,
+      model: {fileID: 2276605038975659195, guid: 30d3e4c0e026a894c9f26e56e809ebe6,
         type: 3}
       colour: {r: 0.4, g: 0.29, b: 0.03, a: 1}
     - id: freeze
       on: 1
       title: DEEP FREEZE
       line: Hit a bug 3 times quickly to freeze it.
-      model: {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2,
+      model: {fileID: 5861498001270876795, guid: a290b381e9f7ca2468d1ebae1eb2f6f7,
         type: 3}
       colour: {r: 0.07, g: 0.32, b: 0.58, a: 1}
     - id: push
       on: 1
       title: BIG SHOVE
       line: Knock small bugs farther away.
-      model: {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307,
+      model: {fileID: 9043446321937222362, guid: d592c04b5d64313478d8ec4a6a1a1c9b,
         type: 3}
       colour: {r: 0.56, g: 0.2, b: 0.05, a: 1}
     - id: bubble
       on: 1
       title: BUBBLE
       line: Blocks a hit. Recharges in 25s.
-      model: {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40,
+      model: {fileID: 147115510097888989, guid: 366aea7ddece6914fad84d915b289838,
         type: 3}
       colour: {r: 0.03, g: 0.38, b: 0.34, a: 1}
     - id: magnet
       on: 1
       title: CANDY MAGNET
       line: Pull nearby sweets to you.
-      model: {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba,
+      model: {fileID: 4013932075031159954, guid: 2e2ece7341eb74a4e8c122b0bf44e548,
         type: 3}
       colour: {r: 0.38, g: 0.14, b: 0.52, a: 1}
     - id: heal
       on: 1
       title: SWEET HEART
       line: Candy heals 50% more.
-      model: {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f,
+      model: {fileID: 1671845818596720251, guid: b95e8b5a157b79041bdd536887c35028,
         type: 3}
       colour: {r: 0.58, g: 0.1, b: 0.28, a: 1}
     mixOffers: 1

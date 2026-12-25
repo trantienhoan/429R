@@ -1,0 +1,742 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3584a2db45676e44aaa84c846be7a5e5, type: 3}
+  m_Name: Tip Catalog
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Menus.TipCatalog
+  on: 1
+  nextKey: 1
+  opening:
+    id: height
+    title: Your height, Knight
+    detail: Too tall or short? Adjust Height in Pause.
+    otherDetail: 
+    pauseLine: 
+    onBoard: 1
+    detailAtOnce: 1
+    icon: 4
+    button: 0
+    kind: 2
+    when: 0
+    until: 3
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  boardFallback: curious
+  pauseFallback: fist-note
+  tips:
+  - id: keep-wrap
+    title: Keep the Wrap
+    detail: Eat candy to heal and earn Wraps.
+    otherDetail: 
+    pauseLine: Eat candy to heal and earn Wraps.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 1
+    button: 0
+    kind: 2
+    when: 0
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: empty-hands
+    title: Empty hands?
+    detail: Hold Grip and Trigger to make a fist.
+    otherDetail: 
+    pauseLine: Hold Grip and Trigger with an empty hand to make a fist.
+    onBoard: 1
+    detailAtOnce: 1
+    icon: 0
+    button: 0
+    kind: 2
+    when: 0
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: book-throw
+    title: A book will do
+    detail: Grab a loose book and throw it at a bug.
+    otherDetail: 
+    pauseLine: Grab a loose book and throw it at a bug.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 2
+    when: 10
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: fight-on
+    title: Fight on, Knight
+    detail: Dodge the swing. Take your turn.
+    otherDetail: 
+    pauseLine: 
+    onBoard: 1
+    detailAtOnce: 1
+    icon: 0
+    button: 0
+    kind: 0
+    when: 29
+    until: 2
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: water
+    title: Water nearby?
+    detail: A sip between rooms is fine.
+    otherDetail: 
+    pauseLine: 
+    onBoard: 1
+    detailAtOnce: 1
+    icon: 0
+    button: 0
+    kind: 3
+    when: 0
+    until: 3
+    theme: 0
+    browseOnly: 1
+    archived: 0
+  - id: spend-points
+    title: Spend your points
+    detail: Arms wide. Bump fists, part slightly, bump again.
+    otherDetail: 
+    pauseLine: Arms wide. Bump fists, part slightly, bump again to spend your points.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 6
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: shake-throw
+    title: Shake and throw
+    detail: Toss the bottle before it bursts!
+    otherDetail: 
+    pauseLine: Shake a bottle, then toss it before it bursts!
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 1
+    when: 5
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: candy-shop
+    title: Candy Shop
+    detail: Hold {Shop} to spend Wraps.
+    otherDetail: 
+    pauseLine: Hold {Shop} to spend Wraps in the Candy Shop.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 1
+    button: 1
+    kind: 2
+    when: 7
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: curious
+    title: Curious, Knight?
+    detail: Touch for a hint. Tap Next for another.
+    otherDetail: Touch for a hint. Hit me for another.
+    pauseLine: 
+    onBoard: 1
+    detailAtOnce: 1
+    icon: 0
+    button: 0
+    kind: 3
+    when: 0
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: send-jab
+    title: Send a jab
+    detail: Unlock Jab with one point in Fist Size.
+    otherDetail: 
+    pauseLine: 
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 2
+    when: 1
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: pack-bag
+    title: Pack your bag
+    detail: Hold {Bag} to see what you kept.
+    otherDetail: 
+    pauseLine: Hold {Bag} to see what you kept.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 0
+    button: 2
+    kind: 2
+    when: 0
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: pause-anytime
+    title: Pause anytime
+    detail: Press {Pause} for height and sound.
+    otherDetail: 
+    pauseLine: 
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 0
+    button: 3
+    kind: 2
+    when: 0
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: lollipop
+    title: Lollipop
+    detail: Hold it at your mouth for three seconds.
+    otherDetail: 
+    pauseLine: 
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 1
+    button: 0
+    kind: 2
+    when: 0
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 1
+  - id: bigger-hammer
+    title: Bigger hammer
+    detail: Hold Trigger to grow the hammerhead.
+    otherDetail: 
+    pauseLine: Hold Trigger to grow the hammerhead.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 20
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: two-hands
+    title: Two hands, more bite
+    detail: Grip the broom with both hands for a harder hit.
+    otherDetail: 
+    pauseLine: Grip it with both hands for a harder hit.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 21
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: light-boong
+    title: Light a Boong
+    detail: Hold it at your mouth. Touch a lit candle to the bowl.
+    otherDetail: 
+    pauseLine: Hold the Boong upright at your mouth and touch a lit candle to the
+      bowl.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 22
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: elon-boong
+    title: Elon Boong
+    detail: Your punches explode on impact.
+    otherDetail: 
+    pauseLine: 'Elon Boong: your punches explode on impact.'
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 1
+    when: 23
+    until: 1
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: bone-boong
+    title: Bone Boong
+    detail: More Toughness, but slower feet.
+    otherDetail: 
+    pauseLine: 'Bone Boong: more Toughness, but slower feet.'
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 24
+    until: 1
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: green-boong
+    title: Green Boong
+    detail: Grow taller and reach farther.
+    otherDetail: 
+    pauseLine: 'Green Boong: grow taller and reach farther.'
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 25
+    until: 1
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: bus-boong
+    title: Bus Boong
+    detail: Move faster while it lasts.
+    otherDetail: 
+    pauseLine: 'Bus Boong: move faster while it lasts.'
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 26
+    until: 1
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: candle-out
+    title: Candle out?
+    detail: Give it three quick shakes.
+    otherDetail: 
+    pauseLine: Candle out? Give it three quick shakes.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 27
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: continue-save
+    title: Continue a save
+    detail: Pick your slot to load its checkpoint.
+    otherDetail: 
+    pauseLine: Your save slot goes on from its last checkpoint.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 0
+    button: 0
+    kind: 2
+    when: 18
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: watch-edge
+    title: Watch the edge
+    detail: Fight toward the centre of the roof.
+    otherDetail: 
+    pauseLine: Fight toward the centre of the roof.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 1
+    when: 12
+    until: 2
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: lucky-coin
+    title: Lucky coin
+    detail: A clover revives you. All skulls end the run.
+    otherDetail: 
+    pauseLine: 'If you fall: a clover revives you, all skulls end the run.'
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 0
+    button: 0
+    kind: 2
+    when: 19
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: witch-recipe
+    title: A witch's recipe
+    detail: Hit the pot to reveal the recipe.
+    otherDetail: 
+    pauseLine: Hit the pot to reveal the recipe.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 14
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: sealed-path
+    title: A sealed path
+    detail: Hit the seal to check its seed cost.
+    otherDetail: 
+    pauseLine: Hit the seal to check its seed cost.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 3
+    button: 0
+    kind: 1
+    when: 15
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: crack-open
+    title: Crack it open
+    detail: Hit the chest, then touch the seed.
+    otherDetail: 
+    pauseLine: Hit the chest, then touch the seed.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 3
+    button: 0
+    kind: 1
+    when: 16
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: arm-swing
+    title: Arm swing
+    detail: Hold {Run} and swing your arms.
+    otherDetail: Swing your arms to run.
+    pauseLine: Hold {Run} and swing your arms to run.
+    onBoard: 1
+    detailAtOnce: 1
+    icon: 0
+    button: 4
+    kind: 2
+    when: 9
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: easy-gunslinger
+    title: Easy, gunslinger
+    detail: Space out Boong Gun shots or it may burst.
+    otherDetail: 
+    pauseLine: Space out Boong Gun shots or it may burst.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 1
+    when: 28
+    until: 1
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: mind-blast
+    title: Mind the blast
+    detail: Throw explosives clear of your feet.
+    otherDetail: 
+    pauseLine: Throw explosives clear of your feet.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 0
+    when: 30
+    until: 1
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: save-weapon
+    title: Save your weapon
+    detail: Weapon Efficiency slows wear.
+    otherDetail: 
+    pauseLine: Points in Weapon Efficiency slow weapon wear.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 0
+    when: 31
+    until: 3
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: watch-giant
+    title: Watch the giant
+    detail: Back away when the giant starts spinning.
+    otherDetail: 
+    pauseLine: Back away when the giant starts spinning.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 1
+    when: 13
+    until: 2
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: explosive-throw
+    title: Explosive throws
+    detail: With Throw Power, hurl a book for a blast.
+    otherDetail: 
+    pauseLine: With Throw Power, hurl a book for a blast.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 1
+    when: 5
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: bonus-round
+    title: Earn a bonus round
+    detail: Clear every bug before taking the yellow seed.
+    otherDetail: 
+    pauseLine: Clear every bug before taking the yellow seed to earn a bonus round.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 2
+    when: 11
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: guard-up
+    title: Guard up
+    detail: Hold both fists near your cheeks.
+    otherDetail: 
+    pauseLine: Hold both fists near your cheeks to raise a shield.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 0
+    button: 0
+    kind: 2
+    when: 0
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: shield-broken
+    title: Shield broken?
+    detail: Lower both fists, then raise them again.
+    otherDetail: 
+    pauseLine: Lower both fists after your shield breaks. Raise them to guard again.
+    onBoard: 1
+    detailAtOnce: 1
+    icon: 2
+    button: 0
+    kind: 0
+    when: 32
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: hot-hands
+    title: Hot Hands
+    detail: Land a steady string of punches. Watch your gloves.
+    otherDetail: 
+    pauseLine: Land a steady string of punches and watch your gloves.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 2
+    when: 2
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: draw-air
+    title: Draw in the air
+    detail: Hold only Grip with an empty hand. Wait for the glow.
+    otherDetail: 
+    pauseLine: Hold only Grip with an empty hand, wait for the glow, then draw in
+      the air.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 2
+    when: 8
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: send-flying
+    title: Send it flying
+    detail: Release Grip, then punch the glowing line.
+    otherDetail: 
+    pauseLine: Release Grip, then punch the glowing line to send it flying.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 0
+    when: 33
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: sweep-crowd
+    title: Sweep the crowd
+    detail: Swing sideways to send a flying hook.
+    otherDetail: 
+    pauseLine: Swing sideways to send a flying hook.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 3
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: lift-them
+    title: Lift them up
+    detail: Punch upward for an uppercut.
+    otherDetail: 
+    pauseLine: Punch upward for an uppercut.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 4
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: swat-web
+    title: Swat the web
+    detail: Bat a white web away with a fist or weapon.
+    otherDetail: 
+    pauseLine: Bat a white web away with a fist or weapon.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 0
+    when: 34
+    until: 2
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: still-buzzing
+    title: Still buzzing
+    detail: A fallen bee can still walk and sting.
+    otherDetail: 
+    pauseLine: A fallen bee can still walk and sting.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 2
+    button: 0
+    kind: 1
+    when: 35
+    until: 1
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: snowball-return
+    title: Snowball return
+    detail: Grab a snowball and throw it at the giant.
+    otherDetail: 
+    pauseLine: Grab a snowball and throw it at the giant.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 4
+    button: 0
+    kind: 1
+    when: 13
+    until: 0
+    theme: 2
+    browseOnly: 0
+    archived: 0
+  - id: your-prize
+    title: Your prize
+    detail: Eat the candies floating beside the chest.
+    otherDetail: 
+    pauseLine: Eat the candies floating beside the chest.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 1
+    button: 0
+    kind: 1
+    when: 17
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: spend-wraps
+    title: Spend Wraps
+    detail: Spend Wraps on weapons in the Candy Shop.
+    otherDetail: 
+    pauseLine: Spend Wraps on weapons in the Candy Shop.
+    onBoard: 0
+    detailAtOnce: 0
+    icon: 1
+    button: 0
+    kind: 2
+    when: 7
+    until: 0
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: fist-note
+    title: Fists
+    detail: Grip and Trigger make a fist with an empty hand.
+    otherDetail: 
+    pauseLine: Grip and Trigger make a fist with an empty hand.
+    onBoard: 0
+    detailAtOnce: 0
+    icon: 0
+    button: 0
+    kind: 3
+    when: 0
+    until: 3
+    theme: 0
+    browseOnly: 0
+    archived: 0

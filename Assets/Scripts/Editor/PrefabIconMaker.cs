@@ -40,13 +40,14 @@ namespace Game.EditorTools
 
         /// <summary>
         /// Draws the icon now and gives it to the item. False if the prefab has nothing to draw. Yaw turns the prefab
-        /// round its up axis first (degrees), for one whose face points away from the icon camera (e.g. an eyeball candy).
+        /// round its up axis first (degrees), for one whose face points away from the icon camera. Zoom draws it that many times
+        /// bigger, for a long thin one the box round it leaves small (e.g. a wrapped candy).
         /// </summary>
-        public static bool MakeNow(GameObject prefab, ItemDefinition item, float yaw = 0f)
+        public static bool MakeNow(GameObject prefab, ItemDefinition item, float yaw = 0f, float zoom = 1f)
         {
             if (prefab == null || item == null) return false;
 
-            var icon = Render(prefab, yaw);
+            var icon = Render(prefab, yaw, zoom);
             if (icon == null) return false;
 
             SaveIcon(icon, item);
@@ -55,11 +56,11 @@ namespace Game.EditorTools
         }
 
         /// <summary>Draws the prefab's icon and saves it as a sprite at 'path' (e.g. a recipe picture). Null if it has
-        /// nothing to draw. Yaw turns it first, as in Make Now.</summary>
-        public static Sprite MakeSprite(GameObject prefab, string path, float yaw = 0f)
+        /// nothing to draw. Yaw and zoom as in Make Now.</summary>
+        public static Sprite MakeSprite(GameObject prefab, string path, float yaw = 0f, float zoom = 1f)
         {
             if (prefab == null) return null;
-            var icon = Render(prefab, yaw);
+            var icon = Render(prefab, yaw, zoom);
             if (icon == null) return null;
             SetupUtility.EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
             File.WriteAllBytes(path, icon.EncodeToPNG());
@@ -107,7 +108,46 @@ namespace Game.EditorTools
 
         // The prefab alone in a preview scene (the open scene isn't touched), lit by two lights, framed to fill the icon.
         // Yaw: degrees it is turned round the world up axis first.
-        private static Texture2D Render(GameObject prefab, float yaw = 0f)
+        // Shop gear shares its inventory sprite. Render from the actual mesh so the grey
+        // AssetPreview background never reaches the transparent Clover rows.
+        [MenuItem("Tools/429 Game/Clover Knight/Render Shop Gear Icons")]
+        public static void RenderShopGear()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<Game.Shopping.ShopCatalog>("Assets/Data/Shop/Candy Shop.asset");
+            var items = new HashSet<ItemDefinition>();
+            foreach (var entry in catalog.Entries) items.Add(entry.item);
+            foreach (var entry in catalog.Specials) items.Add(entry.item);
+            foreach (var item in items)
+            {
+                if (item == null || item.WorldPrefab == null) continue;
+                string path = $"{IconFolder}/{item.name}.png";
+                if (AssetDatabase.GetAssetPath(item.Icon) != path) continue;
+                float yaw = item.name switch
+                {
+                    "Hammer_Tool" or "Hammer_Pillow" or "Boong_Gun" or "Elon_Boong" or
+                    "Weapon_Frying_Pan" or "Weapon_Wooden_Sword" or "Pie_Knight_Sword_Legendary" => 90f,
+                    "Weapon_Wooden_Shield" or "Pie_Knight_Shield_Legendary" => 270f,
+                    _ => 0f
+                };
+                float roll = item.name switch
+                {
+                    "Hammer_Broom" or "Weapon_Wooden_Sword" or "Pie_Knight_Sword_Legendary" => 145f,
+                    "Weapon_Frying_Pan" or "Weapon_Baseball_Bat" or "Weapon_Candy_Cane" => 35f,
+                    "Hammer_Tool" or "Boong_Gun" => -36f,
+                    _ => 0f
+                };
+                var icon = Render(item.WorldPrefab, yaw, 1f, roll, true);
+                if (icon == null) continue;
+                try
+                {
+                    File.WriteAllBytes(path, icon.EncodeToPNG());
+                    AssetDatabase.ImportAsset(path);
+                }
+                finally { Object.DestroyImmediate(icon); }
+            }
+        }
+
+        private static Texture2D Render(GameObject prefab, float yaw, float zoom, float roll = 0f, bool gear = false)
         {
             var scene = EditorSceneManager.NewPreviewScene();
             var cameraObject = EditorUtility.CreateGameObjectWithHideFlags("Icon Camera", HideFlags.HideAndDontSave);
@@ -136,8 +176,9 @@ namespace Game.EditorTools
                 foreach (var canvas in copy.GetComponentsInChildren<Canvas>(true)) canvas.enabled = false;
                 if (!hasBounds || bounds.size.sqrMagnitude < 1e-8f) return null;
 
-                AddLight(scene, "Key", Quaternion.Euler(35f, 30f, 0f), 1.1f);
-                AddLight(scene, "Fill", Quaternion.Euler(10f, -140f, 0f), 0.5f);
+                AddLight(scene, "Key", Quaternion.Euler(35f, 30f, 0f), gear ? 2.1f : 1.1f);
+                AddLight(scene, "Fill", Quaternion.Euler(10f, -140f, 0f), gear ? 1f : 0.5f);
+                if (gear) AddLight(scene, "Front", Quaternion.Euler(15f, -32f, 0f), 1.4f);
 
                 SceneManager.MoveGameObjectToScene(cameraObject, scene);
                 var camera = cameraObject.AddComponent<Camera>();
@@ -147,7 +188,8 @@ namespace Game.EditorTools
                 camera.orthographic = true;
 
                 // From the front-right and a little above; fit the bounds' corners as seen from there.
-                var view = Quaternion.LookRotation(new Vector3(-0.55f, -0.4f, 1f).normalized, Vector3.up);
+                var view = Quaternion.LookRotation(new Vector3(-0.55f, -0.4f, 1f).normalized, Vector3.up)
+                           * Quaternion.AngleAxis(roll, Vector3.forward);
                 cameraObject.transform.rotation = view;
                 float half = 0f;
                 for (int i = 0; i < 8; i++)
@@ -158,7 +200,7 @@ namespace Game.EditorTools
                 }
                 float depth = bounds.extents.magnitude + 1f;
                 cameraObject.transform.position = bounds.center - cameraObject.transform.forward * depth;
-                camera.orthographicSize = half * 1.08f;
+                camera.orthographicSize = half * 1.08f / zoom;
                 camera.nearClipPlane = 0.01f;
                 camera.farClipPlane = depth * 2f + 1f;
 

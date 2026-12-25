@@ -154,6 +154,10 @@ namespace Game.Enemies
             var holder = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("CurrentlySpawnedStuffs");
             var parent = holder != null && holder.Value != null ? holder.Value.transform : null;
             var bug = Instantiate(rushEnemy, PickSpot(), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
+            // The later rooms' roaches (Adventure Roaches): before its Start.
+            AdventureRoaches.GiveRole(bug, rushEnemy, manager.gameObject);
+            // The Bedroom's little spiders join the room's group (Adventure Spiders and Bees).
+            AdventureSpidersAndBees.GiveRole(bug, rushEnemy, manager.gameObject);
             spawned++;
             lastSpawnAt = Time.time;
             // The rare white bug only runs away: it doesn't hold the rush (nor the wave) up.

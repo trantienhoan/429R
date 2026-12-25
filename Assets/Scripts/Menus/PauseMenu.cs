@@ -99,15 +99,15 @@ namespace Game.Menus
         [SerializeField] private Vector3 panelOffset = new(0f, -0.1f, 0.6f);
 
         [Header("Tips")]
-        [Tooltip("One is picked at random each time the menu opens.")]
+        [Tooltip("Only used when the Tip Catalog is off: one is picked at random each time the menu opens.")]
         [TextArea(2, 4)]
         [SerializeField] private string[] tips =
         {
-            "Hold Y on your left controller to see your inventory.",
-            "Hold B on your right controller to open the Candy Shop.",
-            "Every candy you eat heals you and is kept in your inventory.",
-            "Trade your candy for weapons in the Candy Shop.",
-            "Press the menu button any time to pause.",
+            "Hold Y to see what you kept.",
+            "Hold B to spend Wraps in the Candy Shop.",
+            "Eat candy to heal and earn Wraps.",
+            "Spend Wraps on weapons in the Candy Shop.",
+            "Lower both fists after your shield breaks. Raise them to guard again.",
         };
 
         private float timeScaleBeforePause = 1f;
@@ -122,6 +122,9 @@ namespace Game.Menus
         private static float timeScaleBeforeHold = 1f;
         // Things that keep the menu button from opening the menu (BlockOpening), e.g. the loading screen.
         private static readonly System.Collections.Generic.HashSet<object> blocks = new();
+
+        /// <summary>The button that opens it (the tips name it).</summary>
+        public InputAction OpenAction => menuButton.action;
 
         public static bool IsPaused { get; private set; }
 
@@ -273,6 +276,7 @@ namespace Game.Menus
         {
             if (menuButton.action == null || !menuButton.action.WasPressedThisFrame()) return;
             if (!IsPaused && IsOpeningBlocked) return;
+            TipCoach.Did("pause-anytime");
 
             if (IsPaused) Resume();
             else Pause();
@@ -657,6 +661,14 @@ namespace Game.Menus
         private void ShowRandomTip()
         {
             if (tipText == null) return;
+
+            // The card that fits now (Tip Catalog); without it, one of the old tips.
+            var card = TipCoach.Pick(true);
+            if (card != null)
+            {
+                tipText.text = "Tip: " + TipCoach.PauseLine(card);
+                return;
+            }
 
             if (tips == null || tips.Length == 0)
             {

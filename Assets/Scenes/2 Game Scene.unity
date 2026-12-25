@@ -19730,21 +19730,20 @@ MonoBehaviour:
   continueText: {fileID: 389652665}
   head: {fileID: 4462489268565898971}
   titleText: LEVEL UP!
-  teachText: 'You reached level {level} and have {points} points to spend.
+  teachText: 'Level {level}: {points} points to spend.
 
 
-    Make
-    two fists, open both arms wide, then bump your fists in front of your chest.
-    Do it twice to open the Level Up menu.'
+    Arms wide. Bump fists,
+    part slightly, bump again.'
   shortText: 'Level {level}: {points} points to spend.
 
-    Arms wide, bump your
-    fists in front of you, twice, to open the Level Up menu.'
+    Arms wide. Bump fists,
+    part slightly, bump again.'
   bonusText: 'Level {level}! Bonus Stats unlocked.
 
 
-    Open the Level Up menu (arms
-    wide, bump your fists in front of you, twice) and press the arrow on its right.'
+    Arms wide. Bump fists, part
+    slightly, bump again. Then press the arrow on the right.'
   punchTitle: NEW PUNCH!
   punchesTitle: NEW PUNCHES!
   jabText: 'JAB
@@ -83220,11 +83219,11 @@ MonoBehaviour:
   pauseAudio: 1
   panelOffset: {x: 0, y: -0.1, z: 0.6}
   tips:
-  - Hold Y on your left controller to see your inventory.
-  - Hold B on your right controller to open the Candy Shop.
-  - Every candy you eat heals you and candy's wrap is kept in your inventory.
-  - Trade your candy wrap for weapons in the Candy Shop.
-  - Press the menu button any time to pause.
+  - Hold Y to see what you kept.
+  - Hold B to spend Wraps in the Candy Shop.
+  - Eat candy to heal and earn Wraps.
+  - Spend Wraps on weapons in the Candy Shop.
+  - Lower both fists after your shield breaks. Raise them to guard again.
 --- !u!4 &762649384
 Transform:
   m_ObjectHideFlags: 0
@@ -117972,6 +117971,7 @@ MonoBehaviour:
   rowTemplate: {fileID: 1793191618}
   rowParent: {fileID: 58612596}
   showEffects: 0
+  showNext: 1
   head: {fileID: 4462489268565898971}
   panelOffset: {x: 0, y: -0.1, z: 0.85}
   closeDistance: 3
@@ -180993,7 +180993,7 @@ Transform:
   m_GameObject: {fileID: 1634555289}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.956, y: 2.46, z: 4.012}
+  m_LocalPosition: {x: -2.7770066, y: 2.46, z: 3.8369951}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -201765,10 +201765,19 @@ MonoBehaviour:
   confirmDeleteButton: {fileID: 1469651437}
   confirmCancelButton: {fileID: 1406299245}
   slotTitle: Slot {0}
-  emptyLine: Empty
-  damagedLine: Damaged
-  savedLine: Lvl.{0} - {2}
+  newGameWords: New Game
+  unreadableWords: 'Can''t be read
+
+    <size=70%>Pick it to see what to do</size>'
+  savedWords: '{1}
+
+    <size=70%>Level {0} - {2}</size>'
+  lastPlayedWords: Last played
+  continueWords: Continue
+  backWords: Back to Slot {0}
   confirmLine: Delete Slot {0}?
+  unreadableTitle: Slot {0} can't be read
+  unreadableMessage: Start a new game? The old file is kept.
   startRoom: Start
   roomNames:
   - checkpoint: CP Bedroom
@@ -204454,6 +204463,11 @@ MonoBehaviour:
   points: {fileID: 1360239069}
   plusButton: {fileID: 241833901}
   highlightColor: {r: 1, g: 0.78, b: 0.25, a: 0.22}
+  plate: {fileID: 0}
+  touch: {fileID: 0}
+  key: {fileID: 0}
+  star: {fileID: 0}
+  sign: {fileID: 0}
 --- !u!114 &1793191619
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -281393,8 +281407,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 536afb0be34fd234188f3a40231ac916, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.HotHands
-  punchesNeeded: 7
-  withinSeconds: 3
+  punchesNeeded: 5
+  withinSeconds: 3.5
   strongSpeed: 2.5
   bothHands: 1
   keepSeconds: 3
@@ -281403,6 +281417,7 @@ MonoBehaviour:
   swollenSize: 0.42
   glow: {r: 4, g: 0.32, b: 0.1, a: 1}
   tint: {r: 1, g: 0.42, b: 0.35, a: 1}
+  warmGlow: 0.35
   heatUpSeconds: 0.2
   coolDownSeconds: 0.6
   embers: {fileID: 8270062260077519535, guid: be39c4d3a17ad584a8d93e872ccb331b, type: 3}

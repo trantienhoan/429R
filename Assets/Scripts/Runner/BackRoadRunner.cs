@@ -25,6 +25,8 @@ namespace Game.Runner
     /// 3. At the end of the arm (the note's old spot) or stepping onto the road: a big roar, the giant Fat Pumpkin
     ///    drops on the Fairy's spot and hops after them (Runner Giant). Nobody outruns it. The ground shakes more the
     ///    closer it is, and the road's lights turn red.
+    /// By itself (Gate Games' Road switch, 2026-12-25; Back Road Runner.Solo): a line on the road starts the run, the catch is
+    /// a playful one, then RETRY or HOME. With that switch off:
     /// 4. Caught = dead, the usual death with its HEE HEE, then the run starts over. Nothing is lost and there is no
     ///    revive (Death Without Loss). The run goes on the shared scoreboard (Runner Scores; a board in the arm shows
     ///    it), and a little EXP for playing comes on the next start.
@@ -35,7 +37,7 @@ namespace Game.Runner
     /// Tools > 429 Game > Runner > Set Up Back Road Runner.
     /// </summary>
     [DisallowMultipleComponent]
-    public class BackRoadRunner : MonoBehaviour
+    public partial class BackRoadRunner : MonoBehaviour
     {
         public enum Phase
         {
@@ -421,12 +423,7 @@ namespace Game.Runner
             Debug.Log($"[Back Road] {name} in '{state}': {(start ? "the back road is there" : "no back road (not the start rooftop)")}.");
             if (!start) return;
             // The EXP from the last back road run, now that the new run has started.
-            if (pendingExp > 0 && pendingSlot == SaveManager.CurrentSlot)
-            {
-                Game.Leveling.PlayerLevel.AddExp(pendingExp);
-                Debug.Log($"[Back Road] +{pendingExp} EXP for the last run.");
-                pendingExp = 0;
-            }
+            PayExp();
             MakeBoard();
         }
 
@@ -484,6 +481,7 @@ namespace Game.Runner
             {
                 case Phase.Waiting:
                     if (local.z >= openAtZ) practised = false;
+                    PayExp();
                     if (!practised && !Game.Bonus.Practice.On && Available() && local.z < openAtZ && Mathf.Abs(local.x) < armHalfWidth) Open();
                     break;
                 case Phase.Opening:
@@ -503,20 +501,34 @@ namespace Game.Runner
                         Close();
                         break;
                     }
-                    if (end.Contains(local) || OnRoad(head, -0.3f)) Drop();
+                    if (solo)
+                    {
+                        // Back on the rooftop before the line: as if the road had never been out.
+                        if (local.z > armMouthZ + 1f) Again();
+                        else if (OnRoad(head, StartLine)) Drop();
+                    }
+                    else if (end.Contains(local) || OnRoad(head, -0.3f)) Drop();
                     break;
                 case Phase.Chasing:
                     Chase(head, dt);
                     break;
                 case Phase.Caught:
+                    // Walked home past the results: the road goes, as after HOME.
+                    if (solo && !leaving && local.z > armMouthZ + 2f)
+                    {
+                        if (giant != null) giant.Leave();
+                        giant = null;
+                        Again();
+                    }
                     break;
             }
+            if (solo) SoloTick(head, dt);
 
-            bool here = (phase is Phase.Opening or Phase.Board or Phase.Ready or Phase.Chasing) &&
+            bool here = (phase is Phase.Opening or Phase.Board or Phase.Ready or Phase.Chasing || (solo && phase == Phase.Caught)) &&
                         (local.z < armMouthZ || OnRoad(head, -1f));
             TakeLocomotion(here);
             Carry(head, dt);
-            if (road != null && phase != Phase.Chasing && phase != Phase.Caught) road.Tick(RoadS(head), RoadS(head));
+            if (road != null && phase != Phase.Chasing && (phase != Phase.Caught || solo)) road.Tick(RoadS(head), RoadS(head));
             UpdateHud();
         }
 
@@ -531,6 +543,7 @@ namespace Game.Runner
         private void Open()
         {
             Go(Phase.Opening);
+            solo = Game.Adventure.GateGameSettings.Road && !Game.Bonus.Practice.On;
             // The road goes far past the world's edge (the Skydome's 75 m FIREKILL sphere): held open while it's out.
             WorldEdgeHold.Hold(this);
             OpenWall();
@@ -622,6 +635,7 @@ namespace Game.Runner
             if (look != null && look.Roadside != null) setup.roadside = look.Roadside.pieces;
             if (Game.Bonus.StageTrials.I.runner.scenery) setup.scenery = RunnerExtras.SceneryFor(setup.roadside != null && setup.roadside.Length > 0);
             road = RunnerRoad.Make(transform, start, outward, setup, Random.Range(1, int.MaxValue));
+            if (solo) SoloLine();
             if (sinkSound != null) AudioSource.PlayClipAtPoint(sinkSound, transform.TransformPoint(roadStart) + Vector3.up, sinkVolume);
             Debug.Log("[Back Road] Open: the end wall sinks, the road rolls out.");
         }
@@ -798,7 +812,9 @@ namespace Game.Runner
                 s.box.center = s.center;
                 s.box.size = s.size;
                 s.box.enabled = true;
-                if (s.added != null) Destroy(s.added);
+                if (s.added == null) continue;
+                s.added.enabled = false;   // (gone only at the end of the frame: a road opened again now mustn't split it too)
+                Destroy(s.added);
             }
             splits.Clear();
             Physics.SyncTransforms();
@@ -806,6 +822,7 @@ namespace Game.Runner
             spawnedOk = false;
             if (boardRoot != null) boardRoot.gameObject.SetActive(false);
             WorldEdgeHold.Release(this);
+            SoloOver();
         }
 
         // ---------- the drop and the chase ----------
@@ -820,9 +837,11 @@ namespace Game.Runner
             }
             var fairy = FindAnyObjectByType<StoryFairyActs>();
             var spot = fairy != null ? fairy.transform.position : transform.TransformPoint(fairySpot);
+            // (By itself the run leaves the rooftop as it is: he comes down in the arm, not on her.)
+            if (solo) spot = transform.TransformPoint(new Vector3(0f, 0f, armMouthZ - 1f));
             spot.y = transform.TransformPoint(roadStart).y;
             // She is there (the boss beaten): she dodges it with her teleport, as at the first meeting.
-            if (fairy != null && !fairy.Gone && StoryStart.Current == StoryStart.Mode.FairyFree) fairy.Teleport();
+            if (!solo && fairy != null && !fairy.Gone && StoryStart.Current == StoryStart.Mode.FairyFree) fairy.Teleport();
             giant = Instantiate(giantPrefab, spot + Vector3.up * 30f, Quaternion.identity, transform);
             giant.name = "Back Road Giant";
             giant.Begin(this, spot, PlayerFeet);
@@ -857,7 +876,9 @@ namespace Game.Runner
                 milestoneFont = milestoneFont,
                 milestoneSound = milestoneSound,
                 milestoneVolume = milestoneVolume,
+                bestAt = solo ? RunnerScores.BestMetres() : 0,
             });
+            if (solo) SoloBegin();
             if (rumble != null && rumbleSource == null)
             {
                 rumbleSource = gameObject.AddComponent<AudioSource>();
@@ -995,6 +1016,9 @@ namespace Game.Runner
         /// <summary>The closest he may land to the player now, metres (reach: how close a catch is). 0: as close as he likes.</summary>
         public float KeepOff(float reach) => CanCatch ? 0f : pace.KeepOff(bestS, reach);
 
+        /// <summary>By itself the catch is a playful one: over the player's head, never on it.</summary>
+        public bool Playful => solo;
+
         /// <summary>Along the road, from the player towards a spot.</summary>
         public Vector3 BackAlong(Vector3 spot)
         {
@@ -1073,7 +1097,7 @@ namespace Game.Runner
         /// <summary>The giant landed on the player: caught. Dead, no revive, nothing lost; the score goes on the board.</summary>
         public void Catch()
         {
-            if (phase == Phase.Caught) return;
+            if (phase == Phase.Caught || leaving) return;
             Go(Phase.Caught);
             if (road != null) road.DropFace();
             TakeLocomotion(false);
@@ -1088,7 +1112,7 @@ namespace Game.Runner
             Game.Bonus.StageLog.Count("candies", picked);
             Game.Bonus.StageLog.Count("score", finalScore);
             Game.Bonus.StageLog.Count("pick-ups", extras != null ? extras.Taken : 0);
-            Game.Bonus.StageLog.End("caught");
+            Game.Bonus.StageLog.End(finishing ? "finished" : "caught");
             if (extras != null) extras.Stop();
             int exp = Mathf.Min(mostExp, Mathf.RoundToInt(Metres * expPerMetre + picked * expPerCandy));
             if (!Game.Bonus.Practice.On)
@@ -1100,9 +1124,14 @@ namespace Game.Runner
             caughtText = Results(helped, furthest);
             RefreshBoard();
             if (rumbleSource != null) rumbleSource.volume = rumbleVolume;
-            Debug.Log($"[Back Road] CAUGHT after {seconds} s: {Metres} m, {picked} candies, score {finalScore}, board place {finalPlace + 1}, +{exp} EXP next start. Bumps {bumps} (first: {firstBump}).");
+            Debug.Log($"[Back Road] {(finishing ? "FINISHED" : "CAUGHT")} after {seconds} s: {Metres} m, {picked} candies, score {finalScore}, board place {finalPlace + 1}, +{exp} EXP next start. Bumps {bumps} (first: {firstBump}).");
             // Practice: no death, no new run (Stage Practice takes the player back).
             if (Game.Bonus.Practice.On) return;
+            if (solo)
+            {
+                SoloCaught(helped, furthest);
+                return;
+            }
             DeathWithoutLoss.Begin("Back Road");
             // User 2026-12-09: the frozen view cracks like glass after the HEE HEE and falls away as the new run starts.
             DeathGlass.Next("Back Road");
@@ -1193,7 +1222,8 @@ namespace Game.Runner
         // back.
         private void Carry(Vector3 head, float dt)
         {
-            bool want = (phase is Phase.Ready or Phase.Chasing) && dt > 0f && body != null && OnRoad(head, 0f);
+            // (By itself the road waits for the player to cross the line on their own feet.)
+            bool want = (phase == Phase.Ready ? !solo : phase == Phase.Chasing) && dt > 0f && body != null && OnRoad(head, 0f);
             SetCarrying(want);
             if (!want)
             {
@@ -1209,6 +1239,7 @@ namespace Game.Runner
             var step = road.transform.forward * (speed * dt);
             // Ran into a barrel: it carries them round it, not into it again (two barrels side by side hold a player fast).
             float round = pace != null ? road.WayRound(road.transform.InverseTransformPoint(head)) : 0f;
+            carriedAside = round != 0f;
             if (round != 0f) step = road.transform.right * (round * Mathf.Min(speed, RoundSpeed) * dt);
             if (body.enabled) body.Move(step);
             else origin.transform.position += step;
@@ -1296,6 +1327,8 @@ namespace Game.Runner
 
         private void OnDestroy()
         {
+            SoloOver();
+            PauseMenu.AllowOpening(this);
             TakeLocomotion(false);
             SetCarrying(false);
             sky.Release();
@@ -1385,9 +1418,11 @@ namespace Game.Runner
         private void UpdateHud()
         {
             if (hud == null || cam == null) return;
-            if (phase == Phase.Caught)
+            if (KnightHud()) { }
+            else if (phase == Phase.Caught)
             {
-                if (hud.text != caughtText) hud.text = caughtText;
+                string end = solo ? "" : caughtText;   // (by itself: the results board says it)
+                if (hud.text != end) hud.text = end;
             }
             else if (phase == Phase.Chasing)
             {
@@ -1395,13 +1430,13 @@ namespace Game.Runner
                 shownSpeed = Mathf.Lerp(shownSpeed, PlayerSpeed, 1f - Mathf.Exp(-Time.unscaledDeltaTime / 0.3f));
                 string speed = hudSpeed ? $"\nSPEED {shownSpeed:0.0} m/s" : "";
                 string help = extras != null ? extras.Line : "";
-                hud.text = start ? "RUN!" : $"{Score}\n<size=60%>{Metres} m   {picked} candies{speed}{help}</size>";
+                hud.text = start ? "RUN!" : $"{Score}\n<size=60%>{Metres} m   {picked} candies{speed}{help}{SoloLineOfCoins()}</size>";
             }
             if (heartHud != null)
             {
                 // The heart's spot can change (its menu): follow it.
                 // (Free Play has no HEE HEE, and its own board opens in the middle.)
-                if (phase == Phase.Caught && !Game.Bonus.Practice.On) PlaceResults();
+                if (phase == Phase.Caught && !Game.Bonus.Practice.On && !solo) PlaceResults();
                 else PlaceByHeart();
                 return;
             }
@@ -1456,6 +1491,7 @@ namespace Game.Runner
             boardText.fontSize = 0.75f;
             boardText.color = safeColour;
             boardText.rectTransform.sizeDelta = new Vector2(1.75f, 1.35f);
+            KnightBoard();
             RunnerScores.Changed += RefreshBoard;
             RefreshBoard();
             boardRoot.gameObject.SetActive(false);
@@ -1470,6 +1506,7 @@ namespace Game.Runner
             label.alignment = TextAlignmentOptions.Top;
             label.fontSize = 1.45f;
             label.text = "<size=145%><b>ENDLESS RUN</b></size>\nTHE BACK ROAD\nFollow this path";
+            if (SoloInvite(entranceSign.transform, label)) return;
             if (roadLights == null) return;
             // The arrow: straight on, down the path.
             var arrow = new GameObject("Arrow");
@@ -1507,7 +1544,7 @@ namespace Game.Runner
                 return;
             }
             var sb = new System.Text.StringBuilder();
-            sb.Append("<size=140%><b>BACK ROAD - BEST RUNS</b></size>\n");
+            sb.Append(BoardTitle);
             var best = RunnerScores.Best;
             if (best.Count == 0) sb.Append("\nNo runs yet.\nGo down the back road!");
             for (int i = 0; i < best.Count; i++)

@@ -40,7 +40,7 @@ namespace Balls
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(BallValleyStage))]
-    public class BallValleyGate : MonoBehaviour
+    public partial class BallValleyGate : MonoBehaviour
     {
         public enum Step { Arriving, Balls, BlackPumpkin, Ending, Collapsed }
 
@@ -272,6 +272,7 @@ namespace Balls
             stage.driveScale = 1f;
             stage.drivePending = -1f;
             SetTemper(0f);
+            ClubAwake();
         }
 
         private void OnEnable()
@@ -292,6 +293,7 @@ namespace Balls
             Game.Runner.WorldEdgeHold.Release(this);   // (cleared mid-bowling)
             Game.Locomotion.ScriptedMoveVignette.Launches = false;
             JelloVolcano.Hurry = 1f;
+            if (hud != null) Destroy(hud.fontMaterial);   // (its outline made it a material of its own)
             if (hudRoot != null) Destroy(hudRoot.gameObject);
             if (blackMaterial != null) Destroy(blackMaterial);
         }
@@ -315,6 +317,12 @@ namespace Balls
                 ShowCard();
                 yield return null;
                 while (NoticeUp()) yield return null;   // the card pauses the game until a trigger or a punch closes it
+            }
+
+            if (club != null)
+            {
+                yield return RunClub();
+                yield break;
             }
 
             Now = Step.Balls;
@@ -403,6 +411,7 @@ namespace Balls
                 transform.SetParent(null, true);
                 StartCoroutine(GoWhenOnTheRoof());
             }
+            if (club != null) ClubUpdate();
             if (clockOn) Drive(Mathf.Clamp01(Clock / songSeconds));
             UpdateSong();
             KeepGearSeeds();
@@ -444,6 +453,11 @@ namespace Balls
             {
                 Debug.Log($"[BallValley] The Black Pumpkin Ball went down a hole ({Clock:0.0} s).", this);
                 BlackDied(p.lastPosition, false);
+                return;
+            }
+            if (club != null)
+            {
+                ClubPocket(p, by);
                 return;
             }
             bool mine = free == FreeMode.Peaceful || (by != null && by.isHuman) || Time.time - p.lastHumanTouch < creditSeconds;
@@ -717,7 +731,7 @@ namespace Balls
             stage.tune.botAggressionMax = 1f;
             stage.maxHunters = Mathf.Max(1, stage.maxHunters);
             b.freeDrop = true;
-            stage.TryRevive(b);   // dropped in from the sky, clear of the holes
+            if (club == null || !ClubDropsBlack(b)) stage.TryRevive(b);   // dropped in from the sky, clear of the holes
             if (b.head != null) Gfx.Puff(b.Position, new Color(0.12f, 0.08f, 0.16f, 0.9f), 24, blackRadius * 3f, 5f);
             if (voiceFrom != null && voiceFrom.laughSounds != null && voiceFrom.laughSounds.Length > 0)
                 PlayWide(voiceFrom.laughSounds[Random.Range(0, voiceFrom.laughSounds.Length)], b.Position, 1f);
@@ -1267,6 +1281,7 @@ namespace Balls
 
         private string LineNow()
         {
+            if (club != null) return "";   // (its own board)
             string line;
             switch (Now)
             {

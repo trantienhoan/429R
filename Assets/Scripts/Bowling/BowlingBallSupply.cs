@@ -217,6 +217,20 @@ namespace Game.Bowling
             }
         }
 
+        /// <summary>A ball was just made and starts to grow or fall (Snow Bowling dresses it: gold, rubber...).</summary>
+        public event System.Action<GameObject> Made;
+
+        /// <summary>The puff as a ball starts to grow.</summary>
+        public float PuffScale { get => puffScale; set => puffScale = value; }
+
+        /// <summary>Other places for the balls than its own (Snow Bowling's stands), used up to this near the player's feet.</summary>
+        public void UseSpots(Transform[] places, float nearFeet)
+        {
+            spots = places;
+            openSpots = maxOnPad = places.Length;
+            keepFromHead = nearFeet;
+        }
+
         /// <summary>A ball has finished growing and can be picked up.</summary>
         public event System.Action<GameObject> Grown;
 
@@ -325,6 +339,7 @@ namespace Game.Bowling
             // Rests on the dirt and rolls on the lanes (their Teleport layer; the cups held the grown pumpkins up).
             if (ball.body != null) ball.body.includeLayers = ball.body.includeLayers.value | BowlingLayout.FloorMask;
             balls.Add(ball);
+            Made?.Invoke(go);
             StartCoroutine(fromSky ? Fall(ball, spot.position) : Grow(ball, spot.position));
             return true;
         }

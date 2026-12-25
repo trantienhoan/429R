@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 034bb45cfd89c49448c6ce45c5fef0da, type: 3}
+  m_Name: Clover Coins
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Coins.CoinSettings
+  pay: 1
+  payArchery: 1
+  payHammer: 1
+  payArena: 1
+  payClub: 1
+  payValley: 1
+  payBowling: 1
+  payRoad: 1
+  firstWin: 3
+  bowMarks: {x: 3, y: 7, z: 11}
+  bowPays: {x: 4, y: 5, z: 6}
+  hammerMarks: {x: 3, y: 7, z: 11}
+  hammerPays: {x: 4, y: 5, z: 6}
+  arenaPays: {x: 10, y: 15, z: 20}
+  clubPays: 10
+  clubWeights: {x: 1, y: 1.5, z: 2}
+  clubMostExtra: 8
+  clubLeastKos: 1
+  clubLeastMinutes: 2
+  rackPays: 5
+  bossPays: 20
+  bowlingPays: 00000000060000000b0000000f000000
+  strikePays: 1
+  sparePays: 1
+  road:
+  - metres: 100
+    coins: 2
+  - metres: 250
+    coins: 5
+  - metres: 500
+    coins: 10
+  - metres: 1000
+    coins: 18
+  - metres: 1600
+    coins: 25
+  furtherPays: 5
+  furtherMetres: 500
+  icon: {fileID: 21300000, guid: df7a28759a81d754391b33b4f22d7711, type: 3}
+  model: {fileID: 7672384961479403574, guid: 18706b5b76341794f8ff0fa7a4e97511, type: 3}
+  paidSound: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}
+  volume: 0.7
+  receiptSeconds: 6
+  hops: 6
+  forWhat: For the Knight's future gear.
+  log: 1

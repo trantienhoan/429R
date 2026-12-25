@@ -150,7 +150,8 @@ namespace Game.Adventure
             if (Now is not (Phase.Playing or Phase.Results)) return;
             // Harmless: hits show and sound as ever, and take nothing for good.
             if (PlayerBoosts.TryGetHealth(out float health) && health < healthWas) PlayerBoosts.SetHealth(healthWas);
-            if (Now == Phase.Playing) Game_?.Tick();
+            // (Not while it's being left: a game's own first board would push the list of other games away.)
+            if (Now == Phase.Playing && !stop) Game_?.Tick();
             aside.Tick();
         }
 
@@ -214,7 +215,11 @@ namespace Game.Adventure
                     Debug.LogError($"[Free Play] {Which.id} {how}.");
                     next = Next.Home;
                 }
-                if (next == Next.Other) yield return PickOther();
+                if (next == Next.Other)
+                {
+                    if (Game_.Switch != null) nextActivity = Game_.Switch;
+                    else yield return PickOther();
+                }
                 if (next == Next.Again && !changed) Game_.OnAgain();
                 changed = false;
 
@@ -254,14 +259,14 @@ namespace Game.Adventure
         {
             Now = Phase.Results;
             string line = Game_.Line;
-            string best = FreePlayBests.Note(Which, Game_.BestKey, Game_.Score, Game_.Scored);
+            string best = FreePlayBests.Note(Which, Game_.BestKey, Game_.Score, Game_.Scored, (Game_ as ICountsForMedal)?.MedalCount);
             if (best.Length > 0) line += "\n" + best;
             yield return new WaitForSeconds(Game_.ResultsAfter);
             while (PauseMenu.IsPaused) yield return null;
             if (stop) yield break;
             var choices = new List<ChoiceBoard.Choice> { new() { id = "again", title = "AGAIN", line = Which.time, model = Which.model } };
             if (Game_.Extra != null) choices.Add(new ChoiceBoard.Choice { id = "extra", title = Game_.Extra, small = true });
-            choices.Add(new ChoiceBoard.Choice { id = "other", title = "OTHER GAMES", small = true });
+            choices.Add(new ChoiceBoard.Choice { id = "other", title = Game_.Switch != null ? "SWITCH WEAPON" : "OTHER GAMES", small = true });
             choices.Add(new ChoiceBoard.Choice { id = "home", title = "HOME", small = true });
             var board = ChoiceBoard.Open(Which.title, line, choices, id =>
             {
@@ -269,6 +274,7 @@ namespace Game.Adventure
                 else Choose(id == "again" ? Next.Again : id == "other" ? Next.Other : Next.Home);
                 return true;
             });
+            GatePicker.Light(board);
             GateLobby.Open(Which.gate, board, "BANG IT: AGAIN", () => Choose(Next.Again));
             while (!stop) yield return null;
             if (board != null) board.Close();
@@ -469,7 +475,7 @@ namespace Game.Adventure
             if (holder != null)
                 foreach (Transform t in holder) yield return t;
             foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
-                if (go.GetComponent<DreamEntrance>() != null || go.GetComponent<Game.FaceWorkshop.FaceBooth>() != null ||
+                if (go.GetComponent<DreamEntrance>() != null || go.GetComponent<Game.FaceWorkshop.FaceBooth>() != null || go.GetComponent<OncePerInstall>() != null ||
                     go.name.EndsWith("(Clone)") && go.GetComponentInChildren<Collider>(true) != null && go.transform.position.sqrMagnitude < 900f) yield return go.transform;
         }
 
@@ -523,7 +529,10 @@ namespace Game.Adventure
                 }
             }
             if (homeButton != null) homeButton.gameObject.SetActive(show);
-            if (otherButton != null) otherButton.gameObject.SetActive(show);
+            if (otherButton == null) return;
+            otherButton.gameObject.SetActive(show);
+            var words = show ? otherButton.GetComponentInChildren<TMPro.TMP_Text>(true) : null;
+            if (words != null) words.text = Game_ != null && Game_.Switch != null ? "Switch Weapon" : "Other Games";
         }
 
         private void FromMenu(Next what)

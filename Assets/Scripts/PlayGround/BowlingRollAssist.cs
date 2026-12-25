@@ -93,8 +93,18 @@ namespace Game.PlayGround
         /// </summary>
         public static float HelpShare { get; set; } = 1f;
 
+        /// <summary>
+        /// Set by a game while it runs (gate 3's Snow Bowling, 2026-12-25): let go with the bottom of the ball up to this high
+        /// above the floor still bowls it (nobody has to bend down). 0: each ball's own Max Release Height.
+        /// </summary>
+        public static float EasyHeight { get; set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetHelp() => HelpShare = 1f;
+        private static void ResetHelp()
+        {
+            HelpShare = 1f;
+            EasyHeight = 0f;
+        }
 
         // Its velocity at the last physics step (the collision has already changed it by the time it's reported).
         private Vector3 lastVelocity;
@@ -242,7 +252,7 @@ namespace Game.PlayGround
 
         private bool IsNearFloor()
         {
-            int count = Physics.RaycastNonAlloc(body.worldCenterOfMass, Vector3.down, Hits, radius + maxReleaseHeight,
+            int count = Physics.RaycastNonAlloc(body.worldCenterOfMass, Vector3.down, Hits, radius + Mathf.Max(maxReleaseHeight, EasyHeight),
                 floorLayers, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)

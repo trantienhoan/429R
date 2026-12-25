@@ -78,12 +78,15 @@ namespace Game.EditorTools
             ("Throw Power makes throws explode", "Books, bottles, flip-flops. More points, bigger boom."),
         };
 
+        /// <summary>The old tips and the hints they were given (Tip Cards knows by them what was added by hand).</summary>
+        public static IReadOnlyList<(string tip, string hint)> Known => Tips;
+
         /// <summary>
         /// Adds the tip board to the Knight prefab, facing the player as they come down the path (needs 2 Game Scene
         /// open, to measure where). If it has one already: fixes its fonts, gives the board its hit box if it has none,
         /// and, the first time, the knock sounds, a hint for each of the tips already there and the new tips. Running it
-        /// again changes nothing; tips and hints deleted by hand stay deleted. Edit the tips on the Knight prefab's Tip
-        /// Board component.
+        /// again changes nothing; tips and hints deleted by hand stay deleted. These are the old tips, used when the Tip
+        /// Catalog is off; the cards that show now are in Resources/Tip Catalog (Menu > Tip Cards), set up here too.
         /// </summary>
         [MenuItem("Tools/429 Game/Menu/Set Up Knight Tip Board")]
         public static void SetUp()
@@ -108,18 +111,15 @@ namespace Game.EditorTools
                 if (AddHitBox(tip)) done.Add("gave the board a hit box");
                 AddTips(tip, done);
 
-                if (done.Count == 0)
-                {
-                    Debug.Log("[Tip Board] The Knight's tip board is all set up. Nothing to change.");
-                    return;
-                }
-                PrefabUtility.SaveAsPrefabAsset(root, KnightPath);
-                Debug.Log($"[Tip Board] '{KnightPath}': {string.Join("; ", done)}. Edit the tips on its Tip Board component.");
+                if (done.Count == 0) Debug.Log("[Tip Board] The Knight's tip board is all set up. Nothing to change.");
+                else PrefabUtility.SaveAsPrefabAsset(root, KnightPath);
+                if (done.Count > 0) Debug.Log($"[Tip Board] '{KnightPath}': {string.Join("; ", done)}. The cards are in {TipCatalogSetup.AssetPath}.");
             }
             finally
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+            TipCatalogSetup.SetUp();
         }
 
         [MenuItem("Tools/429 Game/Menu/Set Up Knight Tip Board", true)]

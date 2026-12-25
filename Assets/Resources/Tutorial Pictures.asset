@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed197baffe56cf04e983c229ef876085, type: 3}
+  m_Name: Tutorial Pictures
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Menus.TutorialPictures
+  on: 1
+  pictures:
+  - replaces: Tutorial_1_Enemy
+    picture: {fileID: 2800000, guid: 9eb683f4195c650469307d76758d473c, type: 3}
+    christmas: {fileID: 2800000, guid: 5906bda74c0234c4b9ef49c8a58287fb, type: 3}
+    labels: []
+  - replaces: Tutorial_2_Throw
+    picture: {fileID: 2800000, guid: 9657c0511e20c5343a1aa7acbea08882, type: 3}
+    christmas: {fileID: 2800000, guid: ff8e0a8870817184f99db1ab74786c56, type: 3}
+    labels:
+    - words: LET GO!
+      at: {x: 206, y: 500}
+      size: 44
+      colour: {r: 1, g: 0.784, b: 0.275, a: 1}
+  - replaces: Tutorial_3_Fist
+    picture: {fileID: 2800000, guid: bfc0e297f4927a94d985b93976c57628, type: 3}
+    christmas: {fileID: 0}
+    labels:
+    - words: TRIGGER
+      at: {x: 620, y: 150}
+      size: 38
+      colour: {r: 1, g: 0.784, b: 0.275, a: 1}
+    - words: GRIP
+      at: {x: 500, y: 462}
+      size: 38
+      colour: {r: 1, g: 0.541, b: 0.173, a: 1}
+  - replaces: Tutorial_4_Move
+    picture: {fileID: 2800000, guid: b9aade1a2efce8c43ae5a3a12470edc6, type: 3}
+    christmas: {fileID: 0}
+    labels:
+    - words: LEFT STICK
+      at: {x: 730, y: 300}
+      size: 54
+      colour: {r: 1, g: 0.784, b: 0.275, a: 1}
+  - replaces: Tutorial_5_Teleport
+    picture: {fileID: 2800000, guid: 515819d49ba61ba4cbfff6a2b4b5bdb2, type: 3}
+    christmas: {fileID: 0}
+    labels:
+    - words: RIGHT STICK
+      at: {x: 446, y: 430}
+      size: 42
+      colour: {r: 1, g: 0.784, b: 0.275, a: 1}
+    - words: LET GO!
+      at: {x: 806, y: 424}
+      size: 42
+      colour: {r: 1, g: 0.784, b: 0.275, a: 1}

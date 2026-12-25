@@ -21,10 +21,9 @@ namespace Game.Saving
     /// Nothing is read until a slot is picked: the Save Slot Menu asks as the game starts (ChooseSlot), and the slot is
     /// remembered until the game closes, so Re-Dream (which reloads the scene) goes straight back into it. Picking a slot
     /// with a save goes on from its last checkpoint. After that the game saves at once at every checkpoint (with the
-    /// small "Saved" sign), shortly after anything changes, when the game pauses and when it closes. Dying takes all the
-    /// Wraps (Candy: the PlayerDeath FSM's "Inventory Remove All", even when a lucky clover gets the player up); the other
-    /// items are kept through a restart. The save from before there were slots (save.json) is
-    /// left on disk as a backup and never read or written again.
+    /// small "Saved" sign), shortly after anything changes, when the game pauses and when it closes. A game over takes half
+    /// the Wraps (Candy), once (Wrap Loss); getting up again takes none, and the other items are always kept. The save from
+    /// before there were slots (save.json) is left on disk as a backup and never read or written again.
     /// </summary>
     [DisallowMultipleComponent]
     public class SaveManager : MonoBehaviour
@@ -59,6 +58,9 @@ namespace Game.Saving
             // What this run decided: route, variants, powers, offers, rewards paid, seed pieces (see AdventureRun). Older
             // saves: version 0.
             public Game.Adventure.AdventureRun.Saved run = new();
+            // This save's own id, for as long as the slot isn't deleted: its Clover Coins are in a file of their own that
+            // carries the same id (see Coin Book). Older saves: "", they get one the next time they're played.
+            public string slotId = "";
         }
 
         /// <summary>What the start menu shows about a save slot.</summary>
@@ -110,6 +112,12 @@ namespace Game.Saving
         private static int lastReadSlot;
         // Switch Slot: the rest health kept before it (put back if the scene doesn't load after all).
         private static float restBefore = -1f;
+        // Switch Slot: the id of the slot it left, for Take Back.
+        private static string lastSlotId = "";
+
+        // Several changes that belong in one save (Hold Saves), and whether a save was asked for meanwhile.
+        private static int holds;
+        private static bool askedWhileHeld;
 
         public static SaveManager Instance { get; private set; }
 
@@ -130,6 +138,12 @@ namespace Game.Saving
         /// marks its card "Last played" and always asks then. Only a note: no file is read or written for it.
         /// </summary>
         public static int LastPlayedSlot { get; private set; }
+
+        /// <summary>The id of the save being played ("" before a slot is read). A slot deleted and begun again gets another one.</summary>
+        public static string SlotId { get; private set; } = "";
+
+        /// <summary>The game is closing (its last save is written, or about to be): what the scene does as it goes isn't play.</summary>
+        public static bool Closing { get; private set; }
 
         /// <summary>Whether the picked slot's save has been read in this scene (the game only saves after that).</summary>
         public static bool IsLoaded => Instance != null && Instance.loaded;
@@ -165,7 +179,11 @@ namespace Game.Saving
             CurrentSlot = 0;
             lastReadSlot = 0;
             LastPlayedSlot = 0;
+            SlotId = lastSlotId = "";
             restBefore = -1f;
+            holds = 0;
+            askedWhileHeld = false;
+            Closing = false;
             SlotChosen = null;
             CheckpointSaved = null;
         }
@@ -178,7 +196,7 @@ namespace Game.Saving
         /// </summary>
         public static void UseProfile(string profile)
         {
-            if (string.IsNullOrEmpty(profile)) return;
+            if (string.IsNullOrEmpty(profile) || TestSaves.On) return;
 
             string localFolder = Path.Combine(SavesRoot, DefaultProfile);
             // The same player's Steam demo saves (2026-11-10): what they earned in the demo is waiting in the full game.
@@ -196,6 +214,9 @@ namespace Game.Saving
                     source = demoFolder != null && HasSlotFiles(demoFolder) ? demoFolder : HasSlotFiles(localFolder) ? localFolder : null;
                     if (source != null)
                     {
+                        // The coins first, and on their own: trouble with them mustn't keep a save from being copied.
+                        try { for (int slot = 1; slot <= SlotCount; slot++) Game.Coins.CoinBook.Copy(source, SaveFolder, slot); }
+                        catch (Exception e) { Debug.LogWarning($"[SaveManager] Couldn't copy the Clover Coins in '{source}': {e.Message}"); }
                         for (int slot = 1; slot <= SlotCount; slot++)
                         {
                             foreach (var suffix in new[] { "", ".bak" })
@@ -255,6 +276,7 @@ namespace Game.Saving
         {
             CurrentSlot = 0;
             lastReadSlot = 0;
+            SlotId = "";
         }
 
         /// <summary>What a save slot holds, for the start menu: whether it has a save, the level, the last checkpoint and when.</summary>
@@ -340,7 +362,9 @@ namespace Game.Saving
                 File.Delete(path + suffix);
                 deleted++;
             }
-            return deleted;
+            // Its Clover Coins go with it (also what still waited to be written), and its id.
+            if (profile == Profile && slot == lastReadSlot) SlotId = "";
+            return deleted + Game.Coins.CloverWallet.Delete(Path.Combine(SavesRoot, profile), slot);
         }
 
         private void Awake()
@@ -428,6 +452,7 @@ namespace Game.Saving
 
         private void OnApplicationQuit()
         {
+            Closing = true;
             SaveIfChanged();
         }
 
@@ -522,6 +547,7 @@ namespace Game.Saving
             }
 
             restBefore = before;
+            lastSlotId = SlotId;
             int slot = CurrentSlot;
             // From here nothing is written any more: not by a change, losing focus, or the scene closing.
             loaded = false;
@@ -547,8 +573,26 @@ namespace Game.Saving
             if (loaded || CurrentSlot > 0 || !IsValidSlot(LastPlayedSlot)) return;
             CurrentSlot = lastReadSlot = LastPlayedSlot;
             LastPlayedSlot = 0;
+            SlotId = lastSlotId;
             loaded = true;
             Checkpoints.Rest(restBefore);
+        }
+
+        /// <summary>
+        /// Changes that belong together (a reward's Wraps and its claim) come now: no save is written before Let Saves Go, so
+        /// none can hold only one of them. In the same frame, always in a try and finally.
+        /// </summary>
+        public static void HoldSaves() => holds++;
+
+        /// <summary>All of them are made. Save: writes the slot now (also when something asked for a save meanwhile). True if it
+        /// was written; false: it wasn't asked for, an outer hold writes it, or it failed and is tried again by itself.</summary>
+        public static bool LetSavesGo(bool save)
+        {
+            if (holds > 0) holds--;
+            askedWhileHeld |= save;
+            if (holds > 0 || !askedWhileHeld) return false;
+            askedWhileHeld = false;
+            return Instance != null && Instance.SaveNow();
         }
 
         /// <summary>Writes the save slot now. Returns false if it couldn't (no slot read yet, or the reason is logged).</summary>
@@ -558,6 +602,14 @@ namespace Game.Saving
             if (!loaded || inventory == null || !IsValidSlot(CurrentSlot)) return false;
             // A stage being practised outside the campaign: nothing is written until it's over (and found clean).
             if (Game.Bonus.Practice.HoldsSaves) return false;
+            // Half of a change that belongs together: it's written once it's whole.
+            if (holds > 0)
+            {
+                askedWhileHeld = true;
+                dirty = true;
+                saveAt = Time.unscaledTime;
+                return false;
+            }
 
             var data = Gather();
 
@@ -589,11 +641,15 @@ namespace Game.Saving
 
         private SaveData Gather()
         {
+            // The revive coins are in the air: the save says the game is over, its half of the Wraps gone too. Only in this
+            // copy: what the player carries is as it was.
+            var carried = inventory.ToSaveData();
+            if (Checkpoints.IsDying) WrapLoss.TakeFrom(carried);
             return new SaveData
             {
                 version = CurrentVersion,
                 savedAtUtc = DateTime.UtcNow.ToString("o"),
-                inventory = inventory.ToSaveData(),
+                inventory = carried,
                 itemStats = inventory.StatsToSaveData(),
                 shopPurchases = shop != null ? shop.ToSaveData() : new List<Shop.SavedPurchase>(),
                 unlocks = Unlocks.ToSaveData(),
@@ -606,6 +662,7 @@ namespace Game.Saving
                 tutorialsKept = true,
                 puzzlePlays = PicturePuzzle.Plays,
                 run = Game.Adventure.AdventureRun.ToSaveData(),
+                slotId = SlotId,
             };
         }
 
@@ -626,7 +683,10 @@ namespace Game.Saving
             FindParts();
             CurrentSlot = slot;
             LastPlayedSlot = 0;
-            Load();
+            // (Nothing is written over the save while only a part of it has been read.)
+            HoldSaves();
+            try { Load(); }
+            finally { LetSavesGo(false); }
             Subscribe();
             SlotChosen?.Invoke(slot);
             // Written straight away: the slot shows as used in the start menu, and Get a Rest's health is given back once.
@@ -682,6 +742,18 @@ namespace Game.Saving
             {
                 Debug.Log($"[SaveManager] Save slot {CurrentSlot} is empty: a new game.", this);
             }
+            // Whose save it is. A new game gets a new id, so it never gets the coins of a save that was here before. One without
+            // an id (from an older build, or damaged) goes on with the coins that lie next to it. Read again before its id was
+            // ever saved: it keeps the one it has.
+            if (data != null && !string.IsNullOrEmpty(data.slotId)) SlotId = data.slotId;
+            else if (lastReadSlot != CurrentSlot || string.IsNullOrEmpty(SlotId))
+            {
+                // (Null: there are coins, but they can't be opened just now. No id this time, so none, rather than a new one
+                // that they wouldn't belong to.)
+                string found = data != null || File.Exists(path) ? Game.Coins.CoinBook.IdOnDisk(SaveFolder, CurrentSlot) : "";
+                SlotId = found == null ? "" : found.Length > 0 ? found : Guid.NewGuid().ToString("N");
+            }
+
             // The tutorials this slot has seen: none for a new save (also one that starts fresh), so they show; every one
             // for a save from before they were kept. A new run in a slot (Re-Dream, beating the game, dying) keeps them.
             ShowOnce.UseSlot(data == null ? new List<string>() : data.tutorialsKept ? data.tutorialsSeen : null);

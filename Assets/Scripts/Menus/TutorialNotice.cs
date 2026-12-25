@@ -294,6 +294,8 @@ namespace Game.Menus
             {
                 picture.texture = p.Picture;
                 picture.enabled = hasPicture;
+                // (Redrawn 2026-12-24, with its labels: Tutorial Pictures.)
+                TutorialPictures.Dress(picture);
                 picture.rectTransform.anchoredPosition = pictureHome + Vector2.down * extra;
             }
             // Without a picture the panel is short and the text moves up.

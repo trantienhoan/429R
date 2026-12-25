@@ -416,7 +416,12 @@ namespace Game.Rooms
                 if (NavMesh.SamplePosition(at, out var hit, 3f, NavMesh.AllAreas)) at = hit.position;
                 Spider = Instantiate(giantSpider, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Holder());
                 Spider.name = giantSpider.name + "(Clone)";
-                if (Spider.TryGetComponent(out Game.Enemies.SpiderBrain brain)) brain.ComeAtOnce();
+                if (Spider.TryGetComponent(out Game.Enemies.SpiderBrain brain))
+                {
+                    // The Living Room's giant roach has its own health (Adventure Roaches): before its Start.
+                    Game.Enemies.AdventureRoaches.GiveGiantRole(brain, giantSpider);
+                    brain.ComeAtOnce();
+                }
                 if (spiderSound != null) AudioSource.PlayClipAtPoint(spiderSound, at);
             }
             else

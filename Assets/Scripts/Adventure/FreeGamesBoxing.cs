@@ -31,9 +31,45 @@ namespace Game.Adventure
             var gate = club.GetComponent<BoxingGate>();
             if (gate != null) Object.DestroyImmediate(gate);
             ring = club.transform.Find("Ring");
+            CloseMiddle(club.transform.Find("Plaza Floor"));
             club.transform.SetParent(place.transform, true);
             Object.Destroy(off);
             return place;
+        }
+
+        // The plaza floor is open in the middle (the rooftop's own round stone lies there). Here it's closed with the same stone:
+        // the floor's picture has it, laid flat over its 16 m.
+        private static Mesh middle;
+
+        private static void CloseMiddle(Transform plaza)
+        {
+            if (plaza == null || !plaza.TryGetComponent<MeshRenderer>(out var stone)) return;
+            if (middle == null)
+            {
+                const int Sides = 48;
+                const float Radius = 2.21f, Across = 16f;
+                var points = new Vector3[Sides + 1];
+                var picture = new Vector2[Sides + 1];
+                var up = new Vector3[Sides + 1];
+                var faces = new int[Sides * 3];
+                for (int i = 0; i <= Sides; i++)
+                {
+                    float turn = i * 2f * Mathf.PI / Sides;
+                    points[i] = i == Sides ? Vector3.zero : new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * Radius;
+                    picture[i] = new Vector2(points[i].x / Across + 0.5f, points[i].z / Across + 0.5f);
+                    up[i] = Vector3.up;
+                    if (i == Sides) continue;
+                    faces[i * 3] = Sides;
+                    faces[i * 3 + 1] = (i + 1) % Sides;
+                    faces[i * 3 + 2] = i;
+                }
+                middle = new Mesh { name = "Club Middle", vertices = points, uv = picture, normals = up, triangles = faces };
+                middle.RecalculateTangents();
+            }
+            var disc = new GameObject("Club Middle");
+            disc.transform.SetParent(plaza, false);
+            disc.AddComponent<MeshFilter>().sharedMesh = middle;
+            disc.AddComponent<MeshRenderer>().sharedMaterial = stone.sharedMaterial;
         }
 
         protected string Fight(SparringRound.Bout bout)
