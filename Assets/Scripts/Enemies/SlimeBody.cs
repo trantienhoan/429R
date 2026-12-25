@@ -229,6 +229,8 @@ namespace Game.Enemies
                 bodyHome = body.localPosition;
             }
             if (head != null) headRest = head.localRotation;
+            // The new model's drawn face; the big ones (they split) wear the crown.
+            face = SlimeFace.Of(this, splitInto != null);
             breathSeed = Random.Range(0f, 10f);
         }
 
@@ -267,6 +269,7 @@ namespace Game.Enemies
         {
             if (enemy == null || enemy != hits) return;
             lastHurtAt = Time.time;
+            face?.Hold(SlimeFeeling.Hurt, 0.4f);
             RememberWaves();
         }
 
@@ -401,7 +404,18 @@ namespace Game.Enemies
                 float ease = mouthNow * mouthNow * (3f - 2f * mouthNow);
                 head.localRotation = headRest * Quaternion.Euler(-mouthOpenAngle * ease, 0f, 0f);
             }
+            // (Its real mouth open, with its teeth: only the eyes are drawn.)
+            face?.Tick(mouthNow > 0.1f ? SlimeFeeling.Special : Feels);
         }
+
+        // The drawn face (the new model; null on the old one), from what its brain is doing.
+        private SlimeFace face;
+        private SlimeFeeling Feels => brain == null ? SlimeFeeling.Calm : brain.Mood switch
+        {
+            BugMood.Dead => SlimeFeeling.Dizzy,
+            BugMood.Sleepy => SlimeFeeling.Blink,
+            var mood => (SlimeFeeling)(int)mood,
+        };
 
         private float FlatSpeed()
         {

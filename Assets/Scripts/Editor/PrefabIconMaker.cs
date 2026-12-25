@@ -125,8 +125,8 @@ namespace Game.EditorTools
                 float yaw = item.name switch
                 {
                     "Hammer_Tool" or "Hammer_Pillow" or "Boong_Gun" or "Elon_Boong" or
-                    "Weapon_Frying_Pan" or "Weapon_Wooden_Sword" or "Pie_Knight_Sword_Legendary" => 90f,
-                    "Weapon_Wooden_Shield" or "Pie_Knight_Shield_Legendary" => 270f,
+                    "Weapon_Wooden_Sword" or "Pie_Knight_Sword_Legendary" => 90f,
+                    "Weapon_Frying_Pan" or "Weapon_Wooden_Shield" or "Pie_Knight_Shield_Legendary" => 270f,
                     _ => 0f
                 };
                 float roll = item.name switch
@@ -147,7 +147,7 @@ namespace Game.EditorTools
             }
         }
 
-        private static Texture2D Render(GameObject prefab, float yaw, float zoom, float roll = 0f, bool gear = false)
+        internal static Texture2D Render(GameObject prefab, float yaw, float zoom, float roll = 0f, bool gear = false)
         {
             var scene = EditorSceneManager.NewPreviewScene();
             var cameraObject = EditorUtility.CreateGameObjectWithHideFlags("Icon Camera", HideFlags.HideAndDontSave);

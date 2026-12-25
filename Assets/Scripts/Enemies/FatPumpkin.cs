@@ -391,6 +391,11 @@ namespace Game.Enemies
         [SerializeField] private string walkSpeedFloat = "WalkSpeed";
 
         private enum Phase { Waking, Hunting, Angry, Giant, Gone }
+
+        /// <summary>For its face: after the player, or already the giant; broken or eaten; its health now.</summary>
+        public bool IsAngry => phase == Phase.Angry || phase == Phase.Giant;
+        public bool IsOut => phase == Phase.Gone || beingEaten;
+        public float HealthNow => health;
         // A giant: coming for the player, squashing down to leap, in the air.
         private enum StompStep { Coming, WindingUp, Flying }
         private enum Duel { None, Closing, WindingUp, Lunging }

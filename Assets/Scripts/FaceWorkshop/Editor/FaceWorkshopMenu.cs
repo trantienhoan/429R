@@ -25,6 +25,8 @@ namespace Game.FaceWorkshop.EditorTools
         private const string Tag = "[Face Workshop]";
         private const string Menu = "Tools/429 Game/Face Workshop/";
         private const string PatchesPath = "Assets/Themes/Christmas/Models/Faces/Snow_Face_Patches.asset";
+        // The faceted snowballs (Christmas Setup > 32 New Snow Pumpkins): the same faces on new shapes.
+        private const string NewPatchesPath = "Assets/Themes/Christmas/Models/Snowballs/New_Snow_Faces.asset";
         private const string StockPath = "Assets/Themes/Christmas/Materials/Snow_Face_Mat.mat";
         private const string ManPath = "Assets/Prefabs/Bonus/Sparring/Pumpkin_Man.prefab";
         private const string RoundPath = "Assets/Prefabs/Bonus/Sparring/Sparring_Round.prefab";
@@ -75,6 +77,17 @@ namespace Game.FaceWorkshop.EditorTools
             return report.ToString();
         }
 
+        /// <summary>Only the head shapes again (after new snowballs came in): the player's own drawings fit them too.</summary>
+        public static string BakeShapes()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<FaceWorkshopSettings>(SettingsPath);
+            if (settings == null) return "  no Face Workshop here";
+            var report = new StringBuilder();
+            settings.shapes = Bake(report);
+            EditorUtility.SetDirty(settings);
+            return report.ToString();
+        }
+
         public static void Folder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
@@ -91,7 +104,7 @@ namespace Game.FaceWorkshop.EditorTools
             var shapes = new List<FaceWorkshopSettings.Shape>();
             // (Unity gives a file's first mesh the file's own name, so one face has lost its: those come last and are told by
             // what they are.)
-            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(PatchesPath).OfType<Mesh>().OrderBy(m => CellOf(m) < 0).ThenBy(m => m.name))
+            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(PatchesPath).Concat(AssetDatabase.LoadAllAssetsAtPath(NewPatchesPath)).OfType<Mesh>().OrderBy(m => CellOf(m) < 0).ThenBy(m => m.name))
             {
                 int cell = CellOf(m);
                 var points = m.vertices;

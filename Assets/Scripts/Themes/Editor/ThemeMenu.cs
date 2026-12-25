@@ -180,14 +180,16 @@ namespace Game.EditorTools
 
         /// <summary>
         /// Writes a pack's theme values (ToTheme) or its Halloween values. Rows go back in reverse order, so a slot a
-        /// size row added is emptied before the size row takes it away. Returns a short report.
+        /// size row added is emptied before the size row takes it away. A prefab goes before its variants, both
+        /// ways, and what a variant only inherits is never recorded as its own Halloween look: it follows the prefab it
+        /// comes from (2026-12-25, the red mini bosses are variants of the green ones). Returns a short report.
         /// </summary>
         public static string Apply(ThemePack pack, bool toTheme, IList<ThemeSwap> only = null)
         {
             // Always closes its progress bar: the row setters (SetMaterials, SetOnPrefab, ...) call Apply outside Switch,
             // and their "Theme" bar once stayed up for hours (2026-12-09, Boss_Area.prefab).
             try { return ApplyRows(pack, toTheme, only); }
-            finally { EditorUtility.ClearProgressBar(); }
+            finally { Replaced.Clear(); EditorUtility.ClearProgressBar(); }
         }
 
         private static string ApplyRows(ThemePack pack, bool toTheme, IList<ThemeSwap> only)
@@ -197,7 +199,7 @@ namespace Game.EditorTools
             int changed = 0, same = 0, skipped = (only ?? pack.swaps).Count - rows.Count, files = 0;
             var problems = new List<string>();
             bool packDirty = false;
-            var groups = rows.GroupBy(r => r.asset).ToList();
+            var groups = rows.GroupBy(r => r.asset).OrderBy(g => Depth(g.Key)).ToList();
             for (int g = 0; g < groups.Count; g++)
             {
                 var asset = groups[g].Key;
@@ -239,6 +241,20 @@ namespace Game.EditorTools
             return sb.ToString();
         }
 
+        /// <summary>How many prefabs deep this one is made (a variant, or one with others inside, is deeper than its sources).</summary>
+        private static int Depth(Object asset)
+        {
+            if (asset is not GameObject root) return 0;
+            int most = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                int depth = 0;
+                for (var from = PrefabUtility.GetCorrespondingObjectFromSource(t); from != null; from = PrefabUtility.GetCorrespondingObjectFromSource(from)) depth++;
+                most = Mathf.Max(most, depth);
+            }
+            return most;
+        }
+
         private enum Result { Changed, Same, Other, Missing }
 
         private static void Count(Result result, ThemeSwap row, ref int changed, ref int same, List<string> problems)
@@ -255,6 +271,20 @@ namespace Game.EditorTools
 
         private static Value HalloweenValue(ThemeSwap r) => new() { o = r.halloweenObject, c = r.halloweenColor, f = r.halloweenFloat };
         private static Value ThemeValue(ThemeSwap r) => new() { o = r.themeObject, c = r.themeColor, f = r.themeFloat };
+
+        // The theme value a row had before a setup menu gave it another one, while that theme was on: the asset still holds
+        // it, and it isn't a new Halloween look (2026-12-25: 4 spiders had a snow material recorded as their Halloween one).
+        private static readonly Dictionary<ThemeSwap, Value> Replaced = new();
+
+        private static void SetThemeValue(ThemeSwap row, ThemeValueKind kind, Value to)
+        {
+            if (row.HasThemeValue && row.kind == kind && !Same(kind, ThemeValue(row), to)) Replaced[row] = ThemeValue(row);
+            row.kind = kind;
+            row.themeObject = to.o; row.themeColor = to.c; row.themeFloat = to.f;
+        }
+
+        private static bool IsOldThemeValue(ThemeSwap row, Value now) =>
+            Replaced.TryGetValue(row, out var was) && Same(row.kind, now, was);
 
         private static bool Same(ThemeValueKind kind, Value a, Value b) => kind switch
         {
@@ -327,7 +357,12 @@ namespace Game.EditorTools
                 if (Same(row.kind, now, theme)) return Result.Same;
                 // A slot that didn't exist on Halloween holds whatever the size row copied into it: not a Halloween value.
                 bool newSlot = IsArraySlot(row.property) && row.kind == ThemeValueKind.Object && row.halloweenObject == null;
-                if (!newSlot && !Same(row.kind, now, halloween))
+                if (p.isInstantiatedPrefab && !p.prefabOverride)
+                {
+                    // Not its own value: it follows the prefab it comes from, on Halloween too.
+                    if (row.halloweenWasOverride) { row.halloweenWasOverride = false; packDirty = true; }
+                }
+                else if (!newSlot && !Same(row.kind, now, halloween) && !IsOldThemeValue(row, now))
                 {
                     // Changed since it was recorded: that's the Halloween look now.
                     Debug.Log($"{Tag} {row.Label}: Halloween value is now {Show(row.kind, now)} (was {Show(row.kind, halloween)}).");
@@ -340,25 +375,17 @@ namespace Game.EditorTools
                 return Result.Changed;
             }
 
-            if (Same(row.kind, now, halloween))
+            // Not its own value on Halloween: it follows the prefab it comes from (that one went back already).
+            bool follows = !row.halloweenWasOverride && p.isInstantiatedPrefab;
+            if (follows && !p.prefabOverride) return Result.Same;
+            bool right = Same(row.kind, now, halloween);
+            if (!right && !Same(row.kind, now, theme)) return Result.Other;
+            if (follows)
             {
-                if (row.halloweenWasOverride || !p.prefabOverride || !p.isInstantiatedPrefab) return Result.Same;
                 PrefabUtility.RevertPropertyOverride(p, InteractionMode.AutomatedAction);
                 return Result.Changed;
             }
-            if (!Same(row.kind, now, theme)) return Result.Other;
-            if (!row.halloweenWasOverride && p.isInstantiatedPrefab && p.prefabOverride)
-            {
-                PrefabUtility.RevertPropertyOverride(p, InteractionMode.AutomatedAction);
-                so.Update();
-                var back = so.FindProperty(row.property);
-                if (back != null && Same(row.kind, Read(back, row.kind), halloween)) return Result.Changed;
-                // The source changed underneath: write the recorded value.
-                if (back == null) return Result.Missing;
-                Write(back, row.kind, halloween);
-                so.ApplyModifiedPropertiesWithoutUndo();
-                return Result.Changed;
-            }
+            if (right) return Result.Same;
             Write(p, row.kind, halloween);
             so.ApplyModifiedPropertiesWithoutUndo();
             return Result.Changed;
@@ -395,7 +422,7 @@ namespace Game.EditorTools
             if (toTheme)
             {
                 if (Same(row.kind, now, theme)) return Result.Same;
-                if (!Same(row.kind, now, halloween))
+                if (!Same(row.kind, now, halloween) && !IsOldThemeValue(row, now))
                 {
                     Debug.Log($"{Tag} {row.Label}: Halloween value is now {Show(row.kind, now)} (was {Show(row.kind, halloween)}).");
                     row.halloweenObject = now.o; row.halloweenColor = now.c; row.halloweenFloat = now.f;
@@ -544,8 +571,7 @@ namespace Game.EditorTools
                 finally { PrefabUtility.UnloadPrefabContents(root); }
                 pack.swaps.Add(row);
             }
-            row.kind = kind;
-            row.themeObject = themeObject; row.themeColor = themeColor; row.themeFloat = themeFloat;
+            SetThemeValue(row, kind, new Value { o = themeObject, c = themeColor, f = themeFloat });
             if (!string.IsNullOrEmpty(note)) row.note = note;
             EditorUtility.SetDirty(pack);
             if (Current == pack.themeName) Apply(pack, true, new[] { row });
@@ -600,8 +626,7 @@ namespace Game.EditorTools
                 row.halloweenObject = now.o; row.halloweenColor = now.c; row.halloweenFloat = now.f;
                 pack.swaps.Add(row);
             }
-            row.kind = kind;
-            row.themeObject = themeObject; row.themeColor = themeColor; row.themeFloat = themeFloat;
+            SetThemeValue(row, kind, new Value { o = themeObject, c = themeColor, f = themeFloat });
             if (!string.IsNullOrEmpty(note)) row.note = note;
             EditorUtility.SetDirty(pack);
             if (Current == pack.themeName) Apply(pack, true, new[] { row });
@@ -663,8 +688,7 @@ namespace Game.EditorTools
                             throw new ArgumentException($"{prefabPath} {partPath} {spec.component}: no property {spec.property}");
                         pack.swaps.Add(row);
                     }
-                    row.kind = spec.kind;
-                    row.themeObject = spec.themeObject; row.themeColor = spec.themeColor; row.themeFloat = spec.themeFloat;
+                    SetThemeValue(row, spec.kind, ThemeValue(spec));
                     if (!string.IsNullOrEmpty(spec.note)) row.note = spec.note;
                     rows.Add(row);
                 }

@@ -1259,7 +1259,7 @@ namespace Game.Enemies
         private void Start()
         {
             maxHealth = lastHealth = health != null ? Mathf.Max(1f, health.Value) : 429f;
-            targetBuried = buried.Length > 0 ? buried[0] : 0f;
+            targetBuried = HeadDepth(0);
             targetScale = headScale;
             if (model != null)
             {
@@ -1304,8 +1304,7 @@ namespace Game.Enemies
                 PlayState(GetHit, true);
                 Say(HurtClip());
                 Puff();
-                int step = Mathf.Min(hitsTaken, buried.Length - 1);
-                targetBuried = buried[step];
+                targetBuried = HeadDepth(hitsTaken);
                 if (hitsTaken >= revealHits) StartRising();
                 return;
             }
@@ -2025,7 +2024,7 @@ namespace Game.Enemies
         // ---------- roar: calling its minions, or the pumpkin rain (user, 2026-12-07) ----------
 
         // Its health now, as a share of its max.
-        private float HealthShare => health != null ? health.Value / Mathf.Max(1f, maxHealth) : 1f;
+        internal float HealthShare => health != null ? health.Value / Mathf.Max(1f, maxHealth) : 1f;
 
         // The user's numbers: spiders 50% (20% under 40% health), cockroaches 40% (40%), bees 10% (40%); at most 8 / 8 / 6.
         private static RoarKind[] DefaultRoarKinds() => new[]
@@ -3206,6 +3205,18 @@ namespace Game.Enemies
             new BodyPumpkin("Hips", new Vector3(0f, -0.00248f, 0f), 1.56f, 0.66f),
         };
 
+        /// <summary>Where one ball of its body is (in its bone's own space) and how big (model units), for its burst: the
+        /// chubby Christmas snowman's balls aren't the pumpkin's (Snow Boss Body).</summary>
+        internal void FitBurst(string bone, Vector3 offset, float size)
+        {
+            for (int i = 0; bodyPumpkins != null && i < bodyPumpkins.Length; i++)
+            {
+                if (bodyPumpkins[i].bone != bone) continue;
+                bodyPumpkins[i].offset = offset;
+                bodyPumpkins[i].size = size;
+            }
+        }
+
         private void StartBursting()
         {
             burstingFrom = Time.time;
@@ -3368,6 +3379,16 @@ namespace Game.Enemies
         /// eat while it is (user, 2026-10-29).
         /// </summary>
         public bool IsDizzy => act == Act.Dizzy;
+
+        // For its drawn face on Christmas (Snow Boss Face): looks only.
+        internal bool IsDying => phase == Phase.Dying;
+        internal bool IsHead => phase == Phase.Head;
+        /// <summary>Over 0: as a head it stays this deep in the floor (model units), however often it's hit: the Christmas
+        /// snowman shows nothing but his head until he rises (Snow Boss Body).</summary>
+        internal float OnlyHeadDepth { get; set; }
+        internal bool IsRoaring => act == Act.Roar;
+        // Its last form, or chaos in it: no more smiling between its moves.
+        internal bool IsFurious => IsChaos || phase == Phase.Transforming || phase == Phase.True;
 
         /// <summary>
         /// Within its Stun Guard (after a dizzy spell): hits hurt, kill and crack its pumpkin, but Enemy Hit Damage doesn't
@@ -4329,6 +4350,10 @@ namespace Game.Enemies
             model.localPosition = new Vector3(modelRestPosition.x, hopLift, modelRestPosition.z) + lean * down;
             model.localRotation = lean * modelRestRotation;
         }
+
+        // A head's depth in the floor after this many hits: one more pumpkin out per hit.
+        private float HeadDepth(int hits) =>
+            OnlyHeadDepth > 0f ? OnlyHeadDepth : buried.Length > 0 ? buried[Mathf.Min(hits, buried.Length - 1)] : 0f;
 
         // The upper body's depth in the floor (model units): the true form drops to it for its upper-body moves.
         private float UpperDepth => buried.Length > 0 ? buried[buried.Length - 1] : 0f;

@@ -512,6 +512,7 @@ namespace Game.Bowling
         public void Laugh()
         {
             if (motion == Motion.Gone) return;
+            if (look != null) look.Show(SlimeFeeling.Laugh, 1.3f);
             PlayAt(laughSounds, transform.position, laughVolume, laughPitch);
         }
 
@@ -631,6 +632,13 @@ namespace Game.Bowling
                 if (look != null) look.Wobble(oneWingWobble);
             }
 
+            if (look != null)
+            {
+                look.Mood = straining ? SlimeFeeling.Special
+                    : motion == Motion.Drop ? SlimeFeeling.Alert
+                    : motion == Motion.Leave ? SlimeFeeling.Laugh
+                    : wingsLeft < 2 ? SlimeFeeling.Dizzy : SlimeFeeling.Calm;
+            }
             ApplyScale();
             Place(dt, bobWant, faceTravel, travelDir, face);
             UpdateVoice();

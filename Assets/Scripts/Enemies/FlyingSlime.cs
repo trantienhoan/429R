@@ -10,6 +10,7 @@ namespace Game.Enemies
     /// glowing eyes pulse, blink and follow the player; paint drops form under it, hang a moment, then fall and splat on the
     /// floor; Pop swells it and bursts it like a balloon of paint. Whatever moves it (an enemy brain, a bonus round) only
     /// moves and turns this object (its front = blue arrow) and calls Dress, Bonk, WindUp and Pop.
+    /// The new model (user, 2026-12-25) has no stem and no eyes of its own but a drawn face (Slime Face): its owner sets the Mood.
     /// Tools > 429 Game > Enemies > Set Up Flying Slime builds the prefab (Prefabs/Enemies/Flying_Slime).
     /// </summary>
     [DisallowMultipleComponent]
@@ -140,10 +141,18 @@ namespace Game.Enemies
         public Color Colour => colour;
         public bool Rainbow => rainbow;
         public bool Popping { get; private set; }
+        /// <summary>What it feels now, for its drawn face (its owner's to set; a bonk's hurt face goes before it).</summary>
+        public SlimeFeeling Mood { get; set; }
+        /// <summary>Shows a face for some seconds, whatever its mood is.</summary>
+        public void Show(SlimeFeeling mood, float seconds) => face?.Hold(mood, seconds);
 
         private const float TiltSpeed = 0.8f;
         private const float MaxStep = 1f / 240f;
         private const float DropLife = 6f;
+        // The drawn face (the new model; null on the old one), its own colours' glow, and how long a bonk hurts.
+        private SlimeFace face;
+        private static readonly Color FaceGlow = new(1.15f, 1.15f, 1.15f);
+        private const float HurtSeconds = 0.45f;
 
         private Vector3 lastPosition;
         private Vector3 velocity, acceleration;
@@ -219,6 +228,7 @@ namespace Game.Enemies
             tiltSpeed += axis * (bonkTilt * strength * omega * TiltSpeed);
             flashUntil = Time.time + flashSeconds;
             shutUntil = Time.time + 0.28f;
+            face?.Hold(SlimeFeeling.Hurt, HurtSeconds);
             flapPhase = 0.42f;   // wings flung up
             ShakeOffDrops(Mathf.RoundToInt(bonkDrops * Mathf.Clamp(strength, 0.5f, 2f)), away.normalized);
         }
@@ -245,6 +255,7 @@ namespace Game.Enemies
         {
             if (Popping) return;
             Popping = true;
+            face?.Show(SlimeFeeling.Hurt);
             popStarted = Time.time;
             popPush = from.HasValue ? (transform.position - from.Value).normalized : Vector3.zero;
         }
@@ -300,7 +311,8 @@ namespace Game.Enemies
             bodyBounds = filter != null && filter.sharedMesh != null ? filter.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one * 0.26f);
             if (rainbow) Color.RGBToHSV(colour, out hue, out _, out _);
             slimeShader = body != null && body.sharedMaterial != null && body.sharedMaterial.HasProperty(PaintGlowId);
-            eyeNow = eyeGlow;
+            face = SlimeFace.Of(this);
+            eyeNow = face != null ? FaceGlow : eyeGlow;
             Skin();
             flapPhase = UnityEngine.Random.value;
             nextBlink = Time.time + UnityEngine.Random.Range(blinkEvery.x, blinkEvery.y);
@@ -489,7 +501,8 @@ namespace Game.Enemies
                 eyeRight.localScale = new Vector3(eyeRightScale.x, eyeRightScale.y * open, eyeRightScale.z);
             }
             float pulse = 1f + eyePulse * Mathf.Sin(now * 2f * Mathf.PI * 0.8f);
-            eyeNow = eyeGlow * pulse;
+            eyeNow = (face != null ? FaceGlow : eyeGlow) * pulse;
+            face?.Tick(Mood);
             foreach (var r in eyeRenderers)
             {
                 if (r == null) continue;

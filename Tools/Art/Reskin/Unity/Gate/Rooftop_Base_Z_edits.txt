@@ -1,0 +1,1904 @@
+# Rooftop_Base_Z.prefab: the new rooftop gates (menu 40), old text and new text. Made by Scripts/gate_new/make_edits.py; do not edit by hand.
+## gate 0: the stone pumpkin on top hides (it keeps its events)
+@6903076035690557809|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 0: and is no longer solid
+@4771832321726142408|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 0: enemies walk round the left tower
+@4957437777608659108|
+<<<<
+  - component: {fileID: 8340537303316203947}
+
+====
+  - component: {fileID: 8340537303316203947}
+  - component: {fileID: 7290429100000000001}
+
+>>>>
+## gate 0: enemies walk round the left tower
+@+|
+<<<<
+--- !u!114 &8340537303316203947
+
+====
+--- !u!208 &7290429100000000001
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4957437777608659108}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: -1.93, y: -1.60657, z: -0.83}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 0: Activate Parts: the metal part goes (it was: the pumpkin breaks)
+@8340537303316203947|- name: Activate Parts\n
+<<<<
+value: {fileID: 7396652564241499020}
+====
+value: {fileID: 3167123478607605837}
+>>>>
+## gate 0: Activate Parts: the metal part goes off
+@8340537303316203947|- name: Activate Parts\n|fsmBoolParams:\n
+<<<<
+value: 1
+
+====
+value: 0
+
+>>>>
+## gate 0: Destroy Self: the stone gate stays
+@8340537303316203947|- name: Destroy Self\n
+<<<<
+actionEnabled: 01
+
+====
+actionEnabled: 00
+
+>>>>
+## gate 0: the stone gate stands in the wall, round the little pillars
+@1470975733358788312|
+<<<<
+m_LocalPosition: {x: 0.015, y: -3.40657, z: 0.116000175}
+====
+m_LocalPosition: {x: 0.015, y: -3.40657, z: -0.84}
+>>>>
+## gate 0: its snow at Christmas
+@1470975733358788312|
+<<<<
+  m_Children: []
+
+====
+  m_Children:
+  - {fileID: 7290429100000000003}
+
+>>>>
+## gate 0: its shape
+@3571845002921139068|
+<<<<
+m_Mesh: {fileID: 8120116771537599079, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate}
+>>>>
+## gate 0: its shield and lanterns
+@6109540545299591614|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 0: three boxes instead of one filled arch
+@8271328079495771839|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 0: enemies walk round the right tower
+@8643761565906730279|
+<<<<
+m_Extents: {x: 2.081924, y: 1.5088199, z: 0.5}
+====
+m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+>>>>
+## gate 0: enemies walk round the right tower
+@8643761565906730279|
+<<<<
+m_Center: {x: -0.010271549, y: 1.5017544, z: -0.007378578}
+====
+m_Center: {x: 1.945, y: 1.8, z: 0.01}
+>>>>
+## gate 0: the towers and the top are solid, the way through is free
+@2997863419880913495|
+<<<<
+  - component: {fileID: 8643761565906730279}
+
+====
+  - component: {fileID: 8643761565906730279}
+  - component: {fileID: 7290429100000000007}
+  - component: {fileID: 7290429100000000008}
+  - component: {fileID: 7290429100000000009}
+
+>>>>
+## gate 0: the towers and the top are solid, the way through is free
+@+|
+<<<<
+--- !u!208 &8643761565906730279
+
+====
+--- !u!65 &7290429100000000007
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2997863419880913495}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: 1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000008
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2997863419880913495}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: -1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000009
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2997863419880913495}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.5, y: 1.05, z: 0.86}
+  m_Center: {x: 0, y: 2.9, z: -0.07}
+
+>>>>
+## gate 0: its snow at Christmas
+@+|
+<<<<
+--- !u!1 &2997863419880913495
+
+====
+--- !u!1 &7290429100000000002
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7290429100000000003}
+  - component: {fileID: 7290429100000000004}
+  - component: {fileID: 7290429100000000005}
+  - component: {fileID: 7290429100000000006}
+  m_Layer: 0
+  m_Name: Gate Snow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: {xmas}
+--- !u!4 &7290429100000000003
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000002}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1470975733358788312}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7290429100000000004
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000002}
+  m_Mesh: {mesh:New_Gate_Snow}
+--- !u!23 &7290429100000000005
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000002}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {mat:snow}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7290429100000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65118a7004de37b4db5b038034a0ebe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeDecor
+
+>>>>
+## gate 0: the metal part stands in the arch
+@5237920551576504110|
+<<<<
+m_LocalPosition: {x: 0.019, y: -3.40657, z: 0.05100012}
+====
+m_LocalPosition: {x: 0.015, y: -3.40657, z: -0.91}
+>>>>
+## gate 0: its shape
+@6537180708080049909|
+<<<<
+m_Mesh: {fileID: -6996314277811926545, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate_Metal}
+>>>>
+## gate 0: its gold studs
+@4610818506667613478|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 0: its box
+@1004153569495811370|
+<<<<
+m_Size: {x: 2.8141065, y: 2.3358018, z: 0.4}
+====
+m_Size: {x: 2.42, y: 2.34, z: 0.22}
+>>>>
+## gate 0: its box
+@1004153569495811370|
+<<<<
+m_Center: {x: 0.0105217695, y: 1.0046092, z: 0.017051458}
+====
+m_Center: {x: 0, y: 1.17, z: 0}
+>>>>
+## gate 0: closed to enemies as long as the metal part is there
+@3167123478607605837|
+<<<<
+  - component: {fileID: 1004153569495811370}
+
+====
+  - component: {fileID: 1004153569495811370}
+  - component: {fileID: 7290429100000000010}
+
+>>>>
+## gate 0: closed to enemies as long as the metal part is there
+@+|
+<<<<
+--- !u!65 &1004153569495811370
+
+====
+--- !u!208 &7290429100000000010
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3167123478607605837}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 1.2, y: 1.2, z: 0.35}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 1.2, z: 0}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 0: fixed like the other three (it was baked into the enemies' floor)
+@1036644669032168384|
+<<<<
+m_IsKinematic: 1
+
+====
+m_IsKinematic: 0
+
+>>>>
+## gate 0: fixed like the other three
+@1036644669032168384|
+<<<<
+m_Constraints: 0
+
+====
+m_Constraints: 126
+
+>>>>
+## gate 0: its box is enough
+@7047571577125853141|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 0: the pieces come where the metal part was
+@5430889376783326700|
+<<<<
+m_LocalPosition: {x: 0, y: 0, z: 0}
+====
+m_LocalPosition: {x: 0.015, y: -3.40657, z: -0.91}
+>>>>
+## gate 0: the metal part's pieces instead of the arch's
+@8062407195674279969|
+<<<<
+value: {fileID: 1083852263300936868, guid: 5dbd439948324a641a85b275e9c7cc77,
+            type: 3}
+====
+value: {drop}
+>>>>
+## gate 0: its torch on the tower
+@2897099677212444255|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: -2.281
+
+====
+      value: -1.945
+
+>>>>
+## gate 0: its torch on the tower
+@2897099677212444255|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 0: its torch on the tower
+@2897099677212444255|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: 5.344
+
+====
+      value: 5.67
+
+>>>>
+## gate 0: its torch on the tower
+@8315523031811975348|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: 2.1
+
+====
+      value: 1.945
+
+>>>>
+## gate 0: its torch on the tower
+@8315523031811975348|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 0: its torch on the tower
+@8315523031811975348|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: 5.344
+
+====
+      value: 5.67
+
+>>>>
+## gate 1: the stone pumpkin on top hides (it keeps its events)
+@6552865372961004218|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 1: and is no longer solid
+@5205356556085802739|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 1: enemies walk round the left tower
+@981066452986592914|
+<<<<
+  - component: {fileID: 7810281286269508387}
+
+====
+  - component: {fileID: 7810281286269508387}
+  - component: {fileID: 7290429100000000011}
+
+>>>>
+## gate 1: enemies walk round the left tower
+@+|
+<<<<
+--- !u!114 &7810281286269508387
+
+====
+--- !u!208 &7290429100000000011
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 981066452986592914}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: -1.845, y: -1.60657, z: -0.85}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 1: Activate Parts: the metal part goes (it was: the pumpkin breaks)
+@7810281286269508387|- name: Activate Parts\n
+<<<<
+value: {fileID: 4834759770824847673}
+====
+value: {fileID: 3622629842413619310}
+>>>>
+## gate 1: Activate Parts: the metal part goes off
+@7810281286269508387|- name: Activate Parts\n|fsmBoolParams:\n
+<<<<
+value: 1
+
+====
+value: 0
+
+>>>>
+## gate 1: Destroy Self: the stone gate stays
+@7810281286269508387|- name: Destroy Self\n
+<<<<
+actionEnabled: 01
+
+====
+actionEnabled: 00
+
+>>>>
+## gate 1: the stone gate stands in the wall, round the little pillars
+@4790775286113181712|
+<<<<
+m_LocalPosition: {x: 0.015, y: -3.40657, z: 0.116000175}
+====
+m_LocalPosition: {x: 0.1, y: -3.40657, z: -0.86}
+>>>>
+## gate 1: its snow at Christmas
+@4790775286113181712|
+<<<<
+  m_Children: []
+
+====
+  m_Children:
+  - {fileID: 7290429100000000013}
+
+>>>>
+## gate 1: its shape
+@661366584405791198|
+<<<<
+m_Mesh: {fileID: 8120116771537599079, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate}
+>>>>
+## gate 1: its shield and lanterns
+@2993717210997463920|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 1: three boxes instead of one filled arch
+@4469858365655983324|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 1: enemies walk round the right tower
+@4062978357352999204|
+<<<<
+m_Extents: {x: 2.081924, y: 1.5088199, z: 0.5}
+====
+m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+>>>>
+## gate 1: enemies walk round the right tower
+@4062978357352999204|
+<<<<
+m_Center: {x: -0.010271549, y: 1.5017544, z: -0.007378578}
+====
+m_Center: {x: 1.945, y: 1.8, z: 0.01}
+>>>>
+## gate 1: the towers and the top are solid, the way through is free
+@6112896797366909526|
+<<<<
+  - component: {fileID: 4062978357352999204}
+
+====
+  - component: {fileID: 4062978357352999204}
+  - component: {fileID: 7290429100000000017}
+  - component: {fileID: 7290429100000000018}
+  - component: {fileID: 7290429100000000019}
+
+>>>>
+## gate 1: the towers and the top are solid, the way through is free
+@+|
+<<<<
+--- !u!208 &4062978357352999204
+
+====
+--- !u!65 &7290429100000000017
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6112896797366909526}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: 1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000018
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6112896797366909526}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: -1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000019
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6112896797366909526}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.5, y: 1.05, z: 0.86}
+  m_Center: {x: 0, y: 2.9, z: -0.07}
+
+>>>>
+## gate 1: its snow at Christmas
+@+|
+<<<<
+--- !u!1 &6112896797366909526
+
+====
+--- !u!1 &7290429100000000012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7290429100000000013}
+  - component: {fileID: 7290429100000000014}
+  - component: {fileID: 7290429100000000015}
+  - component: {fileID: 7290429100000000016}
+  m_Layer: 0
+  m_Name: Gate Snow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: {xmas}
+--- !u!4 &7290429100000000013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4790775286113181712}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7290429100000000014
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000012}
+  m_Mesh: {mesh:New_Gate_Snow}
+--- !u!23 &7290429100000000015
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000012}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {mat:snow}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7290429100000000016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65118a7004de37b4db5b038034a0ebe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeDecor
+
+>>>>
+## gate 1: the metal part stands in the arch
+@3834632825131856081|
+<<<<
+m_LocalPosition: {x: 0.006658621, y: -3.4557273, z: 0.121290684}
+====
+m_LocalPosition: {x: 0.1, y: -3.40657, z: -0.93}
+>>>>
+## gate 1: its shape
+@6420297122249478402|
+<<<<
+m_Mesh: {fileID: -6996314277811926545, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate_Metal}
+>>>>
+## gate 1: its gold studs
+@7191615290287045456|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 1: its box
+@5092607828620465870|
+<<<<
+m_Size: {x: 2.8141065, y: 2.3358016, z: 0.4}
+====
+m_Size: {x: 2.42, y: 2.34, z: 0.22}
+>>>>
+## gate 1: its box
+@5092607828620465870|
+<<<<
+m_Center: {x: 0.0105217695, y: 1.0046091, z: 0.017051458}
+====
+m_Center: {x: 0, y: 1.17, z: 0}
+>>>>
+## gate 1: closed to enemies as long as the metal part is there
+@3622629842413619310|
+<<<<
+  - component: {fileID: 6742642017250033219}
+
+====
+  - component: {fileID: 6742642017250033219}
+  - component: {fileID: 7290429100000000020}
+
+>>>>
+## gate 1: closed to enemies as long as the metal part is there
+@+|
+<<<<
+--- !u!114 &6742642017250033219
+
+====
+--- !u!208 &7290429100000000020
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3622629842413619310}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 1.2, y: 1.2, z: 0.35}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 1.2, z: 0}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 1: the pieces come where the metal part was
+@7159630227901941318|
+<<<<
+m_LocalPosition: {x: 0.015, y: -3.40657, z: 0.116000175}
+====
+m_LocalPosition: {x: 0.1, y: -3.40657, z: -0.93}
+>>>>
+## gate 1: the metal part's pieces instead of the arch's
+@6427758411611202876|
+<<<<
+value: {fileID: 1083852263300936868, guid: 5dbd439948324a641a85b275e9c7cc77,
+            type: 3}
+====
+value: {drop}
+>>>>
+## gate 1: its torch on the tower
+@1663872351755846856|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: -5.342
+
+====
+      value: -5.67
+
+>>>>
+## gate 1: its torch on the tower
+@1663872351755846856|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 1: its torch on the tower
+@1663872351755846856|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: 2.189
+
+====
+      value: 1.945
+
+>>>>
+## gate 1: its torch on the tower
+@4591306035782977076|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: -5.29
+
+====
+      value: -5.67
+
+>>>>
+## gate 1: its torch on the tower
+@4591306035782977076|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 1: its torch on the tower
+@4591306035782977076|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: -2.192
+
+====
+      value: -1.945
+
+>>>>
+## gate 2: the stone pumpkin on top hides (it keeps its events)
+@6692854682957763461|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 2: and is no longer solid
+@7806891658324613820|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 2: enemies walk round the left tower
+@933118647179652140|
+<<<<
+  - component: {fileID: 332700336716297444}
+
+====
+  - component: {fileID: 332700336716297444}
+  - component: {fileID: 7290429100000000021}
+
+>>>>
+## gate 2: enemies walk round the left tower
+@+|
+<<<<
+--- !u!114 &332700336716297444
+
+====
+--- !u!208 &7290429100000000021
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933118647179652140}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: -1.925, y: -1.60657, z: -0.89}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 2: Activate Parts: the metal part goes (it was: the pumpkin breaks)
+@332700336716297444|- name: Activate Parts\n
+<<<<
+value: {fileID: 5920369362935713337}
+====
+value: {fileID: 6920255815017143933}
+>>>>
+## gate 2: Activate Parts: the metal part goes off
+@332700336716297444|- name: Activate Parts\n|fsmBoolParams:\n
+<<<<
+value: 1
+
+====
+value: 0
+
+>>>>
+## gate 2: Destroy Self: the stone gate stays
+@332700336716297444|- name: Destroy Self\n
+<<<<
+actionEnabled: 01
+
+====
+actionEnabled: 00
+
+>>>>
+## gate 2: the stone gate stands in the wall, round the little pillars
+@7904516905333218351|
+<<<<
+m_LocalPosition: {x: 0.015, y: -3.40657, z: 0.116000175}
+====
+m_LocalPosition: {x: 0.02, y: -3.40657, z: -0.9}
+>>>>
+## gate 2: its snow at Christmas
+@7904516905333218351|
+<<<<
+  m_Children: []
+
+====
+  m_Children:
+  - {fileID: 7290429100000000023}
+
+>>>>
+## gate 2: its shape
+@1005814803002496113|
+<<<<
+m_Mesh: {fileID: 8120116771537599079, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate}
+>>>>
+## gate 2: its shield and lanterns
+@353203382795826573|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 2: three boxes instead of one filled arch
+@7963778948663967587|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 2: enemies walk round the right tower
+@7997187641259748201|
+<<<<
+m_Extents: {x: 2.081924, y: 1.5088199, z: 0.5}
+====
+m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+>>>>
+## gate 2: enemies walk round the right tower
+@7997187641259748201|
+<<<<
+m_Center: {x: -0.010271549, y: 1.5017544, z: -0.007378578}
+====
+m_Center: {x: 1.945, y: 1.8, z: 0.01}
+>>>>
+## gate 2: the towers and the top are solid, the way through is free
+@3372776901056015335|
+<<<<
+  - component: {fileID: 7997187641259748201}
+
+====
+  - component: {fileID: 7997187641259748201}
+  - component: {fileID: 7290429100000000027}
+  - component: {fileID: 7290429100000000028}
+  - component: {fileID: 7290429100000000029}
+
+>>>>
+## gate 2: the towers and the top are solid, the way through is free
+@+|
+<<<<
+--- !u!208 &7997187641259748201
+
+====
+--- !u!65 &7290429100000000027
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3372776901056015335}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: 1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000028
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3372776901056015335}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: -1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000029
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3372776901056015335}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.5, y: 1.05, z: 0.86}
+  m_Center: {x: 0, y: 2.9, z: -0.07}
+
+>>>>
+## gate 2: its snow at Christmas
+@+|
+<<<<
+--- !u!1 &3372776901056015335
+
+====
+--- !u!1 &7290429100000000022
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7290429100000000023}
+  - component: {fileID: 7290429100000000024}
+  - component: {fileID: 7290429100000000025}
+  - component: {fileID: 7290429100000000026}
+  m_Layer: 0
+  m_Name: Gate Snow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: {xmas}
+--- !u!4 &7290429100000000023
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000022}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7904516905333218351}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7290429100000000024
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000022}
+  m_Mesh: {mesh:New_Gate_Snow}
+--- !u!23 &7290429100000000025
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000022}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {mat:snow}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7290429100000000026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65118a7004de37b4db5b038034a0ebe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeDecor
+
+>>>>
+## gate 2: the metal part stands in the arch
+@2678945378502156398|
+<<<<
+m_LocalPosition: {x: -0.0197097, y: -3.4557273, z: 0.15234132}
+====
+m_LocalPosition: {x: 0.02, y: -3.40657, z: -0.97}
+>>>>
+## gate 2: its shape
+@7462632325240257654|
+<<<<
+m_Mesh: {fileID: -6996314277811926545, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate_Metal}
+>>>>
+## gate 2: its gold studs
+@7681863580844876756|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 2: its box
+@5530433843289447372|
+<<<<
+m_Size: {x: 2.8141065, y: 2.3358016, z: 0.4}
+====
+m_Size: {x: 2.42, y: 2.34, z: 0.22}
+>>>>
+## gate 2: its box
+@5530433843289447372|
+<<<<
+m_Center: {x: 0.0105217695, y: 1.0046091, z: 0.017051458}
+====
+m_Center: {x: 0, y: 1.17, z: 0}
+>>>>
+## gate 2: closed to enemies as long as the metal part is there
+@6920255815017143933|
+<<<<
+  - component: {fileID: 7784935566841743933}
+
+====
+  - component: {fileID: 7784935566841743933}
+  - component: {fileID: 7290429100000000030}
+
+>>>>
+## gate 2: closed to enemies as long as the metal part is there
+@+|
+<<<<
+--- !u!114 &7784935566841743933
+
+====
+--- !u!208 &7290429100000000030
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6920255815017143933}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 1.2, y: 1.2, z: 0.35}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 1.2, z: 0}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 2: the pieces come where the metal part was
+@7641078945837747270|
+<<<<
+m_LocalPosition: {x: 0.015, y: -3.40657, z: 0.116000175}
+====
+m_LocalPosition: {x: 0.02, y: -3.40657, z: -0.97}
+>>>>
+## gate 2: the metal part's pieces instead of the arch's
+@2077984220281340691|
+<<<<
+value: {fileID: 1083852263300936868, guid: 5dbd439948324a641a85b275e9c7cc77,
+            type: 3}
+====
+value: {drop}
+>>>>
+## gate 2: its torch on the tower
+@5958053953534370292|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: 2.191
+
+====
+      value: 1.945
+
+>>>>
+## gate 2: its torch on the tower
+@5958053953534370292|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 2: its torch on the tower
+@5958053953534370292|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: -5.282
+
+====
+      value: -5.67
+
+>>>>
+## gate 2: its torch on the tower
+@6153086614316845948|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: -2.156
+
+====
+      value: -1.945
+
+>>>>
+## gate 2: its torch on the tower
+@6153086614316845948|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 2: its torch on the tower
+@6153086614316845948|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: -5.3
+
+====
+      value: -5.67
+
+>>>>
+## gate 3: the stone pumpkin on top hides (it keeps its events)
+@909789560628311464|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 3: and is no longer solid
+@2087079151304469838|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 3: enemies walk round the left tower
+@7049752161267123471|
+<<<<
+  - component: {fileID: 2474981432782894488}
+
+====
+  - component: {fileID: 2474981432782894488}
+  - component: {fileID: 7290429100000000031}
+
+>>>>
+## gate 3: enemies walk round the left tower
+@+|
+<<<<
+--- !u!114 &2474981432782894488
+
+====
+--- !u!208 &7290429100000000031
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7049752161267123471}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: -1.905, y: -1.55, z: -0.83}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 3: Activate Parts: the metal part goes (it was: the pumpkin breaks)
+@2474981432782894488|- name: Activate Parts\n
+<<<<
+value: {fileID: 6687953401230827704}
+====
+value: {fileID: 2230205490857422583}
+>>>>
+## gate 3: Activate Parts: the metal part goes off
+@2474981432782894488|- name: Activate Parts\n|fsmBoolParams:\n
+<<<<
+value: 1
+
+====
+value: 0
+
+>>>>
+## gate 3: Destroy Self: the stone gate stays
+@2474981432782894488|- name: Destroy Self\n
+<<<<
+actionEnabled: 01
+
+====
+actionEnabled: 00
+
+>>>>
+## gate 3: the stone gate stands in the wall, round the little pillars
+@8017947653134980308|
+<<<<
+m_LocalPosition: {x: 0.015, y: -3.40657, z: 0.116000175}
+====
+m_LocalPosition: {x: 0.04, y: -3.35, z: -0.84}
+>>>>
+## gate 3: its snow at Christmas
+@8017947653134980308|
+<<<<
+  m_Children: []
+
+====
+  m_Children:
+  - {fileID: 7290429100000000033}
+
+>>>>
+## gate 3: its shape
+@3675753827953958352|
+<<<<
+m_Mesh: {fileID: 8120116771537599079, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate}
+>>>>
+## gate 3: its shield and lanterns
+@7547173844445013096|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 3: three boxes instead of one filled arch
+@8586749139238983077|
+<<<<
+  m_Enabled: 1
+
+====
+  m_Enabled: 0
+
+>>>>
+## gate 3: enemies walk round the right tower
+@4857720468416397127|
+<<<<
+m_Extents: {x: 2.081924, y: 1.5088199, z: 0.5}
+====
+m_Extents: {x: 0.78, y: 1.8, z: 0.82}
+>>>>
+## gate 3: enemies walk round the right tower
+@4857720468416397127|
+<<<<
+m_Center: {x: -0.010271549, y: 1.5017544, z: -0.007378578}
+====
+m_Center: {x: 1.945, y: 1.8, z: 0.01}
+>>>>
+## gate 3: the towers and the top are solid, the way through is free
+@111962314289549915|
+<<<<
+  - component: {fileID: 4857720468416397127}
+
+====
+  - component: {fileID: 4857720468416397127}
+  - component: {fileID: 7290429100000000037}
+  - component: {fileID: 7290429100000000038}
+  - component: {fileID: 7290429100000000039}
+
+>>>>
+## gate 3: the towers and the top are solid, the way through is free
+@+|
+<<<<
+--- !u!208 &4857720468416397127
+
+====
+--- !u!65 &7290429100000000037
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 111962314289549915}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: 1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000038
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 111962314289549915}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5, y: 3.65, z: 1.62}
+  m_Center: {x: -1.945, y: 1.8, z: 0.01}
+--- !u!65 &7290429100000000039
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 111962314289549915}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.5, y: 1.05, z: 0.86}
+  m_Center: {x: 0, y: 2.9, z: -0.07}
+
+>>>>
+## gate 3: its snow at Christmas
+@+|
+<<<<
+--- !u!1 &111962314289549915
+
+====
+--- !u!1 &7290429100000000032
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7290429100000000033}
+  - component: {fileID: 7290429100000000034}
+  - component: {fileID: 7290429100000000035}
+  - component: {fileID: 7290429100000000036}
+  m_Layer: 0
+  m_Name: Gate Snow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: {xmas}
+--- !u!4 &7290429100000000033
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000032}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8017947653134980308}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7290429100000000034
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000032}
+  m_Mesh: {mesh:New_Gate_Snow}
+--- !u!23 &7290429100000000035
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000032}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {mat:snow}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7290429100000000036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7290429100000000032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65118a7004de37b4db5b038034a0ebe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.ThemeDecor
+
+>>>>
+## gate 3: the metal part stands in the arch
+@6572202273260516820|
+<<<<
+m_LocalPosition: {x: 0.010341321, y: -3.3991573, z: 0.108709365}
+====
+m_LocalPosition: {x: 0.04, y: -3.35, z: -0.91}
+>>>>
+## gate 3: its shape
+@396956827306461552|
+<<<<
+m_Mesh: {fileID: -6996314277811926545, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+====
+m_Mesh: {mesh:New_Gate_Metal}
+>>>>
+## gate 3: its gold studs
+@7510483563537046084|
+<<<<
+
+  m_StaticBatchInfo:
+====
+
+  - {mat:trim}
+  m_StaticBatchInfo:
+>>>>
+## gate 3: its box
+@5260423560744047891|
+<<<<
+m_Size: {x: 2.8141065, y: 2.3358016, z: 0.4}
+====
+m_Size: {x: 2.42, y: 2.34, z: 0.22}
+>>>>
+## gate 3: its box
+@5260423560744047891|
+<<<<
+m_Center: {x: 0.0105217695, y: 1.0046091, z: 0.017051458}
+====
+m_Center: {x: 0, y: 1.17, z: 0}
+>>>>
+## gate 3: closed to enemies as long as the metal part is there
+@2230205490857422583|
+<<<<
+  - component: {fileID: 4255874276950445778}
+
+====
+  - component: {fileID: 4255874276950445778}
+  - component: {fileID: 7290429100000000040}
+
+>>>>
+## gate 3: closed to enemies as long as the metal part is there
+@+|
+<<<<
+--- !u!114 &4255874276950445778
+
+====
+--- !u!208 &7290429100000000040
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2230205490857422583}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 1.2, y: 1.2, z: 0.35}
+  m_MoveThreshold: 0.05
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 1.2, z: 0}
+  m_TimeToStationary: 0.3
+
+>>>>
+## gate 3: the pieces come where the metal part was
+@6189427445867496054|
+<<<<
+m_LocalPosition: {x: 0.015, y: -3.40657, z: 0.116000175}
+====
+m_LocalPosition: {x: 0.04, y: -3.35, z: -0.91}
+>>>>
+## gate 3: the metal part's pieces instead of the arch's
+@9200712019571209657|
+<<<<
+value: {fileID: 1083852263300936868, guid: 5dbd439948324a641a85b275e9c7cc77,
+            type: 3}
+====
+value: {drop}
+>>>>
+## gate 3: its torch on the tower
+@4240233575592741166|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: 5.336
+
+====
+      value: 5.67
+
+>>>>
+## gate 3: its torch on the tower
+@4240233575592741166|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 3: its torch on the tower
+@4240233575592741166|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: -2.068
+
+====
+      value: -1.945
+
+>>>>
+## gate 3: its torch on the tower
+@7468639687678719416|propertyPath: m_LocalPosition.x\n
+<<<<
+      value: 5.334
+
+====
+      value: 5.67
+
+>>>>
+## gate 3: its torch on the tower
+@7468639687678719416|propertyPath: m_LocalPosition.y\n
+<<<<
+      value: 1.6899999
+
+====
+      value: 3.86
+
+>>>>
+## gate 3: its torch on the tower
+@7468639687678719416|propertyPath: m_LocalPosition.z\n
+<<<<
+      value: 2.194
+
+====
+      value: 1.945
+
+>>>>

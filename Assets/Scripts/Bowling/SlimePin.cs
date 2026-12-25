@@ -133,6 +133,7 @@ namespace Game.Bowling
         private bool shivering;
         private float shiverPhase;
         private float breathOffset;
+        private SlimeFace face;   // (the new model's; null on the old one)
 
         private void Awake()
         {
@@ -143,6 +144,7 @@ namespace Game.Bowling
             if (capsule == null) capsule = GetComponent<CapsuleCollider>();
             if (foot == null) foot = GetComponent<BoxCollider>();
             block = new MaterialPropertyBlock();
+            face = SlimeFace.Of(this);
             breathOffset = Random.value * 10f;
             height = startSize.x;
             width = startSize.y;
@@ -246,7 +248,9 @@ namespace Game.Bowling
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (Done || !Landed || Set == null) return;
+            if (Done || !Landed) return;
+            if (collision.relativeVelocity.sqrMagnitude > 1f) face?.Hold(SlimeFeeling.Hurt, 0.5f);
+            if (Set == null) return;
             Set.PinContact(this, collision);
         }
 
@@ -254,6 +258,8 @@ namespace Game.Bowling
         {
             if (Done) return;
             float dt = Time.deltaTime;
+            // Falling: "oh!"; knocked over: dizzy; about to hatch: not friendly any more.
+            face?.Tick(flying ? SlimeFeeling.Alert : Down ? SlimeFeeling.Dizzy : shivering ? SlimeFeeling.Attack : SlimeFeeling.Calm);
             if (flying)
             {
                 Fly(dt);

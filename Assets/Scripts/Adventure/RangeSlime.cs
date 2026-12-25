@@ -140,6 +140,8 @@ namespace Game.Adventure
                 s.jelly.Unbreakable = true;
                 s.jelly.TurnSpeed = 420f;
                 s.jelly.FaceTarget = s.gaze;
+                // (A hat or a present on its head: no crown.)
+                s.jelly.Crown = false;
                 // (Its own hit ball: off when it wakes, for the rounds it was made for.)
                 var ball = made.GetComponent<SphereCollider>();
                 ball.enabled = true;
@@ -164,13 +166,16 @@ namespace Game.Adventure
             return s;
         }
 
+        private const float DrawnHat = 0.5f;
+
         // The giant's hat, on its head (it tips up with the mouth), with a gold bell to hit.
         private void Hat()
         {
             foreach (var t in body.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Giant_Slime_Below")) face = t;
             var top = new GameObject("Hat").transform;
             top.SetParent(body, false);
-            top.localPosition = Vector3.up * 0.7f;
+            // (The new slime's top is lower: no stem inside the hat.)
+            top.localPosition = Vector3.up * (jelly != null && jelly.Drawn ? DrawnHat : 0.7f);
             if (face != null) top.SetParent(face, true);
             var hat = ModelLook.Make(field.Dress.hat, top, 0.42f * size, true);
             if (hat != null) hat.Turn = 0f;
@@ -333,8 +338,16 @@ namespace Game.Adventure
             if (!Out || Time.time < nextLaugh) return;
             nextLaugh = Time.time + 1.8f;
             field.Sound(WinterField.One(field.Set.laughs), Mark.Middle, 0.7f, What == Kind.Giant ? 0.85f : 1.15f);
-            if (jelly != null) jelly.Kick(0.35f);
-            else if (wings != null) wings.Wobble(0.8f);
+            if (jelly != null)
+            {
+                jelly.Kick(0.35f);
+                jelly.Show(SlimeFeeling.Laugh, 1.1f);
+            }
+            else if (wings != null)
+            {
+                wings.Wobble(0.8f);
+                wings.Show(SlimeFeeling.Laugh, 1.1f);
+            }
             if (toss) field.Toss(Mark.Middle + Vector3.up * 0.2f);
         }
 

@@ -1,3 +1,4 @@
+using Game.Enemies;
 using UnityEngine;
 
 namespace Game.Dreamland
@@ -35,14 +36,28 @@ namespace Game.Dreamland
         {
             base.Awake();
             now = colour;
+            face = Drawn();
             Show();
             Eyes();
         }
 
+        // The new model (user, 2026-12-25) has its eyes and mouth in its paint: its body takes the slimes' own material, the one
+        // its old eyes wore. Null on the old model.
+        private SlimeFace face;
+        private SlimeFace Drawn()
+        {
+            if (coat.Length == 0 || !SlimeFace.HasFace(coat[0]) || openEyes == null) return null;
+            var eye = openEyes.GetComponentInChildren<Renderer>(true);
+            if (eye == null || eye.sharedMaterial == null) return null;
+            foreach (var r in coat) r.sharedMaterial = eye.sharedMaterial;
+            return SlimeFace.Of(this);
+        }
+
         private void Eyes()
         {
-            if (openEyes != null) openEyes.SetActive(!asleep);
-            if (shutEyes != null) shutEyes.SetActive(asleep);
+            if (openEyes != null) openEyes.SetActive(!asleep && face == null);
+            if (shutEyes != null) shutEyes.SetActive(asleep && face == null);
+            face?.Show(asleep ? SlimeFeeling.Blink : SlimeFeeling.Calm);
             eats = !asleep;
         }
 
@@ -52,6 +67,7 @@ namespace Game.Dreamland
         // Its colour, its snores, painted hands on it.
         private void Skin()
         {
+            face?.Tick(asleep ? SlimeFeeling.Blink : SlimeFeeling.Calm);
             if (Rainbow || (Vector4)(now - colour) != Vector4.zero)
             {
                 now = Color.Lerp(now, Colour, 1f - Mathf.Exp(-Time.deltaTime / turnSeconds * 3f));
@@ -86,6 +102,7 @@ namespace Game.Dreamland
             Painted++;
             if (pot != null) { pot.colour = c; pot.rainbow = rainbow; }
             Joy(1f);
+            face?.Hold(SlimeFeeling.Laugh, 1.4f);
             DreamSound.Play(paintSounds, Middle, volume, pitch);
             if (splash == null) return;
             for (int i = 0; i < 12; i++)
@@ -98,9 +115,14 @@ namespace Game.Dreamland
             asleep = false;
             Eyes();
             Joy(1.4f);
+            face?.Hold(SlimeFeeling.Alert, 0.7f);
         }
 
-        protected override void OnPetted(Game.Combat.Fist hand) => Wake();
+        protected override void OnPetted(Game.Combat.Fist hand)
+        {
+            face?.Hold(SlimeFeeling.Laugh, 1.4f);
+            Wake();
+        }
         protected override void OnFed(string kind, Color c, bool dish) => Paint(LastWasRainbow ? Color.white : c, LastWasRainbow);
 
         protected override void Think(float dt)

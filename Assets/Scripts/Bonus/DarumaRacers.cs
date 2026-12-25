@@ -98,6 +98,18 @@ namespace Game.Bonus
 
         public enum State { Stop, Go, Caught, Leap, Ride, Fly, Gone, Party }
 
+        // Its drawn face: nervous while he looks, pleased at the end and up on a head.
+        private static Game.Enemies.SlimeFeeling Feels(Racer r, bool looking) => r.state switch
+        {
+            State.Caught => Game.Enemies.SlimeFeeling.Hurt,
+            State.Leap => Game.Enemies.SlimeFeeling.Attack,
+            State.Ride or State.Party => Game.Enemies.SlimeFeeling.Laugh,
+            State.Fly => Game.Enemies.SlimeFeeling.Dizzy,
+            _ when r.pose > 0.5f => Game.Enemies.SlimeFeeling.Laugh,
+            State.Stop when looking => Game.Enemies.SlimeFeeling.Alert,
+            _ => Game.Enemies.SlimeFeeling.Calm,
+        };
+
         public class Racer
         {
             public Kind kind;
@@ -118,6 +130,7 @@ namespace Game.Bonus
             // Standing on its head (0-1), and off to do it (Stage Trials > Bridge > Show Off).
             public float pose;
             public bool showOff;
+            public Game.Enemies.SlimeFace face;   // (the new slimes' drawn one; null on another model)
         }
 
         private DarumaStage stage;
@@ -192,11 +205,12 @@ namespace Game.Bonus
                 }
                 if (bodyMaterial != null) skin.sharedMaterial = bodyMaterial;
                 skin.GetPropertyBlock(block);
-                if (paint != null) block.SetTexture(BaseMapId, paint);
+                if (paint != null && !Game.Enemies.SlimeFace.HasFace(skin)) block.SetTexture(BaseMapId, paint);
                 block.SetColor(BaseColorId, colour);
                 block.SetColor(ColorId, colour);
                 skin.SetPropertyBlock(block);
             }
+            r.face = Game.Enemies.SlimeFace.Of(look.transform);
             float k = kind switch { Kind.Smart => speeds.x, Kind.Careful => speeds.y, Kind.Hasty => speeds.z, _ => speeds.w };
             r.speed = k * Random.Range(0.88f, 1.12f);
             Place(r, 0f, 1f, 1f);
@@ -259,6 +273,7 @@ namespace Game.Bonus
             {
                 Step(r, dt);
                 Pose(r, dt);
+                r.face?.Tick(Feels(r, looking));
             }
         }
 

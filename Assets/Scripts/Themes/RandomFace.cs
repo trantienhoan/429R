@@ -26,6 +26,12 @@ namespace Game.Themes
         private MeshFilter filter;
         private FaceWorkshop.WornFace worn;
 
+        /// <summary>The funny one it picked (Snow Mood goes back to it).</summary>
+        public Mesh Picked { get; private set; }
+
+        /// <summary>It wears one of the player's own drawings now.</summary>
+        public bool WearsDrawing => worn != null && worn.Look != null;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => last = -1;
 
@@ -38,7 +44,7 @@ namespace Game.Themes
             int pick = Random.Range(0, n);
             if (n > 1 && pick == last) pick = (last + 1 + Random.Range(0, n - 1)) % n;
             last = pick;
-            if (faces[pick] != null) filter.sharedMesh = faces[pick];
+            if (faces[pick] != null) filter.sharedMesh = Picked = faces[pick];
         }
 
         private void OnDestroy() => worn?.Forget();

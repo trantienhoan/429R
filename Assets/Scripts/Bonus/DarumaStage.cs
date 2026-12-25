@@ -1796,11 +1796,13 @@ namespace Game.Bonus
             if (host == null || !tintHost) return;
             hostLooks ??= host.GetComponentsInChildren<Renderer>(true);
             hostBlock ??= new MaterialPropertyBlock();
+            // Its drawn face goes with its colour: it sings, it glares.
+            host.Mood = colour == lookColour ? Game.Enemies.SlimeFeeling.Attack : colour == singColour ? Game.Enemies.SlimeFeeling.Laugh : Game.Enemies.SlimeFeeling.Calm;
             foreach (var r in hostLooks)
             {
                 if (r == null || r is ParticleSystemRenderer) continue;
                 r.GetPropertyBlock(hostBlock);
-                if (hostPaint != null) hostBlock.SetTexture(BaseMapId, hostPaint);
+                if (hostPaint != null && !host.Drawn) hostBlock.SetTexture(BaseMapId, hostPaint);
                 hostBlock.SetColor(BaseColorId, colour);
                 r.SetPropertyBlock(hostBlock);
             }

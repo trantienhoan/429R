@@ -1,5 +1,6 @@
 using System.Collections;
 using Game.Combat;
+using Game.Enemies;
 using UnityEngine;
 
 namespace Game.Bonus
@@ -161,8 +162,23 @@ namespace Game.Bonus
         private Vector3 leanAxis = Vector3.right;
         private Quaternion bodyRest = Quaternion.identity;
 
+        // The new model's drawn face and crown (null on the old one).
+        private SlimeFace face;
+        /// <summary>The new model: a drawn face, no stem, its top lower.</summary>
+        public bool Drawn => face != null;
+        /// <summary>What it feels now (its owner's to set; a hit and its open mouth go before it).</summary>
+        public SlimeFeeling Mood { get; set; }
+        /// <summary>Shows a face for some seconds, whatever its mood is.</summary>
+        public void Show(SlimeFeeling mood, float seconds) => face?.Hold(mood, seconds);
+        /// <summary>The crown on its head (off under a hat).</summary>
+        public bool Crown
+        {
+            set { if (face != null) face.Crown = value; }
+        }
+
         private void Awake()
         {
+            face = SlimeFace.Of(this, true);
             speaker = gameObject.AddComponent<AudioSource>();
             speaker.playOnAwake = false;
             speaker.spatialBlend = 1f;
@@ -213,6 +229,7 @@ namespace Game.Bonus
         private void Jiggle(float strength)
         {
             Kick(hitSquash * strength);
+            face?.Hold(SlimeFeeling.Hurt, 0.4f);
             var from = FaceTarget != null ? FaceTarget.position : Camera.main != null ? Camera.main.transform.position : transform.position - transform.forward;
             var away = Flat(transform.position - from);
             if (away.sqrMagnitude < 0.0001f) away = -transform.forward;
@@ -289,6 +306,7 @@ namespace Game.Bonus
         {
             if (target == null) yield break;
             Hittable(false);
+            Mood = SlimeFeeling.Attack;
             var look = Flat(target.forward);
             transform.rotation = Quaternion.LookRotation(look.sqrMagnitude > 0.001f ? look : Vector3.forward);
             transform.position = OnHead(target) + Vector3.up * dropHeight;
@@ -306,12 +324,14 @@ namespace Game.Bonus
             speaker.Stop();
             PlayAt(landSound, transform.position, 1f);
             Kick(0.9f);
+            Mood = SlimeFeeling.Laugh;
             onLand?.Invoke();
             for (float t = 0f; t < sitSeconds; t += Time.deltaTime)
             {
                 transform.position = Vector3.Lerp(transform.position, OnHead(target), 1f - Mathf.Exp(-12f * Time.deltaTime));
                 yield return null;
             }
+            Mood = SlimeFeeling.Calm;
         }
 
         /// <summary>
@@ -327,6 +347,7 @@ namespace Game.Bonus
         public IEnumerator DropAt(Vector3 spot, float height, float seconds, System.Action onLand)
         {
             Hittable(false);
+            Mood = SlimeFeeling.Attack;
             seconds = Mathf.Max(0.1f, seconds);
             transform.position = spot + Vector3.up * height;
             PlayAt(fallSound, transform.position, 1f, true);
@@ -342,6 +363,7 @@ namespace Game.Bonus
             speaker.Stop();
             PlayAt(landSound, spot, 0.9f);
             Kick(1.1f);
+            Mood = SlimeFeeling.Calm;
             onLand?.Invoke();
         }
 
@@ -373,6 +395,7 @@ namespace Game.Bonus
         {
             heading = null;
             Hittable(false);
+            Mood = SlimeFeeling.Laugh;
             Kick(0.6f);
             yield return new WaitForSeconds(0.25f);
             var from = transform.position;
@@ -439,6 +462,8 @@ namespace Game.Bonus
                 float ease = mouthNow * mouthNow * (3f - 2f * mouthNow);
                 head.localRotation = headRest * Quaternion.Euler(-mouthOpenAngle * ease, 0f, 0f);
             }
+            // (Its real mouth open, with its teeth: only the eyes are drawn.)
+            face?.Tick(mouthNow > 0.1f ? SlimeFeeling.Special : Mood);
 
             // Its face: where it goes while it hops, otherwise the player.
             var want = heading ?? (FaceTarget != null ? Flat(FaceTarget.position - transform.position) : Vector3.zero);

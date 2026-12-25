@@ -232,7 +232,7 @@ namespace Game.EditorTools
             mat.SetTexture("_EmissionMap", tex);
             mat.SetColor("_EmissionColor", new Color(0.08f, 0.08f, 0.08f));
             mat.EnableKeyword("_EMISSION");
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; // (EmissiveIsBlack made Unity switch _EMISSION off again)
             mat.enableInstancing = true;
             if (made)
             {
@@ -413,7 +413,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>Saves meshes into one asset file (the first is the file's main mesh), replacing what was in it. Returns the saved ones.</summary>
-        private static List<Mesh> SaveMeshes(string path, List<Mesh> meshes)
+        internal static List<Mesh> SaveMeshes(string path, List<Mesh> meshes)
         {
             if (meshes.Count == 0) return meshes;
             MakeFolders(path);

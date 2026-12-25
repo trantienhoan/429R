@@ -255,6 +255,7 @@ namespace Game.Bonus
                     {
                         woundUp = true;
                         slime.WindUp(Mathf.Max(0.05f, diveAt - now));
+                        slime.Mood = Game.Enemies.SlimeFeeling.Attack;
                     }
                     if (now >= diveAt)
                     {
@@ -372,6 +373,17 @@ namespace Game.Bonus
         {
             state = next;
             stateStarted = Time.time;
+            if (slime != null)
+            {
+                slime.Mood = next switch
+                {
+                    State.Dive => Game.Enemies.SlimeFeeling.Attack,
+                    State.Bounced => Game.Enemies.SlimeFeeling.Dizzy,
+                    State.Leave => Game.Enemies.SlimeFeeling.Laugh,
+                    State.Popping => Game.Enemies.SlimeFeeling.Hurt,
+                    _ => Game.Enemies.SlimeFeeling.Calm,
+                };
+            }
             if (animator != null && !string.IsNullOrEmpty(clip)) animator.CrossFadeInFixedTime(clip, 0.12f);
         }
 

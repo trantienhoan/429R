@@ -129,6 +129,8 @@ namespace Game.Combat
             foreach (var part in parts)
             {
                 if (part.renderer == null) continue;
+                // (A slime's drawn face may have changed since: it stays.)
+                Game.Enemies.SlimeFace.Keep(part.renderer, part.before);
                 part.renderer.SetPropertyBlock(part.before.isEmpty ? null : part.before);
             }
             enabled = false;

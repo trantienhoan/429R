@@ -3933,7 +3933,8 @@ namespace Game.Enemies
                 foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     var materials = r.sharedMaterials;
-                    for (int i = 0; i < materials.Length; i++) materials[i] = anomalyMaterial;
+                    for (int i = 0; i < materials.Length; i++)
+                        if (!BugFace.IsFaces(materials[i])) materials[i] = anomalyMaterial;
                     r.sharedMaterials = materials;
                 }
             }

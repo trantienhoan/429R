@@ -442,6 +442,7 @@ GameObject:
   - component: {fileID: 7901526615246350139}
   - component: {fileID: 8343410660307025332}
   - component: {fileID: 2116291183296301937}
+  - component: {fileID: 1499020460962973378}
   m_Layer: 0
   m_Name: Snow_Face
   m_TagString: Untagged
@@ -471,7 +472,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4917138046036356244}
-  m_Mesh: {fileID: 4300000, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
 --- !u!23 &8343410660307025332
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -534,16 +535,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.RandomFace
   faces:
-  - {fileID: 4300000, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 8082850732750993236, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: -3524072278298995400, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: -8686889231138205566, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 7575550593773173412, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 2161367073570914733, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 291341559340803176, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 2011620391614864355, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 4407206595506898042, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 2054547403063617736, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+  - {fileID: 4300000, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -4794980860048407675, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 3031849250428012270, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -4099632937961745486, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 1154064635553821787, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -3625573463164535675, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -3609759959878266325, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -8963502768532219996, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -5069471672715436684, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 8313328013819647819, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  gameFacesOnly: 0
+--- !u!114 &1499020460962973378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4917138046036356244}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a70edf71119cf9349b044bef9ec28440, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SnowMood
+  laugh: {fileID: 1154064635553821787, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  fight: {fileID: -2737361109568084165, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  hurt: {fileID: 2851146699730816254, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  tired: {fileID: -970829948793851182, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  scared: {fileID: -8543648717155254942, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  dizzy: {fileID: 2917956107021597921, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
 --- !u!1 &6718550479359632818
 GameObject:
   m_ObjectHideFlags: 0
@@ -586,7 +606,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6718550479359632818}
-  m_Mesh: {fileID: 4300000, guid: c013625a94a336245ac7df34a12014b8, type: 2}
+  m_Mesh: {fileID: -8306347529666484976, guid: 9e73f22822100fb449f5323b68745aa4, type: 3}
 --- !u!23 &1761552744907004309
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -612,7 +632,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+  - {fileID: 2100000, guid: b2c749504d3ae5f4eaa20f90758009f2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

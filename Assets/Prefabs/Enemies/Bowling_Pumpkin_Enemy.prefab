@@ -303,6 +303,7 @@ GameObject:
   - component: {fileID: 998530727017419202}
   - component: {fileID: 3225147623233891807}
   - component: {fileID: 2986832266968131954}
+  - component: {fileID: 5946808873662280074}
   m_Layer: 0
   m_Name: Snow_Face
   m_TagString: Untagged
@@ -332,7 +333,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7475364788242720376}
-  m_Mesh: {fileID: 2347839177412657162, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+  m_Mesh: {fileID: -1047246153057518956, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
 --- !u!23 &3225147623233891807
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -395,16 +396,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Themes.RandomFace
   faces:
-  - {fileID: 2347839177412657162, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 3217223601802688977, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 3999550208581829811, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 1104826509993552170, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: -3432467947520893518, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: 8242826298806880614, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: -2138764869364406201, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: -3508611998805940870, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: -7150236720163149548, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
-  - {fileID: -2324738209772693276, guid: 8450008e164261a46bd6fd6f9331b22f, type: 2}
+  - {fileID: -1047246153057518956, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 4140056144342210548, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 8933606131901486950, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -567222415594242458, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 8201544643921789968, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -1560737243339282839, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 4024483497925638764, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 6696017247644987660, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: -600875626184327774, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  - {fileID: 4554798970711801710, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  gameFacesOnly: 0
+--- !u!114 &5946808873662280074
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7475364788242720376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a70edf71119cf9349b044bef9ec28440, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SnowMood
+  laugh: {fileID: 8201544643921789968, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  fight: {fileID: -1677434418558927795, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  hurt: {fileID: -1328453157898698235, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  tired: {fileID: -4067429956367169655, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  scared: {fileID: 1908747236948586028, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  dizzy: {fileID: 8403274075356856653, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
 --- !u!1001 &8207039424861612725
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -467,13 +487,13 @@ PrefabInstance:
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+      objectReference: {fileID: 2100000, guid: b2c749504d3ae5f4eaa20f90758009f2, type: 2}
     - target: {fileID: -5754084199372789682, guid: 93358ed3acaa48641a71a648d003cf98,
         type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: -2492238889587199949, guid: c013625a94a336245ac7df34a12014b8,
-        type: 2}
+      objectReference: {fileID: -6839754149253684172, guid: 9e73f22822100fb449f5323b68745aa4,
+        type: 3}
     - target: {fileID: 919132149155446097, guid: 93358ed3acaa48641a71a648d003cf98,
         type: 3}
       propertyPath: m_Name

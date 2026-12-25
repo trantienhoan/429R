@@ -75,6 +75,8 @@ namespace Balls
         public Transform body;
         /// <summary>The head that opens the mouth (Giant_Slime_Below), turning on its own X axis.</summary>
         public Transform head;
+        /// <summary>The new model's drawn face (null on the old one).</summary>
+        public Game.Enemies.SlimeFace face;
         /// <summary>Movement speed decides walk/idle; vertical speed drives the jelly.</summary>
         public System.Func<Vector3> velocity;
 
@@ -142,6 +144,17 @@ namespace Balls
             }
 
             if (head) head.localRotation = headRest * Quaternion.Euler(mouth, 0f, 0f);
+            // (Its real mouth open, with its teeth: only the eyes are drawn.)
+            face?.Tick(clip switch
+            {
+                Clip.Hit => Game.Enemies.SlimeFeeling.Hurt,
+                Clip.Laugh => Game.Enemies.SlimeFeeling.Special,
+                _ when mouth < -9f => Game.Enemies.SlimeFeeling.Special,
+                Clip.Wake => Game.Enemies.SlimeFeeling.Alert,
+                Clip.Walk => Game.Enemies.SlimeFeeling.Attack,
+                Clip.Eat => Game.Enemies.SlimeFeeling.Laugh,
+                _ => Game.Enemies.SlimeFeeling.Calm,
+            });
             if (body)
             {
                 float lift = Mathf.Max(hop * HopScale, LiftPerDegree * Mathf.Sqrt(lean * lean + rock * rock));

@@ -1094,8 +1094,9 @@ namespace Game.Bonus
                 foreach (var r in look.GetComponentsInChildren<MeshRenderer>())
                 {
                     if (r.GetComponent<TMP_Text>() != null) continue;
-                    // (The skull's own colours, but the Christmas lump of coal's pieces are coal: Christmas Setup 27.)
-                    if (!skull || r.name.StartsWith("Xmas_")) material = r.sharedMaterial;
+                    // (The skull's own colours, but the Christmas lump of coal's pieces are coal: Christmas Setup 27. The
+                    // Christmas gifts (gold and time heads) break into the pieces' own snow: the gift paint doesn't fit them.)
+                    if (skull == r.name.StartsWith("Xmas_")) material = r.sharedMaterial;
                     break;
                 }
                 if (shards.Break(model, look, whacked.transform.rotation, material, kind == WhackHead.Kind.Rainbow, pieceSpeed, pieceSeconds))

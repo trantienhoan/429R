@@ -7026,7 +7026,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: acd00f984fab4ff4ca6b35f89373bb6e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -23239,7 +23239,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: acd00f984fab4ff4ca6b35f89373bb6e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -28993,7 +28993,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: acd00f984fab4ff4ca6b35f89373bb6e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -30394,7 +30394,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: bbf9516293ba9bc42b831fc3c76ede27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -49453,7 +49453,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: bbf9516293ba9bc42b831fc3c76ede27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -73065,7 +73065,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: bbf9516293ba9bc42b831fc3c76ede27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -83840,7 +83840,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: acd00f984fab4ff4ca6b35f89373bb6e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -84945,7 +84945,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1845eeb9fe654914caeb9f109171032b, type: 2}
+  - {fileID: 2100000, guid: bbf9516293ba9bc42b831fc3c76ede27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -104796,6 +104796,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Start Arm 1 Battlement B
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6905580721633734213, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -104865,6 +104870,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 4124564258897318714, guid: 542018db475449a419f63db1bc75ae67,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5044699311197326787, guid: 542018db475449a419f63db1bc75ae67,
         type: 3}
       propertyPath: m_Name
@@ -104989,6 +104999,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 1f4322276972eb54c8ab41183b852a48,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4322276972eb54c8ab41183b852a48,
         type: 3}
       propertyPath: m_Mesh
@@ -105028,6 +105043,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Start Arm 3 Battlement B
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6905580721633734213, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -105221,6 +105241,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6015158039554502035, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -105285,6 +105310,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 5904747470590493986, guid: cdf4c5380073bc349937f443fb6b2610,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6173392694058497383, guid: cdf4c5380073bc349937f443fb6b2610,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -105411,6 +105441,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
       objectReference: {fileID: 2100000, guid: 244d0f938f2ceac4db68d09bb5ca0bea, type: 2}
@@ -105509,6 +105544,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3804283606128351747, guid: cb8c7f56eea857f488aa958423f8a27f,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 7985878500509464902, guid: cb8c7f56eea857f488aa958423f8a27f,
         type: 3}
       propertyPath: m_Name
@@ -105533,6 +105573,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 5904747470590493986, guid: cdf4c5380073bc349937f443fb6b2610,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6173392694058497383, guid: cdf4c5380073bc349937f443fb6b2610,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -105825,6 +105870,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 9223292905255621169, guid: a14238e8198d7cb448db2a06e1343595,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -105929,6 +105979,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: West Arm Battlement B
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6905580721633734213, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -105998,6 +106053,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 4124564258897318714, guid: 542018db475449a419f63db1bc75ae67,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5044699311197326787, guid: 542018db475449a419f63db1bc75ae67,
         type: 3}
       propertyPath: m_Name
@@ -106077,6 +106137,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Start Arm 3 Battlement A
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6905580721633734213, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -106344,6 +106409,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 1f4322276972eb54c8ab41183b852a48,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4322276972eb54c8ab41183b852a48,
         type: 3}
       propertyPath: m_Mesh
@@ -106428,6 +106498,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 7265988225203970614, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
       propertyPath: m_Mesh
@@ -106551,6 +106626,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 5904747470590493986, guid: cdf4c5380073bc349937f443fb6b2610,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6173392694058497383, guid: cdf4c5380073bc349937f443fb6b2610,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -106630,6 +106710,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Plaza NW Battlement West
       objectReference: {fileID: 0}
+    - target: {fileID: 7062781150405227532, guid: f0d1a3d44a94c434599e10663f810925,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 8112253349694929435, guid: f0d1a3d44a94c434599e10663f810925,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -106699,6 +106784,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 4124564258897318714, guid: 542018db475449a419f63db1bc75ae67,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5044699311197326787, guid: 542018db475449a419f63db1bc75ae67,
         type: 3}
       propertyPath: m_Name
@@ -106823,6 +106913,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3804283606128351747, guid: cb8c7f56eea857f488aa958423f8a27f,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 7985878500509464902, guid: cb8c7f56eea857f488aa958423f8a27f,
         type: 3}
       propertyPath: m_Name
@@ -106926,6 +107021,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: North Arm Battlement B
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5955832616582592713, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -107010,6 +107110,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Plaza SW Battlement West
       objectReference: {fileID: 0}
+    - target: {fileID: 7062781150405227532, guid: f0d1a3d44a94c434599e10663f810925,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 8112253349694929435, guid: f0d1a3d44a94c434599e10663f810925,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -107129,6 +107234,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 1f4322276972eb54c8ab41183b852a48,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: -5754084199372789682, guid: 1f4322276972eb54c8ab41183b852a48,
         type: 3}
       propertyPath: m_Mesh
@@ -107168,6 +107278,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: East Arm Battlement A
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5955832616582592713, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -107371,6 +107486,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1754960651004522822, guid: 3a84cdb94d0630c4d921b6e6b2df850d,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5928745606458994615, guid: 3a84cdb94d0630c4d921b6e6b2df850d,
         type: 3}
       propertyPath: m_Name
@@ -107445,6 +107565,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 7265988225203970614, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
       propertyPath: m_Mesh
@@ -107614,6 +107739,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Start Arm 2 Battlement A
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6905580721633734213, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -108101,6 +108231,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
       objectReference: {fileID: 2100000, guid: 244d0f938f2ceac4db68d09bb5ca0bea, type: 2}
@@ -108154,6 +108289,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: West Arm Battlement A
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5955832616582592713, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -108238,6 +108378,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: North Arm Battlement A
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5955832616582592713, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -108367,6 +108512,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6015158039554502035, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -108427,6 +108577,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: East Arm Battlement B
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5955832616582592713, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -108556,6 +108711,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3804283606128351747, guid: cb8c7f56eea857f488aa958423f8a27f,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 7985878500509464902, guid: cb8c7f56eea857f488aa958423f8a27f,
         type: 3}
       propertyPath: m_Name
@@ -108580,6 +108740,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 4124564258897318714, guid: 542018db475449a419f63db1bc75ae67,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 5044699311197326787, guid: 542018db475449a419f63db1bc75ae67,
         type: 3}
       propertyPath: m_Name
@@ -108733,6 +108898,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Start Arm 2 Battlement B
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6905580721633734213, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -108807,6 +108977,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Start Arm 1 Battlement A
       objectReference: {fileID: 0}
+    - target: {fileID: 4822355646882562982, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6905580721633734213, guid: 779f2e6c0a8196b4e98585d4dfe75f74,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -108926,6 +109101,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6015158039554502035, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -109036,6 +109216,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3804283606128351747, guid: cb8c7f56eea857f488aa958423f8a27f,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 7985878500509464902, guid: cb8c7f56eea857f488aa958423f8a27f,
         type: 3}
       propertyPath: m_Name
@@ -109110,6 +109295,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6015158039554502035, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
       propertyPath: m_LocalScale.z
@@ -109231,6 +109421,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
       objectReference: {fileID: 2100000, guid: 244d0f938f2ceac4db68d09bb5ca0bea, type: 2}
@@ -109284,6 +109479,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Plaza SE Battlement East
       objectReference: {fileID: 0}
+    - target: {fileID: 7062781150405227532, guid: f0d1a3d44a94c434599e10663f810925,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 8112253349694929435, guid: f0d1a3d44a94c434599e10663f810925,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -109358,6 +109558,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Plaza NE Battlement East
       objectReference: {fileID: 0}
+    - target: {fileID: 7062781150405227532, guid: f0d1a3d44a94c434599e10663f810925,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 8112253349694929435, guid: f0d1a3d44a94c434599e10663f810925,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -109546,6 +109751,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1457784768467015378}
     m_Modifications:
+    - target: {fileID: 5904747470590493986, guid: cdf4c5380073bc349937f443fb6b2610,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 6173392694058497383, guid: cdf4c5380073bc349937f443fb6b2610,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -109670,6 +109880,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 818c12bb360e02f4285e7481c4318ec7, type: 2}
     - target: {fileID: 4841667028784043772, guid: bc528128bca81834eb21c2a8ffdcdce8,
         type: 3}
       propertyPath: 'm_Materials.Array.data[1]'

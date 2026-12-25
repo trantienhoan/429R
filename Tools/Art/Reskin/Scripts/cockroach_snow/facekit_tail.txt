@@ -1,0 +1,6 @@
+NAMES=['Calm','Attack','Alert','Hurt','Laugh','Dizzy','Dead','Sleepy']; sheet=np.zeros((512*SS,512*SS,4))
+for i,fn in enumerate((calm,attack,alert,hurt,laugh,dizzy,dead,sleepy)):
+    f=fn(); a=f.a.copy(); e=2*SS; a[:e]=0; a[-e:]=0; a[:,:e]=0; a[:,-e:]=0
+    r,c=i//2,i%2; q=sheet[r*H:(r+1)*H,c*W:(c+1)*W]; q[...,:3]=f.c; q[...,3]=a
+o=sheet.reshape(512,SS,512,SS,4).mean((1,3)); Image.fromarray((o*255+.5).astype(np.uint8),'RGBA').save(OUT)
+bg=Image.new('RGBA',(1024,1024),(214,202,246,255)); bg.alpha_composite(Image.open(OUT).resize((1024,1024),Image.LANCZOS)); bg.convert('RGB').save(OUT.replace('.png','_view.jpg'),quality=90)

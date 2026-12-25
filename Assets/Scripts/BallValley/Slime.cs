@@ -115,6 +115,7 @@ namespace Balls
                     var block = new MaterialPropertyBlock();
                     block.SetColor(PaintColor, c);
                     foreach (var r in model.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(block);
+                    anim.face = Game.Enemies.SlimeFace.Of(model);
                 }
             }
             else model = ModelLib.Spawn(Model, jelly, 0f, 2f, r => r.name.Contains("Below") ? headMat : bodyMat);

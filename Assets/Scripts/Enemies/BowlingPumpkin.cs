@@ -144,6 +144,12 @@ namespace Game.Enemies
         private static readonly Collider[] inTheWay = new Collider[48];
         private static int wallMask = -1;
 
+        /// <summary>It rolls at the player, or is about to (for its face).</summary>
+        public bool IsAttacking => phase == Phase.Roll || warned;
+
+        /// <summary>The player has knocked it away.</summary>
+        public bool IsSentAway => sentByPlayer;
+
         /// <summary>How many are out right now.</summary>
         public static int Alive { get; private set; }
 

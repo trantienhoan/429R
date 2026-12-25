@@ -172,6 +172,13 @@ namespace Game.Enemies
         {
             state = next;
             stateAt = Time.time;
+            // Its face warns: friendly until it winds up; "oh?" when it missed.
+            look.Mood = next switch
+            {
+                State.WindUp or State.Dive => SlimeFeeling.Attack,
+                State.Overshoot => SlimeFeeling.Alert,
+                _ => SlimeFeeling.Calm,
+            };
         }
 
         private float InState => Time.time - stateAt;
@@ -382,6 +389,7 @@ namespace Game.Enemies
             var away = transform.position - from;
             velocity = (away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward) * 2.5f * strength + Vector3.up * 0.5f;
             Enter(State.Overshoot);
+            look.Mood = SlimeFeeling.Dizzy;
         }
 
         private void Burst(bool byPlayer)

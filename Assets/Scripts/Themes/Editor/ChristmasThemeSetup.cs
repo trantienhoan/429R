@@ -74,7 +74,7 @@ namespace Game.EditorTools
         public const string PaletteEmissionPng = TexturesFolder + "/Xmas_Palette_Emission.png";
         public const string AtlasMatPath = "Assets/Materials/Bedroom_Set_1_Mat.mat";
         private const string GameScene = "Assets/Scenes/2 Game Scene.unity";
-        private const string MobModel = "Assets/Models/Enemies/Pumpkin_Mob.fbx";
+        internal const string MobModel = "Assets/Models/Enemies/Pumpkin_Mob.fbx";
         private const string MobSnowPath = ModelsFolder + "/Pumpkin_Mob_Snow.asset";
         private const string BossModel = "Assets/Models/Enemies/Pumpkin_Boss_Z.fbx";
         private const string BossMeshName = "pumpkin_boss";
@@ -2161,6 +2161,20 @@ namespace Game.EditorTools
             ("Snowman_Hat", new[] { "HeadTop" }, Follow.Bone),
             ("Snowman_Scarf", BossChest, Follow.Part),
         };
+        // The chubby one (33 New Snowman Boss): every ball rides one bone, so nothing bends or slides on anything else. All of
+        // the head is on Head, the hat too (user, 2026-12-25: "keep the snowman's face to its head").
+        private static readonly (string part, string[] from, Follow follow)[] ChubbyRules =
+        {
+            ("Snowman_Base", new[] { "Hips" }, Follow.Bone),
+            ("Snowman_Chest", new[] { "Chest" }, Follow.Bone), ("Snowman_Buttons", new[] { "Chest" }, Follow.Bone),
+            ("Snowman_Collars", new[] { "Chest" }, Follow.Bone), ("Snowman_Scarf", new[] { "Chest" }, Follow.Bone),
+            ("Snowman_Light_Wire", new[] { "Chest" }, Follow.Bone), ("Snowman_Light_Bulbs", new[] { "Chest" }, Follow.Bone),
+            ("Snowman_Shoulder.L", new[] { "UpperArm.L" }, Follow.Bone), ("Snowman_Shoulder.R", new[] { "UpperArm.R" }, Follow.Bone),
+            ("Snowman_Elbow.L", new[] { "LowerArm.L" }, Follow.Bone), ("Snowman_Elbow.R", new[] { "LowerArm.R" }, Follow.Bone),
+            ("Snowman_Fist.L", new[] { "Hand.L" }, Follow.Bone), ("Snowman_Fist.R", new[] { "Hand.R" }, Follow.Bone),
+            ("Snowman_Head", new[] { "Head" }, Follow.Bone), ("Snowman_Nose", new[] { "Head" }, Follow.Bone),
+            ("Snowman_Hat", new[] { "Head" }, Follow.Bone),
+        };
         private const string BossButtPart = "Snowman_Base"; // the slide butt: its own submesh (1), as Pumpkin Boss Butt Split makes it
         // A loose part of the old mesh this big is a pumpkin; smaller ones are its vines, all left out (user 2026-12-08: "the
         // snowman does not need those vines, remove them").
@@ -2182,19 +2196,20 @@ namespace Game.EditorTools
         /// same bones and bind pose, so all its moves play as they are. The vines are left out. Each part follows the
         /// bones as the old pumpkin under it did (BossRules); the bottom ball is the slide butt's part (submesh 1: the crack
         /// overlay and the butt collider), and every corner keeps its rest position in UV3 (the crack overlay reads it).
-        /// Saved as Models/Snowman_Boss_Z.asset, named as the old mesh.
+        /// Saved as Models/Snowman_Boss_Z.asset, named as the old mesh. With other parts and another file: the re-skinned one
+        /// (33 New Snowman Boss), whose drawn face isn't part of the mesh and whose paint has no snow tile.
         /// </summary>
-        public static Mesh BuildBossMesh(StringBuilder report)
+        public static Mesh BuildBossMesh(StringBuilder report, string partsPath = ModelsFolder + "/" + BossPartsFbx, string savePath = BossSnowPath, bool chubby = false)
         {
             var src = AssetDatabase.LoadAllAssetsAtPath(BossModel).OfType<Mesh>().FirstOrDefault(m => m.name == BossMeshName);
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(BossModel);
             var smr = model != null && src != null ? model.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(s => s.sharedMesh == src) : null;
             var parts = new Dictionary<string, Mesh>();
-            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(ModelsFolder + "/" + BossPartsFbx).OfType<Mesh>()) parts[m.name] = m;
+            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(partsPath).OfType<Mesh>()) parts[m.name] = m;
             if (smr == null || parts.Count == 0)
             {
-                report.AppendLine("  boss: Pumpkin_Boss_Z or " + BossPartsFbx + " missing, skipped");
-                return AssetDatabase.LoadAssetAtPath<Mesh>(BossSnowPath);
+                report.AppendLine("  boss: Pumpkin_Boss_Z or " + partsPath + " missing, skipped");
+                return AssetDatabase.LoadAssetAtPath<Mesh>(savePath);
             }
             var boneNames = smr.bones.Select(b => b != null ? b.name : "").ToArray();
             var v = src.vertices; var n = src.normals; var bw = src.boneWeights;
@@ -2250,7 +2265,7 @@ namespace Game.EditorTools
             const int K = 6;
             var missing = new List<string>();
             var summary = new List<string>();
-            foreach (var (name, from, follow) in BossRules)
+            foreach (var (name, from, follow) in chubby ? ChubbyRules : BossRules)
             {
                 if (!parts.TryGetValue(name, out var part)) { missing.Add(name); continue; }
                 var pv = part.vertices; var pn = part.normals; var pt = part.tangents; var pu = part.uv; var ptri = part.GetTriangles(0);
@@ -2357,7 +2372,7 @@ namespace Game.EditorTools
             }
             if (missing.Count > 0) report.AppendLine("  boss: missing parts " + string.Join(", ", missing));
 
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(BossSnowPath);
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(savePath);
             bool create = mesh == null;
             if (create) mesh = new Mesh();
             mesh.Clear();
@@ -2370,9 +2385,9 @@ namespace Game.EditorTools
             mesh.subMeshCount = 2;
             mesh.SetTriangles(sub0, 0);
             mesh.SetTriangles(sub1, 1);
-            XmasSnowSetup.AddRestData(mesh, 0, 1); // the snow tile's rest positions + normals (uv4, uv5); both slots = palette
+            if (!chubby) XmasSnowSetup.AddRestData(mesh, 0, 1); // the snow tile's rest positions + normals (uv4, uv5); both slots = palette
             mesh.RecalculateBounds();
-            if (create) AssetDatabase.CreateAsset(mesh, BossSnowPath);
+            if (create) AssetDatabase.CreateAsset(mesh, savePath);
             else EditorUtility.SetDirty(mesh);
             AssetDatabase.SaveAssetIfDirty(mesh);
             report.AppendLine($"  boss: no vines, {V.Count} snowman corners on the old bones:");

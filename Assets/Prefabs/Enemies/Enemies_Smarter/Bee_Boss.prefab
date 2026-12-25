@@ -15,14 +15,44 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 920703980499692409, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 81473d29299bf884e9273e8aed0664d1, type: 2}
+    - target: {fileID: 920703980499692409, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 920703980499692409, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: e8f48f73d56c56542a8436e103562e12, type: 2}
+      objectReference: {fileID: 2100000, guid: dbcb99cf36009e342ab45e88467c00e8, type: 2}
+    - target: {fileID: 920703980499692409, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 28c3c8b472f731149a0aaa2ea9e6290e, type: 2}
+    - target: {fileID: 985244037122913974, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 81473d29299bf884e9273e8aed0664d1, type: 2}
+    - target: {fileID: 985244037122913974, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 985244037122913974, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: e8f48f73d56c56542a8436e103562e12, type: 2}
+      objectReference: {fileID: 2100000, guid: dbcb99cf36009e342ab45e88467c00e8, type: 2}
+    - target: {fileID: 985244037122913974, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 28c3c8b472f731149a0aaa2ea9e6290e, type: 2}
     - target: {fileID: 1842538134746187714, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -213,6 +243,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1902382962154646887, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
+      propertyPath: maxStunSeconds
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1902382962154646887, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
       propertyPath: maxWebShooters
       value: 3
       objectReference: {fileID: 0}
@@ -235,11 +270,6 @@ PrefabInstance:
         type: 3}
       propertyPath: stunGuardSeconds
       value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 1902382962154646887, guid: 1cc89289591e2854da50a70d2bb3f91e,
-        type: 3}
-      propertyPath: maxStunSeconds
-      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1902382962154646887, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
@@ -328,9 +358,24 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6769253438847105480, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 81473d29299bf884e9273e8aed0664d1, type: 2}
+    - target: {fileID: 6769253438847105480, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6769253438847105480, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: e8f48f73d56c56542a8436e103562e12, type: 2}
+      objectReference: {fileID: 2100000, guid: dbcb99cf36009e342ab45e88467c00e8, type: 2}
+    - target: {fileID: 6769253438847105480, guid: 1cc89289591e2854da50a70d2bb3f91e,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 28c3c8b472f731149a0aaa2ea9e6290e, type: 2}
     - target: {fileID: 7353560699426628688, guid: 1cc89289591e2854da50a70d2bb3f91e,
         type: 3}
       propertyPath: m_IsActive
@@ -433,6 +478,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Skull_Mask_Boss
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 6a78b8805fcc6ee49ad0e68cf8b82105,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -526,8 +576,7 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: 8207312995991551800, guid: e6b52f9f06ad64b48b49f9048571b790,
-        type: 3}
+      objectReference: {fileID: 4300000, guid: 451ee3ab84fc59a4bab3f14179542ab0, type: 2}
     - target: {fileID: 919132149155446097, guid: eb422bf4ca551834281eff703e3f289e,
         type: 3}
       propertyPath: m_Name

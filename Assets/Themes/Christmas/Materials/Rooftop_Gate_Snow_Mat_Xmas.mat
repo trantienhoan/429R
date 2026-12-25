@@ -27,11 +27,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: a7fe301559e599b48b789ca3c72fe07d, type: 3}
+        m_Texture: {fileID: 2800000, guid: 61ccbe8466989194fbe41a9f00d9d950, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 000cbc1204cd6a843ae6bfa8f0e22924, type: 3}
+        m_Texture: {fileID: 2800000, guid: b34e2f8581fa15547a1255fe4ed94242, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -47,11 +47,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
-        m_Texture: {fileID: 2800000, guid: 294fda4755739ab488ff430f838b4242, type: 3}
+        m_Texture: {fileID: 2800000, guid: 61ccbe8466989194fbe41a9f00d9d950, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: a7fe301559e599b48b789ca3c72fe07d, type: 3}
+        m_Texture: {fileID: 2800000, guid: 61ccbe8466989194fbe41a9f00d9d950, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -126,6 +126,7 @@ Material:
     - _SnowStrength: 1
     - _SnowTiling: 0.8
     - _SnowTop: 1
+    - _SnowTopAbove: -1000
     - _SnowTopFrom: 0.55
     - _SnowTopNoise: 0.3
     - _SnowTopTo: 0.7

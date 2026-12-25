@@ -128,6 +128,13 @@ namespace Game.Enemies
             state = next;
             stateAt = Time.time;
             stateFor = seconds;
+            look.Mood = next switch
+            {
+                State.Taunt or State.Leave => SlimeFeeling.Laugh,
+                State.Poop => SlimeFeeling.Special,
+                State.Dart => SlimeFeeling.Alert,
+                _ => SlimeFeeling.Calm,
+            };
         }
 
         private float InState => Time.time - stateAt;
