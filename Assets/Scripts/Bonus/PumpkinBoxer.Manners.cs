@@ -158,6 +158,8 @@ namespace Game.Bonus
         private void ReadArea(Part part)
         {
             if (!readsAreas || !fighting || part == Part.Glove || mode == Mode.Down) return;
+            // (The club's Expert trial: he learns it from the second minute on.)
+            if (pressure != null && pressure.minutes && round < 2) return;
             areas[areasSeen++ % 3] = part;
             if (areasSeen < 3 || areas[0] != areas[1] || areas[1] != areas[2]) return;
             areasSeen = 0;

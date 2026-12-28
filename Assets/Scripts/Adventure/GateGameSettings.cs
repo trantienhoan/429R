@@ -58,8 +58,14 @@ namespace Game.Adventure
         [Tooltip("So many hits, blocks, parries and dodges make a minute one of real boxing (Clover Coins ask for two).")]
         [Range(1, 20)] public int engaged = 4;
 
+        [Header("Boxing on Expert: a trial")]
+        [Tooltip("plan/game/429-Gate2-Pressure-and-Gate3-Smash.md, 2026-12-28. The other levels and every other boxing game stay as they are.")]
+        public SparringRound.ExpertTrial expertTrial = new();
+
         [Header("Gate 3: Ball Valley")]
         public Balls.BallValleyGate.ClubRules valley = new();
+        [Tooltip("Peaceful as a crash lane: a trial (plan/game/429-Gate2-Pressure-and-Gate3-Smash.md, 2026-12-28). Its bests are its own.")]
+        public Balls.SmashLane.Rules smash = new();
         [Header("Gate 3: Snow Bowling")]
         public Game.Bowling.SnowBowling.Rules bowling = new();
         [Header("The Back Road")]

@@ -46,7 +46,8 @@ namespace Game.Adventure.Editor
             var list = set.gates.list;
             Real(list);
             // (The stand-in takes the real one's place for the tests.)
-            set.gates.list = list.Where(a => a.kind != AdventureSettings.Kind.Arsenal).ToArray();
+            // (Nor the Last Tower: it's no part of this lock, and Tower Tests looks after its place on the board.)
+            set.gates.list = list.Where(a => a.kind is not (AdventureSettings.Kind.Arsenal or AdventureSettings.Kind.LastTower)).ToArray();
             bool had = FreeGame.More.TryGetValue(AdventureSettings.Kind.Arsenal, out var real);
             try
             {

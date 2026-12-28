@@ -12,6 +12,9 @@ namespace Game.Story
     /// - Its ball collider keeps to the ball that's drawn, so no hand or throw meets an invisible wall, and has its own
     ///   size and place back when the ball is full.
     /// - The size follows the growth clip, not a clock; if the clip were slowed, the ball would still be full before the shake.
+    /// - Since 2026-12-28 (plan/game/429-Last-Garden-Direction.md) it stays a tiny bud until the branches open and blooms
+    ///   last, in their middle; the shell waits those few seconds longer before it shakes. The Last Garden's switch for the
+    ///   bud; off, or without its settings, it's as before.
     /// On Snow_Core, which is only there at Christmas (Christmas Setup > 44 Snow Fruit Tree puts it on). Halloween's stone
     /// pumpkin is unchanged.
     /// </summary>
@@ -25,6 +28,10 @@ namespace Game.Story
         [Tooltip("The ball's size by the growth clip's frame (30 a second in the game): the seed in the soil 0.2, the " +
                  "branches break through 0.4, the fork holds it 0.7, full just before the shake.")]
         [SerializeField] private AnimationCurve size = Smooth((70f, 0.2f), (158f, 0.4f), (246f, 0.7f), (312f, 1f));
+        [Tooltip("The same with The Last Garden's bud: a tiny bud on the folded branches, and the middle blooms as they open.")]
+        [SerializeField] private AnimationCurve lateSize = Smooth((70f, 0.12f), (158f, 0.17f), (322f, 0.22f), (402f, 1f));
+        [Tooltip("With that bud the shell waits this many seconds longer before it shakes.")]
+        [Min(0f)] [SerializeField] private float later = 3f;
         [Tooltip("The seed comes up out of the soil between these frames.")]
         [SerializeField] private Vector2 emerges = new(66f, 96f);
         [Tooltip("While it sits in the soil, this share of it is in the ground.")]
@@ -45,9 +52,8 @@ namespace Game.Story
         private SphereCollider ball;
         private PlayMakerFSM breaks;
         private Vector3 ballCenter;
-        private float ballRadius, fullFrame, startedAt, clipFrames, solidSize;
-        private Vector3 solidPlace;
-        private bool growing, drawingWasOff;
+        private float ballRadius, fullFrame, waited, lastReal, clipFrames, solidSize;
+        private bool growing, drawingWasOff, late, askedLater;
         private Vector3 drawnAt;
         private float drawnRadius;
         private bool drawnNow;
@@ -81,7 +87,9 @@ namespace Game.Story
             var keys = points.Select(p => new Keyframe(p.frame, p.share)).ToArray();
             for (int i = 1; i < keys.Length - 1; i++)
             {
-                float slope = (keys[i + 1].value - keys[i - 1].value) / (keys[i + 1].time - keys[i - 1].time);
+                float before = (keys[i].value - keys[i - 1].value) / (keys[i].time - keys[i - 1].time);
+                float after = (keys[i + 1].value - keys[i].value) / (keys[i + 1].time - keys[i].time);
+                float slope = Mathf.Min((keys[i + 1].value - keys[i - 1].value) / (keys[i + 1].time - keys[i - 1].time), 3f * Mathf.Min(before, after));
                 keys[i].inTangent = keys[i].outTangent = slope;
             }
             return new AnimationCurve(keys);
@@ -93,8 +101,11 @@ namespace Game.Story
             breaks = shell.GetComponent<PlayMakerFSM>();
             ballCenter = ball.center;
             ballRadius = ball.radius;
-            fullFrame = size[size.length - 1].time;
-            startedAt = HutongGames.PlayMaker.FsmTime.RealtimeSinceStartup;
+            late = Game.Adventure.GardenSettings.BudOn;
+            askedLater = false;
+            fullFrame = Curve[Curve.length - 1].time;
+            waited = 0f;
+            lastReal = HutongGames.PlayMaker.FsmTime.RealtimeSinceStartup;
             clipFrames = 0f;
             solidSize = -1f;
 
@@ -126,6 +137,7 @@ namespace Game.Story
                 Finish();
                 return;
             }
+            if (late && !askedLater) WaitLonger();
             float frame = Frame();
             if (frame >= fullFrame)
             {
@@ -138,7 +150,7 @@ namespace Game.Story
             drawn.enabled = shell.enabled;
             shell.forceRenderingOff = true;
 
-            Share = Mathf.Clamp(size.Evaluate(frame), 0.01f, 1f);
+            Share = Mathf.Clamp(Curve.Evaluate(frame), 0.01f, 1f);
             var from = shell.transform;
             float radius = ballRadius * Mathf.Abs(from.lossyScale.x);
             var center = from.TransformPoint(ballCenter);
@@ -158,8 +170,19 @@ namespace Game.Story
             drawnNow = true;
         }
 
-        // The growth clip's frame; ahead of it only if the shake would come first (the clip slowed, or a pause: the shell's
-        // FSM waits in real time).
+        private AnimationCurve Curve => late ? lateSize : size;
+
+        // The shell's own wait gets the bud's seconds on top (this tree's only, once).
+        private void WaitLonger()
+        {
+            if (breaks == null || breaks.ActiveStateName != WaitState) return;
+            askedLater = true;
+            foreach (var action in breaks.Fsm.GetState(WaitState).Actions)
+                if (action is HutongGames.PlayMaker.Actions.Wait wait) { wait.time = new HutongGames.PlayMaker.FsmFloat(wait.time.Value + later); return; }
+        }
+
+        // The growth clip's frame; ahead of it only if the shake would come first (the clip slowed: the shell's FSM waits in
+        // real time, which stands still while the game is paused; so does this clock, or a pause would fill the ball early).
         private float Frame()
         {
             if (clipFrames <= 0f)
@@ -168,7 +191,10 @@ namespace Game.Story
                 if (playing.Length > 0 && playing[0].clip != null) clipFrames = playing[0].clip.length * playing[0].clip.frameRate;
             }
             float byClip = clipFrames > 0f ? tree.GetCurrentAnimatorStateInfo(0).normalizedTime * clipFrames : 0f;
-            float byShake = (HutongGames.PlayMaker.FsmTime.RealtimeSinceStartup - startedAt) / Mathf.Max(1f, shakesAfter - ReadyBefore) * fullFrame;
+            float real = HutongGames.PlayMaker.FsmTime.RealtimeSinceStartup;
+            if (Time.timeScale != 0f) waited += real - lastReal;
+            lastReal = real;
+            float byShake = waited / Mathf.Max(1f, shakesAfter + (late ? later : 0f) - ReadyBefore) * fullFrame;
             return Mathf.Max(byClip, byShake);
         }
 
@@ -182,9 +208,9 @@ namespace Game.Story
         // What's solid keeps to what's drawn (in small steps).
         private void KeepTo(Transform from, Vector3 place)
         {
-            if (Mathf.Abs(Share - solidSize) < 0.02f && (place - solidPlace).sqrMagnitude < 0.0004f) return;
+            // (Measured where the solid ball is now: its bone may have carried it on while the drawn one still sat in the soil.)
+            if (Mathf.Abs(Share - solidSize) < 0.02f && (place - from.TransformPoint(ball.center)).sqrMagnitude < 0.0004f) return;
             solidSize = Share;
-            solidPlace = place;
             ball.radius = ballRadius * Share;
             ball.center = from.InverseTransformPoint(place);
         }

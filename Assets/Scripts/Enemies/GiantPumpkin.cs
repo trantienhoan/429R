@@ -96,7 +96,7 @@ namespace Game.Enemies
         private void Pound(Vector3 hand, Vector3 ground)
         {
             if (poundEffect != null) EffectPool.Play(poundEffect, ground, poundEffectSize);
-            if (!string.IsNullOrEmpty(poundShake) && Time.time >= nextShake)
+            if (!string.IsNullOrEmpty(poundShake) && Time.time >= nextShake && !HutongGames.PlayMaker.Actions.GiantSmash.TreeTakesIt)
             {
                 nextShake = Time.time + 0.3f;
                 SendToPlayerFsm("MainCam", "Info", poundShake);

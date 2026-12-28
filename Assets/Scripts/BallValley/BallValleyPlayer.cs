@@ -127,6 +127,28 @@ namespace Balls
         public float Charge01 => charge01;
         public bool DashReady => Time.time >= dashReadyAt;
 
+        // ---- for the crash lane (Smash Lane, 2026-12-28)
+        /// <summary>The middle of the player's ball, and how it moves (m/s, on the ground); its solid body.</summary>
+        public Vector3 Centre => BodyCentre();
+        public Vector3 Velocity => bodyVel;
+        public Collider BodyCollider => body;
+        public bool Able => placed && !falling && !PlayerDown();
+        /// <summary>A dash is on, which way, how many so far, and falls into a hole.</summary>
+        public bool Dashing => dashing;
+        public Vector3 DashWay { get; private set; }
+        public int Dashes { get; private set; }
+        public int Falls { get; private set; }
+        /// <summary>The next dash is ready this much sooner (seconds).</summary>
+        public void DashSooner(float seconds) => dashReadyAt -= seconds;
+        /// <summary>Dashes at once where the player looks, if a dash is ready.</summary>
+        public bool DashNow()
+        {
+            if (!placed || dashing || !DashReady || falling || PlayerDown() || GateExit.Running || (launch != null && launch.Flying)) return false;
+            StartCoroutine(Dash());
+            ResetCharge();
+            return true;
+        }
+
         private BallValleyStage stage;
         private BallValleyGate gate;
         private BallPlayer vr;
@@ -517,6 +539,8 @@ namespace Balls
             dashReadyAt = Time.time + dashCooldown;
             ScriptedMoveVignette.Begin(this);   // the comfort vignette closes in while it carries the player (their level; Off = none)
             var dir = GazeFlat();
+            DashWay = dir;
+            Dashes++;
             var start = HeadFloor();
             Sfx.Play(Sfx.Sound.Launch, start, 0.8f);
             Gfx.Puff(start + Vector3.up * 0.2f, new Color(0.9f, 0.85f, 0.75f, 0.7f), 12, 1.2f, 4f);
@@ -668,6 +692,7 @@ namespace Balls
         private IEnumerator FallIn()
         {
             falling = true;
+            Falls++;
             if (launch != null) launch.Stop();
             Hold(true);
             var fade = HeadsetFade.Find();

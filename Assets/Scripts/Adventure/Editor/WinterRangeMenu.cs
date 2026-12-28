@@ -95,7 +95,7 @@ namespace Game.EditorTools
             var wrap = AssetDatabase.LoadAssetAtPath<Material>(Xmas + "Materials/Xmas_Present_Mat.mat");
             var wood = AssetDatabase.LoadAssetAtPath<GameObject>(House + "House_Wood_Box.prefab")?.GetComponentInChildren<MeshRenderer>()?.sharedMaterial;
             var c = set.christmas;
-            if (c.boxes.Length == 0) c.boxes = new[] { Worn("Range_Present", "Present_Box", wrap, report) }.Where(b => b != null).ToArray();
+            c.boxes = Presents(c.boxes, wrap, report);
             if (c.block == null) c.block = block;
             Look(ref c.post, Xmas + "Decor/Xmas_Candy_Cane.prefab", report);
             if (c.beam == null) c.beam = block;
@@ -549,6 +549,40 @@ namespace Game.EditorTools
             int cut = path.LastIndexOf('/');
             Directory(path.Substring(0, cut));
             AssetDatabase.CreateFolder(path.Substring(0, cut), path.Substring(cut + 1));
+        }
+
+        // The present's model holds the same box in five colours, all in one place: a prefab for each colour, and the piles take them
+        // in turn (the second place in the list never comes in the two piles: white, it's hard to see on snow). What was picked by
+        // hand stays.
+        private static GameObject[] Presents(GameObject[] have, Material mat, StringBuilder report)
+        {
+            const string first = "Range_Present", box = "Present_Box";
+            if (have.Length > 1 || (have.Length == 1 && (have[0] == null || have[0].name != first))) return have;
+            var from = Prefab(Xmas + "Models/" + box + ".fbx", report);
+            if (from == null || mat == null) return have;
+            var made = new List<GameObject>();
+            foreach (string colour in new[] { "", "_White", "_Blue", "_Gold", "_Green" })
+            {
+                string path = $"{Folder}/{first}{colour}.prefab";
+                var old = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (old == null || old.GetComponentsInChildren<MeshFilter>(true).Length != 1)
+                {
+                    var go = Object.Instantiate(from);
+                    go.name = first + colour;
+                    foreach (var f in go.GetComponentsInChildren<MeshFilter>()) if (f.name != box + colour) Object.DestroyImmediate(f.gameObject);
+                    var r = go.GetComponentInChildren<MeshRenderer>();
+                    if (r != null)
+                    {
+                        r.sharedMaterials = r.sharedMaterials.Select(_ => mat).ToArray();
+                        old = PrefabUtility.SaveAsPrefabAsset(go, path);
+                    }
+                    else report.AppendLine($"  MISSING {box}{colour} in {box}.fbx");
+                    Object.DestroyImmediate(go);
+                }
+                if (old != null) made.Add(old);
+            }
+            report.AppendLine($"  the piles' presents: {made.Count} colours, each by itself");
+            return made.ToArray();
         }
 
         private static GameObject Prefab(string path, StringBuilder report)

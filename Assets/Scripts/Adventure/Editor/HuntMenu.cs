@@ -41,6 +41,12 @@ namespace Game.EditorTools
         public static void Hunt() => Flip("Midnight Reading (off: never among the hats)", s => s.hunt.on = !s.hunt.on);
         [MenuItem(Root + "On or Off: Living Room Boxing Terms", false, 82)]
         public static void Box() => Flip("the Living Room bonus's boxing terms", s => s.box.on = !s.box.on);
+        [MenuItem(Root + "On or Off: Living Room Boxing, Hard's Counter Rule", false, 82)]
+        public static void HardCounters() => Flip("the Living Room bonus's Hard counter rule (off: a head hit counts double whenever he's open)", s => s.box.hardCounters = !s.box.hardCounters);
+        [MenuItem(Root + "On or Off: Living Room Boxing, Expert's K.O. On Five Knockdowns", false, 82)]
+        public static void ExpertStops() => Flip("the Living Room bonus's K.O. on so many knockdowns in all, Expert only (off: only three in one round)", s => s.box.expertStops = !s.box.expertStops);
+        [MenuItem(Root + "On or Off: Living Room Boxing, Fewer Candies After 120", false, 82)]
+        public static void FewerCandies() => Flip("the Living Room bonus's smaller payout (off: every earned candy, as before)", s => s.box.fewerCandies = !s.box.fewerCandies);
         [MenuItem(Root + "On or Off: Rooftop Gates Open Sooner After A Win", false, 84)]
         public static void Roof() => Flip("the rooftop's gates sooner after a win", s => s.bigger.roof = !s.bigger.roof);
         [MenuItem(Root + "On or Off: Bigger Challenges After A Win", false, 83)]
@@ -68,14 +74,16 @@ namespace Game.EditorTools
          MenuItem(Root + "Next (Play Mode)/Playroom: Paint Panic", true)]
         private static bool InPlay() => Application.isPlaying;
 
-        private static void Next(string id)
+        internal static void Next(string id)
         {
             string room = id.Substring(0, id.IndexOf('.'));
+            // (Also one that's switched off.)
+            HuntSettings.Trying = id;
             AdventureRun.SetVariant(room, id);
             Debug.Log(Tag + $"the next {room} of this run is {id}.");
         }
 
-        private static void Flip(string what, System.Func<HuntSettings, bool> change)
+        internal static void Flip(string what, System.Func<HuntSettings, bool> change)
         {
             var set = AssetDatabase.LoadAssetAtPath<HuntSettings>(AssetPath);
             if (set == null) { Debug.LogWarning(Tag + "no settings yet: Set Up first."); return; }
@@ -84,7 +92,7 @@ namespace Game.EditorTools
             Debug.Log(Tag + what + (now ? ": ON." : ": OFF."));
         }
 
-        private static void Keep(Object asset)
+        internal static void Keep(Object asset)
         {
             EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssetIfDirty(asset);
@@ -204,7 +212,7 @@ namespace Game.EditorTools
             return layout;
         }
 
-        private static GameObject Find(string folder, string name, List<string> report)
+        internal static GameObject Find(string folder, string name, List<string> report)
         {
             foreach (var guid in AssetDatabase.FindAssets($"{name} t:Prefab", new[] { folder }))
             {

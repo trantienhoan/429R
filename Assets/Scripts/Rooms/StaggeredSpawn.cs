@@ -41,8 +41,12 @@ namespace Game.Rooms
             LowFirst = false;
         }
 
+        /// <summary>It's still making its things.</summary>
+        public bool Filling { get; private set; }
+
         private void OnEnable()
         {
+            Filling = true;
             StartCoroutine(LetGo());
         }
 
@@ -75,6 +79,7 @@ namespace Game.Rooms
                 }
                 yield return null;
             }
+            Filling = false;
         }
 
         private static float Height(GameObject point) => point != null ? Mathf.Round(point.transform.position.y * 10f) : 0f;

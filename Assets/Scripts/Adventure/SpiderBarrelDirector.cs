@@ -19,11 +19,13 @@ namespace Game.Adventure
     /// in its fight for it to wake, and the one dizzy spider that's in it. One try a room, two a run, never two rooms in a
     /// row. The spider is an extra: the wave, the bonus and the seed don't count it. The room over, the player dead or the
     /// run gone: everything is called off first of all (Leave). Off (Adventure Settings, Spider Barrels): it isn't there.
+    /// Since 2026-12-28 they come as packs instead (Packs, on: Spider Barrel Director.Packs); this file is what both use, and
+    /// the single barrel as it was (Packs off).
     /// </summary>
     [DisallowMultipleComponent]
-    public class SpiderBarrelDirector : MonoBehaviour
+    public partial class SpiderBarrelDirector : MonoBehaviour
     {
-        public enum Step { Off, Room, Fight, Window, Awake, Out, Over }
+        public enum Step { Off, Room, Fight, Window, Awake, Out, Over, Quiet, Hint }
 
         private const float Tick = 0.1f, CatchSeconds = 5f, FootRoom = 0.42f, SpotStep = 0.85f, SpiderRadius = 0.21f, PiecesSeconds = 0.7f, PiecesRadius = 0.42f, PiecesSpeed = 1.9f;
         private const string PieceName = "Wood_Barrel_Drop";
@@ -82,6 +84,9 @@ namespace Game.Adventure
         {
             Instance = null;
             ForceNext = false;
+            ForcePack = Pack.None;
+            ShowCorners = false;
+            Told.Clear();
             ForgetRun();
         }
 
@@ -111,11 +116,16 @@ namespace Game.Adventure
             PlayerEvents.Died -= OnPlayerDied;
             AdventureRun.Reloaded -= OnReloaded;
             Leave("switched off");
+            ClearExtras();
             if (Instance == this) Instance = null;
         }
 
         private void OnPlayerDied(bool _) => Leave("the player died");
-        private void OnReloaded() => Leave("the run was loaded again");
+        private void OnReloaded()
+        {
+            Leave("the run was loaded again");
+            ClearExtras();
+        }
 
         // ------------------------------------------------------------------------------------------------ a room
 
@@ -125,6 +135,7 @@ namespace Game.Adventure
             Leave("a new room");
             if (own != null) Destroy(own);
             own = null;
+            ClearExtras();
             set = AdventureSettings.I.spiderBarrels;
             if (set == null || !set.on || variant == null) return;
             if (run != AdventureRun.Id)
@@ -134,6 +145,11 @@ namespace Game.Adventure
             }
             room = newRoom;
             roomIndex = System.Array.IndexOf(RoomPlan.Rooms, newRoom);
+            if (set.packs.on)
+            {
+                EnterPack(variant, holderName, managerName);
+                return;
+            }
             string no = NotHere(variant);
             if (no != null)
             {
@@ -148,6 +164,18 @@ namespace Game.Adventure
                 Say($"{variant.id}: rolled {roll:F2} of {set.chance:F2}, none this run.");
                 return;
             }
+            if (!FindRoom(variant.id, holderName, managerName)) return;
+            points.Clear();
+            foreach (var fsm in holder.GetComponentsInChildren<PlayMakerFSM>(true)) points.Add(fsm);
+            spot = null;
+            foreach (var s in set.spots) if (s.variant == variant.id) spot = s;
+            setAt = -1f;
+            Go(Step.Room, $"rolled {roll:F2}{(forced ? " (forced)" : "")}, waits for its fight");
+        }
+
+        // The room's own things: its set, its enemy manager and the player.
+        private bool FindRoom(string id, string holderName, string managerName)
+        {
             holder = stages.transform.Find(holderName);
             var managers = stages.transform.parent != null ? stages.transform.parent.Find(managerName) : null;
             manager = null;
@@ -157,19 +185,14 @@ namespace Game.Adventure
             player = FindAnyObjectByType<XROrigin>();
             if (holder == null || manager == null || player == null || player.Camera == null)
             {
-                Debug.LogError($"[Spider Barrel] {variant.id}: no {(holder == null ? holderName : manager == null ? managerName : "player")}, so none.");
-                return;
+                Debug.LogError($"[Spider Barrel] {id}: no {(holder == null ? holderName : manager == null ? managerName : "player")}, so none.");
+                return false;
             }
             // (-EnemyManager 1 fights in Enemy1 - Wait.)
             fight = "Enemy" + managerName.Substring(managerName.Length - 1) + " - Wait";
-            points.Clear();
-            foreach (var fsm in holder.GetComponentsInChildren<PlayMakerFSM>(true)) points.Add(fsm);
-            spot = null;
-            foreach (var s in set.spots) if (s.variant == variant.id) spot = s;
-            setAt = -1f;
             waveCount = manager.FsmVariables.FindFsmInt("numberOfEnemies");
             waveSize = manager.FsmVariables.FindFsmInt("waveSize");
-            Go(Step.Room, $"rolled {roll:F2}{(forced ? " (forced)" : "")}, waits for its fight");
+            return true;
         }
 
         private string NotHere(AdventureSettings.Variant variant)
@@ -190,24 +213,29 @@ namespace Game.Adventure
         public void Leave(string why)
         {
             ticket++;
+            if (packed) LeavePack();
             if (Charge != null)
             {
                 Charge.Broke -= OnBroke;
                 Charge.CallOff(true);
                 Charge = null;
             }
-            if (Spider != null)
-            {
-                if (set != null && set.puff != null && Spider.gameObject.activeInHierarchy)
-                    Destroy(Instantiate(set.puff, Spider.transform.position + Vector3.up * 0.15f, Quaternion.identity), 4f);
-                Game.VFX.StunStars.Hide(Spider.transform);
-                Destroy(Spider.gameObject);
-                Spider = null;
-            }
+            TakeAway(Spider);
+            Spider = null;
             props.Clear();
             points.Clear();
             chosen = null;
             if (Now != Step.Off) Go(Step.Off, why);
+        }
+
+        // In a puff: no kill, no loot.
+        private void TakeAway(SpiderBrain spider)
+        {
+            if (spider == null) return;
+            if (set != null && set.puff != null && spider.gameObject.activeInHierarchy)
+                Destroy(Instantiate(set.puff, spider.transform.position + Vector3.up * 0.15f, Quaternion.identity), 4f);
+            Game.VFX.StunStars.Hide(spider.transform);
+            Destroy(spider.gameObject);
         }
 
         // ------------------------------------------------------------------------------------------------ frame by frame
@@ -216,6 +244,11 @@ namespace Game.Adventure
         {
             if (Now == Step.Off || Now == Step.Over || Time.time < nextTick) return;
             nextTick = Time.time + Tick;
+            if (packed)
+            {
+                PackTick();
+                return;
+            }
             switch (Now)
             {
                 case Step.Room: InRoom(); break;
@@ -405,10 +438,13 @@ namespace Game.Adventure
         }
 
         // What can't change in a few seconds.
-        private string Unfit(Prop p)
+        private string Unfit(Prop p) => p.touched ? "touched" : Standing(p);
+
+        // Nobody's hand on it, upright, on the floor, with room for its feet and nothing on it.
+        private string Standing(Prop p)
         {
             var t = p.go.transform;
-            if (p.touched || HeldThings.InUse(p.grab)) return "touched";
+            if (HeldThings.InUse(p.grab)) return "touched";
             if (KnightArmorHider.Instance != null && KnightArmorHider.Instance.Hides(p.hits)) return "hides armor";
             if (t.up.y < 0.97f) return "not upright";
             if (p.body.linearVelocity.sqrMagnitude > 0.01f) return "not settled";
@@ -417,7 +453,7 @@ namespace Game.Adventure
             float half = box.size.x * 0.5f * t.lossyScale.x, tall = box.size.y * t.lossyScale.y;
             // Room for its feet all round, and nothing on it.
             if (Touches(new Vector3(t.position.x, floor + 0.24f, t.position.z), new Vector3(half + 0.1f, 0.12f, half + 0.1f), t, true)) return "something at its feet";
-            if (Touches(new Vector3(t.position.x, floor + tall + 0.12f, t.position.z), new Vector3(half * 0.8f, 0.08f, half * 0.8f), t, false)) return "something on it";
+            if (Touches(new Vector3(t.position.x, floor + tall + 0.12f, t.position.z), new Vector3(half * 0.8f, 0.08f, half * 0.8f), t, packed)) return "something on it";
             if (FallEdge.Covers(t.position)) return "over the edge";
             return null;
         }
@@ -454,7 +490,7 @@ namespace Game.Adventure
             if (chosen.go == null || Charge == null || Charge.InHandOrBroken) { GiveUp("a hand had it first"); return; }
             Watch();
             if (chosen.touched) { GiveUp("it was moved or hit first"); return; }
-            string no = Unfair();
+            string no = Fighting || Game.Saving.Checkpoints.IsDying || Time.timeScale <= 0f ? Unfair(chosen, Charge) : "no bug about";
             if (no != null)
             {
                 Why = no;
@@ -470,21 +506,20 @@ namespace Game.Adventure
         }
 
         // What must be so in this very moment. Null: fair.
-        private string Unfair()
+        private string Unfair(Prop p, SpiderBarrelCharge charge)
         {
             if (Game.Saving.Checkpoints.IsDying || Time.timeScale <= 0f) return "the player isn't playing";
-            if (!Fighting) return "no bug about";
-            var barrel = chosen.go.transform;
+            var barrel = p.go.transform;
             Vector3 head = player.Camera.transform.position, to = Flat(barrel.position - head, false);
             float far = to.magnitude;
             if (far < set.distance.x || far > set.distance.y) return $"{far:F1} m away";
             if (Vector3.Angle(Flat(player.Camera.transform.forward), to) > set.viewAngle) return "out of view";
             if (SpiderBrain.AnyStrikingNear(head, 2f)) return "a bug is on the player";
             if (!Sees(head, barrel)) return "something in between";
-            float clear = Charge.ClearLane(-to.normalized, Mathf.Min(set.clearLane, far - 0.5f), out string ends);
+            float clear = charge.ClearLane(-to.normalized, Mathf.Min(set.clearLane, far - 0.5f), out string ends);
             if (clear < Mathf.Min(set.clearLane, far - 0.5f) - 0.01f) return $"only {clear:F1} m to {ends}";
             Vector3 lands = barrel.position - to.normalized * 0.6f;
-            if (!NavMesh.SamplePosition(lands, out var start, 0.4f, Charge.Walk) || !Reaches(start.position)) return "no way for a spider";
+            if (!NavMesh.SamplePosition(lands, out var start, 0.4f, charge.Walk) || !Reaches(start.position, barrel.position.y, charge.Walk)) return "no way for a spider";
             return null;
         }
 
@@ -506,14 +541,15 @@ namespace Game.Adventure
             return true;
         }
 
-        private bool Reaches(Vector3 from)
+        // A spider can walk from there to the player (floor: the height of the floor they're on).
+        private bool Reaches(Vector3 from, float floor, NavMeshQueryFilter walk)
         {
             path ??= new NavMeshPath();
-            return NavMesh.SamplePosition(PlayerFloor, out var there, 1.5f, Charge.Walk) &&
-                   NavMesh.CalculatePath(from, there.position, Charge.Walk, path) && path.status == NavMeshPathStatus.PathComplete;
+            Vector3 feet = player.Camera.transform.position;
+            feet.y = floor;
+            return NavMesh.SamplePosition(feet, out var there, 1.5f, walk) &&
+                   NavMesh.CalculatePath(from, there.position, walk, path) && path.status == NavMeshPathStatus.PathComplete;
         }
-
-        private Vector3 PlayerFloor => new(player.Camera.transform.position.x, chosen != null && chosen.go != null ? chosen.go.transform.position.y : 0f, player.Camera.transform.position.z);
 
         // Awake: the last bug of the wave dead, it folds away again, or trips if it's running already.
         private void WatchBarrel()
@@ -610,16 +646,17 @@ namespace Game.Adventure
                     4 => barrel.LastSafe,
                     _ => barrel.LastSafe - way * 0.4f,
                 };
-                if (Good(spotNow, barrel, out at)) return true;
+                if (Good(spotNow, barrel.transform, barrel.transform.position, barrel.FloorY, barrel.Walk, out at)) return true;
             }
             at = default;
             return false;
         }
 
-        private bool Good(Vector3 spotNow, SpiderBarrelCharge barrel, out Vector3 at)
+        // Broken: where the barrel was as it broke.
+        private bool Good(Vector3 spotNow, Transform barrel, Vector3 broken, float floor, NavMeshQueryFilter walk, out Vector3 at)
         {
             at = default;
-            if (!NavMesh.SamplePosition(spotNow, out var hit, 0.3f, barrel.Walk) || Mathf.Abs(hit.position.y - barrel.FloorY) > 0.25f) return false;
+            if (!NavMesh.SamplePosition(spotNow, out var hit, 0.3f, walk) || Mathf.Abs(hit.position.y - floor) > 0.25f) return false;
             at = hit.position;
             Vector3 head = player.Camera.transform.position;
             if (Flat(at - head, false).magnitude < 0.55f || FallEdge.Covers(at)) return false;
@@ -628,28 +665,19 @@ namespace Game.Adventure
             for (int i = 0; i < count; i++)
             {
                 var c = near[i];
-                if (c.transform.IsChildOf(barrel.transform) || c.transform.IsChildOf(player.transform)) continue;
+                if (c.transform.IsChildOf(barrel) || c.transform.IsChildOf(player.transform)) continue;
                 if (c.attachedRigidbody != null) continue;
                 return false;
             }
             // No wall between it and where the barrel was.
-            Vector3 from = new(barrel.transform.position.x, barrel.FloorY + 0.3f, barrel.transform.position.z), over = at + Vector3.up * 0.3f - from;
+            Vector3 from = new(broken.x, floor + 0.3f, broken.z), over = at + Vector3.up * 0.3f - from;
             if (over.magnitude > 0.05f)
             {
                 count = Physics.RaycastNonAlloc(from, over.normalized, seen, over.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count; i++)
                     if (seen[i].rigidbody == null && !seen[i].collider.transform.IsChildOf(player.transform)) return false;
             }
-            return Reaches(at, barrel);
-        }
-
-        private bool Reaches(Vector3 from, SpiderBarrelCharge barrel)
-        {
-            path ??= new NavMeshPath();
-            Vector3 feet = player.Camera.transform.position;
-            feet.y = barrel.FloorY;
-            return NavMesh.SamplePosition(feet, out var there, 1.5f, barrel.Walk) &&
-                   NavMesh.CalculatePath(from, there.position, barrel.Walk, path) && path.status == NavMeshPathStatus.PathComplete;
+            return Reaches(at, floor, walk);
         }
 
         // ------------------------------------------------------------------------------------------------
@@ -683,11 +711,21 @@ namespace Game.Adventure
         }
 
         [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
-        private static void Say(string what) => Debug.Log("[Spider Barrel] " + what);
+        private static void Say(string what)
+        {
+            Debug.Log("[Spider Barrel] " + what);
+            if (Told.Count > 300) Told.RemoveAt(0);
+            Told.Add($"{Time.time:F2} {what}");
+        }
 
 #if UNITY_EDITOR
         private void OnDrawGizmos()
         {
+            if (packed)
+            {
+                DrawPack();
+                return;
+            }
             foreach (var p in props)
             {
                 if (p.go == null) continue;

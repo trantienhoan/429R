@@ -8,6 +8,8 @@
 - [Knight's Arsenal – the game itself](429-Knights-Arsenal-Game.md) · In the game since 2026-12-27, headset test left: [progress](../../docs/429-arsenal-and-grips-progress.md) · [Results and questions for GPT](429-Knights-Arsenal-for-GPT.md) · [First balance pass](429-Arsenal-Balance-Pass-1.md), built 2026-12-27: [what came of it, and slimes from every side and the sky](429-Arsenal-Balance-Pass-1-Results.md)
 - [Knight's Arsenal – Gate 1 unlock and legendary weapon grips](429-Arsenal-and-Grips.md) · Grips in the game and the unlock built since 2026-12-27; headset test left: [progress](../../docs/429-arsenal-and-grips-progress.md)
 - [Knight's Endurance – permanent walking speed from the Back Road](429-Knight-Endurance.md) · In the game since 2026-12-27, headset test left: [progress](../../docs/429-knight-endurance-progress.md)
+- [The Last Tower](429-Gate1-Last-Tower.md) and [its skills and hordes](429-Tower-Skills-and-Hordes.md) · Written 2026-12-28, switched off, tests not finished: [continue here](../../docs/429-last-tower-progress.md)
+- [Gate 2 pressure and Gate 3 smash](429-Gate2-Pressure-and-Gate3-Smash.md) · Two trials built 2026-12-28, both off until the headset comparison: [progress](../../docs/429-gate2-gate3-trials-progress.md)
 - [Defence I–III rebalance after a victory](429-Defence-Rebalance.md) — enemy stats, tactics, room rewards and boss phases
 
 - [Final boss balance and sword pickup](429-Final-Boss-Balance.md) · In the game since 2026-12-27, headset test left: [progress](../../docs/429-final-boss-balance-progress.md) · [Private playtest notes](429-Playtest-2026-12-26-for-GPT.md)
@@ -16,7 +18,7 @@
 
 - [Back Road – language-free Riddle Gates](429-Runner-Riddle-Gates.md)
 
-- [Spider Barrels – charge, smash and stunned spider](429-Spider-Barrels.md) (implementation plan)
+- [Spider Barrels – charge, smash and stunned spider](429-Spider-Barrels.md) (implementation plan) · Since 2026-12-28 they come in groups: [The barrels in the corner](429-Spider-Barrel-Packs.md), built in two rooms, headset test left: [progress](../../docs/429-spider-barrel-packs-progress.md)
 
 - [Green Path • Cloud fishing and faster travel](429-Green-Path-Cloud-Fishing.md): built 2026-12-25, tested in the Editor, headset test left
 

@@ -89,6 +89,8 @@ namespace Game.EditorTools
                     Breakable("Break_Tree", "Assets/Themes/Christmas/Decor/Xmas_Small_Tree.prefab", null, 0.85f, "Snowman_Punch_Cartoon_Small", report),
                     Breakable("Break_Parcel", "Assets/Themes/Christmas/Models/Present_Box.fbx", "Assets/Themes/Christmas/Materials/Xmas_Present_Mat.mat", 0.42f, "wood_furniture_break_1", report),
                 }.Where(d => d != null).ToArray();
+            foreach (var d in b.decor) if (d != null && d.name == "Break_Parcel") OneColour(d, "Assets/Themes/Christmas/Models/Present_Box.fbx", "Present_Box", report);
+            if (b.decorCloud == null) b.decorCloud = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bowling/Kit/SlimeBowl_Kit_Cloud_Puff.prefab");
             if (b.decorHalloween.Length == 0)
                 b.decorHalloween = new[]
                 {
@@ -397,6 +399,30 @@ namespace Game.EditorTools
             if (clip != null) sounds.GetArrayElementAtIndex(0).objectReferenceValue = clip;
             decor.ApplyModifiedPropertiesWithoutUndo();
             return Save(go, report);
+        }
+
+        // Its model holds the same thing in several colours, all in one place (the present: five). Only the first stays, and it takes
+        // one of the colours by chance as it appears, as the present boxes in the rooms do.
+        private static void OneColour(GameObject prefab, string model, string first, StringBuilder report)
+        {
+            var looks = AssetDatabase.LoadAllAssetsAtPath(model).OfType<Mesh>().Where(m => m.name.StartsWith(first))
+                .OrderBy(m => m.name == first ? 0 : 1).ThenBy(m => m.name, StringComparer.Ordinal).ToArray();
+            if (looks.Length < 2 || looks[0].name != first) return;
+            string path = AssetDatabase.GetAssetPath(prefab);
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var shown = root.GetComponentsInChildren<MeshFilter>(true).Where(f => looks.Contains(f.sharedMesh)).ToArray();
+                var stays = shown.FirstOrDefault(f => f.sharedMesh == looks[0]);
+                if (stays == null || (shown.Length == 1 && root.GetComponent<Game.Themes.ThemeRandomLook>() != null)) return;
+                foreach (var f in shown) if (f != stays) Object.DestroyImmediate(f.gameObject);
+                if (!root.TryGetComponent(out Game.Themes.ThemeRandomLook picker)) picker = root.AddComponent<Game.Themes.ThemeRandomLook>();
+                picker.group = prefab.name;
+                picker.parts = new[] { new Game.Themes.ThemeRandomLook.Part { filter = stays, looks = looks } };
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                report.AppendLine($"  {prefab.name}: one of {looks.Length} colours, not all of them in one place");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
         // Behind the hole, looking over it (+Z is into the valley).

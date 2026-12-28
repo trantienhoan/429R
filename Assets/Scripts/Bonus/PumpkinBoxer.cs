@@ -985,7 +985,7 @@ namespace Game.Bonus
         private bool dashing;
         // The meters' words, and what they were made from (see Meters).
         private string meters = "";
-        private (int all, int left, int ko, int downs, int of, bool white, Color lit) metersFrom = (-1, 0, 0, 0, 0, false, default);
+        private (int all, int left, int ko, int downs, int of, int inAll, int ofAll, bool white, Color lit) metersFrom = (-1, 0, 0, 0, 0, 0, 0, false, default);
         private const int KoBars = 10;
         // The Boxing Gate's knobs (see Size Times, Knock Share, Daze Times, Glow Colour).
         private float sizeTimes = 1f, knockShare = 1f, dazeTimes = 1f;
@@ -1400,22 +1400,24 @@ namespace Game.Bonus
         /// <summary>
         /// Two lines for the board over it: STAMINA, a bar for each punch it has left (the used ones dim; white while it's
         /// winded), and KO, filling up to its next knockdown (Daze of Knockdown Daze; empty again once it's down), with
-        /// the knockdowns beside it when more than one counts ("DOWN 1/3"). Made again only when something in it changes.
+        /// the knockdowns beside it when more than one counts ("DOWN 1/3"), and those of all the rounds when they may end it
+        /// too ("ALL 4/5"). Made again only when something in it changes.
         /// </summary>
-        public string Meters(Color lit, int downs, int downsToEnd)
+        public string Meters(Color lit, int downs, int downsToEnd, int inAll = 0, int inAllToEnd = 0)
         {
             int all = StaminaMax;
             int left = Mathf.Clamp(Mathf.FloorToInt(breath + 0.01f), 0, all);
             float share = Mathf.Clamp01(daze / Mathf.Max(0.01f, KnockdownDaze));
             // (A first hit shows; full only as it goes down.)
             int ko = share <= 0f ? 0 : Mathf.Clamp(Mathf.FloorToInt(share * KoBars + 0.01f), 1, KoBars);
-            var from = (all, left, ko, downs, downsToEnd, winded, lit);
+            var from = (all, left, ko, downs, downsToEnd, inAll, inAllToEnd, winded, lit);
             if (from.Equals(metersFrom)) return meters;
             metersFrom = from;
             string line = "";
             if (all > 0) line = "\n" + BarLine("STAMINA", ColorUtility.ToHtmlStringRGB(winded ? Color.white : lit), left, all);
             line += "\n" + BarLine("KO", "FFD240", ko, KoBars);
             if (downsToEnd > 1) line += "  <size=70%>DOWN " + downs + "/" + downsToEnd + "</size>";
+            if (inAllToEnd > 1) line += "  <size=70%>ALL " + inAll + "/" + inAllToEnd + "</size>";
             return meters = line;
         }
 
@@ -1528,6 +1530,8 @@ namespace Game.Bonus
             counters = Read(style.counters);
             breath = StaminaMax;
             winded = false;
+            // (The club's Expert trial shapes it again, see .Pressure.)
+            pressedMinute = 0;
             ResetGuard();
             ClearTricks();
         }
@@ -1681,6 +1685,7 @@ namespace Game.Bonus
                 mode = Mode.Guard;
                 nextActionAt = Time.time + 0.3f;
             }
+            PressureTick();
             Defend(e);
             ReadPlayer(e);
             if (mode == Mode.Guard && Time.time >= nextFeintAt) Feint(e);
@@ -2861,7 +2866,7 @@ namespace Game.Bonus
             if (!quickNext && forcedNext == null && Pick(style.gapCounter, round - 1, 0f) > 0f && PlayerBusy())
             {
                 bool justPunched = Time.time - lastFistAt <= 0.15f;
-                if (!justPunched && (gapWaitSince < 0f || Time.time - gapWaitSince < 1.2f))
+                if (!justPunched && (gapWaitSince < 0f || Time.time - gapWaitSince < GapWait))
                 {
                     if (gapWaitSince < 0f) gapWaitSince = Time.time;
                     nextActionAt = Time.time + 0.02f;
@@ -2993,7 +2998,7 @@ namespace Game.Bonus
                 rangeWant = -(style.stepIn + (over ? Lunge : 0f)) * sizeTimes;
                 stepping = true;
                 StepIns++;
-                float most = counter ? 0.15f : 0.3f;
+                float most = counter ? 0.15f : StepMost;
                 for (float t = 0f; t < most && fighting && mode == Mode.Guard; t += Time.deltaTime)
                 {
                     if (t >= 0.1f && Mathf.Abs(range - rangeWant) < 0.02f && footGap < 0.06f) break;
@@ -3017,6 +3022,8 @@ namespace Game.Bonus
                 // turned away from it (past 75 degrees; a side attack, meant to be off their front, past 90): the rest is
                 // dropped.
                 if (!fighting || mode != Mode.Guard || Mathf.Abs(bearingNow) > (side ? 90f : 75f)) break;
+                // (The club's Expert trial: enough of them landed in a row.)
+                if (thrown > 0 && Mercy()) break;
                 var move = list[i].move;
                 int hand = list[i].hand;
                 var g = hand < 0 ? gloves[0] : hand > 0 ? gloves[1] : move == Move.Haymaker ? gloves[1] :
@@ -3054,9 +3061,10 @@ namespace Game.Bonus
                 }
                 // (Driven from here, so stopping the attack stops the punch too.)
                 int landedBeforePunch = Landed;
+                moreToCome = i < list.Count - 1;
                 var punch = snap
                     ? Punch(move, g, Mathf.Max(ShortestSnap, style.snapWindUp * quick), false, true)
-                    : Punch(move, g, Mathf.Max(ShortestWindUp, w * quick), overThis, false, power);
+                    : Punch(move, g, Mathf.Max(thrown > 0 ? ShortestFollow : ShortestWindUp, w * quick), overThis, false, power);
                 while (punch.MoveNext()) yield return punch.Current;
                 thrown++;
                 if (mode != Mode.Guard) break;
@@ -3099,7 +3107,7 @@ namespace Game.Bonus
                 }
                 var between = Pick(style.gap, r, new Vector2(1f, 2f));
                 // Broke the player's guard: it presses on at once.
-                float wait = pressed ? 0.35f : Random.Range(between.x, Mathf.Max(between.x, between.y)) * quick;
+                float wait = pressed ? 0.35f : Random.Range(between.x, Mathf.Max(between.x, between.y)) * quick * WaitTimes;
                 if (Mood == Temper.Defensive) wait *= 2f;
                 else if (Mood == Temper.Aggressive) wait *= 0.6f;
                 nextActionAt = Mathf.Max(nextActionAt, Time.time + wait);
@@ -3386,7 +3394,8 @@ namespace Game.Bonus
                     g.pos += Random.insideUnitSphere * (0.012f * k * scale);
                     g.size = Mathf.Lerp(1f, haymakerGloveSize, k);
                 }
-                g.glow = k * k * (move == Move.Haymaker ? 1.5f : over ? 1.3f : 1f);
+                // (The club's Expert trial: this one comes whatever hits him, so it glows more.)
+                g.glow = k * k * (move == Move.Haymaker ? 1.5f : over || ComesThrough ? 1.3f : 1f);
                 yield return null;
             }
 
@@ -3564,6 +3573,7 @@ namespace Game.Bonus
             // Over-committed and it didn't land: it stumbles on past its punch, open longer.
             bool stumbled = over && outcome != Outcome.Hit;
             if (stumbled) openFor = Mathf.Max(openFor, outcome == Outcome.Dodged ? style.stumbleSeconds : style.stumbleSeconds * 0.8f);
+            openFor = outcome == Outcome.Parried ? openFor * ParryTimes : OpenAfter(openFor, stumbled || spun || move == Move.Haymaker);
             if (openFor > 0f)
             {
                 Open(openFor, stars);
@@ -3576,6 +3586,7 @@ namespace Game.Bonus
                     pressOn = false;
                 }
             }
+            RecoveryBegins(outcome);
             overPunch = false;
             // Each punch costs it one of its stamina, a dodged one two (missing tires it), an over-committed miss one more.
             Tire((outcome == Outcome.Dodged ? 2f : 1f) + (stumbled ? 1f : 0f));
@@ -3702,7 +3713,7 @@ namespace Game.Bonus
         {
             mode = Mode.Open;
             modeUntil = Time.time + seconds;
-            nextActionAt = modeUntil + 0.35f;
+            nextActionAt = modeUntil + AfterOpen;
             foreach (var g in gloves) if (g != null) g.blockUntil = 0f;
             if (!withStars) return;
             ShowStars(seconds);
@@ -3813,10 +3824,12 @@ namespace Game.Bonus
                         bool guarding = g != null && !g.free && !g.broken &&
                                         (blocking || mode == Mode.Guard || mode == Mode.Recover || mode == Mode.WindUp || mode == Mode.Throw);
                         bool broke = guarding && HitGuard(g, s, direction, p.Flying);
-                        if (blocking && !broke) MaybeCounter();
+                        if (blocking && !broke) AfterBlock(at);
+                        Aimed(at);
                         return;
                     }
-                    if (blocking) MaybeCounter();
+                    if (blocking) AfterBlock(at);
+                    Aimed(at);
                     // (A flying fist never knocks its guard apart.)
                     if (!p.Flying && p.Speed >= guardBreakSpeed && (mode == Mode.Guard || mode == Mode.Recover) && g != null && !g.free)
                     {
@@ -3845,8 +3858,10 @@ namespace Game.Bonus
                     }
                     // (Winded, a head hit is a plain one once the opening it was in is over: its rest is the player's
                     // breather, not a jackpot. Caught stepping in to punch: a counter.)
-                    // (The Living Room bonus's Expert: only his wind-up, his punch, or right after a parry. See .LivingRoom.)
+                    // (The Living Room bonus's Hard and Expert: only his wind-up, his punch, or right after a parry; on Hard
+                    // also the first one as his punch ends. See .LivingRoom.)
                     bool counter = CounterNow();
+                    if (scoring && counter) SpendRecovery();
                     KnockHead(direction, at, s, scoring && counter ? counterHarder : 1f);
                     HeadPunched?.Invoke(new HeadPunch(direction, at, s, scoring && counter));
                     if (hit.jiggle != null) hit.jiggle.Hit(Mathf.Lerp(1f, 1.8f, s), by);
@@ -3867,12 +3882,12 @@ namespace Game.Bonus
                     }
                     if (slipping) slipHit = true;
                     if (!scoring) return;
-                    if (mode == Mode.WindUp && s >= 0.3f)
+                    if (mode == Mode.WindUp && s >= 0.3f && !GoesThrough())
                     {
                         // Caught winding up by a real punch (about 3.4 m/s on; a tap still scores): that punch is off,
                         // and it reels.
                         StopAttack();
-                        Open(0.7f, false);
+                        Open(pressure != null ? pressure.cutOpen : 0.7f, false);
                     }
                     else if (mode == Mode.Taunt)
                     {
@@ -3901,6 +3916,7 @@ namespace Game.Bonus
                     // It hits back sooner after a clean one.
                     if (mode == Mode.Guard) nextActionAt = Mathf.Min(nextActionAt, Time.time + 0.6f);
                     MaybeCloseUp();
+                    Aimed(at);
                     break;
                 }
                 case Part.Body:
@@ -3922,12 +3938,12 @@ namespace Game.Bonus
                         bodyRunSince = Time.time;
                         bodyRun = 0;
                     }
-                    if (++bodyRun >= BodyToDrop && mode == Mode.Guard)
+                    if (++bodyRun >= BodyToDrop && mode == Mode.Guard && MayDrop())
                     {
                         bodyRun = 0;
                         mode = Mode.LowGuard;
-                        modeUntil = Time.time + LowFor;
-                        nextActionAt = modeUntil + 0.3f;
+                        modeUntil = Time.time + LowNow;
+                        nextActionAt = modeUntil + AfterLow;
                     }
                     // A body shot takes its breath too.
                     Tire(1f);
@@ -4141,7 +4157,7 @@ namespace Game.Bonus
             duckExtra = 0f;
             routine = null;
             mode = fighting ? Mode.Guard : Mode.Waiting;
-            nextActionAt = Time.time + 0.8f;
+            nextActionAt = Time.time + (pressure != null ? pressure.upAgain : 0.8f);
             // Its head on straight first (it has no hat to straighten: user 2026-12-06).
             if (Teach != null && Teach.straightenHat)
             {

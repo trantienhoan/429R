@@ -1,0 +1,44 @@
+# 429 | The Last Garden • design proposal, 28 December 2026
+
+> **Status, 28 December 2026:** the bowls and the water, the Knight staying on the ground, the leaf shield that shatters, the last fruits and the tiny bud are built and tested in the Editor, headset test left ([progress](../../docs/429-last-garden-progress.md)). The thieving bee and the web spider are built too. Not built: the cockroach's charge, the snowman with the barrels and the snowball volley.
+
+The Knight waters the tree under attack. The tree shelters the Knight. Its last fruits land in the final battle. Preserve a natural combat route for players who never discover the water trick. All numbers below are starting experiments.
+
+## Confirmed project hooks
+
+- Rooftop_Base_Z has four pairs of Torch L/R instances referencing Gate_Torch_Purple. Its eight CandleFlame L/R objects are disabled in the prefab. RooftopKit places torches on the battlements. The December 28 clip around 19:57–21:40 shows amber lanterns and purple ground effects. Check which flame renderers actually run before and after breaches at both eye heights. Do not rely on decorative lights, inactive objects or the later boss arena fires.
+- Christmas uses the throwable Pumpkin_On_Tree. Restrict conversion to ordinary player-released rooftop snowballs in Roof_Start. Exclude enemies, the objective, the centre shell, the fruit reward and other modes. Halloween can use the same mechanic with a pumpkin yielding glowing sap.
+- The current shell grows alongside branches and its shake is scheduled at 11 seconds. Keep only a tiny bud until the actual branch-open pose. Then bloom the centre last. Coordinate ShellGrows, CoreAfterShell, GreenheartBloom and the shell Wait state. Do not allow the fallback clock to expose a full ball early. Verify equal visible and collision sizes and no second pop.
+- Use the existing AdventureFlow.TreeTime fade and Info FSM transition. Watering changes growth and resilience, never cuts off the song. A death can end the guard early. Respect that path.
+
+## First playable experiment
+
+1. Use two opposite gate-side heat sources on the courtyard side, available from the start. Warm gold flame in a shallow stone bowl, distinct from hostile purple. If existing torches are too high or switched off, mount the bowls below them. Keep gate paths and hands clear. Demonstrate once with a loose snowball rolling through heat and a root glowing in response. No menu or compulsory action.
+2. Test a swept 0.65 m heat radius before normal impact destruction. One ball consumed once. Draw it melting into a chunky cyan teardrop with a white glint. Bounce it inward to a safe hover around chest height, reachable with the ordinary grab system. Capture the player's height. Allow either hand. No leaning through fire or fetching from outside the roof.
+3. Give 6 seconds from the reachable hover. For the final 2 seconds wobble only the mesh, accelerate the pulse, then splash harmlessly. Never move the controller, camera or a held collider. Release ownership cleanly on expiry. A valid release just before expiry gets up to 0.75 seconds of flight grace. Limit to two live droplets. If full, leave additional throws usable. Pause and cleanup with the encounter.
+4. Accept a throw to the roots, trunk or Greenheart. Consume once on first valid hit. Heal 6% of the maximum recorded after SeedTreeHealth applies the collected pieces, capped at that maximum. Start with a 24% total healing budget. Each of the first three successful throws, even at full HP, lights another branch and opens a fruit cluster. Grow the canopy visually without changing collision or masking the boss. At full growth and health, dim the heat cue. Never revive a fallen tree.
+5. Keep normal fighting viable. Avoid mandatory resources or another countdown. No extra boss fruit for watering alone. The saving strike decides the reward.
+
+## Enemies bring the surprises
+
+Pick two different events per defence in the first test. Let the player see one simple water conversion before the first disruption. Announce threats with existing motion, silhouettes and sound. Replace a portion of regular spawns instead of stacking swarms. No overlapping special events. Stop scheduling before the song fade.
+
+- Thieving bees snatch a ripe side fruit and fly low toward a gate. A hit drops it for the Knight. Ignore them to keep fighting. Never take the centre or the guaranteed final reward.
+- Web spiders tether a fruiting branch. Destroy the web with a swing or splash it with a droplet to free the branch and deliver the usual heal in one throw. No permanent lockout.
+- A shielded roach winds up a root charge. Dodge its line to bait a wall crash or intercept it for a stun. Use a clearly visible ground tell, no camera impact.
+- A fat snowman rolls in spider barrels. Breaking a barrel exposes the stunned spider. Let a runaway barrel also knock down enemies. Count released bugs against the existing active cap.
+- Later option, a snowman volley supplies catchable ammunition. Return it at the attackers or melt it for the tree. Keep most surprises enemy-driven. Avoid disconnected random gifts.
+
+## The two giants and the last gift
+
+- Follow TreeEcho and the rooftop Info states Roof_Start, Call Boss, Wait and End. Fade music and darken the sky once on the transition. Use the real animation and impact events. Keep both skeletons in barrels recognizable.
+- **Owner requirement • The Knight stays grounded when the tree saves them.** In GiantSmash.OnEnter check the saved outcome for this encounter and StandingTree() BEFORE PlayerLaunch.Launch. On a save, latch protection for both giants before firing TreeSaved and breaking the tree once. Skip launch, launch audio and HurtOnLanding for both impacts even after the tree disappears. Leave natural headset tracking and movement alone. Only the barrier shakes and only the fruits fly upward.
+- If the tree died before impact, retain the existing unprotected launch and landing damage. Scope protection to this encounter and reset on a new encounter or run. Keep Finish() and the normal BOSSPUNCH transition on both paths. Verify the protected path reaches the boss without waiting for a landing callback.
+- Test both giants striking together and separately with 1 HP remaining on the tree. Expect zero launch calls, no forced camera movement, zero smash damage, one TreeSaved event and one fruit shower. Repeat with the tree already dead to verify the original unprotected behaviour and no bonus fruit.
+- When a living tree leans over the Knight, run green light from the roots to the crown. Form a translucent clover canopy overhead with bright ribs down to the edges of the player's forward view. Leave the middle clear to see both fists. A hit sends a ripple across the canopy, makes it flex and shudder, then opens bright cracks. Break it outward with the tree. The player's view stays steady. Place the short-lived shatter on a separate effect root so tree cleanup cannot cancel it.
+- GiantSmash.TreeSaved fires immediately before the tree breaks. Only this event sets a single-use reward flag for this run and tree encounter. A raised shield is provisional. If the tree dies before impact, dissolve the forming shield and leave damage to GiantSmash. Never grant a reward from ordinary tree death, song completion or checking for a tree after the smash.
+- Visually launch glowing fruit trails upward. Once the real final arena is ready, land 12 ordinary throwable fruits in three groups of four, spaced about 0.6 seconds apart. Use snowballs at Christmas and matching pumpkin fruit at Halloween. Keep them off the player, outside the boss spawn and inside reachable ground. No bonus healing candy or automatic boss damage. Respect LiveLimit, use pooled objects and retry blocked landing points. Do not change standard arena presents or refills.
+- Follow BossArenaPresents readiness checks for border.Grown, Fairy_Shield sweep clearance and FallEdge. Consume once at the first valid arena. Retain through intended rooftop teardown only. A second giant cannot duplicate it. Clear on failed run, restart, slot change, arena exit or boss retry. If the tree died early, zero bonus fruit. Existing arena supplies stay.
+- Test survival with 1 HP, last-frame death before the smash, two impacts, death after a failed defence, paused or held drops, simultaneous pickup, reload and both themes. Verify a single boss transition and 12 versus zero extra fruits. Profile worst-case particles, grab and collision load. No extra dynamic lights or full-screen flashes.
+
+Prototype in order: readable heat and water, survival-to-arena handoff, canopy and shatter, then two enemy events. Compare voluntary use, successful catches, damage healed, actual fruit recovery, fatigue and frame time. Keep the first defence gentle and the final boss unchanged until tested.

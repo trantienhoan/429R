@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game.Coins
 {
     /// <summary>The games that pay Clover Coins. Their names are in the wallets' files: never change them.</summary>
-    public enum CoinGame { Archery, Hammer, Arena, Club, Valley, Bowling, Road, Arsenal }
+    public enum CoinGame { Archery, Hammer, Arena, Club, Valley, Bowling, Road, Arsenal, Tower }
 
     /// <summary>A game that can say what it earned, once it is really over.</summary>
     public interface ICoinGame
@@ -47,6 +47,7 @@ namespace Game.Coins
         public static CoinClaim Rack(int balls, int of) => new() { game = CoinGame.Valley, mode = "peaceful", count = balls, won = balls >= of && of > 0, finished = balls >= of && of > 0 };
         public static CoinClaim Battle(bool won) => new() { game = CoinGame.Valley, mode = "battle", won = won, finished = won };
         public static CoinClaim Bowling(int roundsWon, bool allPlayed, bool strike, bool spare) => new() { game = CoinGame.Bowling, count = roundsWon, finished = allPlayed, strike = strike, spare = spare };
+        public static CoinClaim Tower(int wavesCleared) => new() { game = CoinGame.Tower, count = wavesCleared, finished = true };
         public static CoinClaim Road(int metres, int earned, bool finished) => new() { game = CoinGame.Road, count = metres, earned = earned, finished = finished };
     }
 
@@ -102,6 +103,13 @@ namespace Game.Coins
                     if (pays == 0) return None("Win one round to earn coins.");
                     int more = (c.strike ? Mathf.Max(0, set.strikePays) : 0) + (c.spare ? Mathf.Max(0, set.sparePays) : 0);
                     return new CoinPay(pays, more, c.strike && c.spare ? "Bonus" : c.strike ? "Strike" : "Spare", "");
+                }
+                case CoinGame.Tower:
+                {
+                    if (!c.finished) return None("");
+                    // (The highest mark reached, never several.)
+                    int pays = set.TowerCoins(count), least = Mathf.RoundToInt(set.towerWaves.x);
+                    return pays > 0 ? new CoinPay(pays, 0, "", "") : None($"Clear {least} waves to earn coins.");
                 }
                 case CoinGame.Road:
                 {

@@ -38,11 +38,15 @@ About 100 minutes in all; every part stands alone. Write only what is wrong or n
 - [ ] **Boxing Arena:** five fighters, then the Champion, who has to go down three times. Does each one feel different? **Tougher now:** the first five take half as many hits again. Long enough, or too long on Expert? (Only in a build made after midnight, 28 December.)
 - [ ] The Champion's three rounds: hard but fair? Is 120 health with 30 back after each fighter enough?
 - [ ] **Fight Club,** 3 minutes: is it fun to the end, or too long? Do you get tired, and in a good way?
+- [ ] **Fight Club, Expert Brawler, a trial** (press RIVAL till he comes; Editor or a test build made after 28 December): three bouts with the small button on EXPERT: AS BEFORE, then three on EXPERT: TRIAL. Does he swing about as often as you do? Can you see every punch coming? Does he feel fair, or only longer? The numbers are written down for you: `Playtest/Boxing_Bouts.csv`.
+- [ ] The metal bucket on his head (same trial): do you see his eyes, standing and seated? Is it funny when it pops off?
+- [ ] The Champion's belt sits round his belly now, not round his head. Does it look right?
 - [ ] Easy, Hard and Expert: is each step right? (Hard and Expert were never tried by hand.)
 - [ ] The score board above the ring: easy to see, never in the way?
 
 ## 4. Gate 3: snow and balls (12 min)
 - [ ] **Ball Valley, Peaceful:** calm? Does the ball roll the way you push it?
+- [ ] **Ball Valley, the crash lane, a trial** (the small button PEACEFUL under the cards must say CRASH LANE; Editor or a test build made after 28 December): say nothing to the tester. How long until the first crash? Do they press AGAIN by themselves? Do balls, fence, snowman and gifts break the way you hoped? Any sickness while dashing? Did you find the left stick press? Standing and seated.
 - [ ] **Ball Valley, Battle:** do you know what to do without being told?
 - [ ] **Snow Bowling:** is the ball good in the hand? A straight throw should knock down about five of six: too easy, right, too hard?
 - [ ] One, two, then three lanes: is the step to three too big?
@@ -108,7 +112,7 @@ About 100 minutes in all; every part stands alone. Write only what is wrong or n
 - [ ] New doors: can you tell what is behind one (coin, warm light, arrows down) before you break it?
 - [ ] New doors: pick up the plank and the lock of a broken door and throw them. Good in the hand?
 - [ ] The two doors with a fall behind them: comfortable, or does your stomach turn?
-- [ ] **Spider Barrel** (Bedroom and Living Room, **rare: about 1 run in 9**. To be sure to meet one, play in the Editor with Quest Link and choose Tools > 429 Game > Adventure > Spider Barrels > Force The Next Room after the first room): do you see it wake in time? Can you step aside without rushing? Does a fist, a weapon or the shield stop it? Is the dizzy spider easy to find among the planks?
+- [ ] **Spider barrels, now in groups** (Bedroom and Living Room, a build made after 28 December; about 1 run in 4. To be sure to meet them, play in the Editor with Quest Link and choose Tools > 429 Game > Adventure > Spider Barrels > Force Pair or Force Trio before the room): do you notice the two knocks and know which barrel comes first? Can you step aside twice without rushing, standing and seated? Does a fist, a weapon or the shield stop one? Smash one before it wakes: is the dizzy spider easy to find among the planks? Pick one up and throw it at the other: does that feel good? And when it was only a stash: funny, or a letdown?
 - [ ] **Level Up:** hands apart about as wide as your shoulders, then bump twice. Easy now? Does it ever open by accident?
 - [ ] **Magic bow:** draw it fully, then snap turn or teleport. The string should stay in your hand, and no arrow should fly off by itself.
 - [ ] A weapon held in a full fist: does it stay in the hand through a teleport, a fall and the green path?
@@ -143,6 +147,16 @@ In the Editor, first press Play, then choose the room in Tools > 429 Game > Adve
 - [ ] **Midnight Reading** (Bedroom), standing and seated: can you find him? Is the second escape funny or annoying? Does the last find move the room on, once?
 - [ ] **The hats:** one is always hide and seek now. Do you ever pick it on purpose?
 - [ ] **Living Room boxing on Expert,** one bout: how long, how many clean counters, are you tired? He used to be down after 24 seconds.
+- [ ] **Living Room boxing on Hard,** one bout (new rule since 28 December, only in a build made after it): does it still feel easier than Expert? How long, and how much health did it cost?
+- [ ] **Living Room boxing on Expert, the new K.O.** (a build made after 28 December): the board counts `DOWN 1/3  ALL 4/5`. Do you understand it without help? Does the K.O. on the fifth knockdown feel earned? Your own number to note: health before the bout, at the bell, and after the candies.
+- [ ] **The seven other hide and seek rooms** (in the Editor, or in a build after you switch them on). First play Midnight Reading. Then Next (Play Mode): Book Lanes, Reading Nook, Twin Forts, Moving Day, Pillow Fort, Dinner Party, Crooked Castle. In each one, standing and seated: can you walk round everything without bumping into it? Is he hard to spot from where you start, and fair to find?
+- [ ] **The Last Garden: water for the tree** (rooftop, a build made after 28 December). Say nothing to the tester and watch: do they see the snowball melt in the flame at the start, and try it themselves? Can you reach the drop standing and seated, with either hand, without leaning over the flame? Are 6 seconds enough while bugs come?
+- [ ] **The Last Garden: the tree saves you.** You should stay on the ground now. Do you still feel that the tree gave its life for you? And do you notice the 12 snowballs in the boss's arena are its last fruits?
+- [ ] **The Last Garden: the leaf shield.** When the tree bends over you, do you see the green clover open, and can you still see the giants through it? Does it feel like the tree is covering you? Are the cracks and the flying pieces comfortable, or too bright or too close? Try it near the tree and out by a gate, standing and seated.
+- [ ] **The Last Garden: the thieving bee.** Do you notice it before it has the fruit? Can you hit it on its way to the gate? Does it feel fine to ignore it?
+- [ ] **The Last Garden: the web spider.** Do you see the web on the branch at night, and understand by yourself that you can tear it, or wash it off with a drop? Can you reach its threads standing and seated?
+- [ ] **The seed tree growing at Christmas:** only a tiny bud until the branches open, then the ball swells between them. Better than before?
+- [ ] **The bugs' new skull** (a build made after 28 December): on the spider card in the Storage, on the bees in Paint Bees, and in the everyday look on the giant spider and the giant cockroach in the secret room. Can you read it from 3 m, and does it look cheeky?
 - [ ] **New skulls:** the blue one and the purple one under the hats, Chip and Grump on the shelves (throw them), the candle, the enemies' masks. Do they look right close up?
 - [ ] **The winter portrait** in the Storage (in since 28 December): does it read well in the dark? Off again: Tools > 429 Game > Theme > Christmas Setup > 47 (not in Play).
 - [ ] **Rooftop tree after a victory:** the bugs come sooner now. Does the tree need you, or does it still look after itself?

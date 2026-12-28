@@ -72,6 +72,12 @@ namespace Game.Bowling
             [Tooltip("They stand this far down each lane, on both sides (metres).")]
             public float[] decorAt = { 5.5f, 8.5f, 11.5f };
             [Range(0.4f, 2f)] public float decorAside = 0.75f;
+            [Tooltip("What each of them sits on: the lane is a bridge, there's nothing beside it (user, 2026-12-28: a cloud). Only a look, highest in its middle; empty: none.")]
+            public GameObject decorCloud;
+            [Tooltip("Its size (1: the kit's cloud, nearly 6 m long).")]
+            [Range(0.2f, 0.6f)] public float decorCloudSize = 0.4f;
+            [Tooltip("How deep a thing sits in its cloud (metres).")]
+            [Range(0f, 0.3f)] public float decorSink = 0.09f;
             public AudioClip pinSound;
             [Range(0f, 1f)] public float pinVolume = 0.5f;
         }
@@ -257,12 +263,14 @@ namespace Game.Bowling
         }
 
         // Little trees and parcels beside the lanes, all of them whole again (each round). Never on a lane, also not on the next one.
-        private readonly List<GameObject> decor = new();
+        private readonly List<GameObject> decor = new(), clouds = new();
 
         private void Decorate()
         {
             foreach (var old in decor) if (old != null) Destroy(old);
+            foreach (var old in clouds) if (old != null) Destroy(old);
             decor.Clear();
+            clouds.Clear();
             var looks = Themes.ThemeState.Is(Themes.ThemeState.Christmas) ? set.decor : set.decorHalloween;
             if (looks.Length == 0) return;
             foreach (var lane in stage.Lanes)
@@ -276,8 +284,24 @@ namespace Game.Bowling
                         foreach (var was in decor) if ((was.transform.position - at).sqrMagnitude < 1f) free = false;
                         if (!free) continue;
                         var look = looks[decor.Count % looks.Length];
-                        if (look != null) decor.Add(Instantiate(look, at, Quaternion.Euler(0f, decor.Count * 67f, 0f), parts));
+                        if (look == null) continue;
+                        decor.Add(Instantiate(look, at, Quaternion.Euler(0f, decor.Count * 67f, 0f), parts));
+                        Cloud(at, lane.Direction);
                     }
+        }
+
+        // A little cloud under it, its long way along the lane; it stays when the thing on it is broken. No two beside each
+        // other the same way round or the same size.
+        private void Cloud(Vector3 at, Vector3 along)
+        {
+            if (set.decorCloud == null) return;
+            int i = clouds.Count;
+            var cloud = Instantiate(set.decorCloud, parts).transform;
+            cloud.rotation = Quaternion.LookRotation(along) * Quaternion.Euler(0f, (i % 2 == 0 ? 90f : -90f) + (i * 5 % 3 - 1) * 9f, 0f);
+            cloud.localScale = Vector3.one * (set.decorCloudSize * (1f + (i % 3 - 1) * 0.07f));
+            cloud.position = at;
+            if (cloud.GetComponentInChildren<Renderer>() is Renderer r) cloud.position += Vector3.up * (at.y + set.decorSink - r.bounds.max.y);
+            clouds.Add(cloud.gameObject);
         }
 
         private int Goal(int round) => Mathf.Max(1, set.goals[Mathf.Clamp(Lanes - 1, 0, set.goals.Length - 1)][round - 1]);

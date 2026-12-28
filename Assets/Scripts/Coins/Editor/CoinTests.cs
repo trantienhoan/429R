@@ -73,6 +73,8 @@ namespace Game.Coins.Editor
                     Is($"{CoinGame.Arsenal} {n} slimes", Coins(s, CoinClaim.Range(CoinGame.Arsenal, n, true)), want);
                 Is($"{CoinGame.Arsenal} {m.z} slimes, left early", Coins(s, CoinClaim.Range(CoinGame.Arsenal, m.z, false)), 0);
             }
+            foreach (var (n, want) in new[] { (0, 0), (2, 0), (3, 2), (4, 2), (5, 5), (9, 5), (10, 9), (14, 9), (15, 14), (60, 14) })
+                Is($"The Last Tower, {n} waves", Coins(s, CoinClaim.Tower(n)), want);
             for (int level = 0; level < 3; level++)
             {
                 Is($"Arena won, level {level}", Coins(s, CoinClaim.Arena(level, true)), new[] { 10, 15, 20 }[level]);
@@ -209,7 +211,7 @@ namespace Game.Coins.Editor
             Check("100 wins: 1500 coins, 64 receipts", many.Balance == 1500 && many.Receipts.Count == CoinBook.MostReceipts, $"{many.Receipts.Count} kept, {new FileInfo(file).Length / 1024f:0.0} KB, {each:0.0} ms each");
             Check("Old tickets are refused, late ones aren't", many.TooOld(36) && !many.TooOld(37) && many.Find("m37") != null && many.Find("m36") == null);
             Check("A ticket without a number is paid as the next one", !many.TooOld(0) && many.Pay("late", 0, arena, pay, 0) != null && many.LastNumber == 101);
-            Check("Eight first wins, 24 coins", Firsts(root, s) == 24);
+            Check("Nine first wins, 27 coins", Firsts(root, s) == 27);
 
             // Full.
             CoinBook.Delete(root, 1);

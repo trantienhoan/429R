@@ -13,6 +13,7 @@ namespace Balls
     /// Ball Valley as the Winter Sports Club plays it (docs/429-All-Gates-and-Runner.md section 5A, 2026-12-25), in the same
     /// field with the same balls, holes and black ball:
     /// - Peaceful: six balls lie in a loose rack. Nothing hunts, closes or hurts, and there's no clock. All six holes count.
+    ///   With Smash set too it's the crash lane, a trial (Smash Lane, 2026-12-28): things to run into, and whatever goes in counts.
     /// - Battle: 15 balls drop in in groups, the field closes, then the black ball. Time up ends only this game.
     /// What the Knight touched wears a gold rim that gets thinner as the credit runs out. A hole flashes gold for his pocket and
     /// spits a ball back that nobody of his sent. A line on the lawn shows where the edge will be.
@@ -61,14 +62,18 @@ namespace Balls
 
         /// <summary>The next valley made plays by these (set it with Free, make it, set it back to null).</summary>
         public static ClubRules Club;
-        /// <summary>The rack the next peaceful game lies in (they take turns).</summary>
-        private static int rackNow;
+        /// <summary>...and a peaceful one of them has a crash lane (null: as ever).</summary>
+        public static SmashLane.Rules Smash;
+        /// <summary>The rack the next peaceful game lies in (they take turns), and the crash lane's next places.</summary>
+        private static int rackNow, laneNow;
 
         private static readonly Color Gold = new(1f, 0.78f, 0.2f), Red = new(1f, 0.25f, 0.15f), Shade = new(0.03f, 0.03f, 0.06f);
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private const float RimWide = 0.16f;
 
         private ClubRules club;
+        private SmashLane.Rules smash;
+        private SmashLane lane;
         private GameHud board;
         private readonly CaveFace[] faces = new CaveFace[6];
         private readonly Ring[] rings = new Ring[6];
@@ -83,6 +88,8 @@ namespace Balls
         /// <summary>The black ball got more time than the song had left (Black At Least).</summary>
         public bool Helped => helped;
         public GameHud Board_ => board;
+        /// <summary>The crash lane, or null.</summary>
+        public SmashLane Lane => lane;
 
         private bool Calm => free == FreeMode.Peaceful;
 
@@ -91,8 +98,11 @@ namespace Balls
         {
             club = free != FreeMode.No ? Club : null;
             Club = null;
+            smash = club != null && Calm && Smash != null && Smash.Ready ? Smash : null;
+            Smash = null;
             if (club == null) return;
             var t = stage.tune;
+            if (smash != null) t.dampingSmall = smash.ballDamping;
             t.spawnClear = 5f;   // (no ball drops onto the player)
             if (!Calm) return;
             balls = 6;
@@ -113,6 +123,26 @@ namespace Balls
                 faces[i].name = "Cave Face " + (i + 1);
             }
             StartSong();
+            if (smash != null)
+            {
+                lane = new GameObject("Crash Lane").AddComponent<SmashLane>();
+                lane.transform.SetParent(stage.valley.transform, false);
+                lane.Build(this, stage, smash, ++laneNow);
+                LayBalls(SmashLane.Heap(lane.Seed), 0);
+                board = GameHud.Open("BALL VALLEY", "BALLS LEFT", clock: false);
+                board.Ahead();
+                while (Pocketed < balls)
+                {
+                    board.Say(lane.Words);
+                    yield return null;
+                }
+                board.Say("All in!");
+                lane.Finish();
+                yield return new WaitForSeconds(0.8f);
+                board.Close();
+                EndFree(true);
+                yield break;
+            }
             if (Calm)
             {
                 LayRack();
@@ -160,14 +190,20 @@ namespace Balls
         private void LayRack()
         {
             int racks = Mathf.Max(1, club.racks.Length / balls);
-            int from = rackNow++ % racks * balls;
+            LayBalls(club.racks, rackNow++ % racks * balls);
+        }
+
+        private void LayBalls(Vector2[] places, int from)
+        {
             for (int i = 0; i < balls; i++)
             {
                 var b = stage.CreateBot();
                 b.brain = null;
                 b.neverGrows = true;
-                var at = club.racks[(from + i) % club.racks.Length];
+                var at = places[(from + i) % places.Length];
                 stage.SpawnAt(b, new Vector3(at.x, b.SizeRadius(1) + 0.02f, at.y));
+                // (The crash lane begins with its colours: not white in a new ball's shield.)
+                if (lane != null) b.shieldUntil = 0f;
             }
         }
 
@@ -300,7 +336,7 @@ namespace Balls
             var cave = stage.valley.NearestCave(p.lastPosition);
             int c = stage.valley.caves.IndexOf(cave);
             if (c >= 0 && faces[c] != null) faces[c].Swallow();
-            bool mine = Calm ? p.lastHumanTouch > 0f : (by != null && by.isHuman) || Time.time - p.lastHumanTouch < creditSeconds;
+            bool mine = lane != null ? lane.Begun : Calm ? p.lastHumanTouch > 0f : (by != null && by.isHuman) || Time.time - p.lastHumanTouch < creditSeconds;
             if (!mine || Now != Step.Balls)
             {
                 StartCoroutine(Spit(p, cave, c));
@@ -314,6 +350,7 @@ namespace Balls
             Sfx.Play(Sfx.Sound.PlayerPocket, cave.mouth + Vector3.up);
             stage.RemovePlayer(p);
             StartCoroutine(SnowPuff(cave));
+            if (lane != null) lane.Cheer(cave.mouth);
             int left = balls - Pocketed;
             if (board != null) board.Say(left == 0 ? "All in!" : Calm ? "" : left == 1 ? "One more." : "");
             Debug.Log($"[BallValley] Club: the player pocketed {p.displayName}: {Pocketed}/{balls} ({(Calm ? Strokes + " strokes" : Clock.ToString("0.0") + " s")}).", this);

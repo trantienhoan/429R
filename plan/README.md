@@ -8,6 +8,14 @@ Open the brief for the current task. These are references, not a queue of work t
 
 [Final plan: hide and seek first](game/429-Hunt-Plan-Final.md) · Built in the night of 2026-12-28, headset test left: **[morning report](game/429-Morning-Report.md)** and [short note for GPT](game/429-Overnight-2026-12-28-for-GPT.md) · Step 5 is only [measured](game/429-Room-Layouts-Measured.md) · From the [playtest of 28 December 2026](game/429-Playtest-2026-12-28-for-GPT.md) and [GPT's brief](game/429-Hunt-and-Balance.md) with [eight room layouts](game/429-Hunt-Layouts.html)
 
+[After the overnight pass: GPT's review](game/429-After-Overnight-Review.md) · In the game since 2026-12-28, headset test left: its Hard boxing rule ([progress](../docs/429-hard-boxing-progress.md)), the new skull on the spiders, the cockroach and the bees ([README](../Tools/Art/Spider_Skull/README.md)), and the rest of it: [Expert boxing, fewer boxing candies, the rooftop measured, seven more hide-and-seek rooms](../docs/429-review-rest-progress.md) (the rooms are built, but switched off until Midnight Reading has been played)
+
+[The Last Garden](game/429-Last-Garden-Direction.md) • the owner's direction for the rooftop and the last boss · Its first three parts and the enemies' first two surprises are in the game since 2026-12-28, headset test left: [progress](../docs/429-last-garden-progress.md)
+
+[The Last Tower](game/429-Gate1-Last-Tower.md) and its [skills and hordes](game/429-Tower-Skills-and-Hordes.md) • a new game for Gate 1 · Written and in the project since 2026-12-28, switched **off**, tests not finished: **[continue here](../docs/429-last-tower-progress.md)**
+
+[Gate 2 pressure and Gate 3 smash](game/429-Gate2-Pressure-and-Gate3-Smash.md) · Built as two trials on 2026-12-28, both **off** until the headset comparison: the Expert Brawler with a metal bucket, and a crash lane in Ball Valley: [progress](../docs/429-gate2-gate3-trials-progress.md)
+
 [Defence I–III after a victory](game/429-Defence-Rebalance.md) · In the game since 2026-12-27, headset test left: [progress](../docs/429-defence-rebalance-progress.md)
 
 [Final boss balance and close sword pickup](game/429-Final-Boss-Balance.md) · In the game since 2026-12-27, headset test left: [progress](../docs/429-final-boss-balance-progress.md) · From the [playtest of 26 December 2026](game/429-Playtest-2026-12-26-for-GPT.md)
@@ -26,7 +34,7 @@ Open the brief for the current task. These are references, not a queue of work t
 
 [Castle doors – six designs, damage, knock clues and Unity integration](art/Doors/README.md) · In the game since 2026-12-26, headset test left: [progress](../docs/429-castle-doors-progress.md)
 
-[Spider Barrels – Claude implementation plan](game/429-Spider-Barrels.md)
+[Spider Barrel Packs • the barrels in the corner](game/429-Spider-Barrel-Packs.md) • the owner's approved direction, 28 December 2026 · In the game since 2026-12-28 in two rooms (Living Room and Bedroom), headset test left: [progress](../docs/429-spider-barrel-packs-progress.md) · It replaces how often and where the single barrels come; the rest of the first brief, [Spider Barrels](game/429-Spider-Barrels.md), still holds
 
 [Secret rooms — Barrel Labyrinth, Treasure Vault and Giant Mystery Pumpkin](game/429-Secret-Rooms.md) — Claude Code implementation plan
 

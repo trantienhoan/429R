@@ -20,6 +20,9 @@ namespace Game.Adventure
         /// <summary>It's there to be hit now.</summary>
         public bool open = true;
         [NonSerialized] public float backAt = -1f;
+        /// <summary>For one without a slime of the field (the Last Tower's): how it goes (metres a second), and whose it is.</summary>
+        [NonSerialized] public Vector3 going;
+        [NonSerialized] public int seen = -1;
 
         public Vector3 Middle => transform.TransformPoint(middle);
         public bool Open => open && isActiveAndEnabled;

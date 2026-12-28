@@ -17,11 +17,22 @@ namespace Game
         private static PlayMakerFSM info;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => info = null;
+        private static void ResetStatics()
+        {
+            info = null;
+            stillUntil = -1f;
+        }
+
+        private static float stillUntil = -1f;
+
+        /// <summary>The view keeps still for this long: every shake asked for meanwhile is left out (one that's going
+        /// already ends as ever).</summary>
+        public static void Still(float seconds) => stillUntil = Mathf.Max(stillUntil, Time.time + seconds);
 
         /// <summary>Shakes the view, unless a stronger shake is still going.</summary>
         public static void Send(string shake)
         {
+            if (Time.time < stillUntil) return;
             var fsm = Info();
             if (fsm == null || string.IsNullOrEmpty(shake) || Strength(shake) <= Running(fsm)) return;
             fsm.SendEvent(shake);

@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07de5837aae2ab94ca4ea9be45f6e7ef, type: 3}
+  m_Name: The Last Garden
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.GardenSettings
+  on: 1
+  water: 1
+  grounded: 1
+  gift: 1
+  bud: 1
+  shield: 1
+  thief: 1
+  webSpider: 1
+  bowl: {fileID: 7825091374444700971, guid: f7be54ccde5885645ac25513dd4304bb, type: 3}
+  flame: {fileID: 1496797754354396161, guid: 748b076e35e551541bda1e7f4e0fe956, type: 3}
+  bowlAt:
+  - {x: 2.3, y: 0, z: 4.7}
+  - {x: -2.3, y: 0, z: -4.7}
+  bowlHeight: 0.75
+  flameHeight: 0.65
+  heat: 0.65
+  showAfter: 3
+  facets: {fileID: 2100000, guid: b6098db93b13a0649904e1360e402263, type: 2}
+  dropSize: 0.13
+  water1: {r: 0.36, g: 0.86, b: 1, a: 1}
+  water2: {r: 0.1, g: 0.52, b: 0.92, a: 1}
+  sap1: {r: 0.78, g: 1, b: 0.3, a: 1}
+  sap2: {r: 0.25, g: 0.72, b: 0.16, a: 1}
+  waitHigh: 0.72
+  waitNear: 0.85
+  seconds: 6
+  wobble: 2
+  grace: 0.75
+  most: 2
+  heals: 0.06
+  healsInAll: 0.24
+  grows: 3
+  fruitsEach: 3
+  fruit: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa, type: 3}
+  groups: 3
+  groupOf: 4
+  groupGap: 0.6
+  landsAt: {x: 1.9, y: 3}
+  offBoss: 3
+  shieldPaint: {fileID: 2100000, guid: 84645ba44abb44e44b3aa21c858f3366, type: 2}
+  shieldSize: 2.1
+  shieldRun: 0.7
+  shieldReach: 4
+  shieldSound: {fileID: 8300000, guid: 3b726b2cac4693747bbae56f01b234e5, type: 3}
+  shieldHitSound: {fileID: 8300000, guid: c16fdee2715a903419edcb86534b585b, type: 3}
+  shieldBreakSound: {fileID: 8300000, guid: eed8c542202798d40894eb3b0b6fd4ac, type: 3}
+  surprises: 2
+  surprisesCalm: 1
+  firstAt: {x: 40, y: 48}
+  surpriseGap: {x: 4, y: 7}
+  lastAt: 93
+  calmPace: 0.85
+  thiefBee: {fileID: 396583835813438451, guid: cfee7d5c491885c48bea91abd92e5624, type: 3}
+  ripe: 0.65
+  thiefSpeed: 2.6
+  thiefCarry: 1.25
+  thiefTug: 1.2
+  thiefLow: 0.72
+  webRound: {fileID: 6956039785470953265, guid: 4f38228939d175947bf8f23de881a12b,
+    type: 3}
+  webStrand: {fileID: 1890255454514861279, guid: 1d46a3e6a61aa02409d4eebc2f31cb3d,
+    type: 3}
+  webSize: 1.25
+  webColour: {r: 0.86, g: 0.9, b: 1, a: 1}
+  webBallTimes: 1.4
+  webHolds: 3
+  webSeconds: 16
+  steam: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+  splash: {fileID: 2863978920024795463, guid: fa80db16ca2555249b0abc7c0ac0b31f, type: 3}
+  green: {r: 0.45, g: 1, b: 0.4, a: 1}
+  meltSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+  splashSound: {fileID: 8300000, guid: 88909dae6e6d990428b177b9a9066a4f, type: 3}
+  waterSound: {fileID: 8300000, guid: 3b726b2cac4693747bbae56f01b234e5, type: 3}
+  landSound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+  snatchSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+  tearSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}

@@ -9,11 +9,11 @@ What the night built from [the final plan](429-Hunt-Plan-Final.md). Everything b
 | 1. One hat is always hide and seek | Done, tested | One Hat Always Hide And Seek |
 | 2. Midnight Reading, he escapes and hides again | Done, tested | Midnight Reading |
 | 3A. Snowball War (Pumpkin War on Halloween) | Done, tested on all four levels | Snowball War |
-| 3B. Living-room boxing | In the game. Expert fits, **Hard and Easy still end too soon** | Living Room Boxing Terms |
+| 3B. Living-room boxing | In the game. Expert fits. Hard ended too soon that night and got its own rule later that day; Easy stays short on purpose. Later still: [Expert's five knockdowns and fewer candies](../../docs/429-review-rest-progress.md) | Living Room Boxing Terms |
 | 4A. Castle skulls, all six groups | Modelled, in the prefabs, tested | Art > Castle Skulls > Back To The Old Skulls |
 | 4B. Winter spider card | Done | Christmas Setup > 46 |
 | 4B. Winter portrait | Done. **Hangs at Christmas since your yes** (28 December, morning) | Christmas Setup > 47 |
-| 5. The other seven rooms | Measured only, as planned: [results](429-Room-Layouts-Measured.md) | - |
+| 5. The other seven rooms | Measured that night. Built and tested later that day, **switched off until you have played Midnight Reading**: [results](429-Room-Layouts-Measured.md) | The Seven Other Hide And Seek Rooms (off) |
 | 6. Bigger challenges after a win | Done, tested | Bigger Challenges After A Win |
 | 6. Rooftop: gates open sooner after a win | Done, measured | Rooftop Gates Open Sooner After A Win |
 
@@ -32,8 +32,8 @@ The Defence level is picked with the leaves on the Fairy's card, on a slot that 
 
 ## Two things for you to decide
 
-1. **Boxing on Hard** still ends after about 21 s. The likely cause: on Hard most hits still count double. Expert's new rule (only a hit during his punch or after a parry counts double) would make it longer. The plan gave that rule to Expert only, so I left it.
-2. **The spiders' painted skull** looks a lot like the Punisher's. Old paint, nothing changed. Worth a new one before Steam.
+1. **Boxing on Hard** still ends after about 21 s. The likely cause: on Hard most hits still count double. Expert's new rule (only a hit during his punch or after a parry counts double) would make it longer. The plan gave that rule to Expert only, so I left it. **Built later that day** with [GPT's softer rule](429-After-Overnight-Review.md): 45 to 78 s with a new test fighter, headset test left ([progress](../../docs/429-hard-boxing-progress.md)).
+2. **The spiders' painted skull** looks a lot like the Punisher's. Old paint, nothing changed. Worth a new one before Steam. **Done later that day:** the spiders, both spider cards, the cockroach and the bees have [a new skull](../../Tools/Art/Spider_Skull/README.md).
 
 ## 1. Hats
 
@@ -141,7 +141,7 @@ Real geometry in all six groups: 18 new models, 17,040 triangles before, 8,308 n
 - The small jigsaw stays Tangled, the big one Sled Ride.
 - Sources: `Tools/Art/Winter_Pictures/` (Blender files, scripts, README).
 - Checked in Play with the portrait hung: whole, half done, solved, time run out, switched off and on, and hung again in a new run. Each showed the right picture, for the small and the big jigsaw.
-- **Worth a thought before Steam:** the skull painted on the game's spiders, also on this card, looks a lot like the Punisher's. It is the old paint; nothing was changed.
+- **Worth a thought before Steam:** the skull painted on the game's spiders, also on this card, looks a lot like the Punisher's. It is the old paint; nothing was changed. (New skull since later that day, on the spiders and both cards.)
 
 ## 6. Bigger challenges after a win
 
@@ -175,6 +175,7 @@ After a win the four gates open one after another earlier than before. The stage
 | Defence II | 12, 40, 75, 110 s | 60 → 78 | 24 s → 9 s | 12% (1 run) | 26% (1 run) |
 | Defence III | 10, 32, 58, 84 s | 64 → 84 | 24 s → 7 s | 19% (1 run) | 46% (1 run) |
 
+- **Changed later on 28 December,** after five fights a level: the last two gates open at 82 and 114 s on Defence II and at 72 and 102 s on Defence III. The tree loses about 33% and 38% there now ([numbers](../../docs/429-review-rest-progress.md)).
 - **Defence I meets both goals of the plan:** the first bug after 8 to 12 s, and 15 to 30% damage to the tree.
 - The guard here is a bot that takes out one bug every 1.6 s, near the tree. You hit harder, so expect less damage. One run says little: the same settings can differ by 10%.
 - **Not done on purpose:** GPT wanted 3 to 5 of 10 ordinary bugs sent to the tree. Every one of them already goes for the tree, so that rule would have made it easier.

@@ -520,6 +520,20 @@ MonoBehaviour:
       unit: POINTS
       lowerIsBetter: 0
       medals: {x: 10, y: 20, z: 32}
+    - on: 1
+      id: range.tower
+      gate: 1
+      kind: 27
+      title: THE LAST TOWER
+      line: Hold it. When it falls, fight on.
+      time: NO CLOCK
+      model: {fileID: 2208014718275027673, guid: be31e5b889b8ec947ba94858b69c894e,
+        type: 3}
+      prefab: {fileID: 0}
+      at: {x: 0, y: 0, z: 400}
+      unit: POINTS
+      lowerIsBetter: 0
+      medals: {x: 0, y: 0, z: 0}
     club: {fileID: 2923074159076393939, guid: 65dc20a2fd57fde43979dacf8012c648, type: 3}
     ground: {fileID: 2100000, guid: f7f67cb5344e5fb4ba16ca6d3bf2ea55, type: 2}
     snowGround: {fileID: 2100000, guid: 8866ca3389a6b2848b77dabe913690ab, type: 2}
@@ -1132,6 +1146,33 @@ MonoBehaviour:
       leaveOut:
       - Pumpkin_2_Random_Pos
       defence: 
+    - id: bedroom.fort
+      room: bedroom
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 12
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: PILLOW FORT
+      line: He built himself a fort.
+      goal: Find him round the fort!
+      risk: Eight bugs after
+      look: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
+        type: 3}
+      skull: 0
+      candies: 20
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 8
+      leaveOut:
+      - Pumpkin_2_Random_Pos
+      defence: 
     - id: storage.uncover
       room: storage
       on: 1
@@ -1160,6 +1201,60 @@ MonoBehaviour:
       - Paper_Box_4_Pos
       - Paper_Box_5_Pos
       defence: One box comes back
+    - id: storage.lanes
+      room: storage
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 12
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: BOOK LANES
+      line: He hides between the shelves.
+      goal: Find him between the shelves!
+      risk: Four bugs after
+      look: {fileID: 8350737783577158643, guid: 2438eb5a37a756549b707c39cbcff180,
+        type: 3}
+      skull: 0
+      candies: 10
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 4
+      leaveOut:
+      - Pumpkin_1_Pos
+      defence: 
+    - id: storage.moving
+      room: storage
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 12
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: MOVING DAY
+      line: Nothing is where it was.
+      goal: Find him behind the furniture!
+      risk: Four bugs after
+      look: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      skull: 0
+      candies: 10
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 4
+      leaveOut:
+      - Pumpkin_1_Pos
+      defence: 
     - id: living.return
       room: living
       on: 1
@@ -1187,6 +1282,60 @@ MonoBehaviour:
       leaveOut:
       - Pumpkin_4_Pos
       defence: More of them now
+    - id: living.nook
+      room: living
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 12
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: READING NOOK
+      line: Quiet, please. He giggles.
+      goal: Find him round the sofas!
+      risk: Seven bugs after
+      look: {fileID: 8350737783577158643, guid: 2438eb5a37a756549b707c39cbcff180,
+        type: 3}
+      skull: 0
+      candies: 20
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 7
+      leaveOut:
+      - Pumpkin_4_Pos
+      defence: 
+    - id: living.dinner
+      room: living
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 12
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: DINNER PARTY
+      line: He never sits still at the table.
+      goal: Find him round the table!
+      risk: Seven bugs after
+      look: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
+        type: 3}
+      skull: 0
+      candies: 20
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 7
+      leaveOut:
+      - Pumpkin_4_Pos
+      defence: 
     - id: playroom.bridge
       room: playroom
       on: 1
@@ -1215,6 +1364,60 @@ MonoBehaviour:
       - Jenga_Tower_Pos
       - Block_Gate_Pos
       defence: The bridge has a fork
+    - id: playroom.forts
+      room: playroom
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 12
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: TWIN FORTS
+      line: Two forts, and one of him.
+      goal: Find him behind the forts!
+      risk: Seven bugs after
+      look: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8, type: 3}
+      skull: 0
+      candies: 15
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 7
+      leaveOut:
+      - Jenga_Tower_Pos
+      - Block_Gate_Pos
+      defence: 
+    - id: playroom.castle
+      room: playroom
+      on: 1
+      fallback: 0
+      newOne: 0
+      kind: 12
+      tired: 2
+      barrels: 0
+      weight: 1
+      title: CROOKED CASTLE
+      line: He built it himself. It shows.
+      goal: Find him behind the castle!
+      risk: Seven bugs after
+      look: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8, type: 3}
+      skull: 0
+      candies: 15
+      goalCount: 0
+      pieces: 0
+      atOnce: 2
+      upSeconds: 2.2
+      bees: 0
+      pumpkinHealth: 0
+      wave: 7
+      leaveOut:
+      - Jenga_Tower_Pos
+      - Block_Gate_Pos
+      defence: 
     settleSeconds: 1.2
     mostSeconds: 150
     laughEvery: 4
@@ -1408,6 +1611,75 @@ MonoBehaviour:
       turn: 20
     spider: {fileID: 2515223889021974101, guid: 3f36e39c26e449b448cf35bde06ec618,
       type: 3}
+    packs:
+      on: 1
+      ordinary: 0.2
+      pair: 0.6
+      trio: 0.2
+      props: 3
+      corners:
+      - name: Living Room's own barrels
+        on: 1
+        variant: living.stuffs
+        roomsOwn: 1
+        places:
+        - {x: -2.92, y: 0, z: 2.96}
+        - {x: -2.06, y: 0, z: 3.35}
+        moves:
+        - from: {x: -2.98, y: 0, z: 3.75}
+          to: {x: -2.06, y: 0, z: 3.35}
+        - from: {x: -3.39, y: 1.35, z: 3.72}
+          to: {x: -3.78, y: 0.75, z: 3.69}
+        turn: 0
+        notFirstRun: 0
+        searchState: LR - Stuffs
+        fightState: Enemy2 - Wait
+      - name: Bedroom corner
+        on: 1
+        variant: bedroom.stuffs
+        roomsOwn: 0
+        places:
+        - {x: -2.32, y: 0, z: 2.14}
+        - {x: -1.9, y: 0, z: 2.95}
+        - {x: -2.75, y: 0, z: 2.95}
+        moves: []
+        turn: 7
+        notFirstRun: 0
+        searchState: BR_Stuffs
+        fightState: Enemy1 - Wait
+      - name: Storage corner
+        on: 0
+        variant: storage.classic
+        roomsOwn: 0
+        places:
+        - {x: -3, y: 0, z: 2.15}
+        - {x: -2.15, y: 0, z: 3}
+        - {x: -3, y: 0, z: 3}
+        moves: []
+        turn: 7
+        notFirstRun: 1
+        searchState: Mini Stuffs
+        fightState: Mini Enemy
+      - name: Playroom corner
+        on: 0
+        variant: playroom.jenga
+        roomsOwn: 0
+        places:
+        - {x: -3.8, y: 0, z: -2.45}
+        - {x: -2.95, y: 0, z: -3.3}
+        - {x: -3.8, y: 0, z: -3.3}
+        moves: []
+        turn: 7
+        notFirstRun: 0
+        searchState: Jenga Tower
+        fightState: Enemy 3 Stuffs
+      quietSeconds: 3
+      wakeDistance: {x: 3, y: 5}
+      wakeAngle: 28
+      lookSeconds: 0.5
+      patience: 8
+      nextTell: 0.35
+      mostOut: 2
     chance: 0.3
     mostPerRun: 2
     waitSeconds: 1

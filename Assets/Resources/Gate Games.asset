@@ -91,8 +91,8 @@ MonoBehaviour:
     hatUp: 0.2
     hatSize: 0.3
     belt: {fileID: 1057300257592333056, guid: e955cf45b53a66648a77ffda609a93b0, type: 3}
-    beltUp: 0.62
-    beltSize: 0.7
+    beltUp: 0.02
+    beltSize: 0.66
     beltAhead: 0
   comes: 1.9
   greets: 0.9
@@ -105,6 +105,58 @@ MonoBehaviour:
   clubSeconds: 180
   rebuild: 2
   engaged: 4
+  expertTrial:
+    on: 0
+    offer: 1
+    who: 04000000
+    arena: 0
+    rules:
+      tougher: 1.5
+      oncePerPunch: 1
+      cutsInARow: 1
+      cutOpen: 0.3
+      keepGoing: 0.75
+      openTimes: 0.6
+      afterOpen: 0.12
+      bodyOpen: 0.8
+      bodyRest: 5
+      closeAfter: 2
+      closeWithin: 0.8
+      sameLine: 0.14
+      closeSeconds: 1.1
+      closeRest: 2.2
+      answers: 0.8
+      closedWait: 0.35
+      minutes: 1
+      waits: {x: 0.2, y: 0.25, z: 0.25}
+      stepSeconds: 0.18
+      gapWait: 0.25
+      upAgain: 0.35
+      taunts: {x: 16, y: 24}
+      shortestTell: 0.28
+      mercyAfter: 3
+      mercySeconds: 0.8
+      ropeStep: 40
+    specialists: 1.65
+    champion: 1.25
+    bucket: 1
+    bucketLook:
+      shapes:
+      - {fileID: 2610032892611795782, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+      - {fileID: -1781951758027940055, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+      - {fileID: 1478179398044172174, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+      material: {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+      at: {x: 0, y: 0.225, z: -0.005}
+      back: 13
+      size: 1.06
+      firstDent: 0.4
+      secondDent: 0.75
+      sounds:
+      - {fileID: 8300000, guid: 54fac89927f7abb49aed32ea51436d23, type: 3}
+      - {fileID: 8300000, guid: 423ec03b8e688e04db8d55b7f3119fef, type: 3}
+      - {fileID: 8300000, guid: 203f2e59b19996f42bd2571ae51d8de8, type: 3}
+      volume: 0.3
+      gold: {r: 1, g: 0.76, b: 0.25, a: 1}
   valley:
     racks:
     - {x: 0, y: 5}
@@ -138,6 +190,45 @@ MonoBehaviour:
     face: {fileID: 7041372134809580066, guid: 10a5d822bd9173646a2711c6531d8f1f, type: 3}
     faceBehind: 0.35
     crown: {fileID: 6013149843579982991, guid: b9742c6f1f0b5d04f910f3473c873f6a, type: 3}
+  smash:
+    on: 0
+    offer: 1
+    breakWalk: 0.35
+    breakBall: 1.1
+    dashReach: 0.7
+    walkPush: 3
+    ballDamping: 0.5
+    dashBack: 1.2
+    stickDashes: 1
+    chainWithin: 1.2
+    bigChain: 6
+    bigRest: 8
+    againAfter: 25
+    againFrom: 11
+    gifts: {fileID: 4623210894284773602, guid: 1a66113a0c0e30042844feab5e80514e, type: 3}
+    boxes: {fileID: 596857925527716882, guid: dc26cd0fe90d82147b5d873f50d5516a, type: 3}
+    barrel: {fileID: 5865656498015774834, guid: 2aa4738db7cb99045acccce401dff9b6,
+      type: 3}
+    fence: {fileID: 3386707218561152417, guid: 4a1dc82f4685c6143bc54d8dea136e89, type: 3}
+    snowman: {fileID: 3053826070236261927, guid: 92f7bc699355214489e63d253a218129,
+      type: 3}
+    wood:
+    - {fileID: 5192260671129374181, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+    paper:
+    - {fileID: 2164106220743949772, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+    - {fileID: -567407428689535867, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+    - {fileID: -3436691429761497648, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+    snow:
+    - {fileID: -7552421019116612639, guid: 6b14579cfcba8ae4c9925a4ef583323f, type: 3}
+    bitsMaterial: {fileID: 2100000, guid: 7ebb460fdf5077749bf9f899b2ee59cd, type: 2}
+    mostBits: 40
+    firework: {fileID: 4548967686171113116, guid: e2b054e1d95dfe547ac42206f83eed23,
+      type: 3}
+    cheers:
+    - {fileID: 8300000, guid: 9baedb3878ae1f040be3019f25f1866f, type: 3}
+    - {fileID: 8300000, guid: 6480272b3fe330547a2a568c249862b8, type: 3}
+    - {fileID: 8300000, guid: 6347776f5e85a174788ae4801b3298b8, type: 3}
+    cheerVolume: 0.35
   bowling:
     seconds: {x: 45, y: 55, z: 60}
     goals:
@@ -150,6 +241,9 @@ MonoBehaviour:
     throwLine: 4
     settleMost: 4.5
     clearSeconds: 0.7
+    domino: 0.5
+    ownLine: 0.12
+    ownLineMost: 0.22
     stands: {x: 0.8, y: 0.05}
     letGo: 1.5
     goldWeight: 2.5
@@ -160,6 +254,7 @@ MonoBehaviour:
     stand: {fileID: 9170722332700744238, guid: 5aab21a2391df77438cfff625adf03c0, type: 3}
     standTop: 0.7
     puff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159, type: 3}
+    newBallPuff: 0.18
     decor:
     - {fileID: 160406059417592091, guid: 6ec91c92533d8ee498dd2ac48e0e233d, type: 3}
     - {fileID: 168540850116365277, guid: 380c154bc7436a045a0f995f9930042d, type: 3}
@@ -171,6 +266,9 @@ MonoBehaviour:
     - 8.5
     - 11.5
     decorAside: 0.75
+    decorCloud: {fileID: 419589547785137717, guid: 006e41ac02b6c844fa7bfd4a86b4c5fb, type: 3}
+    decorCloudSize: 0.4
+    decorSink: 0.09
     pinSound: {fileID: 8300000, guid: e0223e15ca33742104b45bcfdd0445ca, type: 3}
     pinVolume: 0.5
   backRoad:
@@ -180,6 +278,7 @@ MonoBehaviour:
     part: 50
     steer: 0.35
     runs: 1
+    invite: 0
     knight:
     - {fileID: 21300000, guid: 2c0436b3c389c4a43b9dbf8ac9552157, type: 3}
     - {fileID: 21300000, guid: 86cbe9031833caa4baaec75d15e0ee2b, type: 3}

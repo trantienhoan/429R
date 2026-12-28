@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Game.Bowling;
 using Game.Coins;
 using Game.Runner;
@@ -19,6 +20,14 @@ namespace Game.Adventure
         private ChoiceBoard board;
         private string mode;
         private int strokes = -1, bestStrokes;
+        // The crash lane, a trial inside Peaceful (Smash Lane, 2026-12-28): with its own bests.
+        private Balls.SmashLane lane;
+        private int bestSmashed, bestChain;
+        private static Balls.SmashLane.Rules Trial => GateGameSettings.I.smash;
+        private static bool Offered => !Trial.on && Trial.offer && Trial.Ready && CoinLog.Playtest;
+        private string LaneKey => A.id + " lane";
+        private bool Lane => Trial.Ready && (Trial.on || (Offered && FreePlayBests.Setting(LaneKey) == "1"));
+        private string LaneWords => Lane ? "PEACEFUL: CRASH LANE" : "PEACEFUL: AS BEFORE";
 
         public override bool NeedsMiddle => true;
         private bool Calm => mode == "peaceful";
@@ -35,10 +44,13 @@ namespace Game.Adventure
             }
             Balls.BallValleyGate.Free = Calm ? Balls.BallValleyGate.FreeMode.Peaceful : Balls.BallValleyGate.FreeMode.Classic;
             Balls.BallValleyGate.Club = GateGameSettings.I.valley;
+            bool smash = Calm && Lane;
+            Balls.BallValleyGate.Smash = smash ? Trial : null;
             // (Where the campaign puts it.)
             gate = Make<Balls.BallValleyGate>(A.prefab, Vector3.zero);
             Balls.BallValleyGate.Free = Balls.BallValleyGate.FreeMode.No;
             Balls.BallValleyGate.Club = null;
+            Balls.BallValleyGate.Smash = null;
             if (gate == null) return "no Ball Valley Gate";
             Put(Vector3.zero, 0f);
             var cue = AdventureSettings.I.games.cue;
@@ -48,7 +60,8 @@ namespace Game.Adventure
                 stand.transform.SetParent(FreePlay.Holder(), false);
                 var supply = stand.AddComponent<FreeSupply>();
                 supply.most = 1;
-                supply.Add(cue, new Vector3(0.7f, 1.05f, 0.35f));
+                // (Not in the run-up to the crash lane's balls.)
+                supply.Add(cue, smash ? new Vector3(1f, 1.05f, -4.6f) : new Vector3(0.7f, 1.05f, 0.35f));
             }
             return null;
         }
@@ -65,7 +78,13 @@ namespace Game.Adventure
             if (gate == null || !gate.FreeDone || strokes >= 0) return;
             strokes = gate.Strokes;
             // (Kept as the most left of a thousand: the bests know no "fewest" beside a game's own.)
-            if (Calm) bestStrokes = 1000 - FreePlayBests.Most("strokes under 1000 in " + A.id, 1000 - Mathf.Min(999, strokes));
+            if (gate.Lane != null)
+            {
+                lane = gate.Lane;
+                bestSmashed = FreePlayBests.Most("crash lane 1 things in " + A.id, lane.Smashed);
+                bestChain = FreePlayBests.Most("crash lane 1 chain in " + A.id, lane.LongestChain);
+            }
+            else if (Calm) bestStrokes = 1000 - FreePlayBests.Most("strokes under 1000 in " + A.id, 1000 - Mathf.Min(999, strokes));
         }
 
         private void Ask()
@@ -77,8 +96,14 @@ namespace Game.Adventure
             {
                 new ChoiceBoard.Choice { id = "peaceful", title = "PEACEFUL", line = "Six balls. No clock, no danger.", tag = Tag(pay != null ? pay.rackPays : 0, last == "peaceful"), colour = new Color(0.16f, 0.42f, 0.16f) },
                 new ChoiceBoard.Choice { id = "battle", title = "BATTLE", line = best is int b ? "Best: " + FreePlayBests.Say(A, b) : "15 balls, then the black ball.", tag = Tag(pay != null ? pay.bossPays : 0, last == "battle"), colour = new Color(0.5f, 0.12f, 0.1f) },
-            }, id =>
+            }.Concat(Offered ? new[] { new ChoiceBoard.Choice { id = "lane", title = LaneWords, small = true } } : new ChoiceBoard.Choice[0]).ToArray(), id =>
             {
+                if (id == "lane")
+                {
+                    FreePlayBests.Setting(LaneKey, Lane ? "0" : "1");
+                    board.Allow("lane", true, LaneWords);
+                    return false;
+                }
                 FreePlayBests.Setting(A.id, id);
                 next = id;
                 Play.Again();
@@ -117,6 +142,9 @@ namespace Game.Adventure
             get
             {
                 if (gate == null) return "";
+                if (lane != null)
+                    return $"All six in! {lane.Smashed} of {lane.Of} things smashed.\nLongest chain: {lane.LongestChain}. " +
+                           (bestSmashed == 0 ? "" : lane.Smashed > bestSmashed || lane.LongestChain > bestChain ? "New best!" : $"Best: {bestSmashed}, chain {bestChain}.");
                 if (Calm) return $"All six in, {strokes} {(strokes == 1 ? "stroke" : "strokes")}.\n" + (bestStrokes >= 1000 ? "Your first rack here." : strokes < bestStrokes ? $"New best! Before: {bestStrokes}" : $"Best: {bestStrokes} strokes");
                 return (gate.FreeWon ? "All in, and the black ball too!" : "The holes met.") + $"\nBalls in: {gate.Pocketed} of {gate.balls} \u2022 {Clock(gate.Clock)}";
             }

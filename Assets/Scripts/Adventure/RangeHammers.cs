@@ -433,7 +433,7 @@ namespace Game.Adventure
                 if (m == null || !m.Open || m.what == RangeMark.What.Bell || (m.slime != null && !m.slime.Seen)) continue;
                 var to = m.Middle - at;
                 float seconds = to.magnitude / speed;
-                if (m.slime != null) to += m.slime.Going * seconds;
+                to += (m.slime != null ? m.slime.Going : m.going) * seconds;
                 var flat = Vector3.ProjectOnPlane(to, Vector3.up);
                 float x = flat.magnitude, y = to.y, vv = speed * speed;
                 float root = vv * vv - g * (g * x * x + 2f * y * vv);

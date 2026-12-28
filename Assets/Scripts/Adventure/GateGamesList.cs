@@ -12,6 +12,7 @@ namespace Game.Adventure
         private static void Fill()
         {
             FreeGame.More[AdventureSettings.Kind.Arsenal] = (_ => WinterRangeSettings.I != null && WinterRangeSettings.I.arsenalSword != null && WinterRangeSettings.I.arsenalShield != null, () => new FieldArsenalGame());
+            FreeGame.More[AdventureSettings.Kind.LastTower] = (_ => WinterRangeSettings.I != null && Game.Tower.TowerSettings.Offered, () => new Game.Tower.TowerGame());
             FreeGame.More[AdventureSettings.Kind.BoxingArena] = (_ => Boxing, () => new ArenaGame());
             FreeGame.More[AdventureSettings.Kind.FightClub] = (_ => Boxing, () => new FightClubGame());
             FreeGame.More[AdventureSettings.Kind.WinterValley] = (a => GateGameSettings.Gate3 && a.prefab != null, () => new WinterValleyGame());

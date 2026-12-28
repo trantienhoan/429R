@@ -4,7 +4,8 @@ namespace HutongGames.PlayMaker.Actions
 {
     [ActionCategory("Player")]
     [Tooltip("The rooftop giants' smash, once: throws the player Height metres straight up. With the Pumpkin Tree still " +
-             "standing, the tree takes the whole hit (it breaks) and the player lands unhurt. With the tree gone, the " +
+             "standing, the tree takes the whole hit (it breaks) and the player stays on the ground, unhurt (The Last " +
+             "Garden's switch; off: thrown up too, landing unhurt). With the tree gone, the " +
              "player gets Player Event when they land (Pumpkin_Boss_Damage: the Health Check, always 240).")]
     public class GiantSmash : FsmStateAction
     {
@@ -46,21 +47,62 @@ namespace HutongGames.PlayMaker.Actions
         public override void OnEnter()
         {
             var position = Owner != null ? Owner.transform.position : Vector3.zero;
+            var standing = StandingTree();
+            int fight = Owner != null ? Owner.transform.root.gameObject.GetInstanceID() : 0;
+            // The tree takes it, or took the other giant's a moment ago (owner, 2026-12-28: "The Knight stays grounded when the
+            // tree saves them"): no throw, no launch sound, no landing hurt and no shake of the view. Decided before anything
+            // is thrown, and kept for this whole fight; a new rooftop starts afresh.
+            if (Game.Adventure.GardenSettings.Grounded && (standing != null || (savedFight != 0 && savedFight == fight)))
+            {
+                savedFight = fight;
+                StillView();
+                if (standing != null) Save(standing);
+                Finish();
+                return;
+            }
+            fighting = false;
             bool thrown = Game.Combat.PlayerLaunch.Launch(position, height.Value, 0f, true, false);
             if (thrown) Play("Launch Sound", Clip(launchSound), position, Volume(launchVolume), 0f);
-            var tree = StandingTree();
-            if (tree != null)
-            {
-                Play("Tree Save Sound", Clip(treeSaveSound), tree.transform.position, Volume(treeSaveVolume), 0.5f);
-                TreeSaved?.Invoke(tree.gameObject);
-                Break(tree);
-                treeSavedAt = Time.time;
-            }
+            if (standing != null) Save(standing);
             // A second giant's smash a moment after the tree took one is the same hit: no 240 (the 2026-11-26 run: the
             // tree broke at 31:05.75 and the player still lost 240 at 31:06).
             else if (thrown && Time.time - treeSavedAt > SameSmash) Game.Combat.PlayerLaunch.HurtOnLanding(playerEvent.Value);
             Finish();
         }
+
+        private void Save(PlayMakerFSM tree)
+        {
+            Play("Tree Save Sound", Clip(treeSaveSound), tree.transform.position, Volume(treeSaveVolume), 0.5f);
+            TreeSaved?.Invoke(tree.gameObject);
+            Break(tree);
+            treeSavedAt = Time.time;
+        }
+
+        // No shake of the view with this blow: neither the state's own, sent right after this, nor one from what bursts now.
+        private void StillView()
+        {
+            Game.ViewShake.Still(SameSmash);
+            if (State == null) return;
+            foreach (var action in State.Actions)
+                if (action is SendEvent send && send.sendEvent != null && send.sendEvent.Name.StartsWith("Shake")) send.Enabled = false;
+        }
+
+        /// <summary>A new rooftop's fight: nobody is saved yet.</summary>
+        public static void NewFight()
+        {
+            savedFight = 0;
+            fighting = true;
+        }
+
+        /// <summary>A tree is taking the giants' blow for the player, or just did: their pounding hands don't shake the view.</summary>
+        public static bool TreeTakesIt => fighting && Game.Adventure.GardenSettings.Grounded &&
+                                          (savedFight != 0 ? Time.time - treeSavedAt < 1f : Standing("PumpkinTree") != null);
+
+        // A rooftop's tree fight has begun, and no giant has thrown the player up yet.
+        private static bool fighting;
+
+        // The rooftop whose tree took the blow.
+        private static int savedFight;
 
         /// <summary>A tree that stood took the giants' blow for the player (just before it breaks).</summary>
         public static event System.Action<GameObject> TreeSaved;
@@ -72,6 +114,8 @@ namespace HutongGames.PlayMaker.Actions
         private static void ResetStatics()
         {
             treeSavedAt = -100f;
+            savedFight = 0;
+            fighting = false;
             TreeSaved = null;
         }
 

@@ -167,10 +167,24 @@ namespace Game.Combat
             instance.SetVector(HitDirId, HitDirection());
         }
 
+        /// <summary>Only the red lines, for a game that counts its own health (the Last Tower): the campaign's health, its stats and
+        /// its achievements know nothing of it.</summary>
+        public void Show(float damage, Vector3 from)
+        {
+            if (!isActiveAndEnabled || instance == null) return;
+            HitFrom(from);
+            Lines(damage);
+        }
+
         private void Hit(float damage)
         {
             // For the achievements and stats (Player Events: No Sweat).
             PlayerEvents.RaiseHurt(damage);
+            Lines(damage);
+        }
+
+        private void Lines(float damage)
+        {
             float size = Mathf.Clamp01(damage / fullBurstDamage);
             float strength = Mathf.Lerp(smallestBurst, 1f, size);
             float solid = Mathf.Lerp(opacity, bigHitOpacity, size);

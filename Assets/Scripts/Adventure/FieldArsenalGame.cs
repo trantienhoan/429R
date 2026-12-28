@@ -161,7 +161,7 @@ namespace Game.Adventure
             {
                 Shield = gear;
                 plate = gear.Plate;
-                Trim(go.transform, plate);
+                Trim(go.transform, plate, Field);
             }
             else if (go.TryGetComponent(out SwordAirBlade sword))
             {
@@ -176,7 +176,7 @@ namespace Game.Adventure
 
         // The plate smaller, what's seen and what stops a ball alike, about the grip; its handle stays as it was, so the hand
         // holds it as ever. (Once, on the copy: with the trigger held the whole thing grows by itself.)
-        private void Trim(Transform whole, BoxCollider plate)
+        internal static void Trim(Transform whole, BoxCollider plate, WinterRangeSettings set)
         {
             if (plate == null || plate.transform.parent != whole) return;
             var grip = whole.TryGetComponent(out XRGrabInteractable grab) && grab.attachTransform != null ? whole.InverseTransformPoint(grab.attachTransform.position) : Vector3.zero;
@@ -184,9 +184,9 @@ namespace Game.Adventure
             Vector3 at = t.localPosition, big = t.localScale, box = Vector3.Scale(plate.size, big);
             // (Its thin side stays as thick as it is.)
             int thin = box.x <= box.y && box.x <= box.z ? 0 : box.y <= box.z ? 1 : 2;
-            var share = Vector3.one * Field.shieldSize;
+            var share = Vector3.one * set.shieldSize;
             share[thin] = 1f;
-            Vector3 to = grip + Vector3.Scale(at - grip, share) + Vector3.down * Field.shieldLower, small = Vector3.Scale(big, share);
+            Vector3 to = grip + Vector3.Scale(at - grip, share) + Vector3.down * set.shieldLower, small = Vector3.Scale(big, share);
             foreach (Transform part in t)
             {
                 if (!part.TryGetComponent(out MeshFilter _)) continue;

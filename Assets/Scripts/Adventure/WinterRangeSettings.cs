@@ -248,10 +248,10 @@ namespace Game.Adventure
 
         /// <summary>
         /// A gate's list shows this game now: each gate has its two new games and nothing else (user, 2026-12-25: the old ones are
-        /// retired, whatever is switched off), and gate 1 the Knight's Arsenal once it's won (user, 2026-12-27). Everything that lists a gate's games asks here (the boards, the pan, the last game, the shelf of medals).
+        /// retired, whatever is switched off), and gate 1 the Knight's Arsenal once it's won (user, 2026-12-27) and the Last Tower while it's on (2026-12-28). Everything that lists a gate's games asks here (the boards, the pan, the last game, the shelf of medals).
         /// </summary>
         public static bool Shows(AdventureSettings.Activity a) =>
-            a.gate == 1 ? On && (IsRange(a.kind) || a.kind == AdventureSettings.Kind.Arsenal && Arsenal.Open) :
+            a.gate == 1 ? On && (IsRange(a.kind) || a.kind == AdventureSettings.Kind.Arsenal && Arsenal.Open || a.kind == AdventureSettings.Kind.LastTower && Game.Tower.TowerSettings.Offered) :
             // (Gates 2 and 3, 2026-12-25: their two games each, never the old ones.)
             a.kind is AdventureSettings.Kind.BoxingArena or AdventureSettings.Kind.FightClub or AdventureSettings.Kind.WinterValley or AdventureSettings.Kind.SnowBowling;
     }

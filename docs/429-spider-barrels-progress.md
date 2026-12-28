@@ -3,6 +3,8 @@
 2026-12-26. Plan: [429-Spider-Barrels.md](../plan/game/429-Spider-Barrels.md). Barrel models: [Barrels/README.md](../plan/art/Furniture/Barrels/README.md).
 Tested in the Unity Editor only. **Nothing here has been in a headset yet.**
 
+**Since 2026-12-28 they come in groups:** [Spider barrel packs](429-spider-barrel-packs-progress.md). What stands below about where, how often and when they wake is the older rule with single barrels. It comes back when the packs are switched off.
+
 ## What the player meets
 
 An ordinary barrel in the Bedroom or the Living Room shakes, a spider peeks out under it, stands up with the barrel on its back (0.95 s), then runs straight at the player once (4.5 m a second, 5.5 m at most). It bursts on the first thing it meets: the player, a fist, a weapon, a shield, a thrown thing, a bug, a wall, or nothing at all. One spider is left, dizzy for 1.8 s with a ring of stars, then it fights like any other spider.

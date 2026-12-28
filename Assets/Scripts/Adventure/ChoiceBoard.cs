@@ -38,6 +38,8 @@ namespace Game.Adventure
             public string sure;
             // A plain button under the cards instead of a card.
             public bool small;
+            // A card as wide as the board, in a row of its own under the others, without a picture (gate 1's Last Tower).
+            public bool wide;
             public Color? colour;
         }
 
@@ -50,7 +52,7 @@ namespace Game.Adventure
         // ... and glows by this share of its colours, so it isn't dim beside the bright board (user 2026-12-24). The candy's own
         // material has 0.13; from about 0.45 the yellow and the blue wash out in a bright room.
         private const float CandyGlow = 0.35f;
-        private const float Pad = 18f, Gap = 14f, CardWidth = 224f, PictureHeight = 118f, CardHeight = 240f, SmallHeight = 58f;
+        private const float Pad = 18f, Gap = 14f, CardWidth = 224f, PictureHeight = 118f, CardHeight = 240f, SmallHeight = 58f, WideHeight = 78f;
         private const float TitleSize = 34f, LineSize = 24f, LineStep = 30f;
 
         private AdventureSettings.Boards look;
@@ -295,10 +297,11 @@ namespace Game.Adventure
             Eyes();
             var cards = new List<Choice>();
             var small = new List<Choice>();
-            foreach (var c in choices) (c.small ? small : cards).Add(c);
+            var wide = new List<Choice>();
+            foreach (var c in choices) (c.small ? small : c.wide ? wide : cards).Add(c);
             if (CloverLook.On)
             {
-                BuildClover(title, line, cards, small, strip, low);
+                BuildClover(title, line, cards, wide, small, strip, low);
                 return;
             }
             if (cards.TrueForAll(c => c.model == null && !c.wrap))
@@ -312,8 +315,8 @@ namespace Game.Adventure
             // (Room for each of its lines, in full size.)
             float lines = string.IsNullOrEmpty(line) ? 0f : Mathf.Max(52f, line.Split('\n').Length * LineStep);
             float under = Pad + 42f + (lines > 0f ? lines + 2f : 0f) + 6f;
-            float room = strip > 0f ? strip + Gap : 0f, top = under + (low ? 0f : room);
-            float height = top + (low ? room : 0f) + rows * (cardHigh + Gap) + (small.Count > 0 ? SmallHeight + Gap : 0f) + Pad - Gap;
+            float room = strip > 0f ? strip + Gap : 0f, top = under + (low ? 0f : room), more = wide.Count * (WideHeight + Gap);
+            float height = top + (low ? room : 0f) + rows * (cardHigh + Gap) + more + (small.Count > 0 ? SmallHeight + Gap : 0f) + Pad - Gap;
 
             panel = WorldUI.CreatePanel("Panel", width, height, look.scale, look.back);
             panel.SetParent(transform, false);
@@ -326,7 +329,7 @@ namespace Game.Adventure
             lineText = WorldUI.CreateText("Line", panel, line ?? "", LineSize, FontStyles.Normal, TextAlignmentOptions.Center, new Color(0.85f, 0.9f, 1f), null);
             WorldUI.Place(lineText, Pad, Pad + 42f, width - 2f * Pad, Mathf.Max(52f, lines));
             Fit(lineText, 13f, LineSize);
-            if (strip > 0f) MakeStrip(Pad, low ? top + rows * (cardHigh + Gap) : under, width - 2f * Pad, strip);
+            if (strip > 0f) MakeStrip(Pad, low ? top + rows * (cardHigh + Gap) + more : under, width - 2f * Pad, strip);
 
             for (int i = 0; i < cards.Count; i++)
             {
@@ -335,7 +338,19 @@ namespace Game.Adventure
                 float left = (width - rowWidth) * 0.5f + (i - row * columns) * (CardWidth + Gap);
                 Card(cards[i], left, top + row * (cardHigh + Gap));
             }
-            float y = top + rows * (cardHigh + Gap) + (low ? room : 0f);
+            for (int i = 0; i < wide.Count; i++)
+            {
+                var c = wide[i];
+                var face = Pressable(c, Pad, top + rows * (cardHigh + Gap) + i * (WideHeight + Gap), width - 2f * Pad, WideHeight);
+                var label = WorldUI.CreateText("Name", face.transform, c.title, 25f, FontStyles.Bold, TextAlignmentOptions.Center, Color.white, null);
+                WorldUI.Place(label, 6f, 4f, width - 2f * Pad - 18f, 34f);
+                Fit(label, 12f, 25f);
+                var says = WorldUI.CreateText("Line", face.transform, WideLine(c), 19f, FontStyles.Normal, TextAlignmentOptions.Center, new Color(0.88f, 0.92f, 1f), null);
+                WorldUI.Place(says, 6f, 38f, width - 2f * Pad - 18f, 28f);
+                Fit(says, 11f, 19f);
+                Note(c, face, label);
+            }
+            float y = top + rows * (cardHigh + Gap) + more + (low ? room : 0f);
             float each = small.Count > 0 ? (width - 2f * Pad - (small.Count - 1) * Gap) / small.Count : 0f;
             for (int i = 0; i < small.Count; i++)
             {
@@ -348,6 +363,9 @@ namespace Game.Adventure
                 Note(c, face, label);
             }
         }
+
+        // What a wide card says under its name: what it is, and what it gives.
+        private string WideLine(Choice c) => c.line + (c.tag.Length > 0 ? $"   <color=#{ColorUtility.ToHtmlStringRGB(CloverLook.On ? CloverLook.LeafLight : look.lit)}>{c.tag}</color>" : "");
 
         private void MakeStrip(float left, float top, float width, float height)
         {
@@ -455,7 +473,7 @@ namespace Game.Adventure
         private const float NameSize = 26f, TextSize = 20f, TagSize = 18f, LabelSize = 23f;
 
         // As the plain one: the same scale, pivot, columns and boxes to hit. Only each row is as tall as its words need.
-        private void BuildClover(string title, string line, List<Choice> cards, List<Choice> small, float strip, bool low)
+        private void BuildClover(string title, string line, List<Choice> cards, List<Choice> wide, List<Choice> small, float strip, bool low)
         {
             int columns = cards.Count == 4 ? 2 : Mathf.Clamp(cards.Count, 0, 3);
             int rows = columns == 0 ? 0 : Mathf.CeilToInt(cards.Count / (float)columns);
@@ -499,6 +517,15 @@ namespace Game.Adventure
                 CloverCard(cards[i], left, top + row * (cardHigh + Gap), words);
             }
             float y = top + rows * (cardHigh + Gap);
+            foreach (var c in wide)
+            {
+                var m = Plate(c, Side, y, inside, WideHeight, CloverFrame.Kind.Card);
+                m.label = CloverLook.Text("Name", m.on, c.title, true, NameSize, 13f, CloverLook.Gold, wrap: false);
+                CloverLook.Place(m.label, 12f, 8f, inside - 24f, NameHigh);
+                m.line = CloverLook.Text("Line", m.on, WideLine(c), false, TextSize, 14f, CloverLook.Ivory, wrap: false);
+                CloverLook.Place(m.line, 12f, 8f + NameHigh, inside - 24f, 27f);
+                y += WideHeight + Gap;
+            }
             if (strip > 0f && low)
             {
                 MakeStrip(Side, y, inside, strip);

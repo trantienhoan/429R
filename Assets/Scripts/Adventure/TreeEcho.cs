@@ -66,6 +66,7 @@ namespace Game.Adventure
             rest = tree.rotation;
             FindLeaves();
             GiantSmash.TreeSaved += OnSaved;
+            var shield = LeafShield.Begin(health);
 
             // The giants come: it leans away from them, all its leaves trembling, as the shoot did from the shot.
             var giants = Giants();
@@ -80,6 +81,7 @@ namespace Game.Adventure
                 shine = 1f;
                 if (set.openSound != null) Game.Bonus.TrialSound.Play(set.openSound, tree.position + Vector3.up * 2f, 0.5f, 0.8f, 0f, 8f);
                 if (tree.TryGetComponent(out Game.VFX.LeafBurst burst)) burst.Burst(set.treeLeaves);
+                if (shield != null) shield.Raise();
             }
             while (Stands && info != null && (info.ActiveStateName == Breath || info.ActiveStateName == Smash)) yield return null;
             yield return new WaitForSeconds(1f);
@@ -149,7 +151,7 @@ namespace Game.Adventure
             float shake = shiver * 0.5f * Mathf.Sin(Time.time * 31f);
             tree.rotation = Quaternion.AngleAxis(lean + shake, Vector3.Cross(Vector3.up, toward)) * rest;
             if (leaves == null) return;
-            block.SetColor(EmissionColor, plain + set.green * (shine * 0.8f));
+            block.SetColor(EmissionColor, plain + set.green * (shine * 0.8f + LastGarden.Crown));
             leaves.SetPropertyBlock(block, leafPart);
         }
 

@@ -86,8 +86,8 @@ namespace Game.Adventure
             string id = AdventureRun.VariantOf(room);
 #if UNITY_EDITOR
             // (The Force menu: this room as one of the Spider Barrels' rooms, whatever the hat or the seed said.)
-            if (SpiderBarrelDirector.ForceNext)
-                foreach (string its in AdventureSettings.I.spiderBarrels.variants)
+            if (SpiderBarrelDirector.ForceNext || SpiderBarrelDirector.ForcePack != SpiderBarrelDirector.Pack.None)
+                foreach (string its in SpiderBarrelDirector.Rooms)
                     if (its.StartsWith(room + ".")) AdventureRun.SetVariant(room, id = its);
 #endif
             var v = set.Find(id);

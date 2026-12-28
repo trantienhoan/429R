@@ -197,6 +197,8 @@ namespace Game.Adventure
             BoxingArena, FightClub, WinterValley, SnowBowling,
             // Gate 1's third game, won with the other two (2026-12-27): Arsenal, Field Arsenal Game.
             Arsenal,
+            // Gate 1's game without an end (2026-12-28): Last Tower (Assets/Scripts/Tower), off or a trial by its own settings.
+            LastTower,
         }
 
         [Serializable]
@@ -361,7 +363,7 @@ namespace Game.Adventure
             public string defence = "";
 
             /// <summary>It may come up: it's on, and so is what it belongs to (Protect The Green's rooms, Snowball War and Hide And Seek have switches of their own).</summary>
-            public bool Plays => on && (!ProtectSettings.Is(kind) || ProtectSettings.RoomsOn) && (kind != EncounterKind.Return || HuntSettings.WarOn) && (kind != EncounterKind.Hunt || HuntSettings.HuntOn);
+            public bool Plays => on && (!ProtectSettings.Is(kind) || ProtectSettings.RoomsOn) && (kind != EncounterKind.Return || HuntSettings.WarOn) && (kind != EncounterKind.Hunt || HuntSettings.HuntPlays(id));
         }
 
         [Serializable]
@@ -431,6 +433,71 @@ namespace Game.Adventure
             public float turn;
         }
 
+        /// <summary>One of the room's own barrels that's made somewhere else, so the corner has room (its spawn point's place in the set).</summary>
+        [Serializable]
+        public class BarrelMove
+        {
+            public Vector3 from, to;
+        }
+
+        /// <summary>A corner where a pack of barrels stands, measured in one room layout.</summary>
+        [Serializable]
+        public class BarrelCorner
+        {
+            [Tooltip("For the log and the menus.")]
+            public string name = "";
+            [Tooltip("Only corners that were tried out in this very room are on.")]
+            public bool on;
+            [Tooltip("The room variant it belongs to (its id).")]
+            public string variant = "";
+            [Tooltip("The room has barrels of its own there: these are used, none are added.")]
+            public bool roomsOwn;
+            [Tooltip("Where they stand on the floor (in the room's set). The one that runs first comes first: a barrel's way out may only be blocked by those before it. The room's own that aren't named here never have a spider.")]
+            public Vector3[] places = Array.Empty<Vector3>();
+            public BarrelMove[] moves = Array.Empty<BarrelMove>();
+            public float turn;
+            [Tooltip("The player's very first run: only barrels, no spider.")]
+            public bool notFirstRun;
+            [Tooltip("GAMESTAGES' state while the player looks round the room, before the boss runs off with the seed; and the one of its fight.")]
+            public string searchState = "", fightState = "";
+        }
+
+        /// <summary>
+        /// Spider barrels as packs (plan/game/429-Spider-Barrel-Packs.md, 2026-12-28): a corner of barrels in every room that
+        /// has one, and one roll for all of it. On: the chance, the number a run and the spots further down aren't used.
+        /// </summary>
+        [Serializable]
+        public class BarrelPacks
+        {
+            [Tooltip("On: packs. Off: now and then a single one, as before 2026-12-28.")]
+            public bool on = true;
+
+            [Header("One roll for the whole corner (shares)")]
+            [Min(0f)] public float ordinary = 0.2f;
+            [Min(0f)] public float pair = 0.6f;
+            [Tooltip("Three with a spider. Never on a slot without a win, and only where three have a way out: else two.")]
+            [Min(0f)] public float trio = 0.2f;
+
+            [Header("Where")]
+            [Tooltip("How many barrels stand in a corner (at least two, or none).")]
+            [Range(2, 3)] public int props = 3;
+            public BarrelCorner[] corners = Array.Empty<BarrelCorner>();
+
+            [Header("When")]
+            [Tooltip("Seconds after the room came to rest before looking at them wakes them.")]
+            [Min(0f)] public float quietSeconds = 3f;
+            [Tooltip("How far from the player (metres), how far off the middle of the view (degrees) and for how long (seconds) the player has to look at one.")]
+            public Vector2 wakeDistance = new(3f, 5f);
+            [Range(5f, 60f)] public float wakeAngle = 28f;
+            [Min(0.1f)] public float lookSeconds = 0.5f;
+            [Tooltip("Awake, but no fair moment for the next one: after this many seconds the rest stay barrels.")]
+            [Min(1f)] public float patience = 8f;
+            [Tooltip("From one's crash to the next one's warning (seconds).")]
+            [Min(0f)] public float nextTell = 0.35f;
+            [Tooltip("Never more of their spiders out than this: the next one waits.")]
+            [Range(1, 3)] public int mostOut = 2;
+        }
+
         /// <summary>
         /// Spider Barrels (plan/game/429-Spider-Barrels.md, 2026-12-26): now and then an ordinary barrel in a fight knocks
         /// twice, grows eight legs and rushes the player; it breaks on the first thing it hits and leaves one dizzy spider.
@@ -448,8 +515,10 @@ namespace Game.Adventure
             public BarrelSpot[] spots = Array.Empty<BarrelSpot>();
             [Tooltip("What's in it: one normal spider.")]
             public GameObject spider;
+            [Tooltip("Always in twos and threes (2026-12-28).")]
+            public BarrelPacks packs = new();
 
-            [Header("How often")]
+            [Header("How often (single ones only)")]
             [Tooltip("The chance a room that may have one does (rolled once a run for each room, whatever its number of barrels).")]
             [Range(0f, 1f)] public float chance = 0.3f;
             [Min(0)] public int mostPerRun = 2;

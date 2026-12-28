@@ -40,6 +40,9 @@ namespace Game.Adventure
         public class Hunt
         {
             public bool on = true;
+            [Tooltip("The seven other rooms too (Book Lanes to Crooked Castle). Off: only Midnight Reading. Any of them can be tried from " +
+                     "the menu (Next, in Play) either way.")]
+            public bool moreRooms;
             [Tooltip("Times he has to be found: a first run, and after a win.")]
             [Range(1, 5)] public int finds = 2;
             [Range(1, 5)] public int findsAfterWin = 3;
@@ -102,6 +105,10 @@ namespace Game.Adventure
             [Min(0.5f)] public float easy = 1f, hard = 1.15f, expert = 1.3f;
             [Tooltip("Expert: a head hit counts double only while he winds up or throws, or right after a parry.")]
             public bool expertCounters = true;
+            [Tooltip("Hard: the same, and also the first head hit within so many seconds after his punch ends (once for each of " +
+                     "his punches). Off: as ever, whenever he's open, taunts, steps in or recovers.")]
+            public bool hardCounters = true;
+            [Range(0f, 1f)] public float hardRecoverSeconds = 0.2f;
             [Tooltip("Hard: this many head hits within these seconds, and he closes both gloves before his face for so long, then " +
                      "not again for the last one. 0: never.")]
             [Min(0)] public int hardCloseAfter = 3;
@@ -112,6 +119,22 @@ namespace Game.Adventure
                      "once in so many seconds.")]
             public bool expertReads = true;
             [Min(0f)] public float expertReadRest = 3f;
+            [Tooltip("Expert: this many knockdowns over all the rounds are a K.O. too (three in one round stay one, and it's " +
+                     "paid once). The board counts them.")]
+            public bool expertStops = true;
+            [Min(2)] public int expertDowns = 5;
+            [Tooltip("The candies his bout pays: so many earned ones in full, then one for every so many more. The K.O.'s own " +
+                     "come on top, in full. Off: every one, as before.")]
+            public bool fewerCandies = true;
+            [Min(0)] public int candiesInFull = 120;
+            [Min(1)] public int thenOneFor = 4;
+
+            /// <summary>What so many earned candies pay (before a K.O.'s own).</summary>
+            public int Pays(int earned) =>
+                !fewerCandies || earned <= candiesInFull ? earned : candiesInFull + (earned - candiesInFull) / Mathf.Max(1, thenOneFor);
+
+            /// <summary>Knockdowns over all the rounds that end the bout at this level (0: only those in one round do).</summary>
+            public int DownsToStop(Bonus.PumpkinBoxer.Level level) => expertStops && level == Bonus.PumpkinBoxer.Level.Devil ? expertDowns : 0;
 
             public float Times(Bonus.PumpkinBoxer.Level level) =>
                 level == Bonus.PumpkinBoxer.Level.Devil ? expert : level == Bonus.PumpkinBoxer.Level.Hard ? hard : easy;
@@ -236,7 +259,7 @@ namespace Game.Adventure
             [Header("The rooftop's tree fight")]
             [Tooltip("After a win the four stone gates open sooner. Seconds into the fight, gate by gate; a first run: 31, 62, 93, 124.")]
             public bool roof = true;
-            public Vector4 gatesOne = new(12f, 62f, 93f, 124f), gatesTwo = new(12f, 40f, 75f, 110f), gatesThree = new(10f, 32f, 58f, 84f);
+            public Vector4 gatesOne = new(12f, 62f, 93f, 124f), gatesTwo = new(12f, 40f, 82f, 114f), gatesThree = new(10f, 32f, 72f, 102f);
         }
 
         /// <summary>When the rooftop's gates open in this run, or null: as ever.</summary>
@@ -260,7 +283,15 @@ namespace Game.Adventure
         {
             instance = null;
             looked = false;
+            Trying = null;
         }
+
+        /// <summary>The hide and seek room Always There (the others: Hunt's More Rooms).</summary>
+        public const string FirstHunt = "bedroom.midnight";
+        /// <summary>One asked for from the menu: it plays in this session, switched on or not.</summary>
+        public static string Trying { get; set; }
+        /// <summary>This hide and seek room may come up.</summary>
+        public static bool HuntPlays(string variant) => HuntOn && (I.hunt.moreRooms || variant == FirstHunt || variant == Trying);
 
         public static HuntSettings I
         {

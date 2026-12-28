@@ -82,11 +82,11 @@ namespace Game.Adventure
             var games = AdventureSettings.I.gates.For(gate).ToList();
             string why = FreePlay.WhyNot();
             // (Its two games are there to win it with.)
-            bool seal = gate == 1 && games.Count > 1 && Arsenal.Sealed;
+            bool seal = gate == 1 && games.Count(a => WinterRangeSettings.IsRange(a.kind)) > 1 && Arsenal.Sealed;
             var choices = games.Select(a =>
             {
                 string best = FreePlayBests.BestLine(a);
-                return new ChoiceBoard.Choice { id = a.id, title = a.title, line = a.line, tag = best.Length > 0 ? best : a.time, model = a.model, colour = Cool };
+                return new ChoiceBoard.Choice { id = a.id, title = a.title, line = a.line, tag = best.Length > 0 ? best : a.time, model = a.model, colour = Cool, wide = a.kind == AdventureSettings.Kind.LastTower };
             }).ToList();
             choices.Add(new ChoiceBoard.Choice { id = "no", title = "BACK", small = true });
             board = ChoiceBoard.Open(gate == 2 ? "BOXING CLUB" : gate == 3 ? "WINTER SPORTS CLUB" : "SLIME RANGE",

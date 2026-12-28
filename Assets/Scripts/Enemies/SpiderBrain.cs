@@ -1929,6 +1929,8 @@ namespace Game.Enemies
             }
 
             if (StaysDizzy()) return;
+            // On an errand of the rooftop's garden (a thieving bee, a web spider): that, instead of all of its own.
+            if (errand != null && RunErrand()) return;
 
             // Its wait is over: now it comes.
             if (holdUntil > 0f && Time.time >= holdUntil)
@@ -3937,7 +3939,7 @@ namespace Game.Enemies
         // A small chance (Anomaly Chance; 0.003 = about 1 in 333) for each bug that goes for the player; never a boss.
         private bool RollAnomaly()
         {
-            if (makingBarrelSpider) return false;
+            if (makingBarrelSpider || makingErrand) return false;
             if (size == SizeClass.Boss || target != TargetKind.Player) return false;
             if (ForceNextAnomaly)
             {
@@ -5329,6 +5331,7 @@ namespace Game.Enemies
                 HitWhileDizzy();
                 return;
             }
+            if (errand != null && HitOnErrand(enemy)) return;
             // Hit while it held off: it comes now.
             holdUntil = 0f;
             if (!noticed) Notice(true);
@@ -5396,6 +5399,12 @@ namespace Game.Enemies
             nextWeakFlinch = Time.time + Mathf.Max(0.5f, weakFlinchSeconds * 2f);
 
             PlayOne(hitSounds);
+            // (On an errand even a tap counts for a flier; a walker shrugs it off.)
+            if (errand != null)
+            {
+                if (flies) HitOnErrand(enemy);
+                return;
+            }
             holdUntil = 0f;
             if (!noticed) Notice(true);
             // A boss with a Stun Guard doesn't even jerk at a light tap (only the sound): taps can't slow it down, and

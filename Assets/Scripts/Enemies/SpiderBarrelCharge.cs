@@ -47,6 +47,9 @@ namespace Game.Enemies
         public SpiderBarrelPuppet Puppet { get; private set; }
         public string Look => Puppet != null ? Puppet.Look : "";
 
+        /// <summary>Things that count as gone while it's asleep and its way is looked at: the pack's barrels that run before it.</summary>
+        public System.Collections.Generic.List<Transform> Vacated { get; set; }
+
         /// <summary>Raised once, before the barrel's own break runs.</summary>
         public event Action<SpiderBarrelCharge> Broke;
 
@@ -60,8 +63,8 @@ namespace Game.Enemies
         private EnemyHitDamage hits;
         private HutongGames.PlayMaker.FsmFloat health;
         private NavMeshQueryFilter walk;
-        private float since, lockedAt, yaw, healthThen, halfHeight;
-        private bool resolved, taken, knockedTwice;
+        private float since, lockedAt, yaw, healthThen, halfHeight, peekFrom, peekFor;
+        private bool resolved, taken, knockedTwice, peeking;
         private int lastHeld;
 
         // What it changed, to put back.
@@ -105,10 +108,49 @@ namespace Game.Enemies
         /// <summary>Held, or let go a moment ago, broken or gone: nobody's spider barrel now.</summary>
         public bool InHandOrBroken => grab == null || HeldThings.InUse(grab) || hits == null || hits.IsDead;
 
-        /// <summary>It wakes. False when a hand has it, or it's broken (a grab in the same moment wins).</summary>
-        public bool Wake(float floorY)
+        /// <summary>
+        /// Asleep still, it looks out for a moment: the front lip lifts, two eyes, then it's shut again. Only its looks: it can
+        /// be grabbed and hit all the while.
+        /// </summary>
+        public void Peek(float seconds)
+        {
+            if (Now != Phase.Dormant || peeking || InHandOrBroken || !look.enabled) return;
+            peeking = true;
+            peekFrom = Time.time;
+            peekFor = Mathf.Max(0.1f, seconds);
+            Puppet.gameObject.SetActive(true);
+            PeekNow(0f);
+            look.enabled = false;
+        }
+
+        /// <summary>Shut again, at once.</summary>
+        public void EndPeek()
+        {
+            if (!peeking) return;
+            peeking = false;
+            look.enabled = true;
+            if (Puppet == null) return;
+            Puppet.transform.localPosition = Vector3.zero;
+            Puppet.gameObject.SetActive(false);
+        }
+
+        // Up, a moment, down. (The barrel itself stays where it is, so its looks stand up by themselves.)
+        private void PeekNow(float share)
+        {
+            Puppet.Tell(SpiderBarrelPuppet.SecondKnock * Mathf.Clamp01(Mathf.Min(share, 1f - share) * 3.5f), set.lift);
+            Puppet.transform.position = transform.position + Vector3.up * Puppet.Lift;
+        }
+
+        /// <summary>
+        /// It wakes. False when a hand has it, or it's broken (a grab in the same moment wins). Knocks: off when somebody
+        /// else has knocked for it already (a pack's two knocks).
+        /// </summary>
+        public bool Wake(float floorY, bool knocks = true)
         {
             if (Now != Phase.Dormant || InHandOrBroken) return false;
+            EndPeek();
+            Vacated = null;
+            knockedTwice = !knocks;
             FloorY = floorY;
             LastSafe = new Vector3(transform.position.x, floorY, transform.position.z);
             taken = true;
@@ -140,13 +182,19 @@ namespace Game.Enemies
             Puppet.gameObject.SetActive(true);
             Puppet.Tell(0f, set.lift);
             look.enabled = false;
-            Puppet.Knock(set.knock, set.knockVolume);
+            if (knocks) Puppet.Knock(set.knock, set.knockVolume);
             EnemyHitDamage.AnyHit += OnHit;
             return true;
         }
 
         private void Update()
         {
+            if (peeking)
+            {
+                float share = (Time.time - peekFrom) / peekFor;
+                if (share >= 1f || InHandOrBroken) EndPeek();
+                else PeekNow(share);
+            }
             if (Now == Phase.Tell)
             {
                 float share = (Time.time - since) / set.tellSeconds;
@@ -345,6 +393,8 @@ namespace Game.Enemies
         {
             held = false;
             if (other == box || other.transform.IsChildOf(transform)) return Cause.None;
+            if (Now == Phase.Dormant && Vacated != null)
+                foreach (var gone in Vacated) if (gone != null && other.transform.IsChildOf(gone)) return Cause.None;
             var rb = other.attachedRigidbody;
             if (rb != null)
             {
@@ -451,6 +501,7 @@ namespace Game.Enemies
         private void PutBack()
         {
             EnemyHitDamage.AnyHit -= OnHit;
+            EndPeek();
             Now = Phase.Over;
             if (Puppet != null) Destroy(Puppet.gameObject);
             if (taken)

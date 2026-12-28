@@ -24,7 +24,11 @@ namespace Game.Combat
         {
             releasedAt.Clear();
             releasedBy.Clear();
+            LetGo = null;
         }
+
+        /// <summary>A hand just let go of this (thrown, dropped or handed over).</summary>
+        public static event System.Action<XRGrabInteractable> LetGo;
 
         /// <summary>A hand (By, the interactor that held it) just let go of this.</summary>
         public static void Released(XRGrabInteractable thing, IXRSelectInteractor by = null)
@@ -33,6 +37,7 @@ namespace Game.Combat
             if (releasedAt.Count > 200) Forget();
             releasedAt[thing] = Time.time;
             releasedBy[thing] = by;
+            LetGo?.Invoke(thing);
         }
 
         /// <summary>Not the player's throw any more, e.g. a ball that fell apart and is used again by somebody else.</summary>

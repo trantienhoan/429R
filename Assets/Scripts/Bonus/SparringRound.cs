@@ -201,6 +201,20 @@ namespace Game.Bonus
         public bool KnockedOut { get; private set; }
         public int DownsThisRound { get; private set; }
 
+        /// <summary>The knockdowns of all the rounds, and how many of them are a K.O. too (the room's own bonus on Expert:
+        /// Hunt And War's Boxing, 2026-12-28; 0: only those in one round).</summary>
+        public int DownsInAll { get; private set; }
+        public int DownsToStop => man != null && man.Terms != null ? man.Terms.DownsToStop(Level) : 0;
+        /// <summary>The K.O. came by those of all the rounds, not by those in one.</summary>
+        public bool StoppedOnTotal { get; private set; }
+
+        private bool RoundLost => koKnockdowns > 0 && DownsThisRound >= koKnockdowns;
+        private bool BoutLost => DownsToStop > 0 && DownsInAll >= DownsToStop;
+
+        // The candies his hits pay so far: the board's, the end board's and the fountain's are this one number. (The room's
+        // own bonus may pay less than one for each: Boxing's Fewer Candies.)
+        private int Earned => man == null ? 0 : man.Terms != null ? man.Terms.Pays(man.Candies) : man.Candies;
+
         private GameObject madeRing;
 
         /// <summary>
@@ -402,8 +416,8 @@ namespace Game.Bonus
                 lastTick = -1;
                 for (TimeLeft = roundSeconds; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
                 {
-                    // K.O.! (user pick S2): enough knockdowns this round end the bout now.
-                    if (koKnockdowns > 0 && DownsThisRound >= koKnockdowns)
+                    // K.O.! (user pick S2): enough knockdowns this round end the bout now, and so do enough in all.
+                    if (RoundLost || BoutLost)
                     {
                         KnockedOut = true;
                         break;
@@ -413,7 +427,10 @@ namespace Game.Bonus
                     ShowBoard("ROUND " + r + "  " + Clock(TimeLeft) + "\n" + Tally + Bar(), TimeLeft <= warnSeconds ? Red : Pale);
                     yield return null;
                 }
-                if (KnockedOut) LeftAtKnockOut = TimeLeft;
+                // (The last of them came right on the bell: it counts, not at the next round's start.)
+                if (BoutLost) KnockedOut = true;
+                StoppedOnTotal = KnockedOut && !RoundLost;
+                if (KnockedOut) LeftAtKnockOut = Mathf.Max(0f, TimeLeft);
                 TimeLeft = 0f;
                 man.Fighting = false;
                 if (KnockedOut)
@@ -438,7 +455,7 @@ namespace Game.Bonus
             StartCoroutine(FadeMusic(1.5f));
             hits = man.HeadHits;
             downs = man.Knockdowns;
-            Payout = bout != null ? 0 : man.Candies + (KnockedOut ? koCandies * man.CandyTimes : 0);
+            Payout = bout != null ? 0 : Earned + (KnockedOut ? koCandies * man.CandyTimes : 0);
             StageLog.Count("candies earned", Payout);
             if (trial.consolation && bout == null) Payout = Mathf.Max(Payout, trial.consolationCandies);
             StageLog.Count("head hits", man.HeadHits);
@@ -447,7 +464,7 @@ namespace Game.Bonus
             StageLog.Count("counters after a parry", man.ParryCounters);
             StageLog.Count("knockdowns", man.Knockdowns);
             StageLog.Count("candies", Payout);
-            StageLog.End(KnockedOut ? "KO in round " + RoundNow : "all rounds");
+            StageLog.End(KnockedOut ? (StoppedOnTotal ? DownsInAll + " knockdowns, KO in round " : "KO in round ") + RoundNow : "all rounds");
             ShowBoard((KnockedOut ? "K.O. IN ROUND " + RoundNow + "!\n" : "") +
                       "HITS " + man.HeadHits + "  KNOCKDOWNS " + man.Knockdowns + (bout != null ? "" : "\nCANDY " + Payout), Gold);
             FightOver = true;
@@ -592,7 +609,7 @@ namespace Game.Bonus
             board.color = colour;
         }
 
-        private string Tally => bout != null ? "HITS " + man.HeadHits : "CANDY " + man.Candies;
+        private string Tally => bout != null ? "HITS " + man.HeadHits : "CANDY " + Earned;
 
         private static string Clock(float seconds)
         {
@@ -602,7 +619,7 @@ namespace Game.Bonus
 
         // Under the board: his stamina and how near he is to going down (Pumpkin Boxer's Meters), and this round's
         // knockdowns when enough of them are a K.O.
-        private string Bar() => man == null ? "" : man.Meters(LevelColours[Mathf.Clamp((int)Level, 0, LevelColours.Length - 1)], DownsThisRound, koKnockdowns);
+        private string Bar() => man == null ? "" : man.Meters(LevelColours[Mathf.Clamp((int)Level, 0, LevelColours.Length - 1)], DownsThisRound, koKnockdowns, DownsInAll, DownsToStop);
 
         // Ticks over a round's last Warn Seconds.
         private void Tick()
@@ -719,7 +736,9 @@ namespace Game.Bonus
         // A knockdown in a round counts towards the K.O. (not in the rests).
         private void OnKnockedDown(int total)
         {
-            if (man != null && RoundNow > 0 && TimeLeft > 0f) DownsThisRound++;
+            if (man == null || RoundNow <= 0 || TimeLeft <= 0f) return;
+            DownsThisRound++;
+            DownsInAll++;
         }
 
         // The K.O. bells: ding ding ding (the end bell), and the K.O. sound if there is one.

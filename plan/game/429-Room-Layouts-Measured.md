@@ -1,6 +1,11 @@
-# The other seven room layouts, measured (not built)
+# The other seven room layouts, measured, then built
 
-Step 5 of [the final plan](429-Hunt-Plan-Final.md) waits until the owner has played Midnight Reading. This is only the measuring: GPT's seven drawings with the real furniture sizes, moved as little as possible until the plan's rules hold. **Nothing here is in the game.**
+**Built on 28 December 2026 and switched off.** Step 5 of [the final plan](429-Hunt-Plan-Final.md) says you play Midnight Reading in the headset before any other room comes in, so they wait for that. What stands in the game now, and how it was tested: [progress, part 4](../../docs/429-review-rest-progress.md).
+
+- **Turn them on or off:** Tools > 429 Game > Adventure > Hunt And War > On or Off: The Seven Other Hide And Seek Rooms (not in Play).
+- **Try one while they are off:** press Play, start a run, then Hunt And War > Next (Play Mode), and pick it by name. It comes as the next room of that kind.
+
+The rest of this page is the measuring from the night before. Some pieces moved a little when they were built; the numbers in the game are in `Assets/Resources/Hunt And War.asset` > Layouts.
 
 ![the seven layouts from above](429-Room-Layouts-Measured.png)
 
@@ -78,6 +83,10 @@ Metres from the middle of the room (x to the right, z ahead), as Midnight Readin
 - **Moving Day**: the desk in the middle is gone, a second stack of crates takes its place.
 - **Crooked Castle and Twin Forts**: block walls 1.2 m high and a row of blocks on the toy pile.
 
-## Still to check in Unity before one is built
+## What changed again when they were built
 
-Doors, windows and wall clocks, the challenge markers, what lies loose on the shelves, bugs walking through at each gap, and frame time.
+- **Hiding places on the near side too.** Behind a wall of furniture every other place can be seen, so he had nowhere to run once you stood beside him. Moving Day, Pillow Fort, Reading Nook and Crooked Castle got one to three places on your side. He uses one only while it hides him from where you are.
+- **Pillow Fort:** one row of pillows on the chests. A second row slid off the lids.
+- **Crooked Castle:** the right wall stands along the room, 1.45 m from the player instead of 0.95 m, as the review asked.
+- **Reading Nook:** the two shelves on the left stand close together. A gap of 10 cm let you see him.
+- **Moving Day:** two of the room's own wardrobes stand out in the middle of it, with crates and barrels beside them, instead of crates only.

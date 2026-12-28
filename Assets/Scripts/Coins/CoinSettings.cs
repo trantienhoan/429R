@@ -17,8 +17,8 @@ namespace Game.Coins
         [Header("Switches")]
         [Tooltip("Off: nothing is paid and no receipt shows. The coins already earned stay in their files.")]
         public bool pay = true;
-        public bool payArchery = true, payHammer = true, payArena = true, payClub = true, payValley = true, payBowling = true, payRoad = true, payArsenal = true;
-        [Tooltip("The first paid finish of each game, once in each save slot (eight games: 24 at most).")]
+        public bool payArchery = true, payHammer = true, payArena = true, payClub = true, payValley = true, payBowling = true, payRoad = true, payArsenal = true, payTower = true;
+        [Tooltip("The first paid finish of each game, once in each save slot (nine games: 27 at most).")]
         [Min(0)] public int firstWin = 3;
 
         [Header("Gate 1: valid targets for bronze, silver, gold, and what they pay")]
@@ -28,6 +28,16 @@ namespace Game.Coins
         public Vector3Int hammerPays = new(4, 5, 6);
         public Vector3Int arsenalMarks = new(10, 20, 32);
         public Vector3Int arsenalPays = new(4, 5, 6);
+        [Tooltip("The Last Tower: cleared waves, and what the highest of these marks pays (cashed out, or beaten).")]
+        public Vector4 towerWaves = new(3f, 5f, 10f, 15f);
+        public Vector4 towerPays = new(2f, 5f, 9f, 14f);
+
+        /// <summary>The Last Tower: the coins for this many cleared waves.</summary>
+        public int TowerCoins(int cleared)
+        {
+            for (int i = 3; i >= 0; i--) if (cleared >= towerWaves[i]) return Mathf.Max(0, Mathf.RoundToInt(towerPays[i]));
+            return 0;
+        }
 
         [Header("Gate 2: Easy, Hard, Expert")]
         [Tooltip("Boxing Arena won.")]
@@ -122,6 +132,7 @@ namespace Game.Coins
             CoinGame.Bowling => payBowling,
             CoinGame.Road => payRoad,
             CoinGame.Arsenal => payArsenal,
+            CoinGame.Tower => payTower,
             _ => false,
         };
 

@@ -22,7 +22,10 @@ namespace Game.Coins
         /// <summary>This file beside the game turns the log on in a normal build.</summary>
         public const string Ask = "playtest_log.txt";
 
-        private static bool On => (Debug.isDebugBuild || Asked) && CoinSettings.I != null && CoinSettings.I.log;
+        /// <summary>Somebody is testing: the Editor, a development build, or a build with that file beside it.</summary>
+        public static bool Playtest => Debug.isDebugBuild || Asked;
+
+        private static bool On => Playtest && CoinSettings.I != null && CoinSettings.I.log;
 
         public static void Write(in CloverWallet.Receipt receipt)
         {

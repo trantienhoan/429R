@@ -206,6 +206,9 @@ namespace Game.Adventure
                 case TreeState:
                     TreeEcho.Begin();
                     RooftopGates.Begin();
+                    HutongGames.PlayMaker.Actions.GiantSmash.NewFight();
+                    LastGarden.Begin();
+                    LastGift.Begin();
                     if (AdventureSettings.I.rooftop.quiet && AdventureSettings.I.rooftop.treeSeconds > 0f) StartCoroutine(TreeTime(AdventureSettings.I.rooftop.treeSeconds));
                     break;
             }

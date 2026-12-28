@@ -22,6 +22,8 @@ namespace Game.Adventure
             public int level, rival;
             /// <summary>The drawing he wears (its id), or "": his own face.</summary>
             public string face = "";
+            /// <summary>Fight Club's Expert in the trial's rules, where they're offered (Gate Games, Expert Trial).</summary>
+            public bool trial;
         }
 
         private static bool sameAgain;
@@ -212,6 +214,7 @@ namespace Game.Adventure
 
         protected override SparringRound.ClubTerms Rules() => new()
         {
+            trial = Set.expertTrial.on && Set.expertTrial.arena ? Set.expertTrial : null,
             rivals = Set.rivals,
             health = Set.knightHealth,
             back = Set.healthBack,
@@ -243,7 +246,12 @@ namespace Game.Adventure
     public class FightClubGame : ClubGame
     {
         protected override string Goal => $"{Mathf.RoundToInt(Set.clubSeconds / 60f)} minutes. Every knockdown counts.";
-        protected override string KeyOf(int level) => $"{A.id}:{level}.{Set.rivals[terms.rival].way}";
+        // (The trial's bests are its own: the real ones stay as they are, and the gate's list shows only those.)
+        protected override string KeyOf(int level) => $"{A.id}{(OnTrial(level) ? ".trial" : "")}:{level}.{Set.rivals[terms.rival].way}";
+
+        // Expert's trial: for everybody when it's on, else a small button in a build for testing.
+        private bool Offered => !Set.expertTrial.on && Set.expertTrial.offer && CoinLog.Playtest && Set.expertTrial.For(Set.rivals[terms.rival], PumpkinBoxer.Level.Devil);
+        private bool OnTrial(int level) => (Set.expertTrial.on || (Offered && terms.trial)) && Set.expertTrial.For(Set.rivals[terms.rival], (PumpkinBoxer.Level)level);
 
         protected override string Pays(int level)
         {
@@ -251,15 +259,25 @@ namespace Game.Adventure
             return pay == null ? "" : $"{pay.clubPays} TO {pay.clubPays + pay.clubMostExtra} COINS";
         }
 
-        protected override SparringRound.ClubTerms Rules() => new() { rivals = new[] { Set.rivals[terms.rival] }, seconds = Set.clubSeconds };
+        protected override SparringRound.ClubTerms Rules() => new()
+        {
+            rivals = new[] { Set.rivals[terms.rival] },
+            seconds = Set.clubSeconds,
+            trial = OnTrial(terms.level) ? Set.expertTrial : null,
+        };
 
         private string RivalWords => "RIVAL: " + Set.rivals[terms.rival].name;
 
-        protected override void More(List<ChoiceBoard.Choice> choices) => choices.Add(new ChoiceBoard.Choice { id = "rival", title = RivalWords, small = true });
+        protected override void More(List<ChoiceBoard.Choice> choices)
+        {
+            choices.Add(new ChoiceBoard.Choice { id = "rival", title = RivalWords, small = true });
+            if (Offered) choices.Add(new ChoiceBoard.Choice { id = "trial", title = terms.trial ? "EXPERT: TRIAL" : "EXPERT: AS BEFORE", small = true });
+        }
 
         protected override void Changed(string id)
         {
-            terms.rival = (terms.rival + 1) % Set.rivals.Length;
+            if (id == "trial") terms.trial = !terms.trial;
+            else terms.rival = (terms.rival + 1) % Set.rivals.Length;
             AskAgain();
         }
 
@@ -274,7 +292,7 @@ namespace Game.Adventure
             {
                 if (Round == null || !Done) return "";
                 string quick = Round.FastestKo > 0f ? $" \u2022 fastest {Round.FastestKo:0.0} s" : "";
-                return $"{Round.Kos} {(Round.Kos == 1 ? "KO" : "KOs")}{quick}\n{Set.rivals[terms.rival].name}, {Levels[terms.level]} \u2022 {Round.CleanHits} hits \u2022 {Round.Stopped} stopped";
+                return $"{Round.Kos} {(Round.Kos == 1 ? "KO" : "KOs")}{quick}\n{Set.rivals[terms.rival].name}, {Levels[terms.level]}{(OnTrial(terms.level) ? " TRIAL" : "")} \u2022 {Round.CleanHits} hits \u2022 {Round.Stopped} stopped";
             }
         }
     }

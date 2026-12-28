@@ -1,6 +1,30 @@
-# Next time: where we stopped (2026-12-23, K: PC: SHORTER ADVENTURE + THREE GATES TO REPLAY built P0-P3 + Editor-tested; nothing in a headset yet)
+# Next time: where we stopped (2026-12-28, K: PC: THE LAST TOWER written but OFF and half tested; two trials at gates 2 and 3 OFF; nothing of today in a headset yet)
 
-## START HERE (written 2026-12-23)
+## START HERE (written 2026-12-28, 17:30, K: PC)
+
+Everything since the commit of 07:24 this morning is only in the project folder on the K: PC, **not committed yet**: the other PC does not have it. Unity is closed, no test files are left in `Assets/`, both code parts compile with 0 errors. Nothing of today has been in a headset.
+
+**1. First, before any build: play Archery and Infinity Hammer once more.** The Last Tower made small changes in 13 old files, and these two games have not been played since. That holds even with the tower off.
+
+**2. Go on with The Last Tower.** Say: "Go on with The Last Tower, docs/429-last-tower-progress.md." Its table "Start here tonight" has the steps in order; step 1 is the replay above. The game is written, switched **off** and about half tested. Its test tool is only on this PC: `C:/Users/Admin/Documents/429R_claude_backups/2026-12-28/tower/`.
+
+**3. Yours, with the headset** (the list: `docs/429-playtest-checklist.md`):
+   - Expert Brawler with the bucket (gate 2) and the crash lane in Ball Valley (gate 3): both **off** till you have compared them with the usual game. How: top of `docs/429-gate2-gate3-trials-progress.md`.
+   - In the game already, wants your feel: Hard and Expert boxing, The Last Garden (water, leaf shield, thieving bee, web spider), the spider barrel groups, the new skulls.
+
+**4. Yours to answer, nothing done yet:**
+   - Write START on the big ring in the snow range? The big ring in the middle starts the round, the two small ones are only practice (no points, they come back after 1.4 s). Only the board says so.
+   - Gate 3's TOP 3 list, which your tower file wants copied, isn't in this copy of the project. Is it on the other PC?
+   - May Claude update the Unity command line tool (1.0.0-beta.14 to 1.4.0)?
+
+**Done last today, small things:**
+   - The presents beside the bowling lanes and in gate 1's snow range drew all five colours in one spot. Now one colour each. They're in `Break_Parcel.prefab` and `Range_Present*.prefab` (one prefab for each colour).
+   - The presents and trees beside the bowling lanes hung in the air. Now each sits in a small cloud, the pumpkins and boxes of Halloween too. `Gate Games.asset` > bowling > Decor Cloud, Decor Cloud Size, Decor Sink.
+   - Both tested in the Editor. Details: "Also seen" in `docs/429-gate2-gate3-trials-progress.md`.
+
+**All of 2026-12-28, one note each:** [Hard boxing](../docs/429-hard-boxing-progress.md) · [the rest of GPT's review](../docs/429-review-rest-progress.md) · [The Last Garden](../docs/429-last-garden-progress.md) · [spider barrel groups](../docs/429-spider-barrel-packs-progress.md) · [gates 2 and 3, the trials](../docs/429-gate2-gate3-trials-progress.md) · [The Last Tower](../docs/429-last-tower-progress.md). The plans: [plan/README.md](../plan/README.md).
+
+## FROM 2026-12-23 (still true)
 
 0. **On the other PC: pull first.** The commit you make on 2026-12-23 evening holds all the work of 12-22 and 12-23. If `Assets/Scripts/Adventure/` is missing
    there, it has not arrived yet.

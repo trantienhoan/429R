@@ -1,5 +1,7 @@
 # 429 | After the overnight pass • 28 December 2026
 
+> **Status, 28 December 2026:** built and tested in the Editor, headset test left. [Hard boxing](../../docs/429-hard-boxing-progress.md), [the new skull](../../Tools/Art/Spider_Skull/README.md), [everything else](../../docs/429-review-rest-progress.md). The seven other hide-and-seek rooms are built but switched off until the owner has played Midnight Reading.
+
 Review and proposed experiments for Claude Code. Preserve the current playable baseline. No change to Snowball War or Midnight Reading tuning before the first headset session. See [overnight evidence](429-Overnight-2026-12-28-for-GPT.md) and [morning report](429-Morning-Report.md). The owner makes builds.
 
 ## First ten minutes in the headset

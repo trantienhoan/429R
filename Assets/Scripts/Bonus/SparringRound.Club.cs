@@ -36,6 +36,35 @@ namespace Game.Bonus
             public float beltUp = 0.62f, beltSize = 0.7f, beltAhead;
         }
 
+        /// <summary>
+        /// The club's Expert, as asked for in plan/game/429-Gate2-Pressure-and-Gate3-Smash.md (2026-12-28): a trial, for the
+        /// fighters named here only. The numbers are first guesses: nobody has boxed against them in a headset yet.
+        /// </summary>
+        [Serializable]
+        public class ExpertTrial
+        {
+            [Tooltip("In every game, for everybody. Off: only where Offer is taken.")]
+            public bool on;
+            [Tooltip("In the Editor and in a build for testing (playtest_log.txt beside it): a small button on Fight Club's board, EXPERT: AS BEFORE / TRIAL.")]
+            public bool offer = true;
+            [Tooltip("Whom it's for. (The plan: the Brawler first, the others after he has been compared in a headset.)")]
+            public PumpkinBoxer.Manner[] who = { PumpkinBoxer.Manner.Brawler };
+            [Tooltip("In the Boxing Arena too.")]
+            public bool arena;
+            [Tooltip("His rules. Tougher is for one rival alone, in Fight Club.")]
+            public PumpkinBoxer.PressureRules rules = new();
+            [Tooltip("In the Arena instead of Arena Tougher: the five fighters, and the Champion for each of his three knockdowns.")]
+            [Range(1f, 3f)] public float specialists = 1.65f;
+            [Range(1f, 3f)] public float champion = 1.25f;
+
+            [Tooltip("Their steel bucket: only a look. Off: bare-headed.")]
+            public bool bucket = true;
+            public BoutBucket.Look bucketLook = new();
+
+            public bool For(Rival rival, PumpkinBoxer.Level level) =>
+                level == PumpkinBoxer.Level.Devil && rival != null && Array.IndexOf(who, rival.way) >= 0;
+        }
+
         public class ClubTerms
         {
             public string title = "BOXING ARENA";
@@ -49,6 +78,8 @@ namespace Game.Bonus
             public float powerHurts = 1.5f;
             /// <summary>All but the last rival take this many times the hits to go down.</summary>
             public float tougher = 1f;
+            /// <summary>Expert's trial (null: as ever).</summary>
+            public ExpertTrial trial;
             /// <summary>Seconds from a knockdown till he's up again.</summary>
             public float rebuild = 2f;
             /// <summary>He builds himself this many times as fast as he comes, and greets this long.</summary>
@@ -124,20 +155,28 @@ namespace Game.Bonus
                 man = Instantiate(made, spot, Quaternion.identity, SpawnedStuff());
                 man.name = rival.name;
                 man.Difficulty = Level;
-                man.DazeTimes = man.DazeTimesFor(Level, pickShare) * (i < club.rivals.Length - 1 ? club.tougher : 1f);
+                // (The trial's own number takes the place of the arena's, it's never put on top of it.)
+                bool trial = club.trial != null && club.trial.For(rival, Level);
+                float tougher = !trial ? i < club.rivals.Length - 1 ? club.tougher : 1f
+                    : timed ? club.trial.rules.tougher : rival.way == PumpkinBoxer.Manner.Champion ? club.trial.champion : club.trial.specialists;
+                man.DazeTimes = man.DazeTimesFor(Level, pickShare) * tougher;
                 man.Mood = bout.mood;
                 man.SizeTimes = rival.size;
                 man.Way = rival.way;
                 man.Steady = timed;
+                if (trial) man.Pressure = club.trial.rules;
                 man.RebuildSeconds = club.rebuild;
                 man.BuildSpeed = club.comes;
                 man.KnockdownsToBeat = timed ? 0 : rival.knockdowns;
                 club.made?.Invoke(man);
                 if (rival.gloves != Color.white) man.GloveColour = rival.gloves;
-                Wear(rival);
+                // (A bucket first, his crown on top of it.)
+                var bucket = trial && club.trial.bucket ? BoutBucket.Put(man, club.trial.bucketLook, rival.gloves, rival.way == PumpkinBoxer.Manner.Champion) : null;
+                Wear(rival, bucket);
                 man.KnockedDown += OnClubDown;
                 man.KnockedOut += OnClubOut;
                 man.PunchEnded += OnClubPunch;
+                BoutLog.Follow(this, man, club.title, trial ? "trial" : "as before");
                 Hud.Over(man.transform, Vector3.up * 2f);
                 Hud.Title(rival.name);
                 if (!timed) Hud.Count(i + 1 + " / " + club.rivals.Length);
@@ -275,13 +314,17 @@ namespace Game.Bonus
         }
 
         // His hat and belt are only looks: they go with his head and his middle, also when he falls apart.
-        private void Wear(Rival rival)
+        private void Wear(Rival rival, BoutBucket bucket)
         {
             var on = man.transform.Find("Body/Head");
-            if (rival.hat != null && on != null) Put(rival.hat, on, Vector3.up * rival.hatUp, rival.hatSize);
+            // (With a bucket his crown sits on that, and goes with it.)
+            if (rival.hat != null && bucket != null) Put(rival.hat, bucket.transform, Vector3.up * BucketTop, rival.hatSize * 1.5f);
+            else if (rival.hat != null && on != null) Put(rival.hat, on, Vector3.up * rival.hatUp, rival.hatSize);
             var middle = man.transform.Find("Body/Middle");
             if (rival.belt != null && middle != null) Put(rival.belt, middle, new Vector3(0f, rival.beltUp, rival.beltAhead), rival.beltSize);
         }
+
+        private const float BucketTop = 0.335f;   // (the bucket is 0.27 high; the crown is placed by its middle)
 
         private static void Put(GameObject look, Transform on, Vector3 at, float size)
         {
