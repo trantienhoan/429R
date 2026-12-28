@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Transformers;
 using Object = UnityEngine.Object;
 
 namespace Game.EditorTools
@@ -33,7 +34,8 @@ namespace Game.EditorTools
 
         // The legendary sword hits like nothing else: its best hit does 12 (a fist's does 5, a hammer's 8).
         private const float SwordPower = 2.5f;
-        private const float SwordDamage = 2.4f;
+        // (3 since the whole-number damage.)
+        private const float SwordDamage = 3f;
         // A shield bash is a medium hit.
         private const float ShieldDamage = 0.8f;
         // They don't wear out; their time limit is what ends them.
@@ -105,8 +107,18 @@ namespace Game.EditorTools
         // broom and pan: 500 kg, the centre of mass worked out from the colliders. (The tokens themselves keep theirs.)
         private const float WeaponMass = 500f;
         // The shield's front (the clover, its -X) faced the hand's side: pointed at an enemy, the hand held it edge-on.
-        // Now the front faces where the hand points (the knuckles), its top up, the hand this far behind its back.
-        private const float ShieldGripGap = 0.06f;
+        // Now the front faces where the hand points (the knuckles), its top up.
+        // Where the fist holds them (measured in Play with both hands, 2026-12-27; docs/429-arsenal-and-grips-progress.md).
+        // The sword: the middle of the free handle, between the guard's collar (y 0.32) and the pommel (0.42); its blade leans
+        // forward of the hand's up as it always did. The shield had nothing to hold: a bar behind its middle, this far off its
+        // back, so the knuckles clear it.
+        private static readonly Vector3 SwordHandle = new(0.008f, 0.372f, 0f);
+        private const float SwordLean = 10.2f;
+        private const float ShieldBarGap = 0.065f;
+        // Both alike, in either hand: the palm from the controller's own point, and how closed the hand is.
+        private static readonly Vector3 Palm = new(0f, 0.02f, -0.077f);
+        private const float Closed = 0.85f;
+        private const string ShieldBar = "Grip Bar", ShieldBarPath = "Assets/Models/Knight_Armors/Pie_Knight_Shield_Bar.asset";
 
         /// <summary>Tools > 429 Game > Weapons > Fix Legendary Gear Grip: only the body and grip fixes (re-runnable).</summary>
         [MenuItem("Tools/429 Game/Weapons/Fix Legendary Gear Grip")]
@@ -124,7 +136,7 @@ namespace Game.EditorTools
                 try
                 {
                     string note = root.name + ": " + FixBody(root);
-                    if (shield) note += ", " + FixShieldGrip(root);
+                    note += ", " + (shield ? FixShieldGrip(root) : FixSwordGrip(root));
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                     notes.Add(note);
                 }
@@ -148,6 +160,39 @@ namespace Game.EditorTools
             return $"{WeaponMass} kg, centre of mass from its colliders";
         }
 
+        private static string FixSwordGrip(GameObject root)
+        {
+            var grab = root.GetComponent<XRGrabInteractable>();
+            var attach = grab != null ? grab.attachTransform : null;
+            if (attach == null || attach.parent != root.transform) return "no grip (unchanged)";
+            // The hand's up is the blade's way (-Y), its front the edge (+Z), which is a chop's way.
+            attach.SetLocalPositionAndRotation(SwordHandle, Quaternion.Euler(SwordLean, 0f, 180f));
+            HoldByHandle(root, Vector3.down);
+            // The other hand holds it right where it is. (Moved onto the nearest collider, and the handle has none, a hand
+            // under the first one had the guard over it instead: the sword turned upside down.)
+            grab.snapToColliderVolume = false;
+            // One hand lets go: the other has it by the handle too, not wherever it took hold.
+            if (root.TryGetComponent(out TwoHandedGrip two))
+            {
+                var settings = new SerializedObject(two);
+                settings.FindProperty("keepGripWhenOneLetsGo").boolValue = false;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return $"grip in the middle of its handle, blade {SwordLean} degrees forward";
+        }
+
+        private static void HoldByHandle(GameObject root, Vector3 thumbSide)
+        {
+            // (XR Interaction's own, which it adds itself to a thing without one; the sword has it from Two Handed Grip.)
+            if (!root.TryGetComponent(out XRGeneralGrabTransformer _)) root.AddComponent<XRGeneralGrabTransformer>();
+            if (!root.TryGetComponent(out HandOnHandle hold)) hold = root.AddComponent<HandOnHandle>();
+            var settings = new SerializedObject(hold);
+            settings.FindProperty("thumbSide").vector3Value = thumbSide;
+            settings.FindProperty("palm").vector3Value = Palm;
+            settings.FindProperty("closed").floatValue = Closed;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static string FixShieldGrip(GameObject root)
         {
             var grab = root.GetComponent<XRGrabInteractable>();
@@ -155,19 +200,134 @@ namespace Game.EditorTools
             var shield = root.transform.Find("Pie_Knight_Shield");
             var box = shield != null ? shield.GetComponent<BoxCollider>() : null;
             if (attach == null || attach.parent != root.transform || box == null) return "no grip or shield collider (grip unchanged)";
-            // The shield's back (its +X side) and middle, in the root's space.
+            // The shield's back (its +X side) behind its middle, in the root's space.
             var toRoot = root.transform.worldToLocalMatrix * box.transform.localToWorldMatrix;
             var mid = toRoot.MultiplyPoint3x4(box.center);
-            float back = float.MinValue;
-            for (int i = 0; i < 8; i++)
-            {
-                var corner = box.center + Vector3.Scale(box.size * 0.5f,
-                    new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
-                back = Mathf.Max(back, toRoot.MultiplyPoint3x4(corner).x);
-            }
-            attach.localPosition = new Vector3(back + ShieldGripGap, mid.y, mid.z);
+            var plate = shield.GetComponent<MeshFilter>().sharedMesh;
+            float back = BackAt(plate, toRoot, mid);
+            attach.localPosition = new Vector3(back + ShieldBarGap, mid.y, mid.z);
             attach.localRotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
-            return $"grip {attach.localPosition.x:F3} m behind its middle, its front facing where the hand points";
+            HoldByHandle(root, Vector3.up);
+            return $"grip {ShieldBarGap * 100f:F1} cm behind its back, on {MakeBar(root, shield, plate, toRoot, attach.localPosition)}";
+        }
+
+        // The plate's surface straight behind a point of it (+X).
+        private static float BackAt(Mesh mesh, Matrix4x4 toRoot, Vector3 at)
+        {
+            var points = mesh.vertices;
+            var corners = mesh.triangles;
+            float back = float.MinValue;
+            for (int i = 0; i < corners.Length; i += 3)
+            {
+                Vector3 a = toRoot.MultiplyPoint3x4(points[corners[i]]), b = toRoot.MultiplyPoint3x4(points[corners[i + 1]]),
+                        c = toRoot.MultiplyPoint3x4(points[corners[i + 2]]);
+                float area = (b.y - a.y) * (c.z - a.z) - (c.y - a.y) * (b.z - a.z);
+                if (Mathf.Abs(area) < 1e-9f) continue;
+                float u = ((at.y - a.y) * (c.z - a.z) - (c.y - a.y) * (at.z - a.z)) / area;
+                float v = ((b.y - a.y) * (at.z - a.z) - (at.y - a.y) * (b.z - a.z)) / area;
+                if (u >= 0f && v >= 0f && u + v <= 1f) back = Mathf.Max(back, a.x + u * (b.x - a.x) + v * (c.x - a.x));
+            }
+            return back;
+        }
+
+        // What the hand holds the shield by: an upright bar with an arm to the plate at each end, one closed piece of 14 quads, in
+        // the leather of the sword's handle (the same material). It goes and breaks with the plate it's on, and has no collider.
+        private static string MakeBar(GameObject root, Transform shield, Mesh plate, Matrix4x4 toRoot, Vector3 at)
+        {
+            const float half = 0.1f, thick = 0.024f, wide = 0.032f;
+            // (The arms go this far into the plate, which isn't flat.)
+            const float into = 0.008f;
+            float front = at.x - thick * 0.5f, behind = at.x + thick * 0.5f, z = wide * 0.5f;
+            float BackOf(float y) => BackAt(plate, toRoot, new Vector3(0f, at.y + y, at.z)) - into;
+            float top = BackOf(half - thick * 0.5f), low = BackOf(-half + thick * 0.5f);
+            // The C seen from its side (x, y), round it.
+            var c = new[]
+            {
+                new Vector2(low, -half), new Vector2(behind, -half), new Vector2(behind, half), new Vector2(top, half),
+                new Vector2(top, half - thick), new Vector2(front, half - thick), new Vector2(front, -half + thick), new Vector2(low, -half + thick),
+            };
+            var leather = Leather();
+            var points = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var corners = new List<int>();
+            var toShield = shield.worldToLocalMatrix * root.transform.localToWorldMatrix;
+            void Quad(Vector3 p, Vector3 q, Vector3 r, Vector3 s, Vector3 outward)
+            {
+                if (Vector3.Dot(Vector3.Cross(q - p, r - p), outward) < 0f) (q, s) = (s, q);
+                int n = points.Count;
+                foreach (var corner in new[] { p, q, r, s }) points.Add(toShield.MultiplyPoint3x4(new Vector3(corner.x, at.y + corner.y, at.z + corner.z)));
+                uvs.Add(new Vector2(leather.xMin, leather.yMin));
+                uvs.Add(new Vector2(leather.xMin, leather.yMax));
+                uvs.Add(new Vector2(leather.xMax, leather.yMax));
+                uvs.Add(new Vector2(leather.xMax, leather.yMin));
+                corners.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+            }
+            for (int i = 0; i < c.Length; i++)
+            {
+                Vector2 a = c[i], b = c[(i + 1) % c.Length], along = b - a;
+                // (Counter-clockwise: outside is to the right of the way round.)
+                Quad(new Vector3(a.x, a.y, -z), new Vector3(b.x, b.y, -z), new Vector3(b.x, b.y, z), new Vector3(a.x, a.y, z), new Vector3(along.y, -along.x, 0f));
+            }
+            foreach (float side in new[] { -z, z })
+            {
+                Vector3 P(int i) => new(c[i].x, c[i].y, side);
+                foreach (var (a, b, d, e) in new[] { (0, 1, 6, 7), (1, 2, 5, 6), (2, 3, 4, 5) })
+                    Quad(P(a), P(b), P(d), P(e), new Vector3(0f, 0f, side));
+            }
+
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ShieldBarPath);
+            bool made = mesh == null;
+            if (made) mesh = new Mesh();
+            mesh.Clear();
+            mesh.name = "Pie_Knight_Shield_Bar";
+            mesh.SetVertices(points);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(corners, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            if (made) AssetDatabase.CreateAsset(mesh, ShieldBarPath);
+            else EditorUtility.SetDirty(mesh);
+
+            var bar = shield.Find(ShieldBar);
+            if (bar == null)
+            {
+                bar = new GameObject(ShieldBar, typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                bar.SetParent(shield, false);
+                bar.gameObject.layer = shield.gameObject.layer;
+            }
+            bar.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var look = bar.GetComponent<MeshRenderer>();
+            var plateLook = shield.GetComponent<MeshRenderer>();
+            look.sharedMaterials = new[] { plateLook.sharedMaterial };
+            look.shadowCastingMode = plateLook.shadowCastingMode;
+            look.receiveShadows = plateLook.receiveShadows;
+            return $"a bar of {points.Count / 4} faces";
+        }
+
+        // Where the sword's handle is on the picture both share: the faces of its free part.
+        private static Rect Leather()
+        {
+            var sword = AssetDatabase.LoadAssetAtPath<GameObject>(SwordPath);
+            var mesh = sword.transform.Find("Sword").GetComponent<MeshFilter>().sharedMesh;
+            var points = mesh.vertices;
+            var uv = mesh.uv;
+            var corners = mesh.triangles;
+            float most = 0f;
+            var best = new Rect(0f, 0f, 0f, 0f);
+            for (int i = 0; i < corners.Length; i += 3)
+            {
+                Vector3 a = points[corners[i]], b = points[corners[i + 1]], c = points[corners[i + 2]];
+                if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) < 0.3f || Mathf.Max(a.y, Mathf.Max(b.y, c.y)) > 0.43f) continue;
+                float area = Vector3.Cross(b - a, c - a).sqrMagnitude;
+                if (area <= most) continue;
+                most = area;
+                // Round the middle of its biggest face, so nothing beside it comes in.
+                Vector2 ua = uv[corners[i]], ub = uv[corners[i + 1]], uc = uv[corners[i + 2]], mid = (ua + ub + uc) / 3f;
+                var size = (Vector2.Max(ua, Vector2.Max(ub, uc)) - Vector2.Min(ua, Vector2.Min(ub, uc))) * 0.3f;
+                best = new Rect(mid - size * 0.5f, size);
+            }
+            return best;
         }
 
         /// <summary>
@@ -293,6 +453,37 @@ namespace Game.EditorTools
             var settings = new SerializedObject(root.GetComponent<LegendaryGear>());
             SetArray(settings.FindProperty("showWhileBig"), new Object[] { big.gameObject });
             settings.FindProperty("blocks").boolValue = false;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            FixSwordGrip(root);
+            FixSwordPickUp(root);
+        }
+
+        /// <summary>
+        /// The legendary sword is picked up only by a hand right at it (0.25 m), never pulled over from afar (boss balance
+        /// plan, 2026-12-26). The ordinary swords still come to the hand.
+        /// </summary>
+        [MenuItem("Tools/429 Game/Weapons/Legendary Sword Only From Near")]
+        public static void LegendarySwordOnlyFromNear()
+        {
+            var root = PrefabUtility.LoadPrefabContents(SwordPath);
+            try
+            {
+                FixSwordPickUp(root);
+                PrefabUtility.SaveAsPrefabAsset(root, SwordPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            Debug.Log("[Knight Gear] The legendary sword is picked up only from near.");
+        }
+
+        private static void FixSwordPickUp(GameObject root)
+        {
+            if (!root.TryGetComponent(out Game.PlayGround.NearGrabOnly near)) near = root.AddComponent<Game.PlayGround.NearGrabOnly>();
+            var settings = new SerializedObject(near);
+            settings.FindProperty("reach").floatValue = 0.25f;
+            settings.FindProperty("fromTheHand").boolValue = true;
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 

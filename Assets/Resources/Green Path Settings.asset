@@ -31,6 +31,54 @@ MonoBehaviour:
   - whole: {fileID: 4300000, guid: fc7513f184d44394da5c4886b2ea52dc, type: 2}
     opened: {fileID: 4300000, guid: 80f28e4b824524e46aa5c9fec9d57f57, type: 2}
     exit: West
+  - whole: {fileID: -2169710555376815186, guid: 147ffce685b4e2d40ab574157acaba70,
+      type: 3}
+    opened: {fileID: 4300000, guid: 583f12ab2bafa934ba872245c7f6b373, type: 2}
+    exit: North East
+  - whole: {fileID: 4300000, guid: ebb5c0c991b58814bba8e74be4b869db, type: 2}
+    opened: {fileID: 4300000, guid: 800b53c10badb9e4e8daa0a1ce87395a, type: 2}
+    exit: North East
+  - whole: {fileID: 4300000, guid: 36c4bf288314e674eba79560790e80de, type: 2}
+    opened: {fileID: 4300000, guid: 1e0e0800769620b47b5d7d07b62e7368, type: 2}
+    exit: North East
+  - whole: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+    opened: {fileID: 4300000, guid: 95d50cbf177668347a1d72454182edcd, type: 2}
+    exit: North East
+  - whole: {fileID: 4300000, guid: fc7513f184d44394da5c4886b2ea52dc, type: 2}
+    opened: {fileID: 4300000, guid: 4d47bfcc97f80104680e716406873573, type: 2}
+    exit: North East
+  - whole: {fileID: -2169710555376815186, guid: 147ffce685b4e2d40ab574157acaba70,
+      type: 3}
+    opened: {fileID: 4300000, guid: 51ed358ae30b671459f119976e5ed85d, type: 2}
+    exit: North West
+  - whole: {fileID: 4300000, guid: 0a6fe31b8b948624eb40efadc5f0d18e, type: 2}
+    opened: {fileID: 4300000, guid: 6770ba7955688d8438124f2329649858, type: 2}
+    exit: North West
+  - whole: {fileID: 4300000, guid: 6fe3d287386b90a498a5d0bed03f90f9, type: 2}
+    opened: {fileID: 4300000, guid: 98868ecf1eaacf04cb687a0a98ec5bca, type: 2}
+    exit: North West
+  - whole: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+    opened: {fileID: 4300000, guid: ba4b5b32c08fe5c45bb2a54a37895973, type: 2}
+    exit: North West
+  - whole: {fileID: 4300000, guid: fc7513f184d44394da5c4886b2ea52dc, type: 2}
+    opened: {fileID: 4300000, guid: 4bde71c7fcb742043b52b8a19d5ad229, type: 2}
+    exit: North West
+  - whole: {fileID: -2169710555376815186, guid: 147ffce685b4e2d40ab574157acaba70,
+      type: 3}
+    opened: {fileID: 4300000, guid: 0e7f0996ec470ca4db423ba4c2cca543, type: 2}
+    exit: South West
+  - whole: {fileID: 4300000, guid: 2135d8b3fe4268648984b875c69b61f1, type: 2}
+    opened: {fileID: 4300000, guid: c612eca07b0aac0459112e5847fde67d, type: 2}
+    exit: South West
+  - whole: {fileID: 4300000, guid: e8132258e6619624c9f9fdaa9ebcf0f1, type: 2}
+    opened: {fileID: 4300000, guid: 7606009ce3541da4bb701ec056b9a17a, type: 2}
+    exit: South West
+  - whole: {fileID: 1471232511715126516, guid: 147ffce685b4e2d40ab574157acaba70, type: 3}
+    opened: {fileID: 4300000, guid: e4be6437acec74d47a7d565bc997a7a2, type: 2}
+    exit: South West
+  - whole: {fileID: 4300000, guid: fc7513f184d44394da5c4886b2ea52dc, type: 2}
+    opened: {fileID: 4300000, guid: a2495ce9ab0a3fe4a957e24207bdfae2, type: 2}
+    exit: South West
   colour: {r: 0.55, g: 1, b: 0.45, a: 1}
   bandBrightness: 0.55
   step: 0.2
@@ -58,9 +106,23 @@ MonoBehaviour:
   - name: East
     spot: {x: 5.2, y: 0, z: -8.2}
     outward: {x: 1, y: 0, z: 0}
+    walls: 1.5
   - name: West
     spot: {x: -5.2, y: 0, z: -8.2}
     outward: {x: -1, y: 0, z: 0}
+    walls: 1.5
+  - name: North East
+    spot: {x: 5.2, y: 0, z: 5.2}
+    outward: {x: 0.70710677, y: 0, z: 0.70710677}
+    walls: 3.4
+  - name: North West
+    spot: {x: -5.2, y: 0, z: 5.2}
+    outward: {x: -0.70710677, y: 0, z: 0.70710677}
+    walls: 3.4
+  - name: South West
+    spot: {x: -5.2, y: 0, z: -5.2}
+    outward: {x: -0.70710677, y: 0, z: -0.70710677}
+    walls: 3.4
   zoneRadius: 0.65
   zoneClearAt: 1.2
   zoneFaintAt: 9
@@ -77,6 +139,8 @@ MonoBehaviour:
   ambientLeft: 0.03
   skyLeft: 0.04
   lightsLeft: 0
+  clouds: {fileID: 2100000, guid: d46bd872a8b2b2941a7ea0f1de2189f0, type: 2}
+  cloudsLeft: 0.6
   appearSound: {fileID: 8300000, guid: 0acdbd19a1f27d249a4a9ff855bacf39, type: 3}
   appearVolume: 0.45
   zoneHum: {fileID: 8300000, guid: aeebf9f35b9b66a45945c9300732d5d6, type: 3}

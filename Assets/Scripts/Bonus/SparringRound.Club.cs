@@ -47,6 +47,8 @@ namespace Game.Bonus
             /// <summary>What his jab, his other punches and his haymaker take of it, times his level's and a power punch's.</summary>
             public Vector3 hurts = new(8f, 12f, 22f), levelHurts = new(1f, 1.25f, 1.5f);
             public float powerHurts = 1.5f;
+            /// <summary>All but the last rival take this many times the hits to go down.</summary>
+            public float tougher = 1f;
             /// <summary>Seconds from a knockdown till he's up again.</summary>
             public float rebuild = 2f;
             /// <summary>He builds himself this many times as fast as he comes, and greets this long.</summary>
@@ -122,7 +124,7 @@ namespace Game.Bonus
                 man = Instantiate(made, spot, Quaternion.identity, SpawnedStuff());
                 man.name = rival.name;
                 man.Difficulty = Level;
-                man.DazeTimes = man.DazeTimesFor(Level, pickShare);
+                man.DazeTimes = man.DazeTimesFor(Level, pickShare) * (i < club.rivals.Length - 1 ? club.tougher : 1f);
                 man.Mood = bout.mood;
                 man.SizeTimes = rival.size;
                 man.Way = rival.way;

@@ -71,8 +71,9 @@ namespace Game.Coins
 
         public void Show(CloverWallet.Receipt receipt)
         {
-            // (Nothing earned and nothing to say: no panel.)
-            if (receipt.Status == CloverWallet.Status.Nothing && string.IsNullOrEmpty(receipt.Pay.Tip)) return;
+            // (Nothing earned and nothing to say: no panel. A run written for its metres alone earned no coins either: the line
+            // that helps, as ever, never "paid" or "pending". The run's own results tell the metres.)
+            if ((receipt.Status == CloverWallet.Status.Nothing || receipt.OnlyMetres) && string.IsNullOrEmpty(receipt.Pay.Tip)) return;
             waiting.Enqueue((receipt, null, null));
         }
 
@@ -81,6 +82,7 @@ namespace Game.Coins
 
         private void OnPaidLate(CloverWallet.Receipt receipt)
         {
+            if (receipt.OnlyMetres) return;
             if (up && now.Status == CloverWallet.Status.Pending && now.Attempt == receipt.Attempt) Down();
             waiting.Enqueue((receipt, null, null));
         }
@@ -155,7 +157,8 @@ namespace Game.Coins
             placed = turning = withBoard = false;
             var set = CoinSettings.I;
             // (An empty receipt says Paid too: a notice never does.)
-            bool notice = sheet.title != null, paid = !notice && now.Status == CloverWallet.Status.Paid, pending = now.Status == CloverWallet.Status.Pending;
+            bool notice = sheet.title != null, coins = !notice && !now.OnlyMetres;
+            bool paid = coins && now.Status == CloverWallet.Status.Paid, pending = coins && now.Status == CloverWallet.Status.Pending;
             string title = notice ? sheet.title : paid ? $"+{now.Total} {Coins(now.Total)}" : pending ? "REWARD PENDING" : "NO COINS YET";
             string middle = notice ? sheet.line : paid ? Parts(now) : pending ? $"{now.Total} coins are waiting to be saved." : now.Pay.Tip;
             // (A slot's very first coins: what they're for.)

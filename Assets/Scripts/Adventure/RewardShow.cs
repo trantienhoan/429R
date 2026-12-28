@@ -77,7 +77,7 @@ namespace Game.Adventure
             waiting.Enqueue(receipt);
             var set = AdventureSettings.I;
             // The first Wraps of a won room bring the chest and the candies to eat, once; the rest of a reward doesn't.
-            if (RoomReward.IsRoom(receipt.Key) && receipt.First) RewardChest.Begin(receipt, set.rewards.CandiesWith(receipt.All));
+            if (RoomReward.IsRoom(receipt.Key) && receipt.First) RewardChest.Begin(receipt, RoomReward.CandiesOf(receipt));
             else TrialSound.Play(set.offers.paidSound, Camera.main != null ? Camera.main.transform.position : Vector3.up, 0.8f);
         }
 

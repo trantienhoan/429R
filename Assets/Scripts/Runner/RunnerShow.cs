@@ -214,6 +214,8 @@ namespace Game.Runner
                 best.transform.localPosition = new Vector3(0f, SignHeight - 0.4f, setup.bestAt);
             }
             else if (best.gameObject.activeSelf && s > setup.bestAt + 1f) best.gameObject.SetActive(false);
+            // (Not over a riddle's question.)
+            if (runner.Riddles != null && best.enabled == runner.Riddles.Asking) best.enabled = !runner.Riddles.Asking;
         }
 
         private TextMeshPro MakeSign(string called)
@@ -247,7 +249,7 @@ namespace Game.Runner
         {
             if (sign == null || !sign.gameObject.activeSelf) return;
             float t = Time.time - signAt;
-            if (t >= SignSeconds)
+            if (t >= SignSeconds || (runner.Riddles != null && runner.Riddles.Asking))   // (never over a riddle's question)
             {
                 sign.gameObject.SetActive(false);
                 return;

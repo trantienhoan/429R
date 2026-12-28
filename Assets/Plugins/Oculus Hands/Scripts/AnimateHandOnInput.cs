@@ -22,6 +22,9 @@ public class AnimateHandOnInput : MonoBehaviour
              "handle. Off: the buttons alone decide, holding or not.")]
     public bool fistWhileHolding = true;
 
+    /// <summary>How closed it is then: a full fist, or less round a handle that lies in the palm (Hand On Handle sets it).</summary>
+    [System.NonSerialized] public float heldClose = 1f;
+
     // The controller's interactors: the hand model sits under the controller, next to them.
     private readonly List<IXRSelectInteractor> interactors = new List<IXRSelectInteractor>();
 
@@ -38,8 +41,8 @@ public class AnimateHandOnInput : MonoBehaviour
         float gripValue = gripAnimationAction.action.ReadValue<float>();
         if (fistWhileHolding && Holding())
         {
-            triggerValue = 1f;
-            gripValue = 1f;
+            triggerValue = heldClose;
+            gripValue = heldClose;
         }
         handAnimator.SetFloat("Trigger", triggerValue);
         handAnimator.SetFloat("Grip", gripValue);

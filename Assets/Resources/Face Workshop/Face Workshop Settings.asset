@@ -46,6 +46,18 @@ MonoBehaviour:
   boardHeights: {x: 0.82, y: 1.55}
   stockMaterial: {fileID: 2100000, guid: c976c31784201fe40bbd70b4a0252a59, type: 2}
   shapes:
+  - name: Boxer
+    full: {fileID: 4300000, guid: 719b12f66df7915479e1cdef85316591, type: 2}
+    stock:
+    - {fileID: 3044577280666855371, guid: e7d4e6634bd2afd46adbaccb6d3c2df6, type: 2}
+    - {fileID: -7932860963546573782, guid: e7d4e6634bd2afd46adbaccb6d3c2df6, type: 2}
+    - {fileID: -5595574201626010036, guid: e7d4e6634bd2afd46adbaccb6d3c2df6, type: 2}
+    - {fileID: -5260133881317810684, guid: e7d4e6634bd2afd46adbaccb6d3c2df6, type: 2}
+    - {fileID: -3031101323713240862, guid: e7d4e6634bd2afd46adbaccb6d3c2df6, type: 2}
+    - {fileID: -8609871199971851053, guid: e7d4e6634bd2afd46adbaccb6d3c2df6, type: 2}
+    - {fileID: 4300000, guid: e7d4e6634bd2afd46adbaccb6d3c2df6, type: 2}
+    right: {x: -0.9999999, y: -0.000065786706, z: -0.00044446383}
+    up: {x: 0.0003806794, y: 0.99971133, z: 0.024024725}
   - name: Man
     full: {fileID: 4300000, guid: 6b36273edc879ea40a388d6ecfa95105, type: 2}
     stock:
@@ -150,15 +162,17 @@ MonoBehaviour:
   boxer: {fileID: 5565838523565230522, guid: 135d5b581144f96439e34d6f109bbd09, type: 3}
   boxerAnyTheme: {fileID: 259544360554108403, guid: b1a2a3885b6308a468cbe8b5b91ad944,
     type: 3}
-  roundSeconds: 28
+  roundSeconds: 90
   koKnockdowns: 3
+  tougher: 1.7
+  punchesHurt: 1
   startAfter: 8
   sizes: {x: 0.9, y: 1, z: 1.1}
   comeAt: 1.6
   leaveAt: 4.5
   resultSeconds: 60
   fightLight: 2
-  boardAbove: 0.22
+  boardAbove: 0.34
   ring: {fileID: 315931775815205722, guid: 76fb5f94c8a42fb4b849381ecb17559c, type: 3}
   puff: {fileID: 431296081563789977, guid: 79abdc04cea006e43b0a136b980b1971, type: 3}
   puffSize: 1

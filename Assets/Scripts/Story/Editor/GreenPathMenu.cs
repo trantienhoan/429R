@@ -135,7 +135,15 @@ namespace Game.EditorTools
         {
             ("East", "Wall South Arm East", new Vector3(5.2f, 0f, -8.2f), Vector3.right),
             ("West", "Wall South Arm West", new Vector3(-5.2f, 0f, -8.2f), Vector3.left),
+            // (User 2026-12-25: "make the green path not only go south, make it can go to more direction".) Out over the
+            // plaza's corners, between two arms: no wall name = the corner itself, cut at 45 degrees. Not the south east one:
+            // the table and chairs stand there.
+            ("North East", null, new Vector3(CornerSpot, 0f, CornerSpot), new Vector3(1f, 0f, 1f).normalized),
+            ("North West", null, new Vector3(-CornerSpot, 0f, CornerSpot), new Vector3(-1f, 0f, 1f).normalized),
+            ("South West", null, new Vector3(-CornerSpot, 0f, -CornerSpot), new Vector3(-1f, 0f, -1f).normalized),
         };
+        // A corner's exit spot (x and z, just inside the low wall), how far out from it the walls reach, half the doorway.
+        private const float CornerSpot = 5.2f, CornerWalls = 3.4f, CornerHalf = 1.25f;
 
         private static string OutName(string room) => room.Replace("Green Path - ", "Green Path Out - ");
         private static string ArriveName(string room) => room.Replace("Green Path - ", "Green Path Arrive - ");
@@ -191,7 +199,7 @@ namespace Game.EditorTools
         {
             var all = new List<(Mesh, Mesh, string)>();
             foreach (var e in StartExits)
-                foreach (var (whole, opened) in RooftopDoorways(e.wall, StartWindow, e.name == "East" ? null : e.name))
+                foreach (var (whole, opened) in e.wall == null ? CornerDoorways(e.name, e.spot, e.outward) : RooftopDoorways(e.wall, StartWindow, e.name == "East" ? null : e.name))
                     all.Add((whole, opened, e.name));
             return all;
         }
@@ -609,6 +617,7 @@ namespace Game.EditorTools
                 item.FindPropertyRelative("name").stringValue = StartExits[i].name;
                 item.FindPropertyRelative("spot").vector3Value = StartExits[i].spot;
                 item.FindPropertyRelative("outward").vector3Value = StartExits[i].outward;
+                item.FindPropertyRelative("walls").floatValue = StartExits[i].wall == null ? CornerWalls : 1.5f;
             }
             Fill(so, "appearSound", Sfx + "A_magical_glowing.wav");
             Fill(so, "zoneHum", SciFi + "forceField_000.ogg");
@@ -1025,6 +1034,104 @@ namespace Game.EditorTools
             if (AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Data/Effects/Rooftop Doorway - Rooftop_Base_Z.asset") != null)
                 AssetDatabase.DeleteAsset("Assets/Data/Effects/Rooftop Doorway - Rooftop_Base_Z.asset");
             return result;
+        }
+
+        // One of the plaza's corners opened at 45 degrees: the low wall's corner (part of the rooftop's own model), the ends of
+        // the two arms' battlements beside it, and the snow on all of them. The rooftop stands as its "come" animation leaves
+        // it, which is how the game has it, with its middle at 0.
+        private static List<(Mesh whole, Mesh opened)> CornerDoorways(string exit, Vector3 spot, Vector3 outward)
+        {
+            var result = new List<(Mesh, Mesh)>();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RooftopPath);
+            var come = AssetDatabase.LoadAllAssetsAtPath("Assets/Models/Walls/Rooftop_Base_Z.fbx").OfType<AnimationClip>().FirstOrDefault(a => a.name.EndsWith("Rooftop_Base_COME"));
+            if (prefab == null || come == null)
+            {
+                Debug.LogWarning($"{Tag} no rooftop or no come animation: no corner doorway {exit}.");
+                return result;
+            }
+            var preview = EditorSceneManager.NewPreviewScene();
+            var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
+            try
+            {
+                root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var animator = root.GetComponentInChildren<Animator>(true);
+                come.SampleAnimation(animator != null ? animator.gameObject : root, come.length);
+                // The door's own space: X the way out, Y up, Z across. The floor stays (it lies under Y 0.03).
+                var toDoor = Matrix4x4.TRS(spot, Quaternion.LookRotation(Vector3.Cross(outward, Vector3.up), Vector3.up), Vector3.one).inverse;
+                Vector3 min = new Vector3(-1.7f, 0.03f, -CornerHalf), max = new Vector3(CornerWalls, 4f, CornerHalf);
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    var skin = r as SkinnedMeshRenderer;
+                    var whole = skin != null ? skin.sharedMesh : r is MeshRenderer && r.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+                    if (whole == null || !(skin != null && r.name == "Rooftop_Base_Z" || r.name.EndsWith("Battlements") || r.name.StartsWith("Xmas_Snow_Caps"))) continue;
+                    if (result.Exists(x => x.Item1 == whole)) continue;
+                    var cut = skin != null ? CutSkin(skin, toDoor, min, max, out int removed) : CutBox(whole, toDoor * r.transform.localToWorldMatrix, min, max, true, out removed);
+                    if (removed == 0)
+                    {
+                        Object.DestroyImmediate(cut);
+                        continue;
+                    }
+                    cut.name = whole.name + " (" + exit + " open)";
+                    string of = r.transform.parent != null && r.name.StartsWith("Xmas_Snow_Caps") ? r.transform.parent.name + " Snow" : whole.name;
+                    string path = "Assets/Data/Effects/Rooftop Doorway - " + of + " - " + exit + ".asset";
+                    if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
+                    AssetDatabase.CreateAsset(cut, path);
+                    result.Add((whole, AssetDatabase.LoadAssetAtPath<Mesh>(path)));
+                    Debug.Log($"{Tag} {exit}: {of}: {removed} of {whole.triangles.Length / 3} triangles cut -> {path}");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                EditorSceneManager.ClosePreviewScene(preview);
+            }
+            return result;
+        }
+
+        // Cut Box on a skinned model as it stands now. Every point of it hangs on one bone, so a cut edge stays that bone's:
+        // the bone's number rides along as the points' colour.
+        private static Mesh CutSkin(SkinnedMeshRenderer skin, Matrix4x4 toDoor, Vector3 min, Vector3 max, out int removed)
+        {
+            var whole = skin.sharedMesh;
+            var weights = whole.boneWeights;
+            var poses = whole.bindposes;
+            var bones = skin.bones;
+            var place = new Matrix4x4[poses.Length];
+            for (int i = 0; i < place.Length; i++) place[i] = (bones[i] != null ? bones[i].localToWorldMatrix : Matrix4x4.identity) * poses[i];
+            var posed = Object.Instantiate(whole);
+            var pos = whole.vertices;
+            var nrm = whole.normals;
+            var number = new Color[pos.Length];
+            for (int i = 0; i < pos.Length; i++)
+            {
+                int bone = weights[i].boneIndex0;
+                pos[i] = place[bone].MultiplyPoint3x4(pos[i]);
+                if (nrm.Length > 0) nrm[i] = place[bone].inverse.transpose.MultiplyVector(nrm[i]).normalized;
+                number[i] = new Color(bone / 255f, 0f, 0f, 1f);
+            }
+            posed.vertices = pos;
+            if (nrm.Length > 0) posed.normals = nrm;
+            posed.colors = number;
+            var cut = CutBox(posed, toDoor, min, max, true, out removed);
+            Object.DestroyImmediate(posed);
+            pos = cut.vertices;
+            nrm = cut.normals;
+            number = cut.colors;
+            var hang = new BoneWeight[pos.Length];
+            for (int i = 0; i < pos.Length; i++)
+            {
+                int bone = Mathf.RoundToInt(number[i].r * 255f);
+                hang[i] = new BoneWeight { boneIndex0 = bone, weight0 = 1f };
+                pos[i] = place[bone].inverse.MultiplyPoint3x4(pos[i]);
+                if (nrm.Length > 0) nrm[i] = place[bone].transpose.MultiplyVector(nrm[i]).normalized;
+            }
+            cut.vertices = pos;
+            if (nrm.Length > 0) cut.normals = nrm;
+            cut.colors = null;
+            cut.boneWeights = hang;
+            cut.bindposes = poses;
+            cut.RecalculateBounds();
+            return cut;
         }
 
         // A copy of the mesh with what lies inside the box (in the wall's space: toWall takes the mesh's points there)

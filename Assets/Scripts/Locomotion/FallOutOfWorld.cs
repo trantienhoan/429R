@@ -24,6 +24,12 @@ namespace Game.Locomotion
         [Tooltip("Put back where they stood this many seconds before they left the ground (further from the edge).")]
         [Min(0f)]
         [SerializeField] private float secondsBack = 2f;
+        [Tooltip("Falling again within this many seconds of the last fall (a boss at the edge knocks them off again and again): " +
+                 "they come back this many metres nearer the middle, and that much more every time (playtest 2026-12-25).")]
+        [Min(0f)]
+        [SerializeField] private float againSeconds = 12f;
+        [Min(0f)]
+        [SerializeField] private float againMetres = 3f;
         [Tooltip("Sent to the player's health FSM once they're back.")]
         [SerializeField] private string damageEvent = "FallDamage";
         [SerializeField] private string healthFsm = "PlayerHealth";
@@ -92,6 +98,8 @@ namespace Game.Locomotion
         private float teleportedAt = -10f;
         private AudioSource fallVoice;
         private int lastFallSound = -1;
+        private float lastFellAt = -100f;
+        private int inARow;
 
         private void Awake()
         {
@@ -235,6 +243,12 @@ namespace Game.Locomotion
             }
             bool toStart = hurts && ReturnSpot.HasValue;
             var spot = toStart ? ReturnSpot.Value : SpotBeforeFall();
+            if (hurts && !toStart)
+            {
+                inARow = Time.time - lastFellAt < againSeconds ? inARow + 1 : 0;
+                lastFellAt = Time.time;
+                if (inARow > 0) spot = FurtherIn(spot, againMetres * inARow);
+            }
             stood.Clear();
 
             // A throw that started during the fade-out doesn't carry on from the spot either.
@@ -300,6 +314,22 @@ namespace Game.Locomotion
                 if (!FallEdge.Covers(spot)) return spot;
             }
             return FreeSpotNearMiddle();
+        }
+
+        // That many metres from the spot to the middle of the base, where there's floor and room to stand; as near to that as
+        // there is, else the spot.
+        private Vector3 FurtherIn(Vector3 spot, float metres)
+        {
+            var middle = new Vector3(0f, spot.y, 0f);
+            for (float d = Mathf.Min(metres, Vector3.Distance(spot, middle)); d > 0.5f; d -= 0.5f)
+            {
+                var p = Vector3.MoveTowards(spot, middle, d);
+                if (FallEdge.Covers(p)) continue;
+                if (!Physics.Raycast(p + Vector3.up * 0.4f, Vector3.down, 0.8f, ~(1 << 2), QueryTriggerInteraction.Ignore)) continue;
+                if (Physics.CheckCapsule(p + Vector3.up * 0.4f, p + Vector3.up * 1.6f, 0.3f, ~(1 << 2), QueryTriggerInteraction.Ignore)) continue;
+                return p;
+            }
+            return spot;
         }
 
         // The middle of the base (0, 0, 0), or the nearest spot round it with room to stand (furniture or a pumpkin may

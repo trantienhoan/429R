@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game.Adventure
 {
     /// <summary>
-    /// Tells Free Play how to make the games of gates 2 and 3, and when their cards can be pressed: their switch in Gate Games
+    /// Tells Free Play how to make the games of gates 2 and 3 (and gate 1's Knight's Arsenal), and when their cards can be pressed: their switch in Gate Games
     /// is on and their parts are there (docs/429-All-Gates-and-Runner.md, 2026-12-25).
     /// </summary>
     public static class GateGamesList
@@ -11,6 +11,7 @@ namespace Game.Adventure
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Fill()
         {
+            FreeGame.More[AdventureSettings.Kind.Arsenal] = (_ => WinterRangeSettings.I != null && WinterRangeSettings.I.arsenalSword != null && WinterRangeSettings.I.arsenalShield != null, () => new FieldArsenalGame());
             FreeGame.More[AdventureSettings.Kind.BoxingArena] = (_ => Boxing, () => new ArenaGame());
             FreeGame.More[AdventureSettings.Kind.FightClub] = (_ => Boxing, () => new FightClubGame());
             FreeGame.More[AdventureSettings.Kind.WinterValley] = (a => GateGameSettings.Gate3 && a.prefab != null, () => new WinterValleyGame());

@@ -967,7 +967,18 @@ PrefabInstance:
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+      objectReference: {fileID: 2100000, guid: 421bdd401564849439d9cbc4c4897e98, type: 2}
+    - target: {fileID: -7511558181221131132, guid: a4614de27b62fcf4ea47fe928e81f457,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 421bdd401564849439d9cbc4c4897e98, type: 2}
+    - target: {fileID: -5754084199372789682, guid: a4614de27b62fcf4ea47fe928e81f457,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -1214746852169164126, guid: be05d67a52388ac41ba7ffe4a684cfd5,
+        type: 3}
     - target: {fileID: 919132149155446097, guid: a4614de27b62fcf4ea47fe928e81f457,
         type: 3}
       propertyPath: m_Name
@@ -2331,6 +2342,9 @@ MonoBehaviour:
   toughness: 4
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45

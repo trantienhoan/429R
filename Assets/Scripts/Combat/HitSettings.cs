@@ -186,6 +186,8 @@ namespace Game.Combat
         [Tooltip("Pumpkins (and anything not named below) splash this colour. An enemy with a Hit Splash Colour " +
                  "component splashes that one's colour instead.")]
         [SerializeField] private Color pumpkinSplash = new(1f, 0.52f, 0.02f, 1f);
+        [Tooltip("... and this one on Christmas, when they are snowballs and snowmen (as the snowman boss).")]
+        [SerializeField] private Color snowSplash = new(0.8f, 0.9f, 1f, 1f);
         [Tooltip("Bugs (spiders, cockroaches, bees, fleas) splash this colour.")]
         [SerializeField] private Color bugSplash = new(0.55f, 0.95f, 0.12f, 1f);
         [Tooltip("Ghost balloons splash this colour.")]
@@ -436,6 +438,8 @@ namespace Game.Combat
         }
 
         public Color PumpkinSplash => pumpkinSplash;
+        /// <summary>Pumpkin Splash, or the snow's on Christmas.</summary>
+        public Color PlainSplash => Game.Themes.ThemeState.Is("Christmas") ? snowSplash : pumpkinSplash;
         public Color BugSplash => bugSplash;
         public Color GhostSplash => ghostSplash;
         public Color SlimeSplash => slimeSplash;

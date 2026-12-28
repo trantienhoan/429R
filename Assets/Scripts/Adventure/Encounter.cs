@@ -61,6 +61,11 @@ namespace Game.Adventure
                 AdventureSettings.EncounterKind.Imposter => typeof(TheImposter),
                 AdventureSettings.EncounterKind.Fortress => typeof(ToyFortress),
                 AdventureSettings.EncounterKind.Paint => typeof(PaintPanic),
+                AdventureSettings.EncounterKind.Uncover => typeof(UnderTheCrates),
+                AdventureSettings.EncounterKind.Cover => typeof(TakeCover),
+                AdventureSettings.EncounterKind.Return => HuntSettings.WarOn ? typeof(SnowballWar) : typeof(ReturnToSender),
+                AdventureSettings.EncounterKind.Bridge => typeof(BuildItBack),
+                AdventureSettings.EncounterKind.Hunt => typeof(HideAndSeek),
                 _ => null,
             };
             if (type == null) return null;
@@ -94,8 +99,11 @@ namespace Game.Adventure
             Won = true;
             // (One he was in from the start may be broken by now: never a second pumpkin.)
             if (!pumpkinMade) MakePumpkin(OutAt());
-            if (Pumpkin != null) Say("THERE HE IS!", "He is dizzy. Break him.");
+            if (Pumpkin != null && OutWords != null) Say(OutWords[0], OutWords[1]);
         }
+
+        /// <summary>What the card says once he is out (null: nothing).</summary>
+        protected virtual string[] OutWords => new[] { "THERE HE IS!", "He is dizzy. Break him." };
 
         /// <summary>The encounter itself; done when its goal is met.</summary>
         protected abstract IEnumerator Play();
@@ -123,6 +131,9 @@ namespace Game.Adventure
             Say("HE CAME OUT!", "Break him.");
         }
 
+        /// <summary>The rest of its goal is met, and only the pumpkin itself is left: broken, it's won.</summary>
+        protected bool HeIsLast { get; set; }
+
         /// <summary>What's left of it goes (the pumpkin broke, or it gave up).</summary>
         protected virtual void StepAside() { }
 
@@ -133,7 +144,9 @@ namespace Game.Adventure
             Over = true;
             StopAllCoroutines();
             // (One whose goal is the pumpkin itself: only when it is what broke, not a game over or a quit.)
-            if (broken && Goal == 0 && !GaveUp) Won = true;
+            // (One that counts up to him, the Imposter after a win: he is the last one to count.)
+            if (broken && HeIsLast && !GaveUp) Done = Goal;
+            if (broken && (Goal == 0 || HeIsLast) && !GaveUp) Won = true;
             StepAside();
             if (Won && broken) RoomReward.Pay(Variant, "encounter won");
         }
@@ -176,7 +189,7 @@ namespace Game.Adventure
         public static void Say(string title, string line, float seconds = 2.4f)
         {
             var notice = FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
-            if (notice != null) notice.ShowTitleCard(title, line, seconds);
+            if (notice != null) notice.ShowTitleCard(Game.Themes.ThemeWords.Text(title), Game.Themes.ThemeWords.Text(line), seconds);
         }
 
         protected void Puff(Vector3 at, float size)
@@ -213,8 +226,8 @@ namespace Game.Adventure
             return b;
         }
 
-        /// <summary>The room's laughing pumpkin, here, with the variant's health.</summary>
-        protected GameObject MakePumpkin(Vector3 at)
+        /// <summary>The room's laughing pumpkin, here, with the variant's health. Caught: dizzy, he doesn't run any more.</summary>
+        protected GameObject MakePumpkin(Vector3 at, bool caught = true)
         {
             var prefab = Set.PumpkinOf(Variant.room);
             if (prefab == null)
@@ -224,10 +237,13 @@ namespace Game.Adventure
             }
             var to = Vector3.ProjectOnPlane(Eyes - at, Vector3.up);
             var made = Instantiate(prefab, at + Vector3.up * 0.1f, to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : Quaternion.identity, transform.parent);
-            Puff(at + Vector3.up * 0.3f, 1f);
-            Sound(Laugh(), at, 0.9f);
+            if (caught)
+            {
+                Puff(at + Vector3.up * 0.3f, 1f);
+                Sound(Laugh(), at, 0.9f);
+            }
             // Caught: it doesn't run off to hide again.
-            if (made.TryGetComponent(out Game.PlayGround.RunAwayPumpkin run)) run.enabled = false;
+            if (caught && made.TryGetComponent(out Game.PlayGround.RunAwayPumpkin run)) run.enabled = false;
             if (Variant.pumpkinHealth > 0)
                 foreach (var fsm in made.GetComponents<PlayMakerFSM>())
                     if (fsm.FsmName == "Health" && fsm.FsmVariables.FindFsmFloat("health") is { } health) health.Value = Mathf.Min(health.Value, Variant.pumpkinHealth);
@@ -303,12 +319,27 @@ namespace Game.Adventure
 
         /// <summary>What this room still pays this run. Nothing once it's paid (or owed): not promised again.</summary>
         public static (int wraps, int candies) Left(AdventureSettings.Variant variant) =>
-            variant == null || AdventureSettings.I == null || WrapPay.Taken(KeyOf(variant.room)) ? (0, 0) : AdventureSettings.I.rewards.Of(variant);
+            variant == null || AdventureSettings.I == null || WrapPay.Taken(KeyOf(variant.room)) ? (0, 0) : Of(variant);
+
+        /// <summary>What this room pays at this run's level: more Wraps after a win, the same candies to eat. The hat and the payment both ask here.</summary>
+        public static (int wraps, int candies) Of(AdventureSettings.Variant variant)
+        {
+            var (wraps, candies) = AdventureSettings.I.rewards.Of(variant);
+            return (DefenceNow.Wraps(wraps), candies);
+        }
+
+        /// <summary>The candies of a paid room: its own, whatever its Wraps came to.</summary>
+        public static int CandiesOf(WrapPay.Receipt receipt)
+        {
+            var set = AdventureSettings.I;
+            var variant = set.rooms.Find(AdventureRun.VariantOf(receipt.Key.Substring(Keys.Length)));
+            return set.rewards.CandiesWith(variant != null ? HuntSettings.Pays(variant) : receipt.All);
+        }
 
         public static void Pay(AdventureSettings.Variant variant, string source)
         {
             if (variant == null) return;
-            WrapPay.Pay(KeyOf(variant.room), AdventureSettings.I.rewards.Of(variant).wraps, variant.id, source);
+            WrapPay.Pay(KeyOf(variant.room), Of(variant).wraps, variant.id, source);
         }
 
         /// <summary>The sign's words: "+15 WRAPS", and the candies to eat on their own line.</summary>

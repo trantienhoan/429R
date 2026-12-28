@@ -52,6 +52,7 @@ namespace HutongGames.PlayMaker.Actions
             if (tree != null)
             {
                 Play("Tree Save Sound", Clip(treeSaveSound), tree.transform.position, Volume(treeSaveVolume), 0.5f);
+                TreeSaved?.Invoke(tree.gameObject);
                 Break(tree);
                 treeSavedAt = Time.time;
             }
@@ -61,11 +62,18 @@ namespace HutongGames.PlayMaker.Actions
             Finish();
         }
 
+        /// <summary>A tree that stood took the giants' blow for the player (just before it breaks).</summary>
+        public static event System.Action<GameObject> TreeSaved;
+
         private const float SameSmash = 2f;
         private static float treeSavedAt = -100f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => treeSavedAt = -100f;
+        private static void ResetStatics()
+        {
+            treeSavedAt = -100f;
+            TreeSaved = null;
+        }
 
         private static AudioClip Clip(FsmObject sound) => sound != null ? sound.Value as AudioClip : null;
 
@@ -90,10 +98,12 @@ namespace HutongGames.PlayMaker.Actions
         }
 
         // The tree with health left, if one stands.
-        private PlayMakerFSM StandingTree()
+        private PlayMakerFSM StandingTree() => string.IsNullOrEmpty(treeTag.Value) ? null : Standing(treeTag.Value);
+
+        /// <summary>The Health FSM of the tree with this tag that has health left, or null.</summary>
+        public static PlayMakerFSM Standing(string tag)
         {
-            if (string.IsNullOrEmpty(treeTag.Value)) return null;
-            foreach (var thing in GameObject.FindGameObjectsWithTag(treeTag.Value))
+            foreach (var thing in GameObject.FindGameObjectsWithTag(tag))
             {
                 foreach (var fsm in thing.GetComponents<PlayMakerFSM>())
                 {

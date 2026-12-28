@@ -13,6 +13,12 @@ PrefabInstance:
       propertyPath: m_Name
       value: PG_Treasure_Chest_Drop
       objectReference: {fileID: 0}
+    - target: {fileID: 2028115349746622314, guid: be68572c6063e3b4786999549ba2f982,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 2624358785333247842, guid: 43a61d2312df0c144829889625b014f6,
+        type: 3}
     - target: {fileID: 2259100278478523258, guid: be68572c6063e3b4786999549ba2f982,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -65,6 +71,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5054526036121912568, guid: be68572c6063e3b4786999549ba2f982,
         type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5054526036121912568, guid: be68572c6063e3b4786999549ba2f982,
+        type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: f0bdc58639686464bbd20a70dbd59ae8, type: 2}
@@ -73,6 +84,17 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
       objectReference: {fileID: 2100000, guid: f2ef742e16ad3f645af1b07b6e254841, type: 2}
+    - target: {fileID: 7787786644297307159, guid: be68572c6063e3b4786999549ba2f982,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 7439515207685672399, guid: 43a61d2312df0c144829889625b014f6,
+        type: 3}
+    - target: {fileID: 8104099093652567065, guid: be68572c6063e3b4786999549ba2f982,
+        type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 8104099093652567065, guid: be68572c6063e3b4786999549ba2f982,
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'

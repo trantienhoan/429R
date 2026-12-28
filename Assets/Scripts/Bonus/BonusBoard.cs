@@ -1,4 +1,7 @@
+using Clover429;
+using Game.Adventure;
 using Game.Saving;
+using Game.Themes;
 using TMPro;
 using UnityEngine;
 
@@ -7,7 +10,8 @@ namespace Game.Bonus
     /// <summary>
     /// The board shown when a bonus round is over: how many punches the pumpkins took and how many were perfect jabs,
     /// over the player's leaderboard (BonusScores, saved), this round's row lit up. It stands where the player looks,
-    /// then fades away by itself (the stages go on meanwhile). Bonus Round makes it (Show).
+    /// then fades away by itself (the stages go on meanwhile), sooner when a board to choose from opens (user playtest
+    /// 2026-12-25: it stood behind PICK A MAGIC CANDY). The Knight's look (Clover Look). Bonus Round makes it (Show).
     /// </summary>
     public class BonusBoard : MonoBehaviour
     {
@@ -42,7 +46,9 @@ namespace Game.Bonus
         /// </summary>
         public static BonusBoard Show(int punches, int perfectJabs, int place, float seconds, TMP_FontAsset font)
         {
-            var panel = WorldUI.CreatePanel("Bonus Board", Width, Height, Scale, Background);
+            bool clover = CloverLook.On;
+            var panel = WorldUI.CreatePanel("Bonus Board", Width, Height, Scale, clover ? Color.clear : Background);
+            if (clover) CloverLook.Panel(panel, true);
             var board = panel.gameObject.AddComponent<BonusBoard>();
             board.panel = panel;
             board.group = panel.gameObject.AddComponent<CanvasGroup>();
@@ -60,11 +66,11 @@ namespace Game.Bonus
         private void Build(int punches, int perfectJabs, int place, TMP_FontAsset font)
         {
             bool newBest = place == 0 && BonusScores.Best.Count > 1;
-            Label(newBest ? "NEW BEST!" : "PUMPKIN BONUS", 0f, 12f, Width, 60f, 50f, Gold, FontStyles.Bold, font);
+            Label(newBest ? "NEW BEST!" : ThemeWords.Text("PUMPKIN BONUS"), 30f, 22f, Width - 60f, 54f, 46f, Gold, FontStyles.Bold, font);
             Label($"Punches {punches}    Perfect Jabs {perfectJabs}", 30f, 80f, Width - 60f, 50f, 36f, Color.white, FontStyles.Bold, font);
             WorldUI.Place(WorldUI.CreateImage("Line", panel, Pale), 30f, 145f, Width - 60f, 3f);
 
-            string[] titles = { "#", "Pumpkins", "Punches", "Perfect Jabs" };
+            string[] titles = { "#", ThemeWords.Text("Pumpkins"), "Punches", "Perfect Jabs" };
             for (int c = 0; c < Columns.Length; c++)
                 Label(titles[c], Columns[c].x, 158f, Columns[c].y, 34f, 24f, Pale, FontStyles.Normal, font);
 
@@ -92,6 +98,7 @@ namespace Game.Bonus
         {
             var label = WorldUI.CreateText("Text", panel, text, size, style, TextAlignmentOptions.Center, color, font);
             WorldUI.Place(label, left, top, width, height);
+            if (CloverLook.On) CloverLook.Dress(label, size > 40f, color == Color.white ? CloverLook.Ivory : color);
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.enableAutoSizing = true;
             label.fontSizeMin = size * 0.5f;
@@ -118,6 +125,8 @@ namespace Game.Bonus
         private void LateUpdate()
         {
             float age = Time.time - shownAt;
+            // A board to choose from is there: this one goes.
+            if (ChoiceBoard.IsOpen) showFor = Mathf.Min(showFor, age + FadeSeconds);
             if (age >= showFor)
             {
                 Destroy(gameObject);

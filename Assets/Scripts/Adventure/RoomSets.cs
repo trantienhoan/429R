@@ -46,6 +46,7 @@ namespace Game.Adventure
             Instance = stages.gameObject.AddComponent<RoomSets>();
             Instance.stages = stages;
             Instance.set = AdventureSettings.I.rooms;
+            SpiderBarrelDirector.Begin(stages);
         }
 
         private void OnEnable()
@@ -68,7 +69,9 @@ namespace Game.Adventure
 
         private void Forget()
         {
+            if (SpiderBarrelDirector.Instance != null) SpiderBarrelDirector.Instance.Leave("the run was loaded again");
             if (Encounter.Current != null) Encounter.Current.Clear(false);
+            PutBackPoints();
             Now = null;
         }
 
@@ -81,8 +84,14 @@ namespace Game.Adventure
         public AdventureSettings.Variant Commit(string room)
         {
             string id = AdventureRun.VariantOf(room);
+#if UNITY_EDITOR
+            // (The Force menu: this room as one of the Spider Barrels' rooms, whatever the hat or the seed said.)
+            if (SpiderBarrelDirector.ForceNext)
+                foreach (string its in AdventureSettings.I.spiderBarrels.variants)
+                    if (its.StartsWith(room + ".")) AdventureRun.SetVariant(room, id = its);
+#endif
             var v = set.Find(id);
-            if (v == null || !v.on || v.room != room)
+            if (v == null || !v.Plays || v.room != room)
             {
                 id = RoomPlan.Pick(RoomPlan.Live(), room);
                 v = set.Find(id);
@@ -99,11 +108,12 @@ namespace Game.Adventure
         public bool SetUp(string room, string holderName, string manager)
         {
             Now = Commit(room);
+            if (SpiderBarrelDirector.Instance != null) SpiderBarrelDirector.Instance.Enter(room, Now, holderName, manager);
             kills = 0;
             giantOut = false;
             Debug.Log($"[Adventure] {room}: {(Now != null ? Now.id : "as it was")}.");
             if (Now == null) return false;
-            Wave(manager, Now.wave);
+            Wave(manager, HuntSettings.WaveOf(Now));
             if (!Encounter.MakesPumpkin(Now.kind)) return false;
 
             holder = stages.transform.Find(holderName);
@@ -115,6 +125,7 @@ namespace Game.Adventure
             // The points it leaves out: the ones that wait for their turn are skipped, the ones that are on by themselves go
             // off until the room is done.
             StaggeredSpawn.Skip = LeavesOut;
+            LayOut(HuntSettings.I != null ? HuntSettings.I.LayoutOf(Now.id) : null);
             hidden.Clear();
             foreach (Transform t in holder)
                 if (t.gameObject.activeSelf && LeavesOut(t.gameObject))
@@ -130,14 +141,54 @@ namespace Game.Adventure
         private static bool LeavesOut(GameObject point)
         {
             if (Now == null || point == null) return false;
+            var layout = HuntSettings.I != null ? HuntSettings.I.LayoutOf(Now.id) : null;
+            if (layout != null && layout.LeavesOut(point.transform)) return true;
             foreach (string s in Now.leaveOut) if (!string.IsNullOrEmpty(s) && point.name.Contains(s)) return true;
             return false;
+        }
+
+        // Another layout of the same furniture (Hunt And War): its spawn points stand elsewhere for this one room. They go back
+        // once they have made their things (or the scene is loaded again).
+        private readonly List<(Transform point, Vector3 at, Quaternion turn)> moved = new();
+
+        private void LayOut(HuntSettings.Layout layout)
+        {
+            PutBackPoints();
+            StaggeredSpawn.LowFirst = layout != null;
+            if (layout == null) return;
+            foreach (var m in layout.moves)
+            {
+                var point = layout.PointOf(holder, m.point, m.which);
+                if (point == null)
+                {
+                    Debug.LogWarning($"[Hide And Seek] {Now.id}: no {m.point} ({m.which}) in {holder.name}.");
+                    continue;
+                }
+                moved.Add((point, point.localPosition, point.localRotation));
+                point.localPosition = m.at;
+                point.localRotation = Quaternion.Euler(0f, m.turn, 0f);
+            }
+            var parent = Game.Gates.GateExit.Global("CurrentlySpawnedStuffs");
+            foreach (var e in layout.extras)
+                if (e.prefab != null) Instantiate(e.prefab, e.at, Quaternion.Euler(0f, e.turn, 0f), parent != null ? parent.transform : null);
+        }
+
+        private void PutBackPoints()
+        {
+            foreach (var (point, at, turn) in moved)
+            {
+                if (point == null) continue;
+                point.localPosition = at;
+                point.localRotation = turn;
+            }
+            moved.Clear();
         }
 
         /// <summary>The room's pumpkin broke (its state ends): the encounter pays and steps aside, the set is whole again.</summary>
         public void PumpkinBroke(bool broken)
         {
             StaggeredSpawn.Skip = null;
+            PutBackPoints();
             foreach (var go in hidden) if (go != null) go.SetActive(true);
             hidden.Clear();
             if (Encounter.Current != null) Encounter.Current.StageOver(broken);
@@ -146,6 +197,7 @@ namespace Game.Adventure
         /// <summary>The room is cleared: what an encounter left goes with it.</summary>
         public void Cleared()
         {
+            if (SpiderBarrelDirector.Instance != null) SpiderBarrelDirector.Instance.Leave("the room is cleared");
             if (Encounter.Current != null) Encounter.Current.Clear(true);
         }
 
@@ -194,7 +246,8 @@ namespace Game.Adventure
 
         private void OnDied(EnemyHitDamage enemy)
         {
-            if (enemy != null && enemy.CountsAsKill && enemy.KilledByPlayer) kills++;
+            // (Not the one out of a spider barrel: the bonus is for the room's own bugs.)
+            if (enemy != null && enemy.CountsAsKill && enemy.KilledByPlayer && !SpiderBrain.IsBarrelSpider(enemy.gameObject)) kills++;
         }
 
         // The bonus round after a room is for a player who beat every bug before the seed: never because none came. The giant
@@ -256,9 +309,9 @@ namespace Game.Adventure
         {
             var rooms = AdventureSettings.I.rooms;
             var taken = rooms.Find(AdventureRun.VariantOf(room));
-            if (taken != null && taken.on) return new List<string> { taken.id };
+            if (taken != null && taken.Plays) return new List<string> { taken.id };
             string kept = AdventureRun.ChoiceOf("hats." + room);
-            var two = string.IsNullOrEmpty(kept) ? null : kept.Split(',').Where(id => rooms.Find(id) is { on: true }).ToList();
+            var two = string.IsNullOrEmpty(kept) ? null : kept.Split(',').Where(id => rooms.Find(id) is { Plays: true }).ToList();
             if (two == null || two.Count < 2)
             {
                 two = RoomPlan.Offer(RoomPlan.Live(), room).ToList();
@@ -337,6 +390,9 @@ namespace Game.Adventure
             }
         }
 
+        // The catch: on a protection room in its changed form, what's different (and it's told before the hat comes off).
+        private static string Catch(AdventureSettings.Variant v) => v.defence.Length > 0 && GreenChallenge.Defends(v) ? v.defence : v.risk;
+
         private void TrialSound(Hat h) => Game.Bonus.TrialSound.Play(set.boards.openSound, h.at.position, set.boards.volume);
 
         private void Card(Hat h)
@@ -368,7 +424,7 @@ namespace Game.Adventure
             Text(v.line, 142f, 44f, 20f, new Color(0.88f, 0.92f, 1f), false);
             Text(RoomReward.WrapsLine(wraps), 188f, 30f, 22f, look.lit, true);
             Text(RoomReward.CandiesLine(candies), 216f, 26f, 18f, look.lit, false);
-            Text(v.risk, 220f + sweet, 34f, 18f, new Color(1f, 0.55f, 0.45f), false);
+            Text(Catch(v), 220f + sweet, 34f, 18f, new Color(1f, 0.55f, 0.45f), false);
             if (v.look != null)
             {
                 var holder = new GameObject("Model Holder", typeof(RectTransform));
@@ -410,7 +466,7 @@ namespace Game.Adventure
             float lineHigh = CloverLook.Tall(line, v.line, 20f, words);
             // (Paid once a run: not promised again after a game over sent the player back here.)
             var (wraps, candies) = RoomReward.Left(v);
-            bool pays = wraps > 0, sweet = candies > 0, risky = !string.IsNullOrEmpty(v.risk);
+            bool pays = wraps > 0, sweet = candies > 0, risky = !string.IsNullOrEmpty(Catch(v));
             float all = 36f + lineHigh + (pays ? 38f : 0f) + (sweet ? 28f : 0f) + (risky ? 36f : 0f);
             float high = Mathf.Max(wide ? SignPicture : 0f, all + (stacked ? 100f : 0f)) + 2f * SignSide;
             float top = stacked ? SignSide + 100f : (high - all) * 0.5f;
@@ -435,7 +491,7 @@ namespace Game.Adventure
                 CloverLook.Place(eat, left + under, top + 3f, words - under, 25f);
                 top += 28f;
             }
-            if (risky) CloverLook.IconRow(card, CloverIcon.Kind.Warning, v.risk, false, 20f, CloverLook.Peach, left + (wide ? 4f : 0f), top + 8f, words, 27f, !wide);
+            if (risky) CloverLook.IconRow(card, CloverIcon.Kind.Warning, Catch(v), false, 20f, CloverLook.Peach, left + (wide ? 4f : 0f), top + 8f, words, 27f, !wide);
 
             if (picture != null)
             {

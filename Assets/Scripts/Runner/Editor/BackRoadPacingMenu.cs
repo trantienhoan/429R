@@ -90,7 +90,13 @@ namespace Game.EditorTools
                 Plans(pacing, game, 100, 7.5f);
             }
             Roads(pacing, game, real, first);
-            if (!roadsOnly) Chases(pacing, game);
+            if (!roadsOnly)
+            {
+                Chases(pacing, game);
+                // (The riddle gates' own test, with the look or without it.)
+                report.Append("RIDDLE GATES: ").Append(RiddleGateTests.Run(pacing, 12000, 100, 3000f, out int faults)).Append("\n");
+                Check(faults == 0, $"{faults} faults in the riddle gates (above)");
+            }
             Check(!TooLong, $"stopped after {MostSeconds:0} s: not all of it ran");
             report.Append($"{(wrongs == 0 ? "ALL RIGHT" : wrongs + " WRONG:\n  " + string.Join("\n  ", wrong))} ({clock.ElapsedMilliseconds / 1000f:0.0} s)");
             return Log(report.ToString());
@@ -226,6 +232,7 @@ namespace Game.EditorTools
         {
             public int blasts, chances, hits, bumps, candies;
             public readonly int[] blastsBy = new int[Bands.Length - 1], rowsBy = new int[Bands.Length - 1], candiesBy = new int[Bands.Length - 1];
+            public int walls, atWalls;
             public float shortestCool = float.MaxValue, shortestShake = float.MaxValue, firstBlast = float.MaxValue;
         }
 
@@ -247,6 +254,11 @@ namespace Game.EditorTools
                                   $"shaking {d.shortestShake:0.00} s at least; bugs met {d.hits}, bumps {d.bumps}, {wrongs - before} wrong\n");
                     report.Append(PerBand("blasts per 100 rows", i => $"{100f * d.blastsBy[i] / Mathf.Max(1, d.rowsBy[i]):0.0}"));
                 }
+                // The same roads with riddle walls: nothing of the road's is in their stretch, and no bug.
+                var riddles = new Drive();
+                int wrongBefore = wrongs, walled = Mathf.CeilToInt(real / 2f);
+                for (int seed = first; seed < first + walled; seed++) Run(pacing, game, parent.transform, bug, seed, game.top, 0f, 2000f, riddles, true);
+                report.Append($"{walled} REAL ROADS WITH RIDDLE WALLS: {riddles.walls} walls passed, {riddles.blasts} blasts, bugs about at a question {riddles.atWalls}, bugs met {riddles.hits}, bumps {riddles.bumps}, {wrongs - wrongBefore} wrong\n");
                 // 90 s on the spot, before the bugs' part of the road.
                 var still = new Drive();
                 foreach (float s in new[] { 60f, 240f, 440f }) Run(pacing, game, parent.transform, bug, 7, 0f, s, s, still);
@@ -267,7 +279,7 @@ namespace Game.EditorTools
         }
 
         // One road driven at one speed: what blows up, where, and whether there was a way round.
-        private static void Run(RunnerPacing pacing, Numbers game, Transform parent, GameObject bug, int seed, float speed, float from, float to, Drive d)
+        private static void Run(RunnerPacing pacing, Numbers game, Transform parent, GameObject bug, int seed, float speed, float from, float to, Drive d, bool walls = false)
         {
             const float dt = 1f / 15f;
             float now = 1f, s = from, x = 0f;
@@ -278,7 +290,9 @@ namespace Game.EditorTools
                 barrelMaterials = new Material[0], candies = new[] { new RunnerRoad.CandyLook { materials = new Material[0] } },
                 candiesOnBarrel = 0, bugLook = bug, bugSpeed = game.bugSpeed, bugRadius = game.bug, blastMostAhead = game.blastMost, faceJump = false,
                 clock = () => (now, dt),
+                gates = walls ? new RunnerGatePlan(pacing) : null,
             }, seed);
+            int wall = -1;
             try
             {
                 var tiles = (System.Collections.IList)Get<object>(road, "tiles");
@@ -318,6 +332,24 @@ namespace Game.EditorTools
                             float at = start + Get<float>(row, "z");
                             if (at > s + 0.3f) rows.Add((at, Get<int>(row, "shut"), row));
                         }
+                    }
+                    if (walls && road.Gates.Ahead(s, out var g) && s > g.readFrom && s < g.plane)
+                    {
+                        string where = $"road {seed}, the riddle at {g.s:0} m";
+                        if (g.id != wall)
+                        {
+                            wall = g.id;
+                            d.walls++;
+                            foreach (var row in rows) Check(row.s < g.clearFrom || row.s > g.clearTo, $"{where}: a row at {row.s:0.0} m");
+                            foreach (var tile in tiles)
+                                foreach (var candy in Get<System.Collections.IEnumerable>(tile, "candies"))
+                                {
+                                    float at = Get<float>(tile, "start") + Get<Transform>(candy, "t").localPosition.z;
+                                    Check(at <= g.readFrom + 0.01f || at >= g.resume - 0.01f, $"{where}: a candy at {at:0.0} m");
+                                }
+                        }
+                        if (road.BugsOut > 0) d.atWalls++;
+                        Check(road.BugsOut == 0, $"{where}: a bug is about");
                     }
                     if (rows.Count == 0) continue;
                     var warnedNow = Get<object>(road, "warnedRow");

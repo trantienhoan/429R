@@ -90,6 +90,10 @@ namespace Game.Combat
         /// </summary>
         [System.NonSerialized] public float boost = 1f;
 
+        [Tooltip("For a shot (it can't be held): on the last giant its gun's bonus counts as a sword's in the hand does (Enemy " +
+                 "Hit Damage's Held Bonus Once). On for the Boong Gun's skulls; off for every other shot.")]
+        [SerializeField] private bool bonusOnceOnGiant;
+
         /// <summary>The Power of whatever made this collision, or 1 if it has none.</summary>
         public static float Of(Collision collision)
         {
@@ -139,6 +143,59 @@ namespace Game.Combat
             var weapon = Find(collision);
             if (weapon == null || Fist.IsFistBall(weapon) || Fist.IsFlyingFist(weapon) || !IsThrown(weapon)) return 0f;
             return Mathf.Max(0f, HitSettings.Whole(Game.Leveling.PlayerLevel.ThrowDamageBonus * weapon.boost));
+        }
+
+        /// <summary>
+        /// The part of a held weapon's Damage that's the run's bonus (Weapon Efficiency's and Weapon Master's), with its
+        /// boost (two hands), or a Boong Gun shot's (Bonus Once On Giant; user, 2026-12-27: "tame the gun"); 0 for a
+        /// fist, any other shot, a thing off the hand or lying about. The last giant takes it once, after
+        /// a hard hit's or a smash's times (Enemy Hit Damage's Held Bonus Once; boss balance plan, 2026-12-26: a +10 sword's
+        /// smash was (3 + 10) x 3 = 39 and he was down in ten seconds). The first Multiplied points of the bonus aren't
+        /// in it, so they're multiplied as everywhere else: with 3 of them the smash is (3 + 3) x 3 + 7 = 25, and a
+        /// Knight with a small bonus hits as before.
+        /// </summary>
+        public static float HeldBonusOf(Collision collision, int multiplied = 0) => HeldBonusOf(Find(collision), multiplied);
+
+        /// <summary>
+        /// Damage Of, but the air blade of a held sword brings only its own (1, or 2 while the sword is big): the swing that
+        /// threw it hits with the run's bonus already. With Held Bonus Once (the last giant): a +10 swing gave him 39 and
+        /// 11 more from its air blade.
+        /// </summary>
+        public static float SwingDamageOf(Collision collision)
+        {
+            var weapon = Find(collision);
+            return weapon != null && weapon.TryGetComponent(out Game.Weapons.AirBlade _)
+                ? Mathf.Max(1f, HitSettings.Whole(Mathf.Max(1f, HitSettings.Whole(weapon.damage)) * weapon.boost))
+                : DamageOf(weapon);
+        }
+
+        /// <summary>The weapon in a hand that made this collision; null for a fist, a shield, a shot or a thing off the hand.</summary>
+        public static WeaponPower InHand(Collision collision)
+        {
+            var weapon = Find(collision);
+            if (weapon == null || Fist.IsFistBall(weapon) || Fist.IsFlyingFist(weapon)) return null;
+            if (!weapon.TryGetComponent(out XRGrabInteractable grab) || !grab.isSelected) return null;
+            return weapon.TryGetComponent(out Game.Weapons.LegendaryGear gear) && gear.IsShield ? null : weapon;
+        }
+
+        /// <summary>The legendary sword.</summary>
+        public bool IsLegendarySword => TryGetComponent(out Game.Weapons.LegendaryGear gear) && !gear.IsShield;
+
+        // The Damage counts the bonus in (Damage Of); its own share is what the same hit does without one.
+        private static float HeldBonusOf(WeaponPower weapon, int multiplied = 0)
+        {
+            if (weapon == null || Fist.IsFistBall(weapon) || Fist.IsFlyingFist(weapon)) return 0f;
+            float bonus = Game.Leveling.PlayerLevel.WeaponDamageBonus;
+            if (weapon.TryGetComponent(out XRGrabInteractable grab))
+            {
+                if (!grab.isSelected) return 0f;
+                bonus += Game.Leveling.PlayerLevel.WeaponMasterBonus;
+            }
+            else if (!weapon.bonusOnceOnGiant) return 0f;
+            float all = DamageOf(weapon);
+            float kept = Mathf.Min(multiplied, bonus);
+            float own = Mathf.Max(1f, HitSettings.Whole((Mathf.Max(1f, HitSettings.Whole(weapon.damage)) + kept) * weapon.boost));
+            return Mathf.Clamp(all - own, 0f, all - 1f);
         }
 
         /// <summary>Let go a moment ago and still flying: thrown (not held, not a fist, not a shot).</summary>

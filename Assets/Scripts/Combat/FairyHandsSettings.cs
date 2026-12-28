@@ -125,6 +125,13 @@ namespace Game.Combat
         [Tooltip("Damage to the first thing in the beam every Beam Tick seconds (the blast rule: Toughness counts).")]
         [Min(1)] [SerializeField] private int beamDamage = 1;
         [Min(0.05f)] [SerializeField] private float beamTick = 0.2f;
+        [Tooltip("The beam goes through what it hits (user 2026-12-25: \"be able to penetrate, just the more stuffs it goes " +
+                 "through, the less damage it does\"): this many things at most, enemies, furniture and loose props alike. " +
+                 "Walls and the floor always stop it. 0 = it stops at the first thing, as before.")]
+        [Range(0, 12)] [SerializeField] private int beamThrough = 5;
+        [Tooltip("Each thing it has gone through leaves this share of its damage for the next one (0.7: 100%, 70%, 49% ...). " +
+                 "Damage stays whole numbers: a weaker beam hits as hard, less often.")]
+        [Range(0.1f, 1f)] [SerializeField] private float beamThroughLeft = 0.7f;
         [Tooltip("The beam turned up this many degrees from its aim (user 2026-12-03: it pointed at the ground; 'rotate is up 35 degree').")]
         [Range(0f, 60f)] [SerializeField] private float beamLift = 35f;
         [Tooltip("User 2026-12-07: the beam shoots the way the hands' pick-up lines point (the two rays' average, from " +
@@ -198,6 +205,8 @@ namespace Game.Combat
         public float BeamWidth => beamWidth;
         public int BeamDamage => beamDamage;
         public float BeamTick => beamTick;
+        public int BeamThrough => beamThrough;
+        public float BeamThroughLeft => beamThroughLeft;
         public float BeamLift => beamLift;
         public bool BeamAlongRays => beamAlongRays;
         public FairyBeamGlow BeamGlow => beamGlow;

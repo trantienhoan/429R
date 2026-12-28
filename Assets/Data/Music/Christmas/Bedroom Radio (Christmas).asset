@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d89d57d1da8472c4fbfa9eb9a80bb580, type: 3}
+  m_Name: Bedroom Radio (Christmas)
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Audio.MusicPlaylist
+  songs:
+  - {fileID: 8300000, guid: a552157c9cbd48c196e2f92832249b55, type: 3}
+  - {fileID: 8300000, guid: daefc3e70b874e7d929134becf6e8796, type: 3}
+  - {fileID: 8300000, guid: da78bbe94f9346b58e6e99e2cf8a4a64, type: 3}
+  volume: 0.9
+  shuffle: 0
+  skipSound: {fileID: 8300000, guid: 7c34759fca9a91e408778cedbfd38cad, type: 3}
+  skipVolume: 0.8
+  oneAtATime: 1
+  fadeIn: 0.6
+  fadeOut: 0.8

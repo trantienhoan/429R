@@ -179,6 +179,7 @@ namespace Game.Adventure
             if (now == state) return;
             string before = state;
             state = now;
+            GreenSigns.Passed(before, now);
             switch (now)
             {
                 case "2 - The BR": AdventureRun.SetRoute("main"); AdventureRun.SetRoom("Storage"); break;
@@ -203,6 +204,8 @@ namespace Game.Adventure
                     if (RoomSets.Instance != null) RoomSets.Instance.Cleared();
                     break;
                 case TreeState:
+                    TreeEcho.Begin();
+                    RooftopGates.Begin();
                     if (AdventureSettings.I.rooftop.quiet && AdventureSettings.I.rooftop.treeSeconds > 0f) StartCoroutine(TreeTime(AdventureSettings.I.rooftop.treeSeconds));
                     break;
             }

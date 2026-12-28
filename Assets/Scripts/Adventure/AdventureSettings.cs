@@ -38,6 +38,7 @@ namespace Game.Adventure
         public Rooms rooms = new();
         public Rewards rewards = new();
         public Powers powers = new();
+        public SpiderBarrels spiderBarrels = new();
 
         [Header("The look of the choice boards")]
         public Boards boards = new();
@@ -194,6 +195,8 @@ namespace Game.Adventure
             RangeBow, RangeHammer,
             // Gates 2 and 3 (2026-12-25): Gate Games.
             BoxingArena, FightClub, WinterValley, SnowBowling,
+            // Gate 1's third game, won with the other two (2026-12-27): Arsenal, Field Arsenal Game.
+            Arsenal,
         }
 
         [Serializable]
@@ -299,7 +302,8 @@ namespace Game.Adventure
             public Prop[] props = Array.Empty<Prop>();
         }
 
-        public enum EncounterKind { None, BoxMountain, Barrels, Pillows, Imposter, Giant, Fortress, Paint }
+        // (Saved as numbers: new ones only at the end. Uncover to Bridge: Protect The Green.)
+        public enum EncounterKind { None, BoxMountain, Barrels, Pillows, Imposter, Giant, Fortress, Paint, Uncover, Cover, Return, Bridge, Hunt }
         public enum Skull { Stuffs, Chaos, Pumpkins }
 
         [Serializable]
@@ -353,6 +357,11 @@ namespace Game.Adventure
             [Min(0)] public int wave;
             [Tooltip("Spawn points of the room's set that stay empty (any whose name has one of these in it).")]
             public string[] leaveOut = Array.Empty<string>();
+            [Tooltip("A protection room after a win (Green Challenge): what's different, on its sign instead of the Risk.")]
+            public string defence = "";
+
+            /// <summary>It may come up: it's on, and so is what it belongs to (Protect The Green's rooms, Snowball War and Hide And Seek have switches of their own).</summary>
+            public bool Plays => on && (!ProtectSettings.Is(kind) || ProtectSettings.RoomsOn) && (kind != EncounterKind.Return || HuntSettings.WarOn) && (kind != EncounterKind.Hunt || HuntSettings.HuntOn);
         }
 
         [Serializable]
@@ -400,7 +409,7 @@ namespace Game.Adventure
             [Range(2f, 60f)] public float candiesWait = 14f;
 
             /// <summary>What a room pays when it's won: Wraps for the pocket and real candies.</summary>
-            public (int wraps, int candies) Of(Variant variant) => variant == null ? (0, 0) : (variant.candies, CandiesWith(variant.candies));
+            public (int wraps, int candies) Of(Variant variant) => variant == null ? (0, 0) : (HuntSettings.Pays(variant), CandiesWith(HuntSettings.Pays(variant)));
 
             public int CandiesWith(int wraps)
             {
@@ -409,6 +418,84 @@ namespace Game.Adventure
                     if (t != null && t.wraps <= wraps && t.wraps > at) (best, at) = (t.candies, t.wraps);
                 return wraps > 0 ? best : 0;
             }
+        }
+
+        /// <summary>One place a room may get an ordinary barrel of its own (it has none), on the runs that picked it.</summary>
+        [Serializable]
+        public class BarrelSpot
+        {
+            [Tooltip("The room variant's id.")]
+            public string variant;
+            [Tooltip("On the floor, in the room set's space (metres).")]
+            public Vector3 at;
+            public float turn;
+        }
+
+        /// <summary>
+        /// Spider Barrels (plan/game/429-Spider-Barrels.md, 2026-12-26): now and then an ordinary barrel in a fight knocks
+        /// twice, grows eight legs and rushes the player; it breaks on the first thing it hits and leaves one dizzy spider.
+        /// </summary>
+        [Serializable]
+        public class SpiderBarrels
+        {
+            [Tooltip("The switch. Off: every barrel is only a barrel, as before.")]
+            public bool on;
+            [Tooltip("The room variants it may happen in (their ids). Never one with barrels of its own (a surprise, a boss call).")]
+            public string[] variants = { "bedroom.stuffs", "living.stuffs" };
+            [Tooltip("The barrels it may be: these prefabs exactly. Never Wood_Barrel_1 to 9 (their own FSMs call bugs and a boss).")]
+            public GameObject[] prefabs = Array.Empty<GameObject>();
+            [Tooltip("A room without a barrel gets one here, only on a run that picked it.")]
+            public BarrelSpot[] spots = Array.Empty<BarrelSpot>();
+            [Tooltip("What's in it: one normal spider.")]
+            public GameObject spider;
+
+            [Header("How often")]
+            [Tooltip("The chance a room that may have one does (rolled once a run for each room, whatever its number of barrels).")]
+            [Range(0f, 1f)] public float chance = 0.3f;
+            [Min(0)] public int mostPerRun = 2;
+
+            [Header("When")]
+            [Tooltip("Seconds into the fight before it may wake, and how long it looks for a fair moment.")]
+            [Min(0f)] public float waitSeconds = 1f;
+            [Min(0.1f)] public float windowSeconds = 5f;
+            [Tooltip("How far from the player it stands (metres).")]
+            public Vector2 distance = new(3f, 6f);
+            [Tooltip("How far off the middle of the player's view it may be (degrees to either side).")]
+            [Range(5f, 90f)] public float viewAngle = 50f;
+            [Tooltip("At least this much clear floor in front of it (metres).")]
+            [Min(0f)] public float clearLane = 1.5f;
+
+            [Header("The warning")]
+            [Tooltip("From the first knock to the rush. Too fast to dodge? Raise this first.")]
+            [Min(0.3f)] public float tellSeconds = 0.95f;
+            [Tooltip("The last part of it, in which it no longer turns after the player.")]
+            [Min(0f)] public float lockSeconds = 0.3f;
+            [Tooltip("How high it stands up (metres).")]
+            [Min(0f)] public float lift = 0.08f;
+
+            [Header("The rush")]
+            [Min(0.5f)] public float speed = 4.5f;
+            [Min(0.5f)] public float rushDistance = 5.5f;
+            [Min(0.2f)] public float rushSeconds = 1.3f;
+            [Tooltip("What it does to the player, as a bug's light bite (their Damage FSM's event).")]
+            public string playerEvent = "Damage";
+            [Tooltip("The player's body round their head (metres): a step aside of about this much and the barrel's half width is a dodge.")]
+            [Range(0.05f, 0.5f)] public float playerRadius = 0.2f;
+            [Tooltip("A weapon, fist or shield no more than this far behind the player's body still stops it first (metres).")]
+            [Min(0f)] public float blockTie = 0.15f;
+
+            [Header("The spider")]
+            [Min(0.1f)] public float dizzySeconds = 1.8f;
+            [Tooltip("After that it only closes in for this long: no web yet.")]
+            [Min(0f)] public float approachSeconds = 1.25f;
+
+            [Header("Sounds")]
+            public AudioClip knock;
+            [Range(0f, 1f)] public float knockVolume = 0.9f;
+            public AudioClip patter;
+            [Range(0f, 1f)] public float patterVolume = 0.8f;
+            [Tooltip("Where a spider that's left behind goes (the room is over).")]
+            public GameObject puff;
         }
 
         [Serializable]

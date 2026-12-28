@@ -345,6 +345,12 @@ namespace Game.Bonus
             man.Difficulty = Level;
             man.DazeTimes = man.DazeTimesFor(Level, pickShare);
             if (bout != null) man.Mood = bout.mood;
+            // (The room's own bonus only, never Free Play, the club or the player's drawn boxer: Hunt And War's Boxing.)
+            else if (Adventure.HuntSettings.BoxOn)
+            {
+                man.Terms = Adventure.HuntSettings.I.box;
+                man.DazeTimes *= man.Terms.Times(Level);
+            }
             var trial = StageTrials.I.sparring;
             man.Teach = trial;
             StageLog.Begin(this, "Pumpkin Sparring", Level.ToString());
@@ -654,6 +660,8 @@ namespace Game.Bonus
         private void Hush()
         {
             nextHush = Time.unscaledTime + 1f;
+            // (The radios and the fights at once, by name; whatever else is long and playing below.)
+            Game.Audio.PlaylistPlayer.GameSong(this);
             foreach (var source in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             {
                 if (source == null || source == song || source.mute || !source.isPlaying || source.clip == null ||
@@ -665,6 +673,7 @@ namespace Game.Bonus
 
         private void Unhush()
         {
+            Game.Audio.PlaylistPlayer.GameSongOver(this);
             foreach (var source in hushed) if (source != null) source.mute = false;
             hushed.Clear();
         }

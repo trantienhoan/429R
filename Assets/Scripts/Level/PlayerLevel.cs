@@ -726,6 +726,24 @@ namespace Game.Leveling
         public static float SpeedScale => Instance != null ? Instance.Gain(Stat.MoveSpeed, Instance.speedPerPoint) : 1f;
 
         /// <summary>
+        /// The walking speed now, of the normal one: Move Speed, and the Knight's Endurance on top where it counts (the save
+        /// slot's own, for good; 0 on the Back Road, in games and in stages). A boong's change comes on top (Player Buffs).
+        /// </summary>
+        public static float WalkScale => SpeedScale + Game.Coins.Endurance.Now;
+
+        /// <summary>
+        /// The Knight's Endurance counts or rests from now on: the walking speed is set again at once (every other change is
+        /// seen in the next frame, Update).
+        /// </summary>
+        public static void EnduranceChanged()
+        {
+            if (Instance != null) Instance.ApplySpeed();
+        }
+
+        // The Endurance that is in the walking speed now.
+        private float enduranceIn;
+
+        /// <summary>
         /// How many times longer a smoked boong's high lasts (Move Speed: High Time Per Point for each of the player's own
         /// points): 1 = as always.
         /// </summary>
@@ -1071,8 +1089,9 @@ namespace Game.Leveling
                                : $"+{Percent(b.pull - a.pull)} pull") + NextAt(stat, a);
                 case Stat.MoveSpeed:
                 {
-                    float walk = NormalWalk;
-                    return walk > 0f ? $"walk {walk * a.speed:0.00} > {walk * b.speed:0.00} m/s" : $"+{Percent(b.speed - a.speed)} walking speed";
+                    // (The Knight's Endurance is in the player's walk too.)
+                    float walk = NormalWalk, more = Game.Coins.Endurance.Speed;
+                    return walk > 0f ? $"walk {walk * (a.speed + more):0.00} > {walk * (b.speed + more):0.00} m/s" : $"+{Percent(b.speed - a.speed)} walking speed";
                 }
                 case Stat.BonusFistSize:
                 {
@@ -1271,6 +1290,8 @@ namespace Game.Leveling
         // of gloves is on. Only what's still unlocked then (Reset Progress may have locked it again).
         private void Update()
         {
+            // A level more on the Back Road, another save slot, a game that begins or ends.
+            if (Instance == this && enduranceIn != Game.Coins.Endurance.Now) ApplySpeed();
             if (nextRunNews.Count == 0 || Instance != this) return;
             bool punches = Gloves.CanPunch;
             if (InSpecialStage || PlayerDown() || Game.Menus.OpeningCutscene.IsPlaying || !Checkpoints.HasResumed ||
@@ -1535,14 +1556,17 @@ namespace Game.Leveling
                     normalSpeeds[provider] = slowed != null ? slowed.NormalSpeed(provider) : provider.moveSpeed;
             }
 
+            enduranceIn = Game.Coins.Endurance.Now;
+            float scale = SpeedScale + enduranceIn;
             PlayerSlow slow = null;
             foreach (var pair in normalSpeeds)
             {
                 if (pair.Key == null) continue;
                 if (slow == null) pair.Key.TryGetComponent(out slow);
                 if (slow == null) slow = pair.Key.GetComponentInParent<PlayerSlow>();
-                // The Move Speed stat, and 30% slower while high on a boong (Player Buffs).
-                float speed = pair.Value * SpeedScale * PlayerBuffs.SpeedScale;
+                // Always from the normal speed: the Move Speed stat and the Knight's Endurance together, and 30% slower while
+                // high on a boong (Player Buffs).
+                float speed = pair.Value * scale * PlayerBuffs.SpeedScale;
                 // While the player is slowed (a web), the slow gives the new speed back when it ends.
                 if (slow != null && slow.IsSlowed) slow.SetNormalSpeed(pair.Key, speed);
                 else pair.Key.moveSpeed = speed;

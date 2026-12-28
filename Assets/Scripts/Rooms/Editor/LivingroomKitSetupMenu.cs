@@ -172,6 +172,8 @@ namespace Game.EditorTools
                 LivingroomFallEdgesMenu.Fit(root, notes);
                 // The floor's soft edge into the dark while the walls are down (user, 2026-12-09: "B: edge fade").
                 FloorEdgeFadeMenu.Fit(root, notes);
+                // The castle doors' look, if they're in (user, 2026-12-26).
+                CastleDoorMenu.Dress(root, NewRoom, notes);
                 PrefabUtility.SaveAsPrefabAsset(root, NewRoom);
             }
             finally

@@ -1,5 +1,95 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5536539967254295921
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5889411309406733475}
+  - component: {fileID: 613052300489185741}
+  - component: {fileID: 4464821143143648877}
+  m_Layer: 0
+  m_Name: Grip Bar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5889411309406733475
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5536539967254295921}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4644321204190356924}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &613052300489185741
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5536539967254295921}
+  m_Mesh: {fileID: 4300000, guid: 2cb44184c73fd89468f895f6d8fc299e, type: 2}
+--- !u!23 &4464821143143648877
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5536539967254295921}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 67488936bcca1db4ba42383ea5f1f679, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1001 &6119949076544605611
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31,7 +121,7 @@ PrefabInstance:
     - target: {fileID: 2122607419182126882, guid: 8291f26abc51cbe48a8d0381d84ba6d8,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.08846272
+      value: 0.057276372
       objectReference: {fileID: 0}
     - target: {fileID: 2122607419182126882, guid: 8291f26abc51cbe48a8d0381d84ba6d8,
         type: 3}
@@ -215,12 +305,24 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 1485515825522632727, guid: 8291f26abc51cbe48a8d0381d84ba6d8,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5889411309406733475}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 5424866679525292370, guid: 8291f26abc51cbe48a8d0381d84ba6d8,
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 4994127051548769008}
+    - targetCorrespondingSourceObject: {fileID: 5424866679525292370, guid: 8291f26abc51cbe48a8d0381d84ba6d8,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3804042168063515159}
+    - targetCorrespondingSourceObject: {fileID: 5424866679525292370, guid: 8291f26abc51cbe48a8d0381d84ba6d8,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2864294061986326449}
   m_SourcePrefab: {fileID: 100100000, guid: 8291f26abc51cbe48a8d0381d84ba6d8, type: 3}
 --- !u!1 &2280671623837054201 stripped
 GameObject:
@@ -255,6 +357,7 @@ MonoBehaviour:
   sparksWhenHit: 1
   hitSpeed: 2
   hitCooldown: 0.15
+  blockWear: 0
   lifeSeconds: 210
   warnSeconds: 30
   candies:
@@ -269,6 +372,52 @@ MonoBehaviour:
     type: 3}
   poofEffectSize: 0.4
   poofSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
+--- !u!114 &3804042168063515159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2280671623837054201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64534160a459e444f977f6f4d640d49b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.HandOnHandle
+  palm: {x: 0, y: 0.02, z: -0.077}
+  thumbSide: {x: 0, y: 1, z: 0}
+  closed: 0.85
+  seconds: 0.12
+  reach: 0.25
+--- !u!114 &2864294061986326449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2280671623837054201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0a1302d0d134fa8a2a5b3bf4aec3c20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Transformers.XRGeneralGrabTransformer
+  m_PermittedDisplacementAxes: 7
+  m_ConstrainedAxisDisplacementMode: 1
+  m_TwoHandedRotationMode: 1
+  m_AllowOneHandedScaling: 1
+  m_AllowTwoHandedScaling: 0
+  m_OneHandedScaleSpeed: 0.5
+  m_ThresholdMoveRatioForScale: 0.05
+  m_ClampScaling: 1
+  m_MinimumScaleRatio: 0.25
+  m_MaximumScaleRatio: 2
+  m_ScaleMultiplier: 0.25
+--- !u!4 &4644321204190356924 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1485515825522632727, guid: 8291f26abc51cbe48a8d0381d84ba6d8,
+    type: 3}
+  m_PrefabInstance: {fileID: 6119949076544605611}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &8221678606069479806 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2807757299879834837, guid: 8291f26abc51cbe48a8d0381d84ba6d8,

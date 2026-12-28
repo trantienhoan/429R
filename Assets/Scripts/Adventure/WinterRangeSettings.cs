@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Game.Adventure
 {
     /// <summary>
-    /// Gate 1's slime field (docs/429-Gate1-Winter-Range.md): one decorated field and two ways to play it, Archery and the
-    /// Infinity Hammer. Score only: it's Free Play, nothing of it counts for the campaign.
+    /// Gate 1's slime field (docs/429-Gate1-Winter-Range.md): one decorated field and three ways to play it, Archery, the
+    /// Infinity Hammer and, once it's won, the Knight's Arsenal. Score only: it's Free Play, nothing of it counts for the campaign.
     /// - On: gate 1 asks only for those two (and BACK). Off: gate 1 is closed for now. Nothing of the old games, their bests
     ///   or their assets is gone either way.
     /// - Defend the Pot is retired (user, 2026-12-25) and has no way in, on or off.
@@ -107,7 +107,10 @@ namespace Game.Adventure
         [Tooltip("The outline waiting at an empty hand.")]
         public GameObject outline;
         [Tooltip("All of them, in the hands and in the air. Two are always kept for the hands.")]
-        [Range(4, 24)] public int hammers = 12;
+        [Range(4, 32)] public int hammers = 22;
+        [Tooltip("A thrown one is gone this long after it left the hand (seconds). It hits something once at most; till then it " +
+                 "falls and lies in the snow.")]
+        [Range(1f, 15f)] public float gone = 7f;
         [Tooltip("The hand's speed times this (the game's own hammers have 1.4), and never faster than this (metres a second).")]
         [Min(0.1f)] public float throwTimes = 1.4f;
         [Min(1f)] public float throwMost = 16f;
@@ -119,16 +122,79 @@ namespace Game.Adventure
         [Min(0f)] public float helpSpeed = 8f;
         [Range(0f, 30f)] public float helpTurn = 9f;
         [Range(0f, 45f)] public float helpWithin = 16f;
+        [Tooltip("A throw that isn't a drop leaves at least this many degrees upward, unless a slime is nearly in line lower " +
+                 "down (a grip let go late sends it at the player's own feet). 0: just as the hand went.")]
+        [Range(0f, 30f)] public float throwUp = 10f;
         [Tooltip("Slower than this it's a drop, not a throw (metres a second, the hand's).")]
         [Min(0f)] public float dropBelow = 0.9f;
         public AudioClip throwSound;
         [Range(0f, 1f)] public float throwVolume = 0.35f;
 
+        [Header("Knight's Arsenal (2026-12-27): the sword and the shield it lends out")]
+        [Tooltip("The legendary ones: the game takes their time limit and their wear away, only on its own copies.")]
+        public GameObject arsenalSword;
+        public GameObject arsenalShield;
+        [Tooltip("The lent shield's plate, so the field can be seen past it: this share of its size, how much bigger with the " +
+                 "trigger held, and metres lower on its handle. The handle stays as it is.")]
+        [Range(0.3f, 1f)] public float shieldSize = 0.65f;
+        [Min(1f)] public float shieldBig = 1.45f;
+        [Range(0f, 0.2f)] public float shieldLower = 0.05f;
+        [Tooltip("Rows and towers: how big a small slime is, and metres from one to the next, side by side and up.")]
+        [Min(0.2f)] public float smallSize = 0.6f;
+        [Min(0.2f)] public float rowGap = 0.55f, towerGap = 0.42f;
+        [Tooltip("Seconds a row or a tower stays, and from one gone to the next.")]
+        [Min(1f)] public float groupStays = 4.5f;
+        [Min(0f)] public float groupGap = 0.6f;
+        [Tooltip("Seconds into the round: the first snowball, the giant.")]
+        [Min(0f)] public float ballsFrom = 8f, giantFrom = 40f;
+        [Tooltip("Seconds a slime swells before it throws, a ball is on its way, and from one ball done to the next slime that throws.")]
+        [Min(0.5f)] public float swellSeconds = 1.2f;
+        [Min(0.8f)] public float ballSeconds = 2.1f;
+        [Min(0f)] public float ballGap = 2f;
+        [Tooltip("Snowballs of the small ones in a round, at most.")]
+        [Min(0)] public int ballsMost = 5;
+        [Tooltip("The same for the giant's own, and while practising.")]
+        [Min(0f)] public float giantGap = 2.2f;
+        [Tooltip("No new row or tower comes in these last seconds of a ball on its way.")]
+        [Min(0f)] public float quietBefore = 0.8f;
+        [Tooltip("From every side of the player and out of the sky. Off: only from the front, as it was first.")]
+        public bool allAround = true;
+        [Tooltip("The small ones in the sky: their size, and metres above the player's eyes and away from them.")]
+        [Min(0.3f)] public float skySize = 1.8f;
+        [Min(0.5f)] public float skyHigh = 2.2f, skyFar = 2.9f;
+        [Tooltip("One that throws waits this long (seconds) for the player to have it in view, then it starts anyhow.")]
+        [Min(0f)] public float seenWithin = 1.6f;
+        [Min(0.1f)] public float ballSize = 0.26f, giantBallSize = 0.7f;
+        [Tooltip("Small cuts the giant takes (a big one, or his own snowball, is enough).")]
+        [Min(1)] public int giantCuts = 3;
+        [Tooltip("A cut: the blade's tip moves at least this fast (metres a second), towards the front at least this much (0 to 1), " +
+                 "and the next one comes this long after (seconds).")]
+        [Min(0.5f)] public float cutSpeed = 3f;
+        [Range(-1f, 1f)] public float cutFacing = 0.25f;
+        [Min(0f)] public float cutRest = 0.45f;
+        [Tooltip("The air blade: metres a second, seconds, half its length, how near counts (metres), and how much bigger with the " +
+                 "trigger held.")]
+        [Min(1f)] public float bladeSpeed = 12f;
+        [Min(0.1f)] public float bladeSeconds = 0.5f;
+        [Min(0.1f)] public float bladeHalf = 0.65f, bladeThick = 0.1f;
+        [Min(1f)] public float bladeBig = 1.6f;
+        [Tooltip("It flies at what the player looks at, within this many degrees to the side.")]
+        [Range(0f, 60f)] public float bladeTurn = 25f;
+        [Tooltip("A shield pushed forward this fast as the ball lands (metres a second): it goes back faster, through a whole row.")]
+        [Min(0.2f)] public float bashSpeed = 1f;
+        [Tooltip("The shield's front may point this many degrees off the slime that threw.")]
+        [Range(10f, 90f)] public float returnWithin = 60f;
+        [Tooltip("A bash through a row: seconds from one slime's squelch to the next one's (they're all gone at once).")]
+        [Range(0f, 0.3f)] public float popAfterPop = 0.06f;
+        [Tooltip("The signs without words: the gold of the little shield that shows the push, and the controller beside the giant.")]
+        public Material signGold;
+        public GameObject signController;
+
         [Header("The field")]
         public Dress christmas = new();
         public Dress halloween = new();
         public Chunks[] chunks = Array.Empty<Chunks>();
-        [Tooltip("The puff of a hit that only rattles, and of a hammer that's spent.")]
+        [Tooltip("The puff of a hit that only rattles, and of a hammer that lands.")]
         public GameObject puff;
         [Min(0.01f)] public float puffSize = 0.4f;
         public AudioClip[] knockSounds = Array.Empty<AudioClip>();
@@ -182,10 +248,10 @@ namespace Game.Adventure
 
         /// <summary>
         /// A gate's list shows this game now: each gate has its two new games and nothing else (user, 2026-12-25: the old ones are
-        /// retired, whatever is switched off). Everything that lists a gate's games asks here (the boards, the pan, the last game, the shelf of medals).
+        /// retired, whatever is switched off), and gate 1 the Knight's Arsenal once it's won (user, 2026-12-27). Everything that lists a gate's games asks here (the boards, the pan, the last game, the shelf of medals).
         /// </summary>
         public static bool Shows(AdventureSettings.Activity a) =>
-            a.gate == 1 ? IsRange(a.kind) && On :
+            a.gate == 1 ? On && (IsRange(a.kind) || a.kind == AdventureSettings.Kind.Arsenal && Arsenal.Open) :
             // (Gates 2 and 3, 2026-12-25: their two games each, never the old ones.)
             a.kind is AdventureSettings.Kind.BoxingArena or AdventureSettings.Kind.FightClub or AdventureSettings.Kind.WinterValley or AdventureSettings.Kind.SnowBowling;
     }

@@ -56,7 +56,8 @@ MonoBehaviour:
   bellSound: {fileID: 8300000, guid: 6c1f355a1875edf4fb720dadc9b62880, type: 3}
   hammer: {fileID: 6657298731994470010, guid: 5d78ad6094a62f24382790258073dcaf, type: 3}
   outline: {fileID: 1719329868222581121, guid: 825c0038e7ebe454882711061665cf50, type: 3}
-  hammers: 12
+  hammers: 22
+  gone: 7
   throwTimes: 1.4
   throwMost: 16
   throwGravity: 0.8
@@ -64,9 +65,52 @@ MonoBehaviour:
   helpSpeed: 8
   helpTurn: 9
   helpWithin: 16
+  throwUp: 10
   dropBelow: 0.9
   throwSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   throwVolume: 0.35
+  arsenalSword: {fileID: 2754509034827852370, guid: 2351921e578fc5241a832a8d1b971fdd,
+    type: 3}
+  arsenalShield: {fileID: 2280671623837054201, guid: 9175f9adec0c8f043b180465df8348f5,
+    type: 3}
+  shieldSize: 0.65
+  shieldBig: 1.45
+  shieldLower: 0.05
+  smallSize: 0.6
+  rowGap: 0.55
+  towerGap: 0.42
+  groupStays: 4.5
+  groupGap: 0.6
+  ballsFrom: 8
+  giantFrom: 40
+  swellSeconds: 1.2
+  ballSeconds: 2.1
+  ballGap: 2
+  ballsMost: 5
+  giantGap: 2.2
+  quietBefore: 0.8
+  allAround: 1
+  skySize: 1.8
+  skyHigh: 2.2
+  skyFar: 2.9
+  seenWithin: 1.6
+  ballSize: 0.26
+  giantBallSize: 0.7
+  giantCuts: 3
+  cutSpeed: 3
+  cutFacing: 0.25
+  cutRest: 0.45
+  bladeSpeed: 12
+  bladeSeconds: 0.5
+  bladeHalf: 0.65
+  bladeThick: 0.1
+  bladeBig: 1.6
+  bladeTurn: 25
+  bashSpeed: 1
+  returnWithin: 60
+  popAfterPop: 0.06
+  signGold: {fileID: 2100000, guid: c9df1771c2f60734eb89ed2f5bd8fc4a, type: 2}
+  signController: {fileID: 919132149155446097, guid: 614753d090b622c4a8a8dbc71a41b1eb, type: 3}
   christmas:
     boxes:
     - {fileID: 5124797224671751731, guid: 1faff6dad93f18945b6e797999b87964, type: 3}

@@ -68,6 +68,7 @@ namespace Game.Rooms
         private bool standing;
         private bool done;
         private static bool quitting;
+        private static float restUntil;
 
         /// <summary>Raised for every bug that comes out of a piece of furniture.</summary>
         public static event Action<GameObject> BugCameOut;
@@ -79,10 +80,14 @@ namespace Game.Rooms
             set => chance = Mathf.Clamp01(value);
         }
 
+        /// <summary>No bugs hide in what breaks for this many seconds (Snowball War: their cover is meant to be broken).</summary>
+        public static void RestAll(float seconds) => restUntil = Mathf.Max(restUntil, Time.time + seconds);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             BugCameOut = null;
+            restUntil = 0f;
             quitting = false;
             Application.quitting -= OnQuitting;
             Application.quitting += OnQuitting;
@@ -123,7 +128,7 @@ namespace Game.Rooms
         private void Broke()
         {
             done = true;
-            if (chance <= 0f || Random.value > chance || bugs == null || bugs.Length == 0) return;
+            if (chance <= 0f || Time.time < restUntil || Random.value > chance || bugs == null || bugs.Length == 0) return;
 
             // No CurrentlySpawnedStuffs: the stage is being set up again (game over), so no bugs.
             var stuff = FsmVariables.GlobalVariables.FindFsmGameObject("CurrentlySpawnedStuffs");

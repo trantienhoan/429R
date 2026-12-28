@@ -397,7 +397,7 @@ namespace Game.Enemies
         public bool IsOut => phase == Phase.Gone || beingEaten;
         public float HealthNow => health;
         // A giant: coming for the player, squashing down to leap, in the air.
-        private enum StompStep { Coming, WindingUp, Flying }
+        private enum StompStep { Coming, WindingUp, Flying, Telling, Rushing, Resting }
         private enum Duel { None, Closing, WindingUp, Lunging }
 
         // Every one that's out, to find the others.
@@ -599,6 +599,7 @@ namespace Game.Enemies
             }
             looks = found.ToArray();
             RollSize();
+            StartDefence();
             fullScale = transform.localScale;
             bornAt = Time.time;
             head = Camera.main != null ? Camera.main.transform : null;
@@ -1030,7 +1031,7 @@ namespace Game.Enemies
                     if (!bitten && gap <= BiteContact) Bite();
                     if (knockback != null && knockback.IsKnockedBack && Time.time < rageUntil) break;
                     rage = Rage.Chasing;
-                    nextBite = Time.time + biteEvery;
+                    nextBite = Time.time + biteEvery / often;
                     break;
             }
             if (rage != Rage.Fuming) Waddle(speed);
@@ -1079,6 +1080,7 @@ namespace Game.Enemies
         private void Bite()
         {
             bitten = true;
+            Adventure.DefenceNow.Share();
             SendToPlayer(biteEvent);
             // Its own body (a player standing against or half inside it) doesn't cut the shove short: flown through, as
             // the stomp's throw (2026-12-03; in the Editor's short capsule it shoved 0.52-0.56 m either way).
@@ -1172,11 +1174,11 @@ namespace Game.Enemies
             phase = Phase.Giant;
             // Only the giant is tanky (user, 2026-11-11, again 2026-11-20): Giant Health, plus what it saved up (+2 a candy
             // it ate, and the fights it won), on top.
-            health = (giantHealth > 0f ? giantHealth : health) + savedHealth;
+            health = (giantHealth > 0f ? Mathf.Max(1f, Mathf.Floor(giantHealth * tougher + 0.5f)) : health) + savedHealth;
             giantStartHealth = Mathf.Max(1f, health);
             savedHealth = 0f;
             stomp = StompStep.Coming;
-            nextStomp = Time.time + 1.2f;
+            nextStomp = Time.time + (tactic >= 1 ? 0.8f : 1.2f);
             nextHop = Time.time + 1.2f;
             // Its mood (2026-12-17): now and then it's too angry from the start, and comes to blow up.
             mad = Random.value < angryChance;
@@ -1220,6 +1222,11 @@ namespace Game.Enemies
             float speed = 0f;
             switch (stomp)
             {
+                case StompStep.Telling:
+                case StompStep.Rushing:
+                case StompStep.Resting:
+                    speed = Rush(toPlayer, distance);
+                    break;
                 case StompStep.Coming:
                     if (knockback != null && knockback.IsKnockedBack)
                     {
@@ -1270,7 +1277,7 @@ namespace Game.Enemies
                     if ((knockback == null || !knockback.IsKnockedBack) || Time.time >= rageUntil) Land();
                     break;
             }
-            if (stomp == StompStep.Coming)
+            if (stomp == StompStep.Coming || stomp == StompStep.Rushing)
             {
                 Waddle(speed);
                 Steps(speed);
@@ -1393,9 +1400,7 @@ namespace Game.Enemies
             // Gone first: its own blast mustn't hit it on the way (Hit is ignored once it's gone).
             phase = Phase.Gone;
             var eyes = Camera.main;
-            if (eyes != null && (eyes.transform.position - at).sqrMagnitude <= reach * reach &&
-                !Mathf.Approximately(explodeDamageShare, 1f))
-                PlayerDamageShare.Next(explodeDamageShare);
+            if (eyes != null && (eyes.transform.position - at).sqrMagnitude <= reach * reach) Adventure.DefenceNow.Share(explodeDamageShare);
             bool hurt = Game.Weapons.Blast.Explode(at, reach, explodeDamage, explodePush, GetComponent<Rigidbody>(),
                 explodeEffects, explodeSound, 1f, explodeEvent, false, explodeEffectSize * Size, -1f, false);
             if (hurt && explodeLaunch.y > 0f) PlayerLaunch.Launch(at, explodeLaunch.x, explodeLaunch.y);
@@ -1439,8 +1444,8 @@ namespace Game.Enemies
             // A happy hop (2026-12-17) lands lighter: smaller dust and thud, no blast round it, no hop back.
             bool hop = hopping;
             hopping = false;
-            if (hop) nextHop = Time.time + Random.Range(hopEvery.x, Mathf.Max(hopEvery.x, hopEvery.y));
-            else nextStomp = Time.time + Random.Range(stompEvery.x, Mathf.Max(stompEvery.x, stompEvery.y));
+            if (hop) nextHop = Time.time + Random.Range(hopEvery.x, Mathf.Max(hopEvery.x, hopEvery.y)) / often;
+            else nextStomp = Time.time + Random.Range(stompEvery.x, Mathf.Max(stompEvery.x, stompEvery.y)) / often * (tactic >= 1 ? 0.85f : 1f);
             float weight = hop ? 0.6f : 1f;
             Squash(0f);
             landedAt = Time.time;
@@ -1462,7 +1467,7 @@ namespace Game.Enemies
             if (gap.magnitude <= radius * Size + stompReach)
             {
                 // A good hit (user 2026-12-03): Stomp Damage Share times the event's damage, through the PlayerHealth FSM.
-                if (!Mathf.Approximately(stompDamageShare, 1f)) PlayerDamageShare.Next(stompDamageShare);
+                Adventure.DefenceNow.Share(stompDamageShare);
                 SendToPlayer(stompEvent);
                 ThrowToEdge(feet);
             }
@@ -1475,8 +1480,106 @@ namespace Game.Enemies
                 return;
             }
             HopBack(gap);
+            if (AfterLeap()) return;
             // Each stomp it may lose its temper, more likely once it's hurt.
             if (!mad && Random.value < (health < giantStartHealth * 0.5f ? temperChance.y : temperChance.x)) GetMad();
+        }
+
+        // ---------- After a win: Defence I to III (429-Defence-Rebalance, 2026-12-27) ----------
+
+        private float tougher = 1f, often = 1f;
+        private int tactic, leaps;
+        private Vector3 rushWay;
+        private const float TellSeconds = 0.9f, RushSeconds = 1.3f, RestSeconds = 2.2f;
+
+        /// <summary>For tests: its level's tactics, and the charges and bugs of them so far.</summary>
+        public int Tactic => tactic;
+        public int Rushes { get; private set; }
+        public int BugsLetOut { get; private set; }
+
+        private void StartDefence()
+        {
+            var row = Adventure.DefenceNow.Row(Adventure.DefenceNow.StatsLevel);
+            tougher = row.enemyHealth;
+            often = Mathf.Max(0.1f, row.often);
+            health = Mathf.Max(1f, Mathf.Floor(health * tougher + 0.5f));
+            tactic = Adventure.DefenceNow.TacticsLevel;
+        }
+
+        // A leap has landed. II: every other one shakes a bug loose (in a place of the Enemy Limit's, one at a time). III: after
+        // the others it charges. True: it does.
+        private bool AfterLeap()
+        {
+            leaps++;
+            if (tactic >= 2 && leaps % 2 == 1) LetBugOut();
+            if (tactic < 3 || mad || leaps % 2 == 1) return false;
+            stomp = StompStep.Telling;
+            rageUntil = Time.time + TellSeconds;
+            Growl();
+            return true;
+        }
+
+        private GameObject bugOut;
+
+        private void LetBugOut()
+        {
+            var settings = Adventure.ProtectSettings.I;
+            var bug = settings != null ? settings.defence.fatBug : null;
+            if (bug == null || bugOut != null && bugOut.activeInHierarchy) return;
+            var beside = transform.position + transform.right * (radius * Size + 0.5f);
+            if (!NavMesh.SamplePosition(beside, out var spot, 1f, NavMesh.AllAreas) || !EnemyLimit.TryTakeSlot()) return;
+            var holder = FsmVariables.GlobalVariables.FindFsmGameObject(SpawnedStuffVariable);
+            bugOut = Instantiate(bug, spot.position, transform.rotation, holder != null && holder.Value != null ? holder.Value.transform : null);
+            BugsLetOut++;
+        }
+
+        // Shaking with rage on the spot; then straight on down the way the player stood, no turning; into them, a wall or
+        // nothing, it stands there dazed.
+        private float Rush(Vector3 toPlayer, float distance)
+        {
+            if (stomp == StompStep.Telling)
+            {
+                Stand();
+                TurnTo(toPlayer);
+                if (model != null) model.localRotation = Quaternion.Euler(0f, 0f, 4f * Mathf.Sin(Time.time * 40f));
+                if (Time.time < rageUntil) return 0f;
+                if (model != null) model.localRotation = Quaternion.identity;
+                rushWay = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : transform.forward;
+                stomp = StompStep.Rushing;
+                rageUntil = Time.time + RushSeconds;
+                Rushes++;
+                return 0f;
+            }
+            if (stomp == StompStep.Resting)
+            {
+                Stand();
+                if (Time.time < rageUntil) return 0f;
+                stomp = StompStep.Coming;
+                nextStomp = Mathf.Max(nextStomp, Time.time + 0.5f);
+                return 0f;
+            }
+            float pace = walkSpeed * chargeSpeedShare;
+            bool knocked = knockback != null && knockback.IsKnockedBack;
+            bool wall = agent.isOnNavMesh && agent.Raycast(transform.position + rushWay * 0.3f, out _);
+            bool caught = !knocked && distance <= radius * Size + BiteContact;
+            if (caught)
+            {
+                Adventure.DefenceNow.Share();
+                SendToPlayer(biteEvent);
+                if (biteShove.y > 0f) PlayerLaunch.Launch(transform.position, biteShove.x, biteShove.y, false, true, 0f, gameObject);
+            }
+            if (caught || wall || knocked || Time.time >= rageUntil || !agent.isOnNavMesh)
+            {
+                if (jiggle != null) jiggle.Hit(HitWobble);
+                if (stompSound != null && speaker != null) speaker.PlayOneShot(stompSound, 0.7f);
+                stomp = StompStep.Resting;
+                rageUntil = Time.time + RestSeconds;
+                return 0f;
+            }
+            agent.isStopped = true;
+            agent.Move(rushWay * (pace * Time.deltaTime));
+            TurnTo(rushWay);
+            return pace;
         }
 
         // After a landing closer than Giant Keep Away (its body to the player's feet, Gap = feet - its middle): a short

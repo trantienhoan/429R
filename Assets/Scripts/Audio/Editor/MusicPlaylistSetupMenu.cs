@@ -17,7 +17,8 @@ namespace Game.EditorTools
     ///   switched off (kept).
     /// - The bedroom fights (-EnemyManager 0 and 1 in the open scene): the Battle playlist (Spider Queen Rampage, Spider
     ///   Queen Showdown, 3 min each) one after another until the mini boss is down. BG Music's Audio Play is switched
-    ///   off; its Damage to the radio stays. -EnemyManager 2 and 3 keep their own song. Save the scene afterwards.
+    ///   off; its Damage to the radio stays. -EnemyManager 2 and 3 keep their own song (since 2026-12-26 with a Playlist
+    ///   Player too: Audio > One Song At A Time). Save the scene afterwards.
     /// A playlist that already exists keeps its songs (edit them in the Inspector); running it again changes nothing else.
     /// </summary>
     public static class MusicPlaylistSetupMenu
@@ -26,8 +27,8 @@ namespace Game.EditorTools
         private const string SkipSoundPath = "Assets/Audio/SFX/An_old_pumpkin_radio.wav";
         private static readonly string[] ChillSongs = { "Pumpkin Pillow Party", "Pumpkin Playroom" };
         private static readonly string[] BattleSongs = { "Spider Queen Rampage", "Spider Queen Showdown" };
-        // Each fight with the Battle playlist and the bool its mini boss sets when it's down (-EnemyManager 2 and 3,
-        // BigRoachDown and BigRoach1Down, keep their own song for now).
+        // Each fight with the Battle playlist and the bool its mini boss sets when it's down (-EnemyManager 2 and 3 have
+        // their own songs: see OneSongMenu).
         private static readonly (string manager, string bossDown)[] Fights =
         {
             ("-EnemyManager 0", "WhiteSpiderDown"), ("-EnemyManager 1", "BigSpiderDown"),
@@ -145,7 +146,7 @@ namespace Game.EditorTools
         }
 
         // A fight in the open scene: the Battle playlist until its mini boss is down, instead of BG Music's one song.
-        private static string Battle(string managerName, string bossDown, MusicPlaylist list)
+        internal static string Battle(string managerName, string bossDown, MusicPlaylist list)
         {
             var manager = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(t => t.name == managerName && t.gameObject.scene.IsValid());

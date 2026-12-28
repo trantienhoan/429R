@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31e238423a015294bb329a9fb184ee15, type: 3}
+  m_Name: Riddle Gate Look
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Runner.RiddleGateLook
+  wall: {fileID: 8733429697405204941, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  posts: {fileID: -6504080531324927277, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  snow: {fileID: -7161068864728300256, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  leaf: {fileID: 240824333094594727, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  low: {fileID: -2088423370225539377, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  top: {fileID: 8201437419870775723, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  frame: {fileID: -6360558719573625917, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  pointer: {fileID: 6669779627962966640, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  planks:
+  - {fileID: -7095538149431119592, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: 6238029254885098520, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: 1437783819252952107, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: -3952484673309615613, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: -4274936568204767082, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: 2329187550386011321, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: 4801524978058878593, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: 2303493569155245518, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  - {fileID: 6803274644746159382, guid: 50f0b492a5271da4681fef2ac0677385, type: 3}
+  plankAt:
+  - {x: -0.51, y: 0.66, z: -0}
+  - {x: -0.51, y: 1.65, z: -0}
+  - {x: -0.2535, y: 1.11, z: -0}
+  - {x: -0, y: 0.77, z: -0}
+  - {x: -0, y: 1.76, z: -0}
+  - {x: 0.2535, y: 1.11, z: -0}
+  - {x: 0.51, y: 0.61, z: -0}
+  - {x: 0.51, y: 1.6, z: -0}
+  - {x: -0, y: 1.2, z: -0}
+  wood: {fileID: 2100000, guid: c0563c5009a368049bc27ff6229407f9, type: 2}
+  signs: {fileID: 2100000, guid: 81dc3913f06ba704fa4bafe8b48b4e9a, type: 2}
+  right: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+  rightVolume: 0.8
+  wrong: {fileID: 8300000, guid: 9f33a6c57f37b904caaa68322aa2e0eb, type: 3}
+  wrongVolume: 0.8
+  prize: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}
+  prizeVolume: 0.8

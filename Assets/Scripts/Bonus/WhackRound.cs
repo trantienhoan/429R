@@ -919,6 +919,8 @@ namespace Game.Bonus
         private void Hush()
         {
             nextHush = Time.unscaledTime + 1f;
+            // (The radios and the fights at once, by name; whatever else is long and playing below.)
+            Game.Audio.PlaylistPlayer.GameSong(this);
             foreach (var source in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             {
                 if (source == null || source == song || source.mute || !source.isPlaying || source.clip == null ||
@@ -930,6 +932,7 @@ namespace Game.Bonus
 
         private void Unhush()
         {
+            Game.Audio.PlaylistPlayer.GameSongOver(this);
             foreach (var source in hushed) if (source != null) source.mute = false;
             hushed.Clear();
         }

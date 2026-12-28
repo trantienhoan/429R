@@ -263,7 +263,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5451463078866176477}
-  m_Mesh: {fileID: -4820038409141263521, guid: 763fa929d80ad7b49864b0d3574b27e7, type: 3}
+  m_Mesh: {fileID: 3267358180634857980, guid: 808883bc1455116488f98c36b8903b41, type: 2}
 --- !u!23 &6201529317251199802
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -289,7 +289,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9fc3c4ae449a4c940b700e75492c948c, type: 2}
+  - {fileID: 2100000, guid: 0ae9facac2e04f14188724d04fb8656e, type: 2}
   - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
   - {fileID: 2100000, guid: 72b800a6d9bd6224480ba06a571245b0, type: 2}
   m_StaticBatchInfo:
@@ -1632,6 +1632,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 1
   wieldedShare: 1
   settleSeconds: 0

@@ -102,6 +102,24 @@ namespace Game.Runner
         [Tooltip("... and for how long it wobbles, in seconds.")]
         [Min(0.05f)] public float wobbleSeconds = 0.7f;
 
+        [Header("Riddle gates (plan/game/429-Runner-Riddle-Gates.md)")]
+        [Tooltip("On: now and then a castle wall with a picture riddle and three doors (only the run by itself). Off: none, " +
+                 "and everything is as it was without them.")]
+        [SerializeField] private bool riddles;
+        public RiddleRules riddle = new();
+
+        /// <summary>Whether a run starting now has riddle walls (the road by itself; the switch on; their look there).</summary>
+        public bool Riddles
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (RiddlesHere >= 0) return RiddlesHere == 1 && riddle != null && riddle.look != null;
+#endif
+                return riddles && riddle != null && riddle.look != null;
+            }
+        }
+
         /// <summary>The plan's table (docs/429-Endless-Runner.md, part 3).</summary>
         public static Point[] Table() => new[]
         {
@@ -164,7 +182,13 @@ namespace Game.Runner
         private static RunnerPacing shared;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => shared = null;
+        private static void ResetStatics()
+        {
+            shared = null;
+#if UNITY_EDITOR
+            RiddlesHere = -1;
+#endif
+        }
 
         /// <summary>The table (its defaults when there's no asset).</summary>
         public static RunnerPacing I
@@ -194,6 +218,8 @@ namespace Game.Runner
 #if UNITY_EDITOR
         /// <summary>This Editor plays the old pacing, to compare (never in a build).</summary>
         public const string OldKey = "429.BackRoad.OldPacing";
+        /// <summary>Tests: the riddle walls off (0) or on (1) here whatever the asset says; -1: as it says.</summary>
+        public static int RiddlesHere = -1;
 #endif
     }
 }

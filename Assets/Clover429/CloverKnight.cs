@@ -46,6 +46,9 @@ namespace Clover429
             public GameObject model;
             [Tooltip("The bone it moves with.")]
             public string bone = "mixamorig:Head";
+            [Tooltip("Its mesh with the Knight's own bones and weights: it bends with him (Clover Knight > Weight The Armor). " +
+                     "Empty: it hangs stiff on the bone above.")]
+            public Mesh skinned;
             [Tooltip("A little bigger than the body under it, so the two never flicker through each other.")]
             [Range(1f, 1.1f)] public float grow = 1.02f;
             [Tooltip("Bracers: the two cuffs (left, right), each centred on itself, put round the forearms between elbow " +
@@ -65,6 +68,9 @@ namespace Clover429
         [Tooltip("Parts of the model left out (the opening's pipe).")]
         [SerializeField] private string[] leaveOut = { "Cay_boong" };
         [SerializeField] private Piece[] armor = Array.Empty<Piece>();
+        [Tooltip("His bare body without the feet, while he wears the boots: the skin of his heels bends with the shins and would " +
+                 "come through (Clover Knight > Weight The Armor). Empty: the whole body, always.")]
+        [SerializeField] private Mesh bodyInBoots;
 
         [Header("Held gear (copies of what the player holds), as in the approved Knight picture")]
         [Tooltip("Sword: its grip on the hand that holds it (Left/Right put in for *).")]
@@ -103,6 +109,7 @@ namespace Clover429
         private Transform headBone;
         private Transform swordHand;
         private SkinnedMeshRenderer skin;
+        private Mesh wholeBody;
         private PlayableGraph graph;
         private AnimationMixerPlayable mixer;
         private AnimationClipPlayable idlePlay;
@@ -169,6 +176,7 @@ namespace Clover429
                 depth = reach * modelScale + standOut;
                 root.localPosition = new Vector3(0f, 0f, -depth);
                 skin = copy.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                wholeBody = skin != null ? skin.sharedMesh : null;
                 yaw = facing;
                 root.localRotation = Quaternion.Euler(0f, yaw, 0f);
 
@@ -179,6 +187,7 @@ namespace Clover429
                 foreach (var piece in armor)
                 {
                     if (piece == null || piece.model == null) continue;
+                    if (MakeSkinned(piece)) continue;
                     if (piece.cuffs != null && piece.cuffs.Length >= 2)
                     {
                         MakeCuffs(piece);
@@ -239,6 +248,7 @@ namespace Clover429
             if (!built) return;
             foreach (var (id, part) in worn)
                 if (part != null) part.SetActive(KnightArmor.Has(id));
+            if (skin != null && bodyInBoots != null) skin.sharedMesh = KnightArmor.Has("Boots") ? bodyInBoots : wholeBody;
 
             // What the player holds now: a copy in the same hand, made once per held thing.
             foreach (var pair in held)
@@ -270,6 +280,26 @@ namespace Clover429
                 }
                 held.Remove(key);
             }
+        }
+
+        // A piece with the rig's weights: on the body's own bones, so it bends with him. False: it has none (or another rig's).
+        private bool MakeSkinned(Piece piece)
+        {
+            if (piece.skinned == null || skin == null || piece.skinned.bindposes.Length != skin.bones.Length) return false;
+            var go = new GameObject(piece.id);
+            go.transform.SetParent(skin.transform.parent, false);
+            go.transform.SetLocalPositionAndRotation(skin.transform.localPosition, skin.transform.localRotation);
+            go.transform.localScale = skin.transform.localScale;
+            var shown = piece.model.GetComponentInChildren<MeshRenderer>(true);
+            var r = go.AddComponent<SkinnedMeshRenderer>();
+            r.sharedMesh = piece.skinned;
+            r.bones = skin.bones;
+            r.rootBone = skin.rootBone;
+            r.sharedMaterials = shown != null ? shown.sharedMaterials : skin.sharedMaterials;
+            Quiet(r);
+            go.SetActive(false);
+            worn.Add((piece.id, go));
+            return true;
         }
 
         // The bracers: each cuff round its forearm between the elbow and the wrist (rest pose), its top up the arm.

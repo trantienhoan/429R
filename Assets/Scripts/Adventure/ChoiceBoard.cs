@@ -88,6 +88,9 @@ namespace Game.Adventure
         public Vector3 Middle => transform.position;
         public float Top => transform.position.y + panel.rect.height * look.scale * 0.5f;
 
+        /// <summary>The room under the words (or the cards) that was asked for (Open's Strip), to put something on that only shows. Null: none.</summary>
+        public RectTransform Strip { get; private set; }
+
         public IReadOnlyList<string> Ids => made.ConvertAll(m => m.choice.id);
         public string Title => titleText != null ? titleText.text : "";
         public string Line => lineText != null ? lineText.text : "";
@@ -97,18 +100,27 @@ namespace Game.Adventure
 
         /// <summary>
         /// Opens a board (the one before goes). Picked gets the choice's id and says whether the board closes. Anchor: its middle
-        /// stands there and doesn't follow (a pedestal).
+        /// stands there and doesn't follow (a pedestal). Strip: this much room under the words, across the board (see Strip); Low:
+        /// under the cards instead.
         /// </summary>
-        public static ChoiceBoard Open(string title, string line, IReadOnlyList<Choice> choices, Func<string, bool> picked, Vector3? anchor = null)
+        public static ChoiceBoard Open(string title, string line, IReadOnlyList<Choice> choices, Func<string, bool> picked, Vector3? anchor = null, float strip = 0f, bool low = false)
         {
             if (Current != null) Current.Close();
+            title = Game.Themes.ThemeWords.Text(title);
+            line = Game.Themes.ThemeWords.Text(line);
+            foreach (var c in choices)
+            {
+                c.title = Game.Themes.ThemeWords.Text(c.title);
+                c.line = Game.Themes.ThemeWords.Text(c.line);
+                c.tag = Game.Themes.ThemeWords.Text(c.tag);
+            }
             var go = new GameObject("Choice Board");
             var board = go.AddComponent<ChoiceBoard>();
             Current = board;
             board.look = AdventureSettings.I != null ? AdventureSettings.I.boards : new AdventureSettings.Boards();
             board.picked = picked;
             board.anchor = anchor;
-            board.Build(title, line, choices);
+            board.Build(title, line, choices, strip, low);
             board.openedAt = Time.unscaledTime;
             TrialSound.Play(board.look.openSound, board.Eyes(), board.look.volume);
             return board;
@@ -278,7 +290,7 @@ namespace Game.Adventure
 
         // ------------------------------------------------------------------------------------------------ building it
 
-        private void Build(string title, string line, IReadOnlyList<Choice> choices)
+        private void Build(string title, string line, IReadOnlyList<Choice> choices, float strip, bool low)
         {
             Eyes();
             var cards = new List<Choice>();
@@ -286,7 +298,7 @@ namespace Game.Adventure
             foreach (var c in choices) (c.small ? small : cards).Add(c);
             if (CloverLook.On)
             {
-                BuildClover(title, line, cards, small);
+                BuildClover(title, line, cards, small, strip, low);
                 return;
             }
             if (cards.TrueForAll(c => c.model == null && !c.wrap))
@@ -299,8 +311,9 @@ namespace Game.Adventure
             float width = Mathf.Max(columns * CardWidth + (columns - 1) * Gap + 2f * Pad, small.Count * 150f + 2f * Pad, 2f * CardWidth + Gap + 2f * Pad);
             // (Room for each of its lines, in full size.)
             float lines = string.IsNullOrEmpty(line) ? 0f : Mathf.Max(52f, line.Split('\n').Length * LineStep);
-            float top = Pad + 42f + (lines > 0f ? lines + 2f : 0f) + 6f;
-            float height = top + rows * (cardHigh + Gap) + (small.Count > 0 ? SmallHeight + Gap : 0f) + Pad - Gap;
+            float under = Pad + 42f + (lines > 0f ? lines + 2f : 0f) + 6f;
+            float room = strip > 0f ? strip + Gap : 0f, top = under + (low ? 0f : room);
+            float height = top + (low ? room : 0f) + rows * (cardHigh + Gap) + (small.Count > 0 ? SmallHeight + Gap : 0f) + Pad - Gap;
 
             panel = WorldUI.CreatePanel("Panel", width, height, look.scale, look.back);
             panel.SetParent(transform, false);
@@ -313,6 +326,7 @@ namespace Game.Adventure
             lineText = WorldUI.CreateText("Line", panel, line ?? "", LineSize, FontStyles.Normal, TextAlignmentOptions.Center, new Color(0.85f, 0.9f, 1f), null);
             WorldUI.Place(lineText, Pad, Pad + 42f, width - 2f * Pad, Mathf.Max(52f, lines));
             Fit(lineText, 13f, LineSize);
+            if (strip > 0f) MakeStrip(Pad, low ? top + rows * (cardHigh + Gap) : under, width - 2f * Pad, strip);
 
             for (int i = 0; i < cards.Count; i++)
             {
@@ -321,7 +335,7 @@ namespace Game.Adventure
                 float left = (width - rowWidth) * 0.5f + (i - row * columns) * (CardWidth + Gap);
                 Card(cards[i], left, top + row * (cardHigh + Gap));
             }
-            float y = top + rows * (cardHigh + Gap);
+            float y = top + rows * (cardHigh + Gap) + (low ? room : 0f);
             float each = small.Count > 0 ? (width - 2f * Pad - (small.Count - 1) * Gap) / small.Count : 0f;
             for (int i = 0; i < small.Count; i++)
             {
@@ -333,6 +347,16 @@ namespace Game.Adventure
                 Fit(label, 12f, 22f);
                 Note(c, face, label);
             }
+        }
+
+        private void MakeStrip(float left, float top, float width, float height)
+        {
+            var go = new GameObject("Strip", typeof(RectTransform)) { layer = panel.gameObject.layer };
+            Strip = (RectTransform)go.transform;
+            Strip.SetParent(panel, false);
+            Strip.anchorMin = Strip.anchorMax = Strip.pivot = new Vector2(0f, 1f);
+            Strip.anchoredPosition = new Vector2(left, -top);
+            Strip.sizeDelta = new Vector2(width, height);
         }
 
         private void Card(Choice c, float left, float top)
@@ -431,7 +455,7 @@ namespace Game.Adventure
         private const float NameSize = 26f, TextSize = 20f, TagSize = 18f, LabelSize = 23f;
 
         // As the plain one: the same scale, pivot, columns and boxes to hit. Only each row is as tall as its words need.
-        private void BuildClover(string title, string line, List<Choice> cards, List<Choice> small)
+        private void BuildClover(string title, string line, List<Choice> cards, List<Choice> small, float strip, bool low)
         {
             int columns = cards.Count == 4 ? 2 : Mathf.Clamp(cards.Count, 0, 3);
             int rows = columns == 0 ? 0 : Mathf.CeilToInt(cards.Count / (float)columns);
@@ -454,6 +478,11 @@ namespace Game.Adventure
             CloverLook.Place(lineText, Side, Head + TitleHigh - 2f, inside, Mathf.Max(LineStep, lines));
             if (lines > LineStep * 1.5f && line.IndexOf('\n') < 0) Across(CloverLook.Even(lineText, line, LineSize, inside));
             float top = Head + TitleHigh + lines + 10f;
+            if (strip > 0f && !low)
+            {
+                MakeStrip(Side, top, inside, strip);
+                top += strip + Gap;
+            }
 
             // Every card as tall as the one with the most to say.
             bool pictures = !cards.TrueForAll(c => c.model == null && !c.wrap), tags = !cards.TrueForAll(c => string.IsNullOrEmpty(c.tag));
@@ -470,6 +499,11 @@ namespace Game.Adventure
                 CloverCard(cards[i], left, top + row * (cardHigh + Gap), words);
             }
             float y = top + rows * (cardHigh + Gap);
+            if (strip > 0f && low)
+            {
+                MakeStrip(Side, y, inside, strip);
+                y += strip + Gap;
+            }
             float each = small.Count > 0 ? (inside - (small.Count - 1) * Gap) / small.Count : 0f;
             for (int i = 0; i < small.Count; i++)
             {

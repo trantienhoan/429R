@@ -128,3 +128,23 @@ MonoBehaviour:
   bumpPuffSize: 0.8
   wobbleDegrees: 12
   wobbleSeconds: 0.7
+  riddles: 1
+  riddle:
+    firstWall: 150
+    every: {x: 120, y: 180}
+    readFrom100: 6
+    readFrom300: 5.5
+    readFrom600: 5
+    readFrom1000: 4.5
+    settle: 0.5
+    after: 2.4
+    early: 1.1
+    hold: 0.05
+    leastUp: 4
+    leastSeen: 2
+    lastCall: 1.2
+    treats: {x: 2.5, y: 9}
+    resume: 10.5
+    candies: 18
+    moreCandies: 22
+    look: {fileID: 11400000, guid: 0bd2b1547cfec8e44a1a8bdbc0c1d10c, type: 2}

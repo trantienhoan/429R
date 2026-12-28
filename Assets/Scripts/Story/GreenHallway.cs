@@ -20,7 +20,7 @@ namespace Game.Story
     /// Made by <see cref="GreenPathRun"/>; its parts by Tools > 429 Game > Story > Set Up Green Path
     /// (Prefabs/Story/Green_Hallway).
     /// </summary>
-    public class GreenHallway : MonoBehaviour
+    public partial class GreenHallway : MonoBehaviour
     {
         [Header("Parts (made by Set Up Green Path)")]
         [Tooltip("The floor: a box (solid, a teleport area), scaled to the hallway.")]
@@ -476,6 +476,12 @@ namespace Game.Story
         // they stay on it; it slows them into the portal. Their own stick move adds to it.
         private void Carry(float dt)
         {
+            // (Its own switch: Cloud Fishing Settings, Smooth Ride. Off: the carry below, as it was.)
+            if (CloudFishingSettings.Instance.SmoothRide)
+            {
+                Ride(dt, CloudFishingSettings.Instance);
+                return;
+            }
             bool want = false;
             CarryingSpeed = 0f;
             if (!leaving && Formed && dt > 0f && carrySpeed > 0f && (GreenPathRun.Current == null || !GreenPathRun.Current.Teleporting))

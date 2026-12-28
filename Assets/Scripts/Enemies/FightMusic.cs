@@ -29,11 +29,14 @@ namespace Game.Enemies
         private void OnEnable()
         {
             DestroyMusicPlayers();
-            if (songs == null || songs.Length == 0) return;
-            var song = songs[nextSong++ % songs.Length];
+            // (At Christmas its own songs: Season Music.)
+            var season = Game.Audio.SeasonMusic.Swarm;
+            var list = season != null ? season.songs : songs;
+            if (list == null || list.Length == 0) return;
+            var song = list[nextSong++ % list.Length];
             if (song == null) return;
             player = new GameObject("Fight Music").AddComponent<Player>();
-            player.Play(song, volume, fadeSeconds);
+            player.Play(song, season != null ? season.volume : volume, fadeSeconds);
         }
 
         private void OnDisable()

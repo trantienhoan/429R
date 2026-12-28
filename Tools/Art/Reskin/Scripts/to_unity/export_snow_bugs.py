@@ -5,6 +5,7 @@ Never saves a .blend. Run green_bodies.py first if a body picture changed. Then 
   NAMES="Spider_Snow,Bee_Snow_Boss": only these. SRC=<file>: take the meshes from another .blend, e.g. a copy the open Blender
   wrote with bpy.data.libraries.write (the user's unsaved edits, without saving their file for them)."""
 import bpy, sys, os, shutil
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); import roach_jaws
 HERE=os.path.dirname(os.path.abspath(__file__)); ART=os.path.normpath(os.path.join(HERE,'..','..')); REPO=os.path.normpath(os.path.join(ART,'..','..','..'))
 a=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 OUT=a[0] if a else os.path.join(REPO,'Assets/Themes/Christmas/Models/Bugs'); TEX=a[1] if len(a)>1 else os.path.join(REPO,'Assets/Themes/Christmas/Textures/Bugs')
@@ -23,6 +24,7 @@ for n in [x for x in os.environ.get('NAMES','').split(',') if x] or ALL:
         if o is not ar: bpy.data.objects.remove(o)
     obs=[]
     for me in(body,face): o=bpy.data.objects.new(me.name,me.copy()); sc.collection.objects.link(o); obs.append(o)
+    if bug=='Cockroach': print('##',n,'jaws out of the eyes:',roach_jaws.fix(obs[0]))
     miss={g.name for o in obs for g in o.vertex_groups if g.name not in ar.data.bones}; none=[len(o.vertex_groups) for o in obs]
     assert not miss and all(none),(n,'groups',none,'without a bone',miss)
     for c in list(ar.users_collection): c.hide_viewport=False

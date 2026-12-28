@@ -18,6 +18,41 @@ PrefabInstance:
       propertyPath: m_Name
       value: Pie_Knight_Sword_Legendary
       objectReference: {fileID: 0}
+    - target: {fileID: 2650911638128439749, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.008
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650911638128439749, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.372
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650911638128439749, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650911638128439749, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004353834
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650911638128439749, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.000000003885693
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650911638128439749, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.08889429
+      objectReference: {fileID: 0}
+    - target: {fileID: 2650911638128439749, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.99604106
+      objectReference: {fileID: 0}
     - target: {fileID: 2862001457090453308, guid: ef8365187c46a5f4a89ca65f4ce66f18,
         type: 3}
       propertyPath: fsm.preprocessed
@@ -32,6 +67,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_SelectMode
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2890917255737552713, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_SnapToColliderVolume
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2890917255737552713, guid: ef8365187c46a5f4a89ca65f4ce66f18,
         type: 3}
@@ -208,6 +248,14 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 6032410131578903879}
+    - targetCorrespondingSourceObject: {fileID: 2637194590290240005, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4579384957129789857}
+    - targetCorrespondingSourceObject: {fileID: 2637194590290240005, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4937128476755850119}
   m_SourcePrefab: {fileID: 100100000, guid: ef8365187c46a5f4a89ca65f4ce66f18, type: 3}
 --- !u!1 &1267125770971812513 stripped
 GameObject:
@@ -247,6 +295,7 @@ MonoBehaviour:
   sparksWhenHit: 0
   hitSpeed: 2
   hitCooldown: 0.15
+  blockWear: 0
   lifeSeconds: 210
   warnSeconds: 30
   candies:
@@ -299,7 +348,7 @@ MonoBehaviour:
   damageBoost: 1.5
   wearBoost: 2
   secondHandReach: 0.3
-  keepGripWhenOneLetsGo: 1
+  keepGripWhenOneLetsGo: 0
 --- !u!114 &6032410131578903879
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -335,3 +384,34 @@ MonoBehaviour:
   hitVolume: 0.8
   throwSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
   throwVolume: 0.7
+--- !u!114 &4579384957129789857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2754509034827852370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4d200c95669af14dbc0c023ef34b2d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.PlayGround.NearGrabOnly
+  reach: 0.25
+  fromTheHand: 1
+--- !u!114 &4937128476755850119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2754509034827852370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64534160a459e444f977f6f4d640d49b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.HandOnHandle
+  palm: {x: 0, y: 0.02, z: -0.077}
+  thumbSide: {x: 0, y: -1, z: 0}
+  closed: 0.85
+  seconds: 0.12
+  reach: 0.25

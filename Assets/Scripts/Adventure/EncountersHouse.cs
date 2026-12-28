@@ -100,7 +100,7 @@ namespace Game.Adventure
 
         protected override IEnumerator Play()
         {
-            Goal = Mathf.Max(1, Variant.goalCount);
+            Goal = HuntSettings.By(b => b.heads, Mathf.Max(1, Variant.goalCount));
             // In an arc round where the player looks, each on a free spot.
             var from = new Vector3(Mathf.Clamp(Eyes.x, -1.2f, 1.2f), 0f, Mathf.Clamp(Eyes.z, -1.2f, 1.2f));
             var ahead = Ahead;
@@ -241,7 +241,7 @@ namespace Game.Adventure
 
         protected override IEnumerator Play()
         {
-            int want = Mathf.Max(1, Variant.goalCount);
+            int want = HuntSettings.By(b => b.heads, Mathf.Max(1, Variant.goalCount));
             int start = Dice(tops.Length);
             for (int i = 0; i < tops.Length && targets.Count < want; i++)
             {
@@ -371,12 +371,106 @@ namespace Game.Adventure
         public int DecoysLeft => decoys.Count;
         public IReadOnlyList<GameObject> Decoys => decoys;
 
+        /// <summary>For tests: the look the player has to find now (null: the last one, the real one himself).</summary>
+        public GameObject Laugher { get; private set; }
+        private bool found;
+
         protected override IEnumerator Play()
         {
-            // (The goal is the real one himself.)
-            Goal = 0;
+            // (The goal is the real one himself. After a win he's found more than once: Defence I and up.)
+            int finds = HuntSettings.By(b => b.imposterFinds, 1);
+            Goal = finds > 1 ? finds : 0;
+            int all = HuntSettings.By(b => b.imposterHeads, Mathf.Max(2, Variant.pieces) + 1);
+            for (int i = 1; i < finds; i++) yield return Again(Spots(all));
+            var spots = Spots(all);
+            int real = Dice(spots.Count);
+            if (Laugher != null)
+            {
+                real = Farthest(spots, Laugher.transform.position);
+                yield return Hop(spots[real]);
+            }
+            var him = MakePumpkin(spots[real]);
+            HeIsLast = him != null;
+            Others(spots, real);
+            float next = Time.time + 3f;
+            while (him != null)
+            {
+                if (Time.time >= next)
+                {
+                    next = Time.time + Set.laughEvery;
+                    LaughAt(him.transform.position);
+                }
+                yield return null;
+            }
+            // (Broken: Stage Over ends it from here.)
+            while (true) yield return null;
+        }
+
+        // A round before the last: one of the looks is him. Found, he laughs, and hops to where he hides in the next round.
+        private IEnumerator Again(List<Vector3> spots)
+        {
+            int real = Dice(spots.Count);
+            if (Laugher != null)
+            {
+                real = Farthest(spots, Laugher.transform.position);
+                yield return Hop(spots[real]);
+            }
+            Others(spots, real);
+            var look = Stand(spots[real], () => found = true);
+            Laugher = look;
+            found = false;
+            float next = Time.time + 3f;
+            while (!found && look != null)
+            {
+                if (Time.time >= next)
+                {
+                    next = Time.time + Set.laughEvery;
+                    LaughAt(look.transform.position);
+                }
+                yield return null;
+            }
+            Done++;
+            var at = look != null ? look.transform.position : spots[real];
+            Sound(Set.hitSound, at, 1f);
+            LaughAt(at);
+            Say("THAT WAS HIM!", "Watch where he hops.");
+            ClearDecoys();
+            yield return new WaitForSeconds(0.7f);
+        }
+
+        // He goes there for all to see (the others come up only once he's there).
+        private IEnumerator Hop(Vector3 to)
+        {
+            var t = Laugher.transform;
+            var from = t.position;
+            int hops = Mathf.Clamp(Mathf.RoundToInt(Vector3.Distance(from, to) / 0.9f), 1, 5);
+            for (float s = 0f; s < 1f && t != null; s += Time.deltaTime / (0.32f * hops))
+            {
+                t.position = Vector3.Lerp(from, to, s) + Vector3.up * (0.45f * Mathf.Abs(Mathf.Sin(s * hops * Mathf.PI)));
+                yield return null;
+            }
+            Puff(to + Vector3.up * 0.3f, 1.2f);
+            if (t != null) Destroy(t.gameObject);
+            Laugher = null;
+        }
+
+        private static int Farthest(List<Vector3> spots, Vector3 from)
+        {
+            int best = 0;
+            for (int i = 1; i < spots.Count; i++) if ((spots[i] - from).sqrMagnitude > (spots[best] - from).sqrMagnitude) best = i;
+            return best;
+        }
+
+        private void LaughAt(Vector3 where)
+        {
+            var at = where + Vector3.up * 0.3f;
+            Sound(Laugh(), at, 1f, 1f, 0.8f);
+            if (Set.clue != null) Game.EffectPool.Play(Set.clue, at + Vector3.up * 0.15f, 0.5f);
+        }
+
+        private List<Vector3> Spots(int all)
+        {
             var spots = new List<Vector3>();
-            int all = Mathf.Max(2, Variant.pieces) + 1;
             float turn = Dice(0f, 360f);
             for (int i = 0; i < 16 && spots.Count < all; i++)
             {
@@ -386,37 +480,31 @@ namespace Game.Adventure
                 if (!close) spots.Add(at);
             }
             if (spots.Count == 0) spots.Add(Clear(Vector3.zero, 0.35f));
-            int real = Dice(spots.Count);
-            var him = MakePumpkin(spots[real]);
-            var prefab = Set.PumpkinOf(Variant.room);
+            return spots;
+        }
+
+        private void Others(List<Vector3> spots, int real)
+        {
             for (int i = 0; i < spots.Count; i++)
             {
                 if (i == real) continue;
-                // As big as he is once he has grown in, looking anywhere but at the player.
-                var look = Look(prefab, spots[i], Set.pumpkinScale);
-                if (look == null) continue;
-                look.transform.rotation = Quaternion.Euler(0f, Dice(0f, 360f), 0f);
-                var box = BoundsOf(look);
-                var decoy = look.gameObject;
-                HitTarget.Make(decoy, _ => Pop(decoy), Mathf.Min(box.extents.x, box.extents.y) * 1.05f, Vector3.up * box.extents.y);
-                decoys.Add(decoy);
-                Puff(spots[i] + Vector3.up * 0.3f, 0.8f);
-                StartCoroutine(GrowAsHe(look.transform, Set.pumpkinGrowSeconds));
+                GameObject decoy = null;
+                decoy = Stand(spots[i], () => Pop(decoy));
+                if (decoy != null) decoys.Add(decoy);
             }
-            float next = Time.time + 3f;
-            while (him != null)
-            {
-                if (Time.time >= next)
-                {
-                    next = Time.time + Set.laughEvery;
-                    var at = him.transform.position + Vector3.up * 0.3f;
-                    Sound(Laugh(), at, 1f, 1f, 0.8f);
-                    if (Set.clue != null) Game.EffectPool.Play(Set.clue, at + Vector3.up * 0.15f, 0.5f);
-                }
-                yield return null;
-            }
-            // (Broken: Stage Over ends it from here.)
-            while (true) yield return null;
+        }
+
+        // As big as he is once he has grown in, looking anywhere but at the player.
+        private GameObject Stand(Vector3 at, System.Action hit)
+        {
+            var look = Look(Set.PumpkinOf(Variant.room), at, Set.pumpkinScale);
+            if (look == null) return null;
+            look.transform.rotation = Quaternion.Euler(0f, Dice(0f, 360f), 0f);
+            var box = BoundsOf(look);
+            HitTarget.Make(look.gameObject, _ => hit(), Mathf.Min(box.extents.x, box.extents.y) * 1.05f, Vector3.up * box.extents.y);
+            Puff(at + Vector3.up * 0.3f, 0.8f);
+            StartCoroutine(GrowAsHe(look.transform, Set.pumpkinGrowSeconds));
+            return look.gameObject;
         }
 
         // As his own Health FSM grows him in (a fifth to full, slow first): the growing gives nobody away.
@@ -445,6 +533,13 @@ namespace Game.Adventure
         }
 
         protected override void StepAside()
+        {
+            ClearDecoys();
+            if (Laugher != null) Destroy(Laugher);
+            Laugher = null;
+        }
+
+        private void ClearDecoys()
         {
             foreach (var d in decoys)
             {

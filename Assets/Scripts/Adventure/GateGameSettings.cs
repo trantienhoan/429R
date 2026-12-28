@@ -47,6 +47,9 @@ namespace Game.Adventure
         public Vector3 hurts = new(8f, 12f, 22f);
         public Vector3 levelHurts = new(1f, 1.25f, 1.5f);
         [Min(1f)] public float powerHurts = 1.5f;
+        [Tooltip("The fighters before the Champion take this many times the hits to go down (user 2026-12-27: they fell too fast; " +
+                 "1 = as in the Fight Club).")]
+        [Range(1f, 3f)] public float arenaTougher = 1.5f;
 
         [Header("Fight Club")]
         [Min(30f)] public float clubSeconds = 180f;

@@ -93,8 +93,10 @@ namespace Game.EditorTools
             Gem(model, "Gem Bottom", gem, glow, bottom, 0.024f);
             Gem(model, "Gem Rest", gem, glow, new Vector3(0f, ArrowRestHeight - 0.012f, 0.026f), 0.012f);
 
-            // Grabbed by the grip: the controller's forward is the aim (like the Boong gun's barrel), its up along the bow.
+            // Grabbed below the gem, not by the middle (user 2026-12-26: "the attach grab point should be lower part"): the
+            // controller's forward is the aim (like the Boong gun's barrel), its up along the bow.
             var attach = Child(root, "Attach");
+            attach.transform.localPosition = new Vector3(0f, -0.14f, 0f);
             var arrowRest = Child(root, "Arrow Rest");
             arrowRest.transform.localPosition = new Vector3(0f, ArrowRestHeight, 0f);
             var stringTop = Child(root, "String Top");

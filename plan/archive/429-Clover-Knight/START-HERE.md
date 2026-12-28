@@ -1,0 +1,52 @@
+# 429 | Clover Knight UI • Claude Code handoff
+
+Implement the approved design in the current 429R Unity project. Start with one working pause flow, then apply its design to the remaining interfaces below. Work in order. Do not replace the main scene wholesale or bake the mockup into one giant UI image.
+
+## Package map
+
+- Reference/Approved.png is the visual target. Match the real Knight, three-leaf symbol, shield silhouette, green enamel, beveled gold rim, large ivory lettering and gold primary action. The rooftop behind it is the running game.
+- Reference/Before.png shows the original pause and HUD overlap. Reference/429-UI-Audit.md and screenshots document the Dec 23 local Editor audit. Read sections 1 and 3 first to conserve context. Read each later section only when needed. Measurements came from flat renders.
+- Only Assets/Clover429 belongs in Unity. KnightFront and KnightBack are the supplied Knight renders. CloverPlate draws cheap flat facets. CloverPause builds a first interactive version using the existing world canvas, TMP font and controller. Editor/CloverInstaller checks and binds references. HUD.patch is a separate source change. Never copy the Reference directory into Assets.
+- This is an uncompiled starter. The flat buttons, emblem, portrait flip and original quit dialog are intermediate steps. The mockup is the art target, not a screenshot of the code. The current prototype suppresses the old pause tip and hidden title-reset on its home screen. Preserve their legitimate functions in visible locations as described below.
+
+## 0 • Protect current work
+
+- [ ] Read local instructions and git status. Identify the current scene owner, UI edits, Unity version, TMP API, assembly definitions and existing Clover code. Target audited Unity 6000.3.10f1. Compare Assets/Scripts/Menus/PauseMenu.cs, Menus/Editor/PauseMenuSetup.cs and Combat/PlayerHealthHUD.cs to the local versions. Work on an isolated scene copy or branch while others edit. Keep .meta files stable. Never revert unrelated changes or use a real save for tests.
+- [ ] Capture baseline opening, pause, quit, settings, low HP, boss and a held level-up state. Confirm current Adventure / Free Play switches. Short Adventure and Face Workshop were Editor-only at audit time. Do not change their release flags as part of this work.
+- [ ] Track files, actual tests, unresolved issues and next step in docs/429-clover-progress.md. No push, publishing, player data reset or Steam upload.
+
+## 1 • Get a playable pause screen
+
+1. Merge Assets/Clover429 into the project. Keep both PNGs as regular Texture2D, alpha transparency on, sRGB, mipmaps, clamp. Start at max size 512. Check edges in both eyes. Confirm original character renders match current art. Compile runtime and editor code. Resolve assembly/API differences locally.
+2. In Edit Mode open the working copy of Assets/Scenes/2 Game Scene.unity. Select the scene object with Game.Menus.PauseMenu, usually Pause Menu. Run Tools > 429 Game > Clover Knight > Check selected Pause Menu and then Install on selected Pause Menu. The installer only attaches the component and binds fields. It does not save or rebuild the scene. If blocked by an unexpected child, inspect it, map its function and update the installer. Never delete an unknown control. If already installed inspect the serialized references.
+3. The supplied panel draws at 780 × 480 UI units on the existing 0.001 scale. The original distance is 0.60 m. Trial a local panelOffset of (0, −0.04, 0.85) m for ray selection. Verify direct poke reach separately. If unreachable support a near placement or reposition handle with the same apparent scale. Keep it world-stable after opening. Check seated height, recentering, tall players, near walls, clipping and both hands. Check that the root canvas allows hits across the wider panel, including the outside edges. If clipped, enlarge its RectTransform while retaining the old dialog sizing.
+4. Address the heart collision before evaluating the layout. From the game repo, run git apply --check --unidiff-zero with the full path to HUD.patch. Inspect the changed line first. Apply with git apply --unidiff-zero only if still correct. Otherwise adapt the same condition manually at the HUD's final visibility assignment. Preserve health preferences. Verify separate armor, particles, timers and damage overlays hide too. Confirm immediate restore on resume, especially low health.
+5. Test actual XR poke and ray inputs. A/Esc/menu and focus loss must still use PauseMenu. Confirm PauseMenu.IsPaused, timeScale, AudioListener.pause and any existing Hold owners behave exactly as before. Pause animations need unscaled time. The prototype builds once when active and forwards clicks to existing Button.onClick listeners. Before shipping replace proxy calls with shared controller methods or explicitly bound UnityEvents if local input, availability or lifecycle checks differ. Never invoke unavailable actions. Avoid adding two listeners for one action. Test reentrant clicks and both controllers.
+6. Test all eight settings including +/- bounds and height movement. Back must return to Home. Resume closes once. Rest & Exit opens the original choice first. Never directly call Quit from the new home. At boss, Leave Run must explain the consequence and keep Rest unavailable. Test Re-Dream, cancel and restored checkpoints in isolated test profiles only. Respect local Free Play exit rules. Confirm old and new controls never both receive input.
+7. Capture a matched view. Compare against Approved.png. Check placement with headset before finalizing. Save only the reviewed scene changes. Reopening, rerunning the installer, or running original setup tools must not create duplicates. If the original setup rebuilds the panel, make Clover binding a final explicit step.
+
+## 2 • Finish the approved artwork and interaction
+
+- [ ] Use the existing Knight mesh hierarchy as a visual-only miniature on a gold plinth in the left recess. Strip gameplay scripts, item grants, physics, lights, camera and AI from the preview copy. Do not spawn the gameplay player. Sync helmet, shield, weapon and armor from the current loadout. In menus with no run, use the base Knight. Retain the two PNGs for fallback. Avoid a second rendering camera if direct geometry works.
+- [ ] My Knight opens a read-only equipment and powers page. Drag to turn the model. Tap helmet for a nod, sword for a small flourish. Use a gentle idle after inactivity. Ensure the player can still choose via ray and poke. No hit should spend money, reset, leave or start a run. Use unscaled animation only while visible.
+- [ ] Match the broad shield in the approved reference. Finish its rim with a small reusable mesh or nine-slice backing. Restore the raised three-leaf symbol, plinth and play, gear, moon and chevron icons. Use the existing Socake for large titles and a tested readable body font. Keep real TMP labels and separate hit regions. Retain a generous empty gutter between controls. One gold primary per view with a smaller gold Knight nameplate. Use deep green #073A27, emerald #0D664C, gold #FFD34D and ivory #FFF3D4 as initial swatches. Reserve red for danger.
+- [ ] Focus lifts the visible face slightly without moving its hitbox. Press sinks it with a short sound and subtle feedback to the initiating hand. Debounce hover and support reduced motion. Use a dedicated paused UI audio path respecting volume. Add a visible Back button to each subpage. Move random tips into Help. Replace the hidden reset with explicit save management only after separating per-slot reset from global preference deletion. Never present DeleteAll as slot-only.
+- [ ] Re-skin the original quit and confirmation panels last. Keep their current owners and checkpoint rules. Re-Dream starts a fresh run while keeping permanent progress. Rest returns to the last checkpoint on next launch. Derive the precise copy from local save logic. Show forfeited temporary rewards if relevant.
+
+## 3 • Extend one design across 429
+
+| Order | Surface | Required result |
+|---|---|---|
+| 1 | Loading, tutorial and warning | Fix invisible Loading text. Size panels to actual TMP content with distinct footer and body. Add visible wait feedback. Show the warning before camera jolts. Keep safety text intact |
+| 2 | Saves | Three Knights reflect slot data. Show checkpoint, level and date. Use New Game or Continue as appropriate. Gold hold progress. Clearly isolate delete and confirmation. Test empty, damaged and populated slots |
+| 3 | Wrist and combat | Expand or paginate beyond four item types. Fit full item names. Add buff icons and labels. Move damage popups clear of armor. Preserve the fading, cracked and overhealed heart |
+| 4 | Shop and upgrades | Preview existing models and six stat cards. Show cost, current value and result before committing. One purchase per deliberate press, with insufficient-funds feedback and a quick ray option |
+| 5 | Fairy, gates and special stages | Show destination and activity beside the artwork. Respect locks, demo and mode rules. Keep physical difficulty selection. Place instructions ahead, clear of props, before clocks begin. Retest Snowman Bridge and Back Road |
+| 6 | Death, victory and events | Keep the character expressive. Reduce forced camera shake, flashing and oversized head-locked overlays. Seasonal trim must leave Knight identity, contrast and hit areas intact |
+
+## 4 • Acceptance and rollback
+
+- [ ] Compare original and upgraded captures on the same hardware with the same scene, headset refresh rate, render scale and theme. Include Halloween, Christmas, seated and standing. Measure CPU/GPU time, UI rebuilds, overdraw, allocations and repeat-open spikes. Target no idle allocations from the new UI and no new missed frames. Report unrun tests explicitly.
+- [ ] Run 20 open/close cycles and check duplicate callbacks, sounds, lost focus, stale slots and hidden HUD. Check build and Editor separately. Preserve saved preferences, controller bindings, local game rules and any suspended campaign.
+- [ ] Roll back the prototype by turning showClover off in Edit Mode or removing CloverPause before deleting its folder. Restore only this pass's panelOffset and HUD changes. Keep the original hierarchy intact. Never blindly reverse a patch over concurrent edits.
+- [ ] Deliver matched before/after captures, changed file list, test results and remaining manual checks. Keep going through independent phases if headset access is unavailable. Mark all unverified claims.

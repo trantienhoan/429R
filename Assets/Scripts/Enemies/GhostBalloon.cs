@@ -511,11 +511,16 @@ namespace Game.Enemies
                 if (!blocked && !string.IsNullOrEmpty(playerEvent))
                 {
                     DamageVignette.HitFrom(at);
+                    Adventure.DefenceNow.Share();
                     SendToPlayer(playerEvent);
                 }
                 var dropped = DropSpiders(head != null ? head.position : at, out bool limitFull);
                 // No room for what it carries: it hits harder instead.
-                if (!blocked && limitFull && !string.IsNullOrEmpty(limitFullEvent)) SendToPlayer(limitFullEvent);
+                if (!blocked && limitFull && !string.IsNullOrEmpty(limitFullEvent))
+                {
+                    Adventure.DefenceNow.Share();
+                    SendToPlayer(limitFullEvent);
+                }
                 // The one inside is done for once what came out is dead (now, if nothing came out).
                 FlagWhenAllGone.Watch(dropped, insideDown, SpawnedStuff());
                 if (!string.IsNullOrEmpty(inFaceBool)) GameStages.SetBool(inFaceBool, true, this);

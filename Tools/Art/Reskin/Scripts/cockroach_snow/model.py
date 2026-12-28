@@ -51,8 +51,9 @@ for Z in (0,1):
     PENT=[(np.sin(a),np.cos(a)) for a in np.arange(5)*2*np.pi/5]; CP=[(0,1),(1,2),(2,3),(2,1),(1,0)]; w=V(1,0,0); r=[.0145,.0132,.0120,.0110,.0102,.0095]; vv=[82,86,90,82,86,90]
     rings=[(P[i],t[max(0,i-1)]+t[min(4,i)],r[i],r[i],({b[0]:1} if i==0 else {b[4]:1} if i==5 else {b[i-1]:.5,b[i]:.5}),20+i*22) for i in range(6)]; tube(rings,V(0,-.4,1),'feeler',tip=(P[5]+t[4]*.004,{b[4]:1},140),hexa=PENT,col=CP,w=w)
     kv,kf=pebble(12,5,False,.2); add(kv*.0205+P[5]+t[4]*.010,kf,[[(420+20*kv[i][0],190+20*kv[i][2]) for i in f] for f in kf],'gold',[{b[4]:1}]*len(kv))
-    P=[mir(V(*p),Z) for p in ((-.036,-.150,.112),(-.040,-.168,.088),(-.026,-.172,.062))]; J,JF='Jaw'+sfx,'Jaw_Fang'+sfx
+    P=[mir(V(*p),Z) for p in ((-.036,-.140,.102),(-.045,-.158,.078),(-.034,-.162,.054))]; J,JF='Jaw'+sfx,'Jaw_Fang'+sfx
     tube([(P[0],P[1]-P[0],.0165,.0165,{J:1},20),(P[1],P[2]-P[0],.0135,.0135,{J:.4,JF:.6},50)],V(0,-1,0),'fang',x0=104,sw=14,tip=(P[2],{JF:1},84),hexa=PENT,col=CP,w=V(1,0,0))
+    wts[-11:]=[dict({k:x*(1-h) for k,x in w_.items()},Head=h) for w_,h in zip(wts[-11:],[.5]*10+[.35])]      # half on the head: the clips tip the jaws up 45 degrees, over the eyes (to_unity/roach_jaws.py)
 body=make('Cockroach_Snow',verts,faces,uvs,smooth,wts); at=body.data.attributes.new('part','INT','FACE'); NM=sorted(set(part)); at.data.foreach_set('value',[NM.index(p) for p in part])
 bm=bmesh.new(); bm.from_mesh(body.data); pl=bm.faces.layers.int['part']; bmesh.ops.recalc_face_normals(bm,faces=[f for f in bm.faces if NM[f[pl]]!='wing']); bm.to_mesh(body.data); bm.free()
 face=face_patch('Cockroach_Snow_Face',hv,hf,HEAD_C,HEAD_R); body['fbx']='roach/model.py'; body['src']='Cockroach_Snow'; face['src']='Cockroach_Snow_Face'

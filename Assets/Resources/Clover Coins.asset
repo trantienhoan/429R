@@ -20,11 +20,14 @@ MonoBehaviour:
   payValley: 1
   payBowling: 1
   payRoad: 1
+  payArsenal: 1
   firstWin: 3
   bowMarks: {x: 3, y: 7, z: 11}
   bowPays: {x: 4, y: 5, z: 6}
   hammerMarks: {x: 3, y: 7, z: 11}
   hammerPays: {x: 4, y: 5, z: 6}
+  arsenalMarks: {x: 10, y: 20, z: 32}
+  arsenalPays: {x: 4, y: 5, z: 6}
   arenaPays: {x: 10, y: 15, z: 20}
   clubPays: 10
   clubWeights: {x: 1, y: 1.5, z: 2}
@@ -49,6 +52,16 @@ MonoBehaviour:
     coins: 25
   furtherPays: 5
   furtherMetres: 500
+  endurance:
+    on: 1
+    metresEach: 1000
+    levels: 25
+    speedEach: 0.01
+    coinsPastTheTop: 0
+    coinsEach: 1
+    icon: {fileID: 21300000, guid: ef342a8a4cb0471baa843cd1545986aa, type: 3}
+    sound: {fileID: 8300000, guid: b5a8281a35f408f4881abd0e15f2b5a4, type: 3}
+    volume: 0.3
   icon: {fileID: 21300000, guid: df7a28759a81d754391b33b4f22d7711, type: 3}
   model: {fileID: 7672384961479403574, guid: 18706b5b76341794f8ff0fa7a4e97511, type: 3}
   paidSound: {fileID: 8300000, guid: 3ae182f9a76f7254c807bac526197c35, type: 3}

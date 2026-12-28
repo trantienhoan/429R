@@ -64,6 +64,7 @@ namespace Game.Paths
             var front = Vector3.ProjectOnPlane(transform.parent != null ? transform.parent.position - transform.position : -transform.position, Vector3.up);
             if (front.sqrMagnitude < 1f) front = Vector3.ProjectOnPlane(-transform.position, Vector3.up);
             holder.rotation = Quaternion.LookRotation(front.sqrMagnitude > 0.01f ? front : Vector3.forward);
+            holder.position -= holder.forward * set.back;
             tree = holder;
 
             var pine = ModelLook.Make(set.pine, tree, set.height, true);
@@ -78,6 +79,8 @@ namespace Game.Paths
                 foreach (var r in pine.GetComponentsInChildren<Renderer>()) box.Encapsulate(r.bounds);
                 float wide = Mathf.Max(0.1f, Mathf.Max(box.size.x, box.size.z)), by = Mathf.Clamp(set.width / wide, 0.7f, 1.6f);
                 pine.transform.localScale = Vector3.Scale(pine.transform.localScale, new Vector3(by, 1f, by));
+                // (User 2026-12-25: "don't show its trunk, let the leave cover the ground": it stands in the floor up to its leaves.)
+                pine.transform.position += Vector3.down * (set.height * set.sunk);
                 if (dressed) Trim(pine.GetComponentInChildren<MeshFilter>().transform);
             }
             if (dressed) Hang();
@@ -89,12 +92,12 @@ namespace Game.Paths
             stands.SetPositionAndRotation(holder.position, holder.rotation);
             var shape = stands.gameObject.AddComponent<MeshCollider>();
             shape.convex = true;
-            shape.sharedMesh = Cone(set.width * 0.47f, 0.28f, 0f, set.height * 0.9f);
+            shape.sharedMesh = Cone(set.width * 0.47f, 0.28f, 0f, set.height * (0.92f - set.sunk));
             // (The same hole in the floor's NavMesh as the stone's: Seed Lock leaves it to this one.)
             var hole = stands.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
             hole.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
             hole.center = Vector3.up * 1.2f;
-            hole.size = new Vector3(set.width, 2.4f, set.width);
+            hole.size = new Vector3(set.width * 0.9f, 2.4f, set.width * 0.9f);
             hole.carving = true;
             hole.carveOnlyStationary = false;
         }
@@ -120,7 +123,7 @@ namespace Game.Paths
         // rim just above it.
         private float Reach(float high)
         {
-            float most = 0f, h = high / set.height;
+            float most = 0f, h = high / set.height + set.sunk;
             foreach (var s in Skirts)
                 if (h > s.x - 0.1f && h < s.z) most = Mathf.Max(most, s.y * (s.z - Mathf.Max(h, s.x)) / (s.z - s.x));
             return most * set.width;
@@ -133,12 +136,12 @@ namespace Game.Paths
             foreach (var o in of.ornaments)
             {
                 if (o == null || o.look == null) continue;
-                float r = Reach(o.high) + o.off;
+                float high = o.high * (1f + set.things) * 0.5f, r = Reach(high) + o.off * set.things;
                 var at = new GameObject("Ornament").transform;
                 at.SetParent(tree, false);
-                at.localPosition = Quaternion.Euler(0f, o.round, 0f) * Vector3.forward * r + Vector3.up * o.high;
+                at.localPosition = Quaternion.Euler(0f, o.round, 0f) * Vector3.forward * r + Vector3.up * high;
                 at.localRotation = Quaternion.Euler(0f, o.round, 0f) * Quaternion.Euler(0f, 0f, o.turn.z) * Quaternion.Euler(o.turn.x, o.turn.y, 0f);
-                var look = ModelLook.Make(o.look, at, o.size);
+                var look = ModelLook.Make(o.look, at, o.size * set.things);
                 if (look == null) continue;
                 look.enabled = false;
                 if (o.wears != null)
@@ -192,7 +195,7 @@ namespace Game.Paths
             var head = Camera.main != null ? Camera.main.transform.position : transform.position + tree.forward;
             var way = Vector3.ProjectOnPlane(transform.position - head, Vector3.up);
             shakeAxis = tree.InverseTransformDirection(Vector3.Cross(Vector3.up, way.sqrMagnitude > 0.01f ? way.normalized : Vector3.forward));
-            var from = tree.position + Vector3.up * (set.height * 0.55f);
+            var from = tree.position + Vector3.up * (set.height * 0.42f);
             if (set.shakeEffect != null) EffectPool.Play(set.shakeEffect, from - way.normalized * 0.5f, set.shakeSize);
             if (set.shakeSounds.Length > 0) Bonus.TrialSound.Play(set.shakeSounds[Random.Range(0, set.shakeSounds.Length)], from, 0.7f);
             var of = set.Of(gate);

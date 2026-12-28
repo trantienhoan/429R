@@ -12787,6 +12787,7 @@ GameObject:
   - component: {fileID: 121109470}
   - component: {fileID: 121109474}
   - component: {fileID: 121109473}
+  - component: {fileID: 121109475}
   m_Layer: 0
   m_Name: -EnemyManager 2
   m_TagString: Untagged
@@ -14572,7 +14573,7 @@ MonoBehaviour:
         customNames:
         - 
         - 
-        actionEnabled: 0101
+        actionEnabled: 0100
         actionIsOpen: 0101
         actionStartIndex: 0000000004000000
         actionHashCodes: 5e69bb0481294e04
@@ -14755,6 +14756,24 @@ MonoBehaviour:
     handleAnimatorIK: 0
   fsmTemplate: {fileID: 0}
   eventHandlerComponentsAdded: 0
+--- !u!114 &121109475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 121109469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7d49a284f8d31544af208a5667b3f86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Audio.PlaylistPlayer
+  playlist: {fileID: 11400000, guid: 08c92ef42505e22469118ed22a2f2761, type: 2}
+  spatialBlend: 0
+  punchToSkip: 0
+  skipCooldown: 1
+  doneBool: BigRoachDown
+  doneFsm: EnemyManager
 --- !u!1 &128366158
 GameObject:
   m_ObjectHideFlags: 0
@@ -19733,17 +19752,17 @@ MonoBehaviour:
   teachText: 'Level {level}: {points} points to spend.
 
 
-    Arms wide. Bump fists,
+    Hands apart. Bump fists,
     part slightly, bump again.'
   shortText: 'Level {level}: {points} points to spend.
 
-    Arms wide. Bump fists,
+    Hands apart. Bump fists,
     part slightly, bump again.'
   bonusText: 'Level {level}! Bonus Stats unlocked.
 
 
-    Arms wide. Bump fists, part
-    slightly, bump again. Then press the arrow on the right.'
+    Hands apart. Bump fists,
+    part slightly, bump again. Then press the arrow on the right.'
   punchTitle: NEW PUNCH!
   punchesTitle: NEW PUNCHES!
   jabText: 'JAB
@@ -20959,18 +20978,21 @@ MonoBehaviour:
   - id: Helmet
     model: {fileID: 919132149155446097, guid: 331951a8e792c2d4591a9e7968297bb5, type: 3}
     bone: mixamorig:Head
+    skinned: {fileID: 0}
     grow: 1.02
     cuffs: []
     along: 0
   - id: Chest
     model: {fileID: 919132149155446097, guid: 99ddd8b65dfbe174e8deab0f57cbf86c, type: 3}
     bone: mixamorig:Spine2
+    skinned: {fileID: 4300000, guid: bd821e5fc5bf77f4fa5ef21e48205ca1, type: 2}
     grow: 1.02
     cuffs: []
     along: 0
   - id: Bracers
     model: {fileID: 919132149155446097, guid: 517ac7b4c2156fb45bb518f876d3bb62, type: 3}
     bone: 
+    skinned: {fileID: 0}
     grow: 1.02
     cuffs:
     - {fileID: 4300000, guid: efde99ba24ddaff4984df944ff91eb59, type: 2}
@@ -20979,9 +21001,11 @@ MonoBehaviour:
   - id: Boots
     model: {fileID: 919132149155446097, guid: a262bd2dcade5eb48b77ea451acbb6de, type: 3}
     bone: 
+    skinned: {fileID: 4300000, guid: e156c225e86ddd946b06f55d7521ecf2, type: 2}
     grow: 1.02
     cuffs: []
     along: 0
+  bodyInBoots: {fileID: 4300000, guid: 7f7275e66ceb897419a2ff593d633104, type: 2}
   swordBone: mixamorig:*Hand
   swordAt: {x: 0.04, y: 0, z: 0.1}
   swordPoints: {x: 0.45, y: 1, z: 0.45}
@@ -71389,6 +71413,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Rooms.TutorialTableSet
   table: {fileID: 5007658720532022311, guid: 6ea314189e23d64479b7ba9404d0b1b4, type: 3}
   chair: {fileID: 9054363827566727724, guid: 76f384c39832d3b43b2388e7e1bcc015, type: 3}
+  candle: {fileID: 6276000350888690867, guid: 500e4feacf7f1c948a3ab4aeb803b4cd, type: 3}
+  cup: {fileID: 1208854846314404247, guid: 02f610d49ff554a4c9f4e0f354b7fecb, type: 3}
+  lowerBook: {fileID: 8350737783577158643, guid: 58e2a88621b356a449772ef849f13177, type: 3}
+  upperBook: {fileID: 8350737783577158643, guid: d38e51a876d3c86408e48adee664547b, type: 3}
+  readingBook: {fileID: 8350737783577158643, guid: dfc0118967ac7534fa1cd0526c446b77, type: 3}
   tableMiddle: {x: -0.17, y: 0, z: 0}
   tableHalf: {x: 0.785, y: 0.48}
   chairGap: 0.3
@@ -78447,6 +78476,7 @@ GameObject:
   - component: {fileID: 740144095}
   - component: {fileID: 740144094}
   - component: {fileID: 740144096}
+  - component: {fileID: 740144097}
   m_Layer: 0
   m_Name: -EnemyManager 3
   m_TagString: Untagged
@@ -80324,7 +80354,7 @@ MonoBehaviour:
         customNames:
         - 
         - 
-        actionEnabled: 0101
+        actionEnabled: 0100
         actionIsOpen: 0101
         actionStartIndex: 0000000004000000
         actionHashCodes: 5e69bb0481294e04
@@ -80544,6 +80574,24 @@ MonoBehaviour:
   clearSound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
   clearVolume: 0.8
   giveUpAfter: 45
+--- !u!114 &740144097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 740144090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7d49a284f8d31544af208a5667b3f86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Audio.PlaylistPlayer
+  playlist: {fileID: 11400000, guid: 31b40018f43fd814183d717b13d125b3, type: 2}
+  spatialBlend: 0
+  punchToSkip: 0
+  skipCooldown: 1
+  doneBool: BigRoach1Down
+  doneFsm: EnemyManager
 --- !u!1 &740980809
 GameObject:
   m_ObjectHideFlags: 0
@@ -281223,8 +281271,9 @@ MonoBehaviour:
   touchGap: 0.03
   minHandSpeed: 0.2
   rumble: 0.6
-  openSide: 0.4
-  openWithin: 1.5
+  handsApart: 0.62
+  eachOut: 0.24
+  bumpWithin: 2
   secondHitSeconds: 3
   sideAngle: 40
   aimShare: 0.5
@@ -281383,6 +281432,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Locomotion.FallOutOfWorld
   fallBelow: -4
   secondsBack: 2
+  againSeconds: 12
+  againMetres: 3
   damageEvent: FallDamage
   healthFsm: PlayerHealth
   fadeOutSeconds: 0.3

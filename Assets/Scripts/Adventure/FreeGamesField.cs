@@ -58,7 +58,8 @@ namespace Game.Adventure
         protected override string Now => begun ? points + " POINTS" : "Hit the ring to start.";
         protected string Aim => $"HITS {pops} OF {Mathf.Max(tries, pops)}";
 
-        public override AdventureSettings.Activity Switch =>
+        // (With the Knight's Arsenal open there's more than one other: picked on the board.)
+        public override AdventureSettings.Activity Switch => Arsenal.Open ? null :
             AdventureSettings.I.gates.For(A.gate).FirstOrDefault(a => a.id != A.id && WinterRangeSettings.IsRange(a.kind));
 
         protected override string Start()
@@ -72,19 +73,35 @@ namespace Game.Adventure
             foreach (Transform body in field.transform)
                 if (body.GetComponentInChildren<BoxCollider>() != null) HitTarget.Make(body.gameObject, OnScenery);
             Ring(RangeMark.What.Start, new Vector3(0f, 1.35f, 4.6f), 0.9f);
-            Ring(RangeMark.What.Ring, new Vector3(-1.35f, 1.7f, 6.6f), 0.6f);
-            Ring(RangeMark.What.Ring, new Vector3(2.95f, 1.55f, 6f), 0.6f);
-            for (int i = 0; i < Field.hoppers; i++) Add(RangeSlime.Kind.Hopper, i);
-            for (int i = 0; i < Field.flyers; i++) Add(RangeSlime.Kind.Flyer, i);
-            for (int i = 0; i < Field.giants; i++) Add(RangeSlime.Kind.Giant, i);
-            second = Add(RangeSlime.Kind.Flyer, 1);
-            second.Away(-1f);
-            foreach (var s in slimes) if (s.What == RangeSlime.Kind.Giant) s.Away(-1f);
+            Fill();
             string wrong = Arm();
             if (wrong != null) return wrong;
             seconds = 0f;
             return null;
         }
+
+        /// <summary>The slimes of the field, and what there is to practise on.</summary>
+        protected virtual void Fill()
+        {
+            Ring(RangeMark.What.Ring, new Vector3(-1.35f, 1.7f, 6.6f), 0.6f);
+            Ring(RangeMark.What.Ring, new Vector3(2.95f, 1.55f, 6f), 0.6f);
+            for (int i = 0; i < Field.hoppers; i++) Take(RangeSlime.Make(field, RangeSlime.Kind.Hopper, i));
+            for (int i = 0; i < Field.flyers; i++) Take(RangeSlime.Make(field, RangeSlime.Kind.Flyer, i));
+            for (int i = 0; i < Field.giants; i++) Take(RangeSlime.Make(field, RangeSlime.Kind.Giant, i));
+            second = Take(RangeSlime.Make(field, RangeSlime.Kind.Flyer, 1));
+            second.Away(-1f);
+            foreach (var s in slimes) if (s.What == RangeSlime.Kind.Giant) s.Away(-1f);
+        }
+
+        /// <summary>The minute has started: who comes later.</summary>
+        protected virtual void Began()
+        {
+            foreach (var s in slimes) if (s.What == RangeSlime.Kind.Giant) s.Away(Field.giantAfter);
+            second.Away(Field.secondFlyerAfter);
+        }
+
+        /// <summary>The bell rang, or it was left.</summary>
+        protected bool Closed => closed;
 
         /// <summary>What the player throws or shoots with; what's wrong, or null.</summary>
         protected abstract string Arm();
@@ -99,9 +116,9 @@ namespace Game.Adventure
 
         private Vector3 Board => A.at + new Vector3(-1.25f, 1.35f, 0.75f);
 
-        private RangeSlime Add(RangeSlime.Kind kind, int number)
+        /// <summary>One more slime of the field: it can be hit from now on.</summary>
+        protected RangeSlime Take(RangeSlime s)
         {
-            var s = RangeSlime.Make(field, kind, number);
             slimes.Add(s);
             if (s.Mark == null) return s;
             HitTarget.Make(s.Mark.gameObject, h => Struck(s.Mark, h.at, false, h.fist != null), s.What == RangeSlime.Kind.Flyer ? s.Mark.radius : 0f, Vector3.zero);
@@ -146,7 +163,7 @@ namespace Game.Adventure
 
         /// <summary>Something that counts was hit. Through: by way of a piece of cover. Hands: with a fist, which pops a slime
         /// but gives nothing here.</summary>
-        protected bool Struck(RangeMark m, Vector3 at, bool through, bool hands = false)
+        protected virtual bool Struck(RangeMark m, Vector3 at, bool through, bool hands = false)
         {
             if (closed || m == null || !m.Open || (begun && Over)) return false;
             if (m.slime == null)
@@ -176,9 +193,15 @@ namespace Game.Adventure
             s.Pop(at);
             if (!begun || hands) return true;
             pops++;
-            points += gives;
-            Pop(where + Vector3.up * 0.2f, "+" + gives, gives > Field.flyingPop ? Gold : Plain, gives > Field.flyingPop ? 1.3f : 1f);
+            Give(gives, where + Vector3.up * 0.2f);
             return true;
+        }
+
+        /// <summary>Points, and their number where they were made.</summary>
+        protected void Give(int gives, Vector3 at)
+        {
+            points += gives;
+            Pop(at, "+" + gives, gives > Field.flyingPop ? Gold : Plain, gives > Field.flyingPop ? 1.3f : 1f);
         }
 
         private void Shut(RangeMark m, float back)
@@ -218,8 +241,7 @@ namespace Game.Adventure
             tries = pops = points = Chances = BoxesOff = 0;
             foreach (var s in slimes) s.Counted = false;
             Go(Board);
-            foreach (var s in slimes) if (s.What == RangeSlime.Kind.Giant) s.Away(Field.giantAfter);
-            second.Away(Field.secondFlyerAfter);
+            Began();
         }
 
         // ------------------------------------------------------------------------------------------------ every frame
@@ -303,7 +325,7 @@ namespace Game.Adventure
         }
     }
 
-    /// <summary>Archery: the bow floats at the player's right, its arrows never run out.</summary>
+    /// <summary>Archery: one bow floats at the player's right, its arrows never run out.</summary>
     public class FieldBowGame : SlimeFieldGame
     {
         protected override CoinGame CoinKind => CoinGame.Archery;
@@ -315,8 +337,9 @@ namespace Game.Adventure
         {
             if (Set.bow == null) return "no bow in the settings";
             var supply = field.gameObject.AddComponent<FreeSupply>();
-            supply.most = 2;
-            supply.again = 1.5f;
+            // One bow only (user 2026-12-26: "just give player 1 bow is enough"): let go, it falls and is back in its place.
+            supply.most = 1;
+            supply.lies = 1.5f;
             supply.Add(Set.bow, A.at + new Vector3(0.28f, 1.15f, 0.5f));
             return null;
         }

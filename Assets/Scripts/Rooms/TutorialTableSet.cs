@@ -16,6 +16,9 @@ namespace Game.Rooms
     {
         [SerializeField] private GameObject table;
         [SerializeField] private GameObject chair;
+        [Header("Tabletop")]
+        [SerializeField] private GameObject candle, cup, lowerBook, upperBook, readingBook;
+        [Header("Layout")]
         [Tooltip("The table's middle from its pivot (its mesh sits off its pivot), in its own space.")]
         [SerializeField] private Vector3 tableMiddle = new Vector3(-0.17f, 0f, 0f);
         [Tooltip("Half the table's size (x long side, z short side), metres.")]
@@ -81,7 +84,9 @@ namespace Game.Rooms
             var turn = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
             var at = transform.position + Vector3.up * 0.02f;
             // The table: its middle here.
-            pieces.Add(Instantiate(table, at - turn * tableMiddle, turn));
+            var desk = Instantiate(table, at - turn * tableMiddle, turn);
+            pieces.Add(desk);
+            Dress(desk, turn);
             // A chair on each side, its seat facing the table (the chair faces its own -Z).
             float x = tableHalf.x + chairGap, z = tableHalf.y + chairGap;
             Add(at + turn * new Vector3(0f, 0f, z), turn * Quaternion.Euler(0f, 0f, 0f));
@@ -92,6 +97,47 @@ namespace Game.Rooms
         }
 
         private void Add(Vector3 at, Quaternion turn) => pieces.Add(Instantiate(chair, at, turn));
+
+        // Independent props stay throwable and fall naturally if the table is moved or broken.
+        private void Dress(GameObject desk, Quaternion turn)
+        {
+            if (!desk.TryGetComponent(out BoxCollider top)) return;
+            var surface = desk.transform.TransformPoint(top.center + Vector3.up * (top.size.y * 0.5f));
+            var holder = Place(candle, 0.05f, -0.16f, 20f, 0.88f);
+            if (holder != null && holder.GetComponentInChildren<Light>(true) is Light glow)
+            {
+                glow.shadows = LightShadows.None;
+                glow.range = 1.15f;
+                glow.intensity = 1.2f;
+                glow.color = new Color(1f, 0.65f, 0.3f);
+            }
+            var mug = Place(cup, -0.45f, -0.136f, -35f, 0.58f);
+            // Wood_Cup's original box is in import units and its axes differ from the mesh.
+            if (mug != null && mug.TryGetComponent(out BoxCollider box))
+            {
+                var bounds = mug.GetComponent<MeshFilter>().sharedMesh.bounds;
+                box.center = bounds.center;
+                box.size = bounds.size;
+            }
+            var bottom = Place(lowerBook, 0.45f, -0.07f, -10f, 1f, true);
+            float lift = bottom == null ? 0f : bottom.GetComponent<MeshFilter>().sharedMesh.bounds.size.z * bottom.transform.localScale.z + 0.003f;
+            Place(upperBook, 0.436f, -0.057f, 5f, 1f, true, lift);
+            Place(readingBook, -0.255f, 0.17f, 18f, 1f, true);
+
+            GameObject Place(GameObject prefab, float x, float z, float yaw, float factor, bool flat = false, float liftBy = 0f)
+            {
+                if (prefab == null || !prefab.TryGetComponent(out MeshFilter mesh) || mesh.sharedMesh == null) return null;
+                var bounds = mesh.sharedMesh.bounds;
+                var scale = prefab.transform.localScale * factor;
+                var rotation = turn * Quaternion.Euler(flat ? -90f : 0f, yaw, 0f);
+                float half = flat ? bounds.extents.z * scale.z : bounds.extents.y * scale.y;
+                var center = surface + turn * new Vector3(x, liftBy + half + 0.003f, z);
+                var item = Instantiate(prefab, center - rotation * Vector3.Scale(bounds.center, scale), rotation);
+                item.transform.localScale = scale;
+                pieces.Add(item);
+                return item;
+            }
+        }
 
         private void Clear()
         {

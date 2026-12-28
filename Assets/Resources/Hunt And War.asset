@@ -1,0 +1,235 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 783ae6fea80c3a34799fa9fdaf882c83, type: 3}
+  m_Name: Hunt And War
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.HuntSettings
+  picks:
+    on: 1
+    hidePays: 20
+  hunt:
+    on: 1
+    finds: 2
+    findsAfterWin: 3
+    laughSeconds: 0.55
+    fleeWithin: 1.3
+    calmSeconds: 2.5
+    leastFar: 1.9
+    laughAt: 8
+    peekAt: 16
+    nearerAt: 25
+    peekJump: 3.4
+    surprises:
+    - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+    - {fileID: 8690403555129543112, guid: 69528a045d53d6c4cb461876e1e31a8d, type: 3}
+    - {fileID: 6220525217888808520, guid: 3f36e39c26e449b448cf35bde06ec618, type: 3}
+    surpriseSize: 0.17
+    carved:
+    - {fileID: -6603181624331335641, guid: 448211e2e778830438ebcbc637cede8e, type: 3}
+    - {fileID: -3288405685572441796, guid: 7528f0174e77d2c40ba9b5bff58d520e, type: 3}
+    - {fileID: 2705468259844466550, guid: c008827d8a80a02458fb6c03fc212fba, type: 3}
+  layouts:
+  - variant: bedroom.midnight
+    moves:
+    - point: 'Bedroom_Shelf_Pos '
+      which: 0
+      at: {x: -1.55, y: 0, z: 0.95}
+      turn: 0
+    - point: Lair_Glow_Jar_Pos
+      which: 0
+      at: {x: -1.51, y: 2.28, z: 1.22}
+      turn: 20
+    - point: Bedroom_Bed_Pos
+      which: 0
+      at: {x: 1.75, y: -0.02, z: 1.5}
+      turn: 0
+    - point: Bedroom_Bed_Stool_Pos
+      which: 0
+      at: {x: 2.75, y: 0, z: 3.35}
+      turn: 0
+    - point: FlipflopL_Pos
+      which: 0
+      at: {x: 1.5, y: -0.02, z: 0.36}
+      turn: 0
+    - point: FlipflopR_Pos
+      which: 0
+      at: {x: 1.8, y: -0.02, z: 0.38}
+      turn: 12
+    - point: Bedroom_Shelf_03_Pos
+      which: 0
+      at: {x: 0.72, y: 0, z: 1.9}
+      turn: 180
+    - point: Lair_Glow_Jar_Pos
+      which: 1
+      at: {x: 0.71, y: 1.8, z: 2.32}
+      turn: 60
+    - point: Bedroom_Coffer_Pos
+      which: 0
+      at: {x: -3.34, y: 0, z: -0.14}
+      turn: 0
+    - point: Bedroom_Candy_Basket_Pos (3)
+      which: 0
+      at: {x: -3.32, y: 0, z: -1.9}
+      turn: 90
+    - point: Lair_Jar_Huddle_Pos
+      which: 0
+      at: {x: -3.4, y: 0, z: -1.05}
+      turn: 90
+    leaveOut:
+    - name: Box_5_Pos (2)
+      which: 0
+    - name: Box_4_Pos (2)
+      which: 0
+    - name: Box_3_Pos (4)
+      which: 0
+    - name: Box_2_Pos (4)
+      which: 0
+    - name: Box_1_Pos (4)
+      which: 0
+    - name: Box_1_Pos (5)
+      which: 0
+    - name: Box_1_Pos (6)
+      which: 0
+    - name: Bedroom_Work_Table_Chair_Pos
+      which: 1
+    extras:
+    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
+        type: 3}
+      at: {x: -1.55, y: 0, z: -0.45}
+      turn: 0
+    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
+        type: 3}
+      at: {x: 2.2, y: 0, z: -1.15}
+      turn: 180
+    hides:
+    - {x: -2.4, y: 0, z: 0.95}
+    - {x: -2.4, y: 0, z: -0.55}
+    - {x: 0.72, y: 0, z: 2.95}
+    - {x: 1.95, y: 0, z: 2.95}
+    - {x: 2.98, y: 0, z: -1.15}
+  war:
+    on: 1
+    levels:
+    - name: First run
+      throwers: 3
+      atOnce: 2
+      gap: 2.4
+      windUp: 1.2
+      flight: 1.5
+      hurt: 0.5
+      moves: 0
+      feint: 0
+      buckets: 0
+      bigBalls: 0
+    - name: Defence I
+      throwers: 5
+      atOnce: 2
+      gap: 1.9
+      windUp: 1
+      flight: 1.35
+      hurt: 1
+      moves: 1
+      feint: 0
+      buckets: 0
+      bigBalls: 0
+    - name: Defence II
+      throwers: 7
+      atOnce: 3
+      gap: 1.55
+      windUp: 0.9
+      flight: 1.2
+      hurt: 1
+      moves: 1
+      feint: 0.2
+      buckets: 1
+      bigBalls: 0
+    - name: Defence III
+      throwers: 9
+      atOnce: 3
+      gap: 1.3
+      windUp: 0.85
+      flight: 1.1
+      hurt: 1
+      moves: 1
+      feint: 0.2
+      buckets: 1
+      bigBalls: 1
+    heads:
+    - {fileID: 8690403555129543112, guid: cbef9c43c22d6b04a9f5613ff09e7dc6, type: 3}
+    - {fileID: 8690403555129543112, guid: a85df0b29fbfea24ab3470a493256c07, type: 3}
+    - {fileID: 8690403555129543112, guid: 49f3ca2e95039e941953ddd0d755c15a, type: 3}
+    ball: {fileID: 8690403555129543112, guid: 8b906c80238400c44be1890e333c3aaa, type: 3}
+    bucket: {fileID: 4158443703166970851, guid: 13a412c5d7f5faa449adb6d9fe10baa2,
+      type: 3}
+    headScale: 0.8
+    far: {x: 1.7, y: 5.2}
+    firstAngle: 32
+    throwAngle: 70
+    peekSeconds: 0.6
+    openSeconds: 1.25
+    downSeconds: 0.9
+    caughtOutSeconds: 1.5
+    nextSeconds: 0.7
+    ballSize: 0.2
+    bigSize: 0.42
+    arc: 0.34
+    hitRadius: 0.24
+    bodyLength: 0.65
+    off: 0.09
+    playerEvent: Damage
+    mercySeconds: 2.2
+    easier: 1.4
+    books:
+    - {fileID: 8350737783577158643, guid: fc2cf2a927eec0643bf00958c748cc98, type: 3}
+    - {fileID: 8350737783577158643, guid: 2438eb5a37a756549b707c39cbcff180, type: 3}
+    - {fileID: 8350737783577158643, guid: b2aadf9adfe1b294a94ffdc10fa01f8e, type: 3}
+    - {fileID: 8350737783577158643, guid: 8c2e2b336822dfd4ba89169017626509, type: 3}
+    - {fileID: 8350737783577158643, guid: 069b2b0911806984ab7d38faf3a118a1, type: 3}
+    - {fileID: 8350737783577158643, guid: ecdebbaa35fd55348bc17b70b669028a, type: 3}
+    mostLoose: 4
+    helpSeconds: 2.5
+    throwSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+    downSound: {fileID: 8300000, guid: e93f7e2353482894eb1fee86f1e31c39, type: 3}
+    bonkSound: {fileID: 8300000, guid: 6a08c26071f27f4409416ccfb99d1d04, type: 3}
+    splatSound: {fileID: 8300000, guid: e0223e15ca33742104b45bcfdd0445ca, type: 3}
+    mostQuietSeconds: 75
+  box:
+    on: 1
+    easy: 1
+    hard: 1.15
+    expert: 1.3
+    expertCounters: 1
+    hardCloseAfter: 3
+    hardCloseWithin: 2.6
+    hardCloseSeconds: 1.5
+    hardCloseRest: 3
+    expertFeints: 0.65
+    expertReads: 1
+    expertReadRest: 3
+  bigger:
+    on: 1
+    imposterFinds: 01000000020000000200000003000000
+    imposterHeads: 04000000040000000500000005000000
+    coverShots: 03000000040000000500000006000000
+    crates: 02000000020000000300000003000000
+    heads: 06000000070000000800000009000000
+    slimes: 080000000a0000000b0000000c000000
+    colours: 02000000020000000300000003000000
+    gaps: 02000000030000000300000004000000
+    supports: 04000000040000000500000005000000
+    bugsStorage: 00000000010000000100000001000000
+    bugsBedroom: 00000000000000000000000001000000
+    bugsLiving: 00000000010000000200000002000000
+    bugsPlayroom: 00000000010000000100000002000000
+    roof: 1
+    gatesOne: {x: 12, y: 62, z: 93, w: 124}
+    gatesTwo: {x: 12, y: 40, z: 75, w: 110}
+    gatesThree: {x: 10, y: 32, z: 58, w: 84}

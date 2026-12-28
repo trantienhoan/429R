@@ -157,7 +157,12 @@ namespace Game.VFX
             spring.moving = true;
         }
 
-        private void LateUpdate()
+        /// <summary>
+        /// Its bones back to where they were before it moved them. For a script that places the same bones earlier in the
+        /// frame (Snow Boss Body): it must never start from a jiggled one, or each frame goes further out than the last
+        /// (2026-12-26: one hit on the snowman's arm threw it out of the arena).
+        /// </summary>
+        public void TakeBack()
         {
             // Each of position, turn and size goes back on its own, unless the animation has set it since: an animation
             // turns the arm bones but never sizes them, and an all-or-nothing check let their squash pile up frame on
@@ -171,6 +176,11 @@ namespace Game.VFX
                 if (was.t.localScale == was.wroteScale) was.t.localScale = was.scale;
             }
             touched.Clear();
+        }
+
+        private void LateUpdate()
+        {
+            TakeBack();
 
             bool dead = Dead;
             float omega = 2f * Mathf.PI * wobblesPerSecond;

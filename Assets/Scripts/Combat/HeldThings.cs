@@ -35,6 +35,14 @@ namespace Game.Combat
             releasedBy[thing] = by;
         }
 
+        /// <summary>Not the player's throw any more, e.g. a ball that fell apart and is used again by somebody else.</summary>
+        public static void NotThrown(XRGrabInteractable thing)
+        {
+            if (ReferenceEquals(thing, null)) return;
+            releasedAt.Remove(thing);
+            releasedBy.Remove(thing);
+        }
+
         /// <summary>
         /// The hand (interactor) that threw this: it let go of it less than a moment ago and nothing holds it now. Null
         /// if none, e.g. Hot Hands asks which hand a throw came from.

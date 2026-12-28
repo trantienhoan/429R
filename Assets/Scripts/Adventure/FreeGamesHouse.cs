@@ -276,7 +276,8 @@ namespace Game.Adventure
 
     /// <summary>
     /// Things to take, each in its place: one gone (taken, thrown, used up) is made again a moment later. No more than Most of
-    /// each are ever about; the oldest that's in no hand goes first.
+    /// each are ever about; the oldest that's in no hand goes first. One that was taken falls when it's let go, it doesn't go on
+    /// hanging in the air.
     /// </summary>
     public class FreeSupply : MonoBehaviour
     {
@@ -296,6 +297,9 @@ namespace Game.Adventure
             public Quaternion turn;
             public float goneAt = -1f;
             public readonly List<GameObject> about = new();
+            /// <summary>The one that still hangs, and how its body was before.</summary>
+            public Rigidbody hung;
+            public RigidbodyConstraints was;
         }
 
         private readonly List<Place> places = new();
@@ -311,11 +315,10 @@ namespace Game.Adventure
         {
             foreach (var p in places)
             {
+                if (p.hung != null && (Held(p.hung.gameObject) || Off(p, p.hung.transform))) Free(p);
                 if (p.now != null)
                 {
-                    if (!Held(p.now) && (p.now.transform.position - p.at).sqrMagnitude < 0.09f) continue;
-                    // Off its place: it falls and rolls as it always does.
-                    if (still && p.now.TryGetComponent(out Rigidbody free) && !Held(p.now)) free.isKinematic = false;
+                    if (!Held(p.now) && !Off(p, p.now.transform)) continue;
                     p.now = null;
                     p.goneAt = Time.time;
                 }
@@ -338,10 +341,28 @@ namespace Game.Adventure
                 p.now = Instantiate(p.prefab, p.at, p.turn, transform);
                 p.about.Add(p.now);
                 p.goneAt = -1f;
-                if (still && p.now.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
+                if (still && p.now.TryGetComponent(out Rigidbody body)) Hang(p, body);
                 Made?.Invoke(p.now);
             }
         }
+
+        // Frozen, not kinematic: the grab gives a kinematic body that state back as it's let go, and it hung in the air again
+        // instead of flying or falling (user 2026-12-26: "there is still one bow hanging in the air").
+        private static void Hang(Place p, Rigidbody body)
+        {
+            p.hung = body;
+            p.was = body.constraints;
+            body.constraints = RigidbodyConstraints.FreezeAll;
+        }
+
+        // Taken, or off its place: it falls and rolls as it always does.
+        private static void Free(Place p)
+        {
+            p.hung.constraints = p.was;
+            p.hung = null;
+        }
+
+        private static bool Off(Place p, Transform thing) => (thing.position - p.at).sqrMagnitude >= 0.09f;
 
         private static bool Held(GameObject go)
         {

@@ -109,6 +109,12 @@ namespace Game.EditorTools
                     },
                 };
             }
+            // (User 2026-12-25: "make all the tree blocker bigger, don't show its trunk, let the leave cover the ground".)
+            if (set.height < 4f && set.width < 3f) (set.height, set.width) = (5.6f, 3.8f);
+            var model = set.pine != null ? set.pine.GetComponentInChildren<MeshFilter>().sharedMesh : null;
+            foreach (var t in set.trees) t.trim = Trim(t.gate, model, t.gate == 1 ? Red : t.gate == 2 ? Blue : Green, t.gate == 3 ? Warm : Gold, t.gate == 1);
+            AssetDatabase.SaveAssets();
+            report.AppendLine($"  {set.trees.Length} trees: {set.height} m high, {set.width} m wide, {set.height * (1f - set.sunk):0.0} m of it over the floor");
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssetIfDirty(set);
             return report.ToString();
@@ -303,7 +309,9 @@ namespace Game.EditorTools
                 // A light at every corner and halfway.
                 for (int i = 0; i < ring.Count; i += last ? 2 : 1)
                 {
-                    var p = ring[i] + new Vector3(ring[i].x, 0f, ring[i].z).normalized * 0.05f + Vector3.down * 0.06f;
+                    var way = new Vector3(ring[i].x, 0f, ring[i].z).normalized;
+                    // (The lowest leaves lie on the floor: their lights sit on them, a bit further up.)
+                    var p = s == 0 ? Vector3.Lerp(top, ring[i], 0.9f) + way * 0.07f : ring[i] + way * 0.05f + Vector3.down * 0.06f;
                     const float r = 0.085f;
                     var ends = new[] { Vector3.right * r, Vector3.forward * r, Vector3.left * r, Vector3.back * r };
                     int colour = lit++ % 2 == 0 ? one : two;
@@ -324,6 +332,8 @@ namespace Game.EditorTools
                     var turn = Quaternion.Euler(0f, round, 0f);
                     float far = rims[skirt].Max(p => new Vector2(p.x, p.z).magnitude);
                     var mid = turn * Vector3.forward * (far + 0.06f) + Vector3.up * (rims[skirt][0].y + 0.05f);
+                    // (On the lowest leaves, not in the floor.)
+                    if (skirt == 0) mid = Vector3.Lerp(Vector3.up * tops[0], turn * Vector3.forward * far + Vector3.up * rims[0][0].y, 0.68f) + turn * Vector3.forward * 0.12f;
                     void Slab(float thick, params Vector2[] edge)
                     {
                         Vector3 At(int i, float z) => mid + turn * new Vector3(edge[i % edge.Length].x, edge[i % edge.Length].y * 1.3f, z);

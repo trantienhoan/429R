@@ -91,6 +91,27 @@ namespace Game.Enemies
             return sheet;
         }
 
+        /// <summary>
+        /// Puts one drawing on a bug's model that has no brain (the one in a spider barrel). Nothing on a model without a
+        /// face material (Halloween's spiders).
+        /// </summary>
+        public static void Wear(SkinnedMeshRenderer skin, BugMood mood)
+        {
+            if (skin == null) return;
+            skin.GetSharedMaterials(slots);
+            bool any = false;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (!IsFaces(slots[i])) continue;
+                Material[] sheet = null;
+                foreach (var one in sheets.Values) if (System.Array.IndexOf(one, slots[i]) >= 0) sheet = one;
+                slots[i] = (sheet ?? SheetOf(slots[i]))[(int)mood];
+                any = true;
+            }
+            if (any) skin.SetSharedMaterials(slots);
+            slots.Clear();
+        }
+
         // The face patch's UVs lie on the first drawing (top left).
         private static Vector2 OffsetOf(BugMood mood) => new((int)mood % Across / (float)Across, -((int)mood / Across) / (float)Down);
 

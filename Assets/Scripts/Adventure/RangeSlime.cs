@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Bonus;
 using Game.Combat;
 using Game.Enemies;
@@ -30,6 +31,7 @@ namespace Game.Adventure
     /// two models, moved here: no brain, no health, nothing that comes at the player. It's made once and used again.
     /// A lane goes behind the cover for about a second and comes out again with a leap; a spot something stands on is leapt
     /// over. Called, it comes to the middle. Every third hopper peeks out from under a present: the first hit knocks it off.
+    /// Led (the Knight's Arsenal, 2026-12-27): it goes nowhere by itself, the game says where it stands and when it hops.
     /// </summary>
     public class RangeSlime : MonoBehaviour
     {
@@ -80,6 +82,12 @@ namespace Game.Adventure
         public bool Boxed { get; private set; }
         /// <summary>Which way and how fast it goes (metres a second), for the hammer's little help.</summary>
         public Vector3 Going { get; private set; }
+        /// <summary>A game says where it goes.</summary>
+        public bool Led { get; private set; }
+        /// <summary>Led: in the air, or it still has a hop to make.</summary>
+        public bool Hopping => What == Kind.Flyer ? stays && Time.time < crossFrom + crossSeconds : hopping || hops.Count > 0;
+        /// <summary>Led: how far it leans off its spot (a tower's wobble).</summary>
+        public Vector3 Sway { get; set; }
 
         private WinterField field;
         private GiantSlime jelly;
@@ -93,6 +101,10 @@ namespace Game.Adventure
         private float size, along, comeAt = -1f, bornAt, waitUntil, hopFrom, hopSeconds, hopHigh, tossAt = -1f, laughAt = -1f, nextLaugh, rang;
         private Vector3 a, b, was;
         private bool hopping, called;
+        private readonly Queue<(Vector3 to, bool leap)> hops = new();
+        private float swell = 1.6f, crossFrom, crossSeconds;
+        private bool stays;
+        private Action<Vector3> throws;
         // The present: under the slime's top while it's worn, by itself while it flies off.
         private const int BoxEvery = 3;
         private const float BoxHigh = 0.88f, BoxSize = 0.76f;
@@ -104,7 +116,8 @@ namespace Game.Adventure
 
         // ------------------------------------------------------------------------------------------------ making one
 
-        public static RangeSlime Make(WinterField field, Kind kind, int number)
+        /// <summary>Big: its size (0: the field's own for its kind). Led: a game says where it goes.</summary>
+        public static RangeSlime Make(WinterField field, Kind kind, int number, float big = 0f, bool led = false)
         {
             var set = field.Set;
             var root = new GameObject(kind + " Slime " + number);
@@ -112,6 +125,7 @@ namespace Game.Adventure
             var s = root.AddComponent<RangeSlime>();
             s.field = field;
             s.What = kind;
+            s.Led = led;
             s.lanes = number;
             // Put together while it's off: its health, its FSM and its damage never wake.
             root.SetActive(false);
@@ -120,7 +134,7 @@ namespace Game.Adventure
             var made = Instantiate(prefab, root.transform);
             foreach (var d in made.GetComponentsInChildren<EnemyHitDamage>(true)) DestroyImmediate(d);
             foreach (var f in made.GetComponentsInChildren<PlayMakerFSM>(true)) DestroyImmediate(f);
-            s.size = kind == Kind.Flyer ? set.flyerSize : kind == Kind.Giant ? set.giantSize : set.hopperSize;
+            s.size = big > 0f ? big : kind == Kind.Flyer ? set.flyerSize : kind == Kind.Giant ? set.giantSize : set.hopperSize;
             made.transform.localPosition = Vector3.zero;
             made.transform.localRotation = Quaternion.identity;
             made.transform.localScale = Vector3.one * s.size;
@@ -154,7 +168,7 @@ namespace Game.Adventure
                 mark.radius = 0.15f * s.size;
             }
             if (kind == Kind.Giant) s.Hat();
-            if (kind == Kind.Hopper) s.Box(number);
+            if (kind == Kind.Hopper && !led) s.Box(number);
             if (kind == Kind.Hopper && set.hopperPaint != null)
             {
                 // (Its eyes and its mouth keep their own look.)
@@ -162,7 +176,7 @@ namespace Game.Adventure
                     r.name.IndexOf("eye", StringComparison.OrdinalIgnoreCase) < 0 && r.name.IndexOf("mouth", StringComparison.OrdinalIgnoreCase) < 0);
                 foreach (var r in s.jellySkins) r.sharedMaterial = set.hopperPaint;
             }
-            s.Away(0.01f);
+            s.Away(led ? -1f : 0.01f);
             return s;
         }
 
@@ -268,6 +282,9 @@ namespace Game.Adventure
             Wear(false);
             hopping = called = false;
             tossAt = laughAt = -1f;
+            hops.Clear();
+            Sway = Vector3.zero;
+            throws = null;
             comeAt = back < 0f ? -1f : Time.time + back;
             if (body != null) body.gameObject.SetActive(false);
         }
@@ -299,6 +316,69 @@ namespace Game.Adventure
             body.gameObject.SetActive(true);
         }
 
+        /// <summary>Led: there it is, on this spot (metres from the player's, x to the right, z ahead).</summary>
+        public void ComeAt(Vector3 at)
+        {
+            Away(-1f);
+            Out = true;
+            bornAt = Time.time;
+            waitUntil = 0f;
+            transform.localPosition = a = b = at;
+            stays = false;
+            if (jelly != null) jelly.Puff = 0f;
+            Paint();
+            if (wings != null) wings.Dress(field.Set.flyerColours.Length > 0 ? field.Set.flyerColours[Random.Range(0, field.Set.flyerColours.Length)] : Color.green);
+            was = transform.position;
+            body.localScale = Vector3.one * 0.01f;
+            body.gameObject.SetActive(true);
+        }
+
+        /// <summary>Led: one more hop, after those it still has to make. After: it waits this long first (seconds).
+        /// A flying one flies there instead, and stays.</summary>
+        public void HopTo(Vector3 to, bool leap = true, float after = 0f)
+        {
+            if (!Out) return;
+            if (What == Kind.Flyer)
+            {
+                a = transform.localPosition;
+                b = to;
+                crossFrom = Time.time + after;
+                crossSeconds = Mathf.Clamp(Vector3.Distance(a, b) / 4.5f, 0.6f, 1.6f);
+                stays = true;
+                return;
+            }
+            if (after > 0f) waitUntil = Mathf.Max(waitUntil, Time.time + after);
+            hops.Enqueue((to, leap));
+        }
+
+        /// <summary>Led: its cheeks swell for this long, its mouth opens, and it throws.</summary>
+        public void Swell(float seconds, Action<Vector3> thrown)
+        {
+            if (!Out || (jelly == null && wings == null)) return;
+            swell = Mathf.Max(0.5f, seconds);
+            throws = thrown;
+            tossAt = Time.time + swell;
+            WindingUp = true;
+            if (wings != null) wings.WindUp(swell);
+        }
+
+        /// <summary>Led, the flying one: from here to there in this many seconds, then it's gone.</summary>
+        public void Cross(Vector3 from, Vector3 to, float seconds)
+        {
+            ComeAt(from);
+            b = to;
+            crossFrom = Time.time;
+            crossSeconds = Mathf.Max(0.5f, seconds);
+        }
+
+        /// <summary>Hit, but still there: it winces.</summary>
+        public void Wince()
+        {
+            if (!Out || jelly == null) return;
+            jelly.Kick(0.7f);
+            jelly.OpenFor(0.4f);
+        }
+
         // A hopper's colour, another each time.
         private void Paint()
         {
@@ -314,20 +394,20 @@ namespace Game.Adventure
             }
         }
 
-        /// <summary>Popped: paint, a squelch, gone for a moment.</summary>
-        public void Pop(Vector3 at)
+        /// <summary>Popped: paint, a squelch (heard this many seconds after), gone for a moment.</summary>
+        public void Pop(Vector3 at, float heard = 0f)
         {
             if (!Out) return;
             var set = field.Set;
             if (set.popEffect != null) EffectPool.Play(set.popEffect, Mark.Middle, set.popEffectSize * size * (What == Kind.Flyer ? 0.5f : 1f));
-            field.Sound(WinterField.One(set.popSounds), Mark.Middle, 0.9f, What == Kind.Giant ? 0.85f : Random.Range(1f, 1.15f));
-            Away(What == Kind.Giant ? set.backAfter * 4f : set.backAfter);
+            field.Sound(WinterField.One(set.popSounds), Mark.Middle, 0.9f, What == Kind.Giant ? 0.85f : Random.Range(1f, 1.15f), heard);
+            Away(Led ? -1f : What == Kind.Giant ? set.backAfter * 4f : set.backAfter);
         }
 
         /// <summary>To the middle, now: nobody else can be seen.</summary>
         public void Call()
         {
-            if (!Out || called || What == Kind.Flyer) return;
+            if (!Out || called || Led || What == Kind.Flyer) return;
             called = true;
             waitUntil = 0f;
         }
@@ -393,6 +473,14 @@ namespace Game.Adventure
                 laughAt = -1f;
                 Laugh(false);
             }
+            if (Led)
+            {
+                transform.localPosition = b + Sway;
+                if (hops.Count == 0 || Time.time < waitUntil) return;
+                var next = hops.Dequeue();
+                Go(next.to, next.leap);
+                return;
+            }
             if (Time.time < waitUntil) return;
             Next();
         }
@@ -400,20 +488,21 @@ namespace Game.Adventure
         // The giant in the middle: its cheeks swell, its mouth opens, and out goes a snowball, far away.
         private void WindUp()
         {
-            if (What != Kind.Giant || jelly == null) return;
+            if (jelly == null || (What != Kind.Giant && !Led)) return;
             if (tossAt < 0f)
             {
                 jelly.Puff = Mathf.MoveTowards(jelly.Puff, 0f, Time.deltaTime);
                 return;
             }
             float left = tossAt - Time.time;
-            jelly.Puff = Mathf.Clamp01(1f - left / 1.6f) * 0.22f;
+            jelly.Puff = Mathf.Clamp01(1f - left / swell) * (What == Kind.Giant ? 0.22f : 0.4f);
             if (left < 0.45f) jelly.OpenFor(0.3f);
             if (left > 0f) return;
             tossAt = -1f;
             WindingUp = false;
             jelly.Kick(-0.5f);
-            field.Toss(jelly.Mouth);
+            if (throws != null) throws(jelly.Mouth);
+            else field.Toss(jelly.Mouth);
         }
 
         private void Next()
@@ -495,6 +584,20 @@ namespace Game.Adventure
             if (jelly != null) jelly.Kick(-0.3f);
         }
 
+        // A flying one about to throw: it swells and shakes, then it lets go at the player.
+        private void Blow()
+        {
+            if (tossAt < 0f) return;
+            float left = tossAt - Time.time, full = Mathf.Clamp01(1f - left / swell);
+            body.localScale *= 1f + 0.4f * full;
+            transform.localPosition += Random.insideUnitSphere * (0.015f * full);
+            if (left > 0f) return;
+            tossAt = -1f;
+            WindingUp = false;
+            if (wings != null) wings.Wobble(1f);
+            throws?.Invoke(Mark.Middle + (field.Head.position - Mark.Middle).normalized * Mark.radius);
+        }
+
         // Smooth through the points, round and round.
         private static Vector3 On(float t)
         {
@@ -509,13 +612,33 @@ namespace Game.Adventure
             along += Time.deltaTime * 0.95f;
             var at = On(along);
             var ahead = On(along + 0.25f) - at;
+            if (Led)
+            {
+                float t = Mathf.Clamp01((Time.time - crossFrom) / crossSeconds);
+                if (t >= 1f && !stays)
+                {
+                    Away(-1f);
+                    return;
+                }
+                at = stays ? Vector3.Lerp(a, b, Mathf.SmoothStep(0f, 1f, t)) + Sway + Vector3.up * (0.07f * Mathf.Sin(Time.time * 2.6f + lanes * 1.7f))
+                    : Vector3.Lerp(a, b, t) + Vector3.up * (0.16f * Mathf.Sin(t * Mathf.PI * 6f));
+                ahead = b - a;
+            }
             transform.localPosition = at;
             var look = field.transform.TransformDirection(ahead);
             if (field.Head != null) look = Vector3.Lerp(look.normalized, (field.Head.position - transform.position).normalized, 0.45f);
             look.y *= 0.3f;
+            if (stays && field.Head != null)
+            {
+                // (Up there it looks down at the player.)
+                look = field.Head.position - transform.position;
+                look.y *= 0.7f;
+                Blow();
+                if (!Out) return;
+            }
             if (look.sqrMagnitude > 0.001f) body.rotation = Quaternion.Slerp(body.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-6f * Time.deltaTime));
             // Under the bell: it turns.
-            if (field.Bell != null && Time.time > rang + 2f && (transform.position - field.Bell.position).sqrMagnitude < 0.8f)
+            if (!Led && field.Bell != null && Time.time > rang + 2f && (transform.position - field.Bell.position).sqrMagnitude < 0.8f)
             {
                 rang = Time.time;
                 field.Ring(3f);

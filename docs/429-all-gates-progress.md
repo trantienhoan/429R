@@ -149,6 +149,18 @@ Measured with real balls down the lane, with the help a hand's throw gets (every
 
 What changed: a hit snowman tumbles on into the next one (`domino`), a little of the player's own line is kept (`ownLine`, at most 22 cm at the front snowman), and the second throw is steered to the snowman still standing nearest to that line. All in Gate Games.asset, Bowling. The arena's edges used to destroy snowmen that fell over them, which stopped the game after round 1; now they come back for the next rack.
 
+## Boxing Arena: the first five fighters are tougher (2026-12-27)
+
+User: "Yes, tougher". The five before the Champion take 1.5 times the hits to go down (`arenaTougher` in Gate Games.asset; 1 = as before). The Champion, Fight Club, the
+Knight's health and the coins are unchanged. Editor, a test boxer who never blocks on purpose and hits less hard than the user, one match each:
+
+| Level | Before (stopped at 97 s) | Now (whole match) |
+|---|---|---|
+| Easy | 4-5 hits, 7-17 s a fighter | 5-8 hits, 12-15 s a fighter; won, 94 s of boxing, full health at the end |
+| Expert | 3-10 hits, 9-21 s a fighter | 13-15 hits, 20-34 s a fighter; lost to the Champion after 169 s of boxing |
+
+Hard wasn't run. Not in the headset yet.
+
 ## The Back Road
 
 - `BackRoadRunner.Solo.cs`: candies and a running Knight on the arm's sign, a gold line that starts the run, the giant's hop and laugh instead of a death, results with RETRY and HOME, Finish and Leave in the pause menu.

@@ -27,6 +27,8 @@ namespace Game.Adventure
         private RectTransform panel;
         private Image bar;
         private TMP_Text title, clock, count, word, barName, line;
+        private RawImage picture;
+        private float lineTop;
         private bool clockOn, countOn, barOn;
         private int lines, seconds = int.MinValue, number = int.MinValue;
         private float share = -1f, size = 1f;
@@ -139,6 +141,23 @@ namespace Game.Adventure
 
         public void Say(string words) => Set(line, words);
 
+        /// <summary>A small picture before the line's words (null: none).</summary>
+        public void Picture(Texture of)
+        {
+            if (picture == null)
+            {
+                if (line == null) return;
+                picture = new GameObject("Picture", typeof(RectTransform)).AddComponent<RawImage>();
+                picture.transform.SetParent(panel, false);
+                picture.gameObject.layer = panel.gameObject.layer;
+                picture.raycastTarget = false;
+                CloverLook.Place(picture, Wide * 0.5f - 52f, lineTop - 6f, 38f, 38f);
+                picture.enabled = false;
+            }
+            if (of != null) picture.texture = of;
+            if (picture.enabled != (of != null)) picture.enabled = of != null;
+        }
+
         public void Close()
         {
             if (this != null) Destroy(gameObject);
@@ -211,6 +230,7 @@ namespace Game.Adventure
                 line = Text("Line", "", false, 22f, 13f, CloverLook.Ivory);
                 line.textWrappingMode = lines > 1 ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
                 CloverLook.Place(line, Pad, top, inside, lines * LineHigh);
+                lineTop = top;
             }
             foreach (var g in panel.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
 

@@ -50,6 +50,12 @@ namespace Game.Adventure
             public int seedPower;
             // Rewards won and not in the pocket yet, "key=left/all" (Wrap Pay; older saves: none).
             public List<string> owed = new();
+            // Protect The Green (older saves: none of these). The level this run set out with + 1 (0: before there were any), and
+            // the rooms that came in their changed form.
+            public int challenge;
+            public List<string> defends = new();
+            // The slot's own choice for the next runs + 1 (0: the newest level), and how many levels there were then.
+            public int wanted, wantedOf;
         }
 
         private const int CurrentVersion = 1;
@@ -75,6 +81,10 @@ namespace Game.Adventure
         public static IReadOnlyList<string> Powers => now.powers;
         public static IReadOnlyList<string> Recent => now.recent;
         public static IReadOnlyList<string> Variants => now.variants;
+        /// <summary>The level this run set out with (Green Challenge), or -1: not out yet, or a run from before the levels.</summary>
+        public static int Challenge => now.challenge - 1;
+        public static int DefenceRooms => now.defends.Count;
+        public static bool Defends(string room) => now.defends.Contains(room);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -107,7 +117,7 @@ namespace Game.Adventure
             var recent = now.recent;
             for (int i = now.variants.Count - 1; i >= 0; i--) recent.Insert(0, now.variants[i]);
             if (recent.Count > RecentKept) recent.RemoveRange(RecentKept, recent.Count - RecentKept);
-            now = new Saved { version = CurrentVersion, id = NewId(), seed = NewSeed(), runs = now.runs, recent = recent };
+            now = new Saved { version = CurrentVersion, id = NewId(), seed = NewSeed(), runs = now.runs, recent = recent, wanted = now.wanted, wantedOf = now.wantedOf };
             Tell();
             Reloaded?.Invoke();
         }
@@ -127,7 +137,11 @@ namespace Game.Adventure
         public static void SetRoute(string route)
         {
             if (now.route == route || Refused("route")) return;
-            if (now.route == "") now.runs++;
+            if (now.route == "")
+            {
+                now.challenge = GreenChallenge.Next + 1;
+                now.runs++;
+            }
             now.route = route;
             Tell();
         }
@@ -136,6 +150,25 @@ namespace Game.Adventure
         {
             if (now.room == room || Refused("room")) return;
             now.room = room;
+            Tell();
+        }
+
+        /// <summary>The level for the next run: the slot's choice, or the newest (also when there's a new one since the choice).</summary>
+        public static int WantedChallenge(int most) => now.wanted <= 0 || most > now.wantedOf ? most : Mathf.Min(now.wanted - 1, most);
+
+        public static void WantChallenge(int level, int most)
+        {
+            if ((now.wanted == level + 1 && now.wantedOf == most) || Refused("level")) return;
+            now.wanted = level + 1;
+            now.wantedOf = most;
+            Tell();
+        }
+
+        /// <summary>This room comes in its changed form, for the rest of the run.</summary>
+        public static void SetDefends(string room)
+        {
+            if (now.defends.Contains(room) || Refused("defence")) return;
+            now.defends.Add(room);
             Tell();
         }
 
@@ -257,6 +290,7 @@ namespace Game.Adventure
             now.recent ??= new List<string>();
             now.pieces ??= new List<string>();
             now.owed ??= new List<string>();
+            now.defends ??= new List<string>();
             now.owed.RemoveAll(s => string.IsNullOrEmpty(s) || s.LastIndexOf('=') <= 0);
             now.pending ??= "";
             bool old = now.version == 0;

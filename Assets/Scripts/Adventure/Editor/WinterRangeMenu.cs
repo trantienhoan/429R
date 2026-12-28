@@ -15,7 +15,8 @@ namespace Game.EditorTools
     /// - Resources/Winter Range Settings.asset.
     /// - Prefabs/Bonus/Slime_Field: the light hammer (Hammer_Tool's own mesh and materials, its middle at the grip, nothing else
     ///   of it), its see-through material, the plain blocks and the small chunks things break into.
-    /// - Two new games in Adventure Settings' list ("range.bow", "range.hammer"). The old ones stay in it.
+    /// - Two new games in Adventure Settings' list ("range.bow", "range.hammer"), and the third, the Knight's Arsenal
+    ///   ("range.arsenal", 2026-12-27), with the legendary sword and shield it lends out. The old ones stay in it.
     /// </summary>
     public static class WinterRangeMenu
     {
@@ -62,6 +63,13 @@ namespace Game.EditorTools
             if (set.hammer == null) set.hammer = Hammer(report);
             if (set.outline == null && set.hammer != null) set.outline = Outline(set.hammer.GetComponent<MeshFilter>().sharedMesh, report);
             Sound(ref set.throwSound, "whoosh", report);
+
+            // What the Knight's Arsenal lends out.
+            Look(ref set.arsenalSword, "Assets/Prefabs/Items/Pie_Knight_Sword_Legendary.prefab", report);
+            Look(ref set.arsenalShield, "Assets/Prefabs/Items/Pie_Knight_Shield_Legendary.prefab", report);
+            Look(ref set.signController, "Assets/Models/Tutorial/UniversalController.fbx", report);
+            if (set.signGold == null) set.signGold = AssetDatabase.LoadAssetAtPath<Material>("Assets/Prefabs/Items/Revive_Coin/Revive_Coin_Gold.mat");
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ArsenalCard) == null) Card(set, report);
 
             // The slimes.
             if (set.slime == null) set.slime = Prefab("Assets/Prefabs/Bonus/Paint_Giant_Slime.prefab", report)?.GetComponent<Game.Bonus.GiantSlime>();
@@ -171,6 +179,7 @@ namespace Game.EditorTools
             // (Slimes popped in a whole minute. First guesses: nobody has played for them yet.)
             Game("range.bow", AdventureSettings.Kind.RangeBow, "ARCHERY", "Shoot the slimes.", (3, 7, 11), "Assets/Prefabs/Weapon/Magic_Bow.prefab");
             Game("range.hammer", AdventureSettings.Kind.RangeHammer, "INFINITY HAMMER", "Grab, throw, grab again.", (3, 7, 11), "Assets/Prefabs/Weapon/Hammer_Tool.prefab");
+            Game("range.arsenal", AdventureSettings.Kind.Arsenal, Arsenal.Title, "Cut, block, send it back.", (10, 20, 32), ArsenalCard);
             EditorUtility.SetDirty(all);
         }
 
@@ -230,6 +239,44 @@ namespace Game.EditorTools
             var made = PrefabUtility.SaveAsPrefabAsset(go, $"{Folder}/{name}.prefab");
             Object.DestroyImmediate(go);
             return made;
+        }
+
+        private const string ArsenalCard = Folder + "/Range_Arsenal_Card.prefab";
+
+        // The Knight's Arsenal on its card: the shield from the front, the sword across it (their own meshes and materials).
+        private static void Card(WinterRangeSettings set, StringBuilder report)
+        {
+            if (set.arsenalSword == null || set.arsenalShield == null) return;
+            var root = new GameObject("Range_Arsenal_Card");
+            void Part(GameObject from, string name, Vector3 at, Quaternion turn)
+            {
+                var part = from.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(m => m.name == name && m.sharedMesh != null);
+                if (part == null)
+                {
+                    report.AppendLine($"  MISSING {name} in {from.name}");
+                    return;
+                }
+                var holder = new GameObject(name + " Holder").transform;
+                holder.SetParent(root.transform, false);
+                holder.localPosition = at;
+                holder.localRotation = turn;
+                var go = new GameObject(name);
+                go.transform.SetParent(holder, false);
+                go.transform.localRotation = Quaternion.Inverse(from.transform.rotation) * part.transform.rotation;
+                go.transform.localScale = part.transform.lossyScale;
+                go.transform.localPosition = go.transform.localRotation * Vector3.Scale(-part.sharedMesh.bounds.center, go.transform.localScale);
+                go.AddComponent<MeshFilter>().sharedMesh = part.sharedMesh;
+                var look = go.AddComponent<MeshRenderer>();
+                look.sharedMaterials = part.GetComponent<MeshRenderer>().sharedMaterials;
+                look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                look.receiveShadows = false;
+            }
+            // (A card's front is -z. The shield's own is -x, the sword's flat side x and its tip down.)
+            Part(set.arsenalShield, "Pie_Knight_Shield", Vector3.zero, Quaternion.Euler(0f, -90f, 0f));
+            Part(set.arsenalSword, "Sword", new Vector3(0f, 0f, -0.12f), Quaternion.Euler(0f, 0f, 145f) * Quaternion.Euler(0f, -90f, 0f));
+            PrefabUtility.SaveAsPrefabAsset(root, ArsenalCard);
+            Object.DestroyImmediate(root);
+            report.AppendLine("  made " + ArsenalCard);
         }
 
         // The hammer's outline: its shape hardly tinted, and a line round it (the same shape a little bigger, inside out; the tint

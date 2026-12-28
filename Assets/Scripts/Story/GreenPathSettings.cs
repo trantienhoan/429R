@@ -39,6 +39,8 @@ namespace Game.Story
             public Vector3 spot;
             [Tooltip("The way out through the wall there (flat).")]
             public Vector3 outward;
+            [Tooltip("How far out from the spot the walls it opens reach (metres): past them the hallway must run clear.")]
+            [Min(0.5f)] public float walls = 1.5f;
         }
 
         [Tooltip("Models swapped for a copy with the doorway cut out while the hallway is there (the start rooftop's walls and " +
@@ -177,6 +179,10 @@ namespace Game.Story
         [SerializeField] private float skyLeft = 0.04f;
         [Range(0f, 1f)]
         [SerializeField] private float lightsLeft = 0f;
+        [Tooltip("The sea of clouds under the whole path, up to the portal (user 2026-12-25): its material (Assets/CloudSea429/Sea). Empty = none.")]
+        [SerializeField] private Material clouds;
+        [Range(0f, 1f)]
+        [SerializeField] private float cloudsLeft = 0.6f;
 
         [Header("Sounds")]
         [SerializeField] private AudioClip appearSound;
@@ -256,6 +262,8 @@ namespace Game.Story
         public float AmbientLeft => ambientLeft;
         public float SkyLeft => skyLeft;
         public float LightsLeft => lightsLeft;
+        public Material Clouds => clouds;
+        public float CloudsLeft => cloudsLeft;
         public AudioClip AppearSound => appearSound;
         public float AppearVolume => appearVolume;
         public AudioClip ZoneHum => zoneHum;

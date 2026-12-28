@@ -31,7 +31,8 @@ namespace Game.Story
         [Min(0f)]
         [SerializeField] private float restHeight = 0.7f;
         [Tooltip("More than this over the floor under it (or over the player's floor, when it sits on something that " +
-                 "isn't floor, like a junk pile or a wardrobe) is out of reach, in metres.")]
+                 "isn't floor, like a junk pile or a wardrobe) is out of reach, in metres. For a small or seated player " +
+                 "it's their own eye height instead (never under 0.9 m).")]
         [Min(0.3f)]
         [SerializeField] private float mostAbove = 1.5f;
         [Tooltip("Seconds it has been out of reach before it glides.")]
@@ -279,9 +280,9 @@ namespace Game.Story
             if (Game.Locomotion.FallEdge.Covers(probe)) { why = "over a fall edge"; return false; }
             if (Inside(probe)) { why = "inside something"; return false; }
             if (!FloorUnder(at, out var floor)) { why = "no floor under it"; return false; }
-            float above = at.y - floor.point.y;
-            if (above > mostAbove) { why = $"{above:F1} m over the floor"; return false; }
-            if (!Standable(floor) && PlayerFloor(out float playerFloor) && at.y - playerFloor > mostAbove)
+            float above = at.y - floor.point.y, most = MostAbove();
+            if (above > most) { why = $"{above:F1} m over the floor"; return false; }
+            if (!Standable(floor) && PlayerFloor(out float playerFloor) && at.y - playerFloor > most)
             {
                 why = $"on top of {floor.collider.name}, {at.y - playerFloor:F1} m over the player's floor";
                 return false;
@@ -290,6 +291,10 @@ namespace Game.Story
             why = "";
             return true;
         }
+
+        // (A piece over the player's own eyes is out of reach too: their Height lowered, or seated.)
+        private float MostAbove() =>
+            PlayerFloor(out float y) ? Mathf.Min(mostAbove, Mathf.Max(0.9f, Head.position.y - y)) : mostAbove;
 
         private bool Inside(Vector3 probe)
         {

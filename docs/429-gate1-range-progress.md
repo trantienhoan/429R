@@ -71,3 +71,9 @@ Numbers to tune: `Assets/Resources/Winter Range Settings.asset`, `Assets/Resourc
 ## Not tested
 
 The headset: throw feel, hammer size, seated height, comfort, frame time. Halloween as a whole game (its field and tree were looked at with the theme swapped for a moment). A build.
+
+## 26 December 2026, after the owner's headset run
+
+- **Hammers could not be seen in a finished game.** A thrown hammer was drawn as a built-in cube with Unity's default material, which a build doesn't draw. It now has the hammer's own model, bounces, lies in the snow and is gone 7 s after the throw (`gone`). A hand that opens late still throws at least 10 degrees up (`throwUp`). Both are in `Assets/Resources/Winter Range Settings.asset`.
+- **One bow.** It is held 14 cm below its middle, falls when let go and hangs in its place again after about a second. Never a second one.
+- Tested in Play in the Editor: 32 throws, all gone at 7.0 s, none early; whole minutes with both weapons; bow with one hand and both. Not in a headset yet.

@@ -14,7 +14,7 @@ namespace Game.Enemies
     {
         // What it does in State.Gang. Spiders: the helper wiggles, recoils, scuttles aside or taps a foot. Bees: it banks away,
         // hangs in reach, or is stuck in the floor.
-        private enum Act { None, Wiggle, Recoil, Scuttle, Tap, Bank, Hover, Stuck }
+        private enum Act { None, Wiggle, Recoil, Scuttle, Tap, Bank, Hover, Stuck, Ready }
 
         private BugGang gang;
         private Act act;
@@ -77,7 +77,7 @@ namespace Game.Enemies
             {
                 // Switched off, or about to turn into a rare one: whatever it was in the middle of is over.
                 LeavePair();
-                if (state == State.Gang) OutOfAct();
+                if (state == State.Gang && act != Act.Ready) OutOfAct();
                 return;
             }
             if (flies)
@@ -264,7 +264,7 @@ namespace Game.Enemies
             if (best.hasTurn)
             {
                 best.GiveUpTurn();
-                best.nextAttack = Time.time + Random.Range(best.attackCooldown.x, best.attackCooldown.y) * best.Rest;
+                best.nextAttack = Time.time + Random.Range(best.attackCooldown.x, best.attackCooldown.y) * best.Recovery;
             }
             gang.EndPair();
             gang.shooter = this;
@@ -311,11 +311,15 @@ namespace Game.Enemies
                 case WebEnd.Missed:
                     Signalled?.Invoke(this, "PairMissed");
                     // (Slowed by the web of another shot: nobody rushes the player then.)
-                    if (!Game.Locomotion.PlayerWeb.Locked) helper.StartScuttle(settings);
+                    if (!Game.Locomotion.PlayerWeb.Locked)
+                    {
+                        helper.StartScuttle(settings);
+                        FollowMissedWeb(helper);
+                    }
                     break;
                 case WebEnd.HitPlayer:
                     Signalled?.Invoke(this, "PairHit");
-                    if (helper.act == Act.Wiggle) helper.StartAct(Act.Tap, settings.TapSeconds);
+                    if (!FollowsWeb(helper) && helper.act == Act.Wiggle) helper.StartAct(Act.Tap, settings.TapSeconds);
                     break;
                 default:
                     Signalled?.Invoke(this, "PairOff");
@@ -415,6 +419,9 @@ namespace Game.Enemies
                 case Act.Tap:
                     Play(IdleLook);
                     if (Time.time >= stateUntil) OutOfAct();
+                    break;
+                case Act.Ready:
+                    DoReady();
                     break;
                 default:
                     if (Time.time >= stateUntil) OutOfAct();
@@ -551,6 +558,12 @@ namespace Game.Enemies
                     want.back = 0.09f * back;
                     want.lift = 0.04f * back;
                     want.feet = settings.FeetUp * 0.7f * back;
+                    break;
+                case Act.Ready:
+                    // Its front feet up at the player, trembling: it comes next (Defence).
+                    want.pitch = -14f;
+                    want.feet = settings.FeetUp * 0.8f;
+                    beat.feet = Mathf.Sin(t * 22f) * settings.FeetUp * 0.12f;
                     break;
                 case Act.Scuttle:
                     if (actLeft > 0f) want.roll = -10f * Mathf.Sign(Vector3.Dot(actWay, transform.right));

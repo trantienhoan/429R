@@ -45,11 +45,13 @@ namespace Game.Adventure
             // The blocks are half a metre thick and one and a half long, times the scale.
             float thick = 0.5f * s, length = 1.5f * s, half = length * 0.5f + thick * 0.5f;
             middle = Clear(new Vector3(0f, 0f, 1f), half + 0.4f, 1.4f);
-            int count = Mathf.Clamp(Variant.goalCount, 2, 4);
-            Goal = count;
+            Goal = Mathf.Clamp(HuntSettings.By(b => b.supports, Variant.goalCount), 2, 5);
+            // (A fifth one stands in the middle, behind the walls.)
+            int count = Mathf.Min(Goal, 4);
             var corners = count == 2 ? new[] { new Vector2(-1f, 0f), new Vector2(1f, 0f) }
                 : count == 3 ? new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(0f, 1f) }
                 : new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) };
+            if (Goal == 5) corners = new[] { corners[0], corners[1], corners[2], corners[3], Vector2.zero };
             var upright = Quaternion.Euler(90f, 0f, 0f);
             foreach (var c in corners)
             {
@@ -271,7 +273,7 @@ namespace Game.Adventure
 
         protected override IEnumerator Play()
         {
-            Goal = Mathf.Max(1, Variant.goalCount);
+            Goal = HuntSettings.By(b => b.slimes, Mathf.Max(1, Variant.goalCount));
             if (Set.bucket == null || Set.slime == null || Set.paints.Length == 0)
             {
                 GiveUp("no paint, bucket or slime");
@@ -283,7 +285,7 @@ namespace Game.Adventure
             hands.Setup(Set.paints, Set.paintDrops, null, Set.paintSplat, Set.paintCoat);
             var all = new List<int>();
             for (int i = 0; i < Set.paints.Length; i++) all.Add(i);
-            int want = Mathf.Clamp(Variant.pieces, 1, Set.paints.Length);
+            int want = Mathf.Clamp(HuntSettings.By(b => b.colours, Variant.pieces), 1, Set.paints.Length);
             while (colours.Count < want)
             {
                 int k = Dice(all.Count);

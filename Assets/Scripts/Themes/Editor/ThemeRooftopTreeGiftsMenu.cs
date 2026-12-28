@@ -22,7 +22,7 @@ namespace Game.EditorTools
         private const string MenuPath = "Tools/429 Game/Theme/Christmas Setup/28 Rooftop Tree And Gifts";
         private const string TreePath = ChristmasThemeSetup.DecorFolder + "/Xmas_Small_Tree.prefab";
         private const string GiftsPath = ChristmasThemeSetup.DecorFolder + "/Xmas_Gifts.prefab";
-        private const string PuffPath = "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Small_Puff.prefab";
+        internal const string PuffPath = "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Small_Puff.prefab";
         private const string CandiesFrom = "Assets/Prefabs/Bonus/Sparring/Sparring_Round.prefab";
         private static readonly string[] BreakSounds =
         {

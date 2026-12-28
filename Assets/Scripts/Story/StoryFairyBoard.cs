@@ -98,6 +98,7 @@ namespace Game.Story
         private RectTransform dots;
         private readonly List<Image> dotImages = new List<Image>();
         private RectTransform hint;
+        private Adventure.LeafPicker leaves;
         private readonly Texture2D[] textures = new Texture2D[Pictures.Length];
         private readonly List<int> choices = new List<int>();
         private int showing;
@@ -138,6 +139,8 @@ namespace Game.Story
                 if (flat.magnitude > hideDistance) Hide();
                 else Refresh();
             }
+            // (Now and then she looks over to the way they come from.)
+            if (board == null || !board.gameObject.activeSelf) acts.LookTarget = Adventure.GreenSigns.Glance();
             UpdateTouchTarget(middle);
         }
 
@@ -249,6 +252,9 @@ namespace Game.Story
             for (int gate = 1; gate <= 3; gate++)
                 if (GameStages.GetBool("Cube_" + gate)) mask |= 1 << gate;
             if (Dreamland.DreamSession.HasFairyCard) mask |= 1 << DreamlandCard;
+            // (The leaves under The Path: how hard the next run is, once there's a win.)
+            bool levels = Adventure.LeafPicker.Wanted;
+            if (levels) mask |= 1 << Names.Length;
             if (mask == shownMask) return;
             shownMask = mask;
 
@@ -264,6 +270,11 @@ namespace Game.Story
             hint.gameObject.SetActive(noGate);
 
             float y = cardTop + CardHeight + Gap;
+            if (levels)
+            {
+                Place((RectTransform)leaves.transform, 0f, y - 4f, BoardWidth, Adventure.LeafPicker.Tall);
+                y += Adventure.LeafPicker.Tall + 2f;
+            }
             if (more)
             {
                 for (int i = 0; i < dotImages.Count; i++)
@@ -300,6 +311,7 @@ namespace Game.Story
             cardPicture.texture = textures[showing];
             cardPicture.color = textures[showing] != null ? Color.white : new Color(0.12f, 0.16f, 0.13f);
             cardName.text = Names[showing];
+            leaves.gameObject.SetActive(showing == 0 && Adventure.LeafPicker.Wanted);
             int at = choices.IndexOf(showing);
             for (int i = 0; i < dotImages.Count; i++)
                 dotImages[i].color = i == at ? Bright : Dim;
@@ -345,14 +357,17 @@ namespace Game.Story
             acts.LeaveWithLine(() => GameStages.SetBool("Gate_" + gate, true, this));
         }
 
-        // In front of her, toward the player, at hand height.
+        // In front of her, toward the player, at their own chest height (user 2026-12-27: "the seed-piece that the Fairy gives
+        // float too high": it hung at 1.4 m or more, over the head of a player whose Height is lowered or who sits). It bobs
+        // up 0.2 m from there.
         private Vector3 SeedSpot()
         {
             var middle = Middle();
             var toward = head.position - middle;
             toward.y = 0f;
             toward = toward.sqrMagnitude > 0.0001f ? toward.normalized : Vector3.forward;
-            return new Vector3(middle.x, Mathf.Max(middle.y, transform.position.y) + 0.9f, middle.z) + toward * 0.5f;
+            float floor = transform.position.y;
+            return new Vector3(middle.x, Mathf.Clamp(head.position.y - 0.35f, floor + 0.6f, floor + 1.2f), middle.z) + toward * 0.5f;
         }
 
         private void GiveSeed(Vector3 at)
@@ -434,6 +449,9 @@ namespace Game.Story
                 rect.localRotation = Quaternion.Euler(0f, 0f, 45f);
                 dotImages.Add(dot);
             }
+
+            leaves = Adventure.LeafPicker.Make(board, (go, graphic, pick) => Clickable(go, graphic, Color.white, pick),
+                at => MakeText("Level", at, "", 22f, FontStyles.Normal, HintColor));
 
             // The hint: a blocking stone's picture and one short line beside it.
             var hintGo = new GameObject("Hint", typeof(RectTransform));

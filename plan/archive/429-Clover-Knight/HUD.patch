@@ -1,0 +1,6 @@
+diff --git a/Assets/Scripts/Combat/PlayerHealthHUD.cs b/Assets/Scripts/Combat/PlayerHealthHUD.cs
+--- a/Assets/Scripts/Combat/PlayerHealthHUD.cs
++++ b/Assets/Scripts/Combat/PlayerHealthHUD.cs
+@@ -550,1 +550,1 @@
+-            group.alpha = !Shown ? 0f : alwaysShow || low || buffed || webbed || poisoned || noTeleport ? 1f : 1f - Mathf.Clamp01((shown - showSeconds) / fadeSeconds);
++            group.alpha = (!Shown || global::Game.Menus.PauseMenu.IsPaused) ? 0f : alwaysShow || low || buffed || webbed || poisoned || noTeleport ? 1f : 1f - Mathf.Clamp01((shown - showSeconds) / fadeSeconds);

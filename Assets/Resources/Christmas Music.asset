@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75234de25996ef74aa9176bdf6b2e1c7, type: 3}
+  m_Name: Christmas Music
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Audio.SeasonMusic
+  on: 1
+  theme: Christmas
+  instead:
+  - everyday: {fileID: 11400000, guid: ba949f49dc9ea264e8924c4d7de8e0a6, type: 2}
+    season: {fileID: 11400000, guid: a7be9c66ef3139746b684c28a07bad41, type: 2}
+  - everyday: {fileID: 11400000, guid: f4d6cdf3242d00f428d4898817a80c0d, type: 2}
+    season: {fileID: 11400000, guid: d80decb4f82fa144284d1014eb29607e, type: 2}
+  - everyday: {fileID: 11400000, guid: 7f6aec89148f08149a9b7cae6a935f6f, type: 2}
+    season: {fileID: 11400000, guid: 93589a3cd6b0b7449aaa8bc25ca774e1, type: 2}
+  - everyday: {fileID: 11400000, guid: ef867bf4aae0d3b468b1ba19ae323de3, type: 2}
+    season: {fileID: 11400000, guid: 62e61239336888649b48d48fce53140a, type: 2}
+  - everyday: {fileID: 11400000, guid: 5b4a098f98759e64cb5b198bb82e0ff8, type: 2}
+    season: {fileID: 11400000, guid: 2134b88e525e78f4fa61fd2617c516aa, type: 2}
+  - everyday: {fileID: 11400000, guid: 08c92ef42505e22469118ed22a2f2761, type: 2}
+    season: {fileID: 11400000, guid: e807636461fc0dd49a7cd9fe340c4fcd, type: 2}
+  - everyday: {fileID: 11400000, guid: 31b40018f43fd814183d717b13d125b3, type: 2}
+    season: {fileID: 11400000, guid: 11d7d3b0b50353244aaad8b00e259eb1, type: 2}
+  beeSwarm: {fileID: 11400000, guid: 0fc0a20c19ebe2b4ebde74623e687729, type: 2}
+  rooftop: {fileID: 11400000, guid: 35ae3e65f2d17e44c8acd6a7168359a9, type: 2}
+  lastBoss: {fileID: 11400000, guid: 3c3aebb3b45afad4c9349b79b23abbd3, type: 2}
+  backRoad: {fileID: 11400000, guid: 86c62a42269d92849a55ee75a6844fef, type: 2}
+  winterGames: {fileID: 11400000, guid: 16b997a360027fa4a8893ca7302d0a4d, type: 2}

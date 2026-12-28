@@ -1,5 +1,9 @@
 # 429R
 
+## Plans
+
+Start with [plan/README.md](plan/README.md) for project handoffs. Keep new standalone plans and their references under `plan/` and update the relevant index. Continue maintaining existing story and progress notes in their original locations.
+
 ## Story
 
 Before changing 429's story, GAMESTAGES, characters, themes, saves, environment art, tips, rewards or trailer, read `docs/429-Story.md`.

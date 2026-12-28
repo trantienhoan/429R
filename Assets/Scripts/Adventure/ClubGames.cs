@@ -218,6 +218,7 @@ namespace Game.Adventure
             hurts = Set.hurts,
             levelHurts = Set.levelHurts,
             powerHurts = Set.powerHurts,
+            tougher = Set.arenaTougher,
         };
 
         public override int Score => Round != null ? Mathf.CeilToInt(Round.Active) : 0;

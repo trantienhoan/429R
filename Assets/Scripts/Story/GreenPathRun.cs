@@ -33,7 +33,11 @@ namespace Game.Story
         public static GreenPathRun Current { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Current = null;
+        private static void ResetStatics()
+        {
+            Current = null;
+            lastWay = Vector3.zero;
+        }
 
         /// <summary>The teleport is over (the player is in the middle, the light coming back).</summary>
         public bool Done { get; private set; }
@@ -79,19 +83,24 @@ namespace Game.Story
         private GreenPath path;
         private GreenHallway hall;
         private TeleportTube tube;
+        private GreenPathClouds clouds;
         private XROrigin origin;
         private HeadsetFade fader;
         private Color fadeColourWas;
         private float showAt, offSince = -1f, nextCheck, releasedAt, offHallSince = -1f;
         // The random way out: its doorway's name on the rooftop (Start Exits), and whether the purple hole was seen.
         private string exitKey;
+        private float exitWalls = 1.5f;
         private float begunAt;
         private bool holeSeen;
         private struct Exit
         {
             public Vector3 spot, way;
             public string key;
+            public float walls;
         }
+        // The way the last one went: the next one goes another way when it can.
+        private static Vector3 lastWay;
         private readonly List<Exit> exits = new List<Exit>();
         private static readonly float[] LookOffsets = { 0f, -1.5f, 1.5f, -3f, 3f, -4.5f, 4.5f };
 
@@ -155,6 +164,7 @@ namespace Game.Story
             if (path != null) path.Leave(0.5f);
             if (hall != null) hall.Leave(0.3f);
             if (tube != null) tube.End(0.3f);
+            if (clouds != null) clouds.End();
             // The walk's dark or the teleport's: back to the light.
             GreenPathDarkness.End(0.4f);
             ShowWorld();
@@ -357,6 +367,8 @@ namespace Game.Story
                 GreenPathDarkness.Keep(hall.transform);
                 path.PlaceZoneAt(hall.PointAt(hall.Length - GreenHallway.PortalBack));
                 path.ZoneHeld = true;
+                clouds = GreenPathClouds.Make(transform, hall, settings.Clouds, settings.CloudsLeft);
+                CloudFishing.Begin(this);
             }
             else path.PlaceZoneAt(path.End);
         }
@@ -390,6 +402,7 @@ namespace Game.Story
             LandedAt = LandingSpot();
             // The world back while the view is out (the next room is ready by now).
             ShowWorld();
+            if (clouds != null) clouds.End();
             MovePlayer(LandedAt);
             PlayAt(settings.JumpSound, settings.JumpVolume, origin.Camera.transform.position);
             if (path != null) path.Leave(0.6f);
@@ -446,7 +459,7 @@ namespace Game.Story
                 {
                     if (e == null) continue;
                     var way = new Vector3(e.outward.x, 0f, e.outward.z);
-                    if (way.sqrMagnitude > 0.01f) exits.Add(new Exit { spot = e.spot, way = way.normalized, key = e.name });
+                    if (way.sqrMagnitude > 0.01f) exits.Add(new Exit { spot = e.spot, way = way.normalized, key = e.name, walls = Mathf.Max(0.5f, e.walls) });
                 }
             }
             else LookOut(feet.y);
@@ -455,15 +468,20 @@ namespace Game.Story
                 int j = Random.Range(0, i + 1);
                 (exits[i], exits[j]) = (exits[j], exits[i]);
             }
-            for (int pass = 0; pass < 2; pass++)
+            // (User 2026-12-25: "make the green path not only go south, make it can go to more direction": first one that goes
+            // another way than the last one did.)
+            for (int pass = 0; pass < 3; pass++)
             {
                 foreach (var e in exits)
                 {
-                    if (pass == 0 && Flat(e.spot - feet) < settings.MinExitDistance) continue;
-                    if (!HallwayClear(e.spot, e.way)) continue;
+                    if (pass < 2 && Flat(e.spot - feet) < settings.MinExitDistance) continue;
+                    if (pass == 0 && Vector3.Dot(e.way, lastWay) > 0.9f) continue;
+                    if (!HallwayClear(e.spot, e.way, e.walls)) continue;
+                    lastWay = e.way;
                     goal = e.spot;
                     outwardHint = e.way;
                     exitKey = e.key;
+                    exitWalls = e.walls;
                     PickedExit = !string.IsNullOrEmpty(e.key) ? e.key : e.spot.ToString("F1") + " " + e.way.ToString("F0");
                     return;
                 }
@@ -482,7 +500,11 @@ namespace Game.Story
                 {
                     var start = new Vector3(centre.x, floorY, centre.z) + across * o;
                     if (!FloorAt(start, floorY)) continue;
-                    if (Edge(start, way, floorY, out var spot)) exits.Add(new Exit { spot = spot, way = way });
+                    if (!Edge(start, way, floorY, out var spot)) continue;
+                    // (Not along the room's very corner, half the hallway past the side wall.)
+                    var beside = spot - way * 1.2f;
+                    if (!FloorAt(beside + across * 0.9f, floorY) || !FloorAt(beside - across * 0.9f, floorY)) continue;
+                    exits.Add(new Exit { spot = spot, way = way, walls = 1.5f });
                 }
             }
         }
@@ -536,9 +558,9 @@ namespace Game.Story
         }
 
         // Nothing solid where the hallway would run (from just past the wall out to its far end).
-        private bool HallwayClear(Vector3 spot, Vector3 way)
+        private bool HallwayClear(Vector3 spot, Vector3 way, float walls)
         {
-            var from = spot + way * 1.5f + Vector3.up * 1.1f;
+            var from = spot + way * walls + Vector3.up * 1.1f;
             var half = new Vector3(0.75f, 0.75f, 0.05f);
             foreach (var hit in Physics.BoxCastAll(from, half, way, Quaternion.LookRotation(way, Vector3.up), settings.HallwayMax + 1f,
                          ~(1 << 2), QueryTriggerInteraction.Ignore))
@@ -570,7 +592,10 @@ namespace Game.Story
         {
             var across = new Vector3(Mathf.Abs(outward.z), 0f, Mathf.Abs(outward.x));
             var size = new Vector3(Mathf.Abs(outward.x) * 1.2f + across.x * 1.2f, 2f, Mathf.Abs(outward.z) * 1.2f + across.z * 1.2f);
-            var doorway = new Bounds(door + Vector3.up * 1.2f, size);
+            // (Deeper where the walls are: a rooftop corner.)
+            float deep = Mathf.Max(0f, exitWalls - 1.5f);
+            size += new Vector3(Mathf.Abs(outward.x), 0f, Mathf.Abs(outward.z)) * deep;
+            var doorway = new Bounds(door + Vector3.up * 1.2f + outward * (deep * 0.5f), size);
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
                 if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
@@ -578,6 +603,7 @@ namespace Game.Story
                 if (!r.bounds.Intersects(doorway)) continue;
                 // A model with a cut copy (the rooftop's walls, its battlements): the copy goes in, the wall's colliders off.
                 if (Swap(r, doorway)) continue;
+                if (Decor(r, doorway)) continue;
                 var piece = WallPiece(r.transform);
                 if (piece == null || opened.Exists(p => p.transform == piece)) continue;
                 float depth = Height(piece) + 0.1f;
@@ -613,10 +639,34 @@ namespace Game.Story
             return true;
         }
 
+        // What stands on the start rooftop's corners (candy canes, the small tree, gifts, pebbles) is out of sight while the
+        // hallway goes out there.
+        private bool Decor(Renderer r, Bounds doorway)
+        {
+            if (string.IsNullOrEmpty(exitKey)) return false;
+            Transform decor = null;
+            for (var p = r.transform; p != null && decor == null; p = p.parent)
+                if (p.name.StartsWith("Xmas_") && !p.name.StartsWith("Xmas_Snow") || p.name.Contains("_Pebble.")) decor = p;
+            if (decor == null) return false;
+            r.enabled = false;
+            hidden.Add(r);
+            foreach (var c in decor.GetComponentsInChildren<Collider>())
+            {
+                if (c.isTrigger || !c.enabled || !c.bounds.Intersects(doorway)) continue;
+                c.enabled = false;
+                shut.Add(c);
+            }
+            return true;
+        }
+
         private void ShutColliders(Renderer r, Bounds doorway)
         {
-            foreach (var c in r.GetComponentsInChildren<Collider>())
+            // (The start rooftop's low walls are one skinned model: their boxes are on its bones.)
+            var skin = r as SkinnedMeshRenderer;
+            bool bones = skin != null && skin.rootBone != null;
+            foreach (var c in (bones ? skin.rootBone : r.transform).GetComponentsInChildren<Collider>())
             {
+                if (bones && !c.name.StartsWith("Bone.")) continue;
                 if (c.isTrigger || !c.enabled || !c.bounds.Intersects(doorway)) continue;
                 // A long wall (a side wall of the rooftop's south arm, 28 m) only opens where the doorway is: its box is
                 // split in two round it, so the rest of the wall still stands.
@@ -640,7 +690,7 @@ namespace Game.Story
             {
                 var dir = i == 0 ? t.right : i == 1 ? t.up : t.forward;
                 float along = Mathf.Abs(Vector3.Dot(dir, across));
-                if (along > 0.9f && wall.size[i] * t.lossyScale[i] > 4f && along > best)
+                if (along > 0.6f && wall.size[i] * Mathf.Abs(t.lossyScale[i]) > 4f && along > best)
                 {
                     best = along;
                     axis = i;
@@ -649,7 +699,8 @@ namespace Game.Story
             if (axis < 0) return false;
             float scale = Mathf.Max(0.0001f, Mathf.Abs(t.lossyScale[axis]));
             float door = t.InverseTransformPoint(doorway.center)[axis];
-            float gap = SplitHalfGap / scale;
+            // (A way out at 45 degrees takes more of a wall.)
+            float gap = SplitHalfGap / best / scale;
             float min = wall.center[axis] - wall.size[axis] * 0.5f, max = wall.center[axis] + wall.size[axis] * 0.5f;
             float aMax = Mathf.Clamp(door - gap, min, max), bMin = Mathf.Clamp(door + gap, min, max);
             var oldCenter = wall.center;

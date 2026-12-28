@@ -2513,7 +2513,8 @@ namespace Game.Bonus
                 noticed[fist] = Time.time + 0.5f;
                 Remember(fist);
                 int r = round - 1;
-                if (trap || Time.time < baitUntil)
+                bool again = !trap && Time.time >= baitUntil && ReadsRepeat(fist);
+                if (trap || again || Time.time < baitUntil)
                 {
                     // Sprung: dodged (or pulled back from) for sure, and it counters.
                     if (trap)
@@ -2523,7 +2524,7 @@ namespace Game.Bonus
                         mode = Mode.Guard;
                         modeUntil = 0f;
                     }
-                    else Baited++;
+                    else if (!again) Baited++;
                     baitUntil = 0f;
                     if (Random.value < Pick(style.pullChance, r, 0f) * 2f) PullBack(fist);
                     else Dodge(knuckles, face, v, fist);
@@ -2601,7 +2602,7 @@ namespace Game.Bonus
             way = way.sqrMagnitude > 0.0001f ? way.normalized : transform.forward;
             var at = face + way * ((headRadius + gloveRadius * 0.85f) * scale);
             g.blockLocal = transform.InverseTransformPoint(at);
-            g.blockUntil = Time.time + blockSeconds;
+            g.blockUntil = Mathf.Max(g.blockUntil, Time.time + blockSeconds);
             ItsBlocks++;
             return true;
         }
@@ -2787,7 +2788,7 @@ namespace Game.Bonus
                 return;
             }
             // (A shell held up: it feints sooner, to work it open; 2026-12-16.)
-            nextFeintAt = Time.time + Every(style.feintEvery) * (GuardShield.Up ? style.shellFeints : 1f);
+            nextFeintAt = Time.time + Every(style.feintEvery) * (GuardShield.Up ? style.shellFeints : 1f) * FeintTimes;
             if (e == null || Time.time > nextActionAt - 0.4f) return;
             var g = gloves[Random.Range(0, 2)];
             if (g == null || g.free || g.broken) return;
@@ -3844,9 +3845,8 @@ namespace Game.Bonus
                     }
                     // (Winded, a head hit is a plain one once the opening it was in is over: its rest is the player's
                     // breather, not a jackpot. Caught stepping in to punch: a counter.)
-                    bool counter = mode == Mode.Open || mode == Mode.Taunt || mode == Mode.WindUp || mode == Mode.Throw ||
-                                   mode == Mode.Recover || stepping ||
-                                   (mode == Mode.LowGuard && (!winded || Time.time < counterUntil));
+                    // (The Living Room bonus's Expert: only his wind-up, his punch, or right after a parry. See .LivingRoom.)
+                    bool counter = CounterNow();
                     KnockHead(direction, at, s, scoring && counter ? counterHarder : 1f);
                     HeadPunched?.Invoke(new HeadPunch(direction, at, s, scoring && counter));
                     if (hit.jiggle != null) hit.jiggle.Hit(Mathf.Lerp(1f, 1.8f, s), by);
@@ -3900,6 +3900,7 @@ namespace Game.Bonus
                     daze += (counter ? 2f : 1f) * Mathf.Lerp(0.8f, 1.4f, s);
                     // It hits back sooner after a clean one.
                     if (mode == Mode.Guard) nextActionAt = Mathf.Min(nextActionAt, Time.time + 0.6f);
+                    MaybeCloseUp();
                     break;
                 }
                 case Part.Body:

@@ -147,10 +147,12 @@ namespace Game.Story
                     if (r != null) r.enabled = true;
                     flames.RemoveAt(i);
                 }
-                var go = new GameObject("Story_Fairy_Light");
+                // (Back in the dark after a side game she still has it: one more each time would push out the other lights.)
+                var had = fairy.transform.Find("Story_Fairy_Light");
+                var go = had != null ? had.gameObject : new GameObject("Story_Fairy_Light");
                 go.transform.SetParent(fairy.transform, false);
                 go.transform.localPosition = Vector3.up * 0.15f;
-                fairyLight = go.AddComponent<Light>();
+                if (!go.TryGetComponent(out fairyLight)) fairyLight = go.AddComponent<Light>();
                 fairyLight.type = LightType.Point;
                 fairyLight.color = settings.FairyColour;
                 fairyLight.range = settings.FairyRange;

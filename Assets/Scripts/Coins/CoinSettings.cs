@@ -17,8 +17,8 @@ namespace Game.Coins
         [Header("Switches")]
         [Tooltip("Off: nothing is paid and no receipt shows. The coins already earned stay in their files.")]
         public bool pay = true;
-        public bool payArchery = true, payHammer = true, payArena = true, payClub = true, payValley = true, payBowling = true, payRoad = true;
-        [Tooltip("The first paid finish of each game, once in each save slot (seven games: 21 at most).")]
+        public bool payArchery = true, payHammer = true, payArena = true, payClub = true, payValley = true, payBowling = true, payRoad = true, payArsenal = true;
+        [Tooltip("The first paid finish of each game, once in each save slot (eight games: 24 at most).")]
         [Min(0)] public int firstWin = 3;
 
         [Header("Gate 1: valid targets for bronze, silver, gold, and what they pay")]
@@ -26,6 +26,8 @@ namespace Game.Coins
         public Vector3Int bowPays = new(4, 5, 6);
         public Vector3Int hammerMarks = new(3, 7, 11);
         public Vector3Int hammerPays = new(4, 5, 6);
+        public Vector3Int arsenalMarks = new(10, 20, 32);
+        public Vector3Int arsenalPays = new(4, 5, 6);
 
         [Header("Gate 2: Easy, Hard, Expert")]
         [Tooltip("Boxing Arena won.")]
@@ -66,6 +68,31 @@ namespace Game.Coins
         [Min(0)] public int furtherPays = 5;
         [Min(1)] public int furtherMetres = 500;
 
+        [Serializable]
+        public class EnduranceRules
+        {
+            [Tooltip("Off: no metres are counted, nobody walks faster and the results say nothing about it. What was earned stays " +
+                     "in the files and comes back with the switch. It doesn't depend on Pay Road.")]
+            public bool on = true;
+            [Tooltip("Active metres for one level (all finished runs together, the same metres the coins go by).")]
+            [Min(1)] public int metresEach = 1000;
+            [Tooltip("The most levels. Metres after them are still counted.")]
+            [Min(0)] public int levels = 25;
+            [Tooltip("What a level adds to the walking speed, as a share of the normal one (0.01 = 1%).")]
+            [Range(0f, 0.02f)] public float speedEach = 0.01f;
+            [Tooltip("More Clover Coins for every full Metres Each after the last level. Off for the first balance test.")]
+            public bool coinsPastTheTop;
+            [Min(0)] public int coinsEach = 1;
+            [Tooltip("The winged boot on the run's results.")]
+            public Sprite icon;
+            [Tooltip("A new level, quietly.")]
+            public AudioClip sound;
+            [Range(0f, 1f)] public float volume = 0.3f;
+        }
+
+        [Header("Knight's Endurance: a little faster for good, by metres on the Back Road")]
+        public EnduranceRules endurance = new();
+
         [Header("The receipt")]
         [Tooltip("The coin on the receipt, the cards and the wrist.")]
         public Sprite icon;
@@ -94,6 +121,7 @@ namespace Game.Coins
             CoinGame.Valley => payValley,
             CoinGame.Bowling => payBowling,
             CoinGame.Road => payRoad,
+            CoinGame.Arsenal => payArsenal,
             _ => false,
         };
 

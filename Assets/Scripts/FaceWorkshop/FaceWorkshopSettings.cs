@@ -90,9 +90,15 @@ namespace Game.FaceWorkshop
         public Bonus.PumpkinBoxer boxer;
         [Tooltip("The same one, but a snowman also while the game is on Halloween (made by Set Up; a variant, so it follows the campaign's tuning).")]
         public Bonus.PumpkinBoxer boxerAnyTheme;
-        [Min(5f)] public float roundSeconds = 28f;
-        [Tooltip("This many knockdowns = K.O. (0 = only the clock).")]
+        [Tooltip("The round's clock, in seconds (user 2026-12-27: 28 was over before it was felt).")]
+        [Min(5f)] public float roundSeconds = 90f;
+        [Tooltip("This many knockdowns = K.O. (0 = only the clock). After each he comes back quicker and trickier.")]
         [Min(0)] public int koKnockdowns = 3;
+        [Tooltip("Times the punches it takes to knock him down, on top of what Easy, Hard and Expert already add (1 = as in the sparring rounds).")]
+        [Range(0.5f, 4f)] public float tougher = 1.7f;
+        [Tooltip("His punches that land take health, this many times the living room sparring's (0 = none). Never below 1, and " +
+                 "it all comes back after the fight.")]
+        [Range(0f, 2f)] public float punchesHurt = 1f;
         [Tooltip("The bell rings by itself after this long.")]
         [Min(1f)] public float startAfter = 8f;
         [Tooltip("Small, Normal, Big: times the size he'd have for this player.")]
@@ -106,7 +112,7 @@ namespace Game.FaceWorkshop
         [Tooltip("A warm lamp over the ring, without shadows (0 = none).")]
         [Range(0f, 6f)] public float fightLight = 2f;
         [Tooltip("His name and the clock float this far above his head, in metres.")]
-        [Range(0f, 1f)] public float boardAbove = 0.22f;
+        [Range(0f, 1f)] public float boardAbove = 0.34f;
         public GameObject ring;
         public GameObject puff;
         [Min(0f)] public float puffSize = 1f;

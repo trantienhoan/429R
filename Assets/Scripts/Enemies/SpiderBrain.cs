@@ -1531,7 +1531,7 @@ namespace Game.Enemies
         private string Look(string ground, string flying) => grounded && HasAnimationQuiet(ground) ? ground : flying;
         private string IdleLook => Look(groundIdleAnimation, idleAnimation);
         private string WalkLook => Look(groundWalkAnimation, walkAnimation);
-        private string RunLook => Look(groundRunAnimation, runAnimation);
+        private string RunLook => IsLimping ? limpAnimation : Look(groundRunAnimation, runAnimation);
         private string AlertLook => Look(groundAlertAnimation, alertAnimation);
         private string HitLook => Look(groundHitAnimation, hitAnimation);
 
@@ -1761,6 +1761,8 @@ namespace Game.Enemies
                 if (health != null) health.Value = startHealth = anomalyHealth;
                 if (hits != null) hits.Toughness = 1f;
             }
+            // After a win: this run's Defence level (429-Defence-Rebalance, 2026-12-27).
+            StartDefence();
             // Now and then picked to molt into a rare one (Rare Bugs, user 2026-12-17).
             RollRare();
             if (Aggressive)
@@ -1770,6 +1772,12 @@ namespace Game.Enemies
                 agent.avoidancePriority = 5;
             }
 
+            // Out of a spider barrel: it sits dizzy where the barrel broke.
+            if (barrelDizzy)
+            {
+                SitDizzy();
+                return;
+            }
             if (StartAppearing()) return;
             if (noticeOnSpawn && !Holding) Notice(true);
             else Enter(State.Idle, Random.Range(0.5f, 2f));
@@ -1778,6 +1786,7 @@ namespace Game.Enemies
         private void OnEnable()
         {
             spiders.Add(this);
+            ForgetBarrel();
             // A new spawn (or one back from a pool) starts with no stop and no guard.
             if (CapsStun)
             {
@@ -1790,6 +1799,7 @@ namespace Game.Enemies
 
         private void OnDisable()
         {
+            EndDizzy();
             spiders.Remove(this);
             if (clinger == this) clinger = null;
             LeaveTrick();
@@ -1917,6 +1927,8 @@ namespace Game.Enemies
                     return;
                 }
             }
+
+            if (StaysDizzy()) return;
 
             // Its wait is over: now it comes.
             if (holdUntil > 0f && Time.time >= holdUntil)
@@ -2336,6 +2348,8 @@ namespace Game.Enemies
             {
                 // A barrel bee first gets in place for its dive.
                 if (DoLineUp()) return;
+                // After a win: round by the side first.
+                if (TryStartLane(distance) || DoLane()) return;
                 if (distance <= WindUpDistance())
                 {
                     // A flier first comes down to the player's chest.
@@ -2346,6 +2360,7 @@ namespace Game.Enemies
                         Play(RunLook);
                         return;
                     }
+                    if (MarksItsRun()) return;
                     StartPrepare();
                     return;
                 }
@@ -2520,6 +2535,7 @@ namespace Game.Enemies
                 Enter(State.Chase, 0f);
                 return;
             }
+            if (WaitsForGap(move.hitFrom)) return;
 
             Enter(State.Attack, move.duration);
             attackStart = Time.time;
@@ -2640,7 +2656,7 @@ namespace Game.Enemies
             }
             // A mini boss (Aggressive Boss) never runs off after a leap: it backs off a step and comes again.
             if (move.runAwayAfter && !Aggressive) StartRunAway();
-            else StartRetreat(retreatDistance * Rest, 0.6f * Rest);
+            else StartRetreat(retreatDistance * Rest * BackOff, 0.6f * Rest * BackOff);
         }
 
         // Through Player: from the face on past the player, landing Through Distance behind where its shove sends them
@@ -2716,7 +2732,7 @@ namespace Game.Enemies
             missFlying = false;
             leapLift = 0f;
             GiveUpTurn();
-            nextAttack = Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Rest;
+            nextAttack = Time.time + RestAfterAttack();
             if (move != null && move.runAwayAfter && !Aggressive) StartRunAway();
             else Enter(State.Chase, 0f);
         }
@@ -2725,7 +2741,7 @@ namespace Game.Enemies
         private void TurnRound()
         {
             GiveUpTurn();
-            nextAttack = Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Rest;
+            nextAttack = Time.time + RestAfterAttack();
             Stop();
             Enter(State.Notice, 0.35f);
         }
@@ -2989,7 +3005,7 @@ namespace Game.Enemies
             }
             LeaveFace();
             GiveUpTurn();
-            nextAttack = Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Rest;
+            nextAttack = Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Recovery;
             Enter(State.Flinch, clingStunSeconds);
             Stop();
             Play(HitLook, true);
@@ -3230,6 +3246,7 @@ namespace Game.Enemies
 
         private void StartRetreat(float distance, float seconds)
         {
+            AttackOver();
             // Walking back is slower than running back, so it gets the time to cover the distance.
             bool walkBack = HasAnimationQuiet(walkBackAnimation);
             float speed = walkBack ? walkBackSpeed * Pace : RunSpeed * 0.8f;
@@ -3265,7 +3282,7 @@ namespace Game.Enemies
                 return;
             }
             GiveUpTurn();
-            nextAttack = Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Rest;
+            nextAttack = Time.time + RestAfterAttack();
             Enter(State.Circle, 0f);
         }
 
@@ -3426,11 +3443,12 @@ namespace Game.Enemies
         {
             if (special == SpecialMove.None || special == SpecialMove.TickingBomb || GoesForObject || anomaly || IsFlying ||
                 health == null) return false;
-            if (health.Value / startHealth > specialBelowHealth || Time.time < nextSpecial) return false;
+            if (health.Value / startHealth > SpecialMark || Time.time < nextSpecial) return false;
             if (special == SpecialMove.GiantWeb && webBall == null) return false;
 
             GiveUpTurn();
             StopShooting();
+            SpecialStarted();
             specialPhase = SpecialPhase.GetAway;
             Enter(State.Special, 4f);
             GoTo(SpecialSpot(), RunSpeed * 1.2f, true);
@@ -3667,8 +3685,9 @@ namespace Game.Enemies
         private void EndSpecial()
         {
             if (animator != null) animator.speed = 1f;
-            nextSpecial = Time.time + Random.Range(specialCooldown.x, Mathf.Max(specialCooldown.x, specialCooldown.y));
-            nextAttack = Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Rest;
+            nextSpecial = Time.time + Random.Range(specialCooldown.x, Mathf.Max(specialCooldown.x, specialCooldown.y)) / Often;
+            // (After a win its charge is one of the two attacks on end, its web isn't: nothing comes right after that.)
+            nextAttack = Time.time + (special == SpecialMove.BullCharge ? RestAfterAttack() : Random.Range(attackCooldown.x, attackCooldown.y) * Recovery);
             Enter(State.Chase, 0f);
         }
 
@@ -3793,7 +3812,7 @@ namespace Game.Enemies
             SendToOwnFsms("BombBlast");
 
             if (bombKillsItself) health.Value = 0f;
-            else nextSpecial = Time.time + Random.Range(specialCooldown.x, Mathf.Max(specialCooldown.x, specialCooldown.y));
+            else nextSpecial = Time.time + Random.Range(specialCooldown.x, Mathf.Max(specialCooldown.x, specialCooldown.y)) / Often;
         }
 
         // The player's body (a standing line from their feet to their head) within Bomb Radius.
@@ -3891,11 +3910,15 @@ namespace Game.Enemies
                 DamageVignette.HitFrom(point);
                 if (landed)
                 {
-                    PlayerDamageShare.Next(kamikazeShare);
+                    PlayerDamageShare.Next(kamikazeShare * defenceHurt, defenceHurt);
                     SendToPlayer(kamikazeEvent);
                     if (kamikazeShove.x > 0f || kamikazeShove.y > 0f) PlayerLaunch.Launch(point, kamikazeShove.x, kamikazeShove.y, false);
                 }
-                else SendToPlayer(kamikazeNearEvent);
+                else
+                {
+                    if (!Mathf.Approximately(defenceHurt, 1f)) PlayerDamageShare.Next(defenceHurt, defenceHurt);
+                    SendToPlayer(kamikazeNearEvent);
+                }
                 if (kamikazePoisonPerSecond > 0f && kamikazePoisonSeconds > 0f) PlayerPoison.Add(kamikazePoisonPerSecond, kamikazePoisonSeconds);
             }
             SendToOwnFsms("KamikazeBlast");
@@ -3914,6 +3937,7 @@ namespace Game.Enemies
         // A small chance (Anomaly Chance; 0.003 = about 1 in 333) for each bug that goes for the player; never a boss.
         private bool RollAnomaly()
         {
+            if (makingBarrelSpider) return false;
             if (size == SizeClass.Boss || target != TargetKind.Player) return false;
             if (ForceNextAnomaly)
             {
@@ -4569,7 +4593,7 @@ namespace Game.Enemies
             // wait again: a dodge or a hit while it's up keeps the dive it was waiting for, or throws every ~10 s would
             // keep it from ever coming down (review, 2026-11-10).
             if (!(StaysHigh && !dived && nextAttack > Time.time))
-                nextAttack = Time.time + Random.Range(highWait.x, Mathf.Max(highWait.x, highWait.y)) *
+                nextAttack = Time.time + Random.Range(highWait.x, Mathf.Max(highWait.x, highWait.y)) / Often *
                              (bossMinion && !StaysHigh ? BossMinionRest : Aggressive && !StaysHigh ? 0.5f : 1f);
             // Called into a boss's rush: it comes down with the others.
             if (rushHoldUntil > Time.time) nextAttack = rushHoldUntil + Random.Range(0f, 0.2f);
@@ -4716,7 +4740,7 @@ namespace Game.Enemies
             // About one attack in Kamikaze Chance is its suicide dive instead of a sting.
             else if (KamikazeMode && (gang == null || MayKamikaze) && (ForceKamikaze || Random.value < kamikazeChance))
             {
-                nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y));
+                nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y)) / Often;
                 StartKamikaze();
                 return true;
             }
@@ -4774,6 +4798,7 @@ namespace Game.Enemies
                 if (posedOnFace || clinger == this) LeaveFace();
                 ShowLeap();
             }
+            if (barrelDizzy) SwayDizzy();
             RareLateUpdate();
             if (roach != null) TrickLateUpdate();
             if (gang != null) GangLateUpdate();
@@ -4889,7 +4914,8 @@ namespace Game.Enemies
             if (gang != null && !webLaunched) LeavePair();
             isShooting = false;
             webShootersNow = Mathf.Max(0, webShootersNow - 1);
-            nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y));
+            webFirstUntil = -1f;
+            nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y)) / Often;
         }
 
         // ---- Dodging ----
@@ -5297,6 +5323,12 @@ namespace Game.Enemies
 
             if (hitEffect != null) hitEffect.SetActive(true);
             PlayOne(hitSounds, true);
+            // Dizzy out of its barrel: it shows, and it sits there as long as before.
+            if (barrelDizzy)
+            {
+                HitWhileDizzy();
+                return;
+            }
             // Hit while it held off: it comes now.
             holdUntil = 0f;
             if (!noticed) Notice(true);
@@ -5359,7 +5391,7 @@ namespace Game.Enemies
                 if (!RareHoldsOn) LetGo(true);
                 return;
             }
-            if (enemy == null || enemy.gameObject != gameObject || state == State.Dead || weakFlinchSeconds <= 0f) return;
+            if (enemy == null || enemy.gameObject != gameObject || state == State.Dead || weakFlinchSeconds <= 0f || barrelDizzy) return;
             if (Time.time < nextWeakFlinch) return;
             nextWeakFlinch = Time.time + Mathf.Max(0.5f, weakFlinchSeconds * 2f);
 
@@ -5424,6 +5456,7 @@ namespace Game.Enemies
                 StopBomb();
                 SendToOwnFsms("BombDefused");
             }
+            EndDizzy();
             state = State.Dead;
             DiedInTrick(flattened);
             GiveUpTurn();
@@ -5462,8 +5495,8 @@ namespace Game.Enemies
             hurtPlayer = true;
             var settings = chaos ? MiniBossChaos.Settings : null;
             if (settings != null) share *= settings.DamageTimes;
-            share *= RareDamageTimes;
-            if (!Mathf.Approximately(share, 1f)) PlayerDamageShare.Next(share);
+            share *= RareDamageTimes * defenceHurt;
+            if (!Mathf.Approximately(share, 1f)) PlayerDamageShare.Next(share, defenceHurt);
         }
 
         /// <summary>Its web ball or sting hit the player (Web Ball tells its shooter).</summary>
@@ -5601,7 +5634,7 @@ namespace Game.Enemies
         private bool TryTakeTurn()
         {
             if (hasTurn) return true;
-            if (Time.time < nextAttack) return false;
+            if (Time.time < nextAttack || HoldsForWeb) return false;
             // Hanging for a boss's rush: everyone comes down together when it's over.
             if (Time.time < rushHoldUntil) return false;
             // A flier (with or without its wings) doesn't wait for a turn, and doesn't take one from the walkers. Nor does a
@@ -5618,13 +5651,15 @@ namespace Game.Enemies
                 return true;
             }
             // Brave in numbers: no queue, everyone may come.
-            if (Brave)
+            if (Brave && !coordinated)
             {
                 hasTurn = true;
                 turnCounted = false;
                 return true;
             }
-            if (attackersNow >= maxAttackers) return false;
+            // (After a win: at a player stuck in a web one at a time, and one of a planned move with one other at most.)
+            int most = tactic > 0 && Game.Locomotion.PlayerWeb.Locked ? 1 : coordinated ? 2 : maxAttackers;
+            if (attackersNow >= Mathf.Min(most, maxAttackers)) return false;
             hasTurn = true;
             turnCounted = true;
             attackersNow++;
@@ -5636,6 +5671,7 @@ namespace Game.Enemies
             // A kamikaze dive given up (a hit, lost wings, calming down, losing its nerve, dying) is over without a blast.
             EndKamikaze();
             if (gang != null) LeaveDive();
+            if (hasTurn) LeavePlans();
             if (!hasTurn) return;
             hasTurn = false;
             if (turnCounted) attackersNow = Mathf.Max(0, attackersNow - 1);
@@ -5908,7 +5944,7 @@ namespace Game.Enemies
 
         private void GoTo(Vector3 point, float speed, bool turnToPath)
         {
-            agent.speed = speed * moveSpeedScale;
+            agent.speed = wantedSpeed = speed * moveSpeedScale;
             agent.updateRotation = turnToPath;
             agent.isStopped = false;
             agent.SetDestination(point);
@@ -5973,6 +6009,11 @@ namespace Game.Enemies
         private void SetLegs()
         {
             if (animator == null) return;
+            if (playing == limpAnimation && !string.IsNullOrEmpty(playing))
+            {
+                LimpAlong();
+                return;
+            }
             float speed = agent.velocity.magnitude;
             if (!string.IsNullOrEmpty(walkBackAnimation) && playing == walkBackAnimation)
                 animator.speed = Mathf.Clamp(speed / (walkBackAnimationSpeed * Size()), legSpeedRange.x, legSpeedRange.y);
@@ -6045,7 +6086,9 @@ namespace Game.Enemies
             {
                 if (!child.gameObject.activeSelf && child.GetComponentInChildren<Renderer>(true) != null) hidden.Add(child.gameObject);
             }
-            if (hidden.Count > 0) hidden[Random.Range(0, hidden.Count)].SetActive(true);
+            // (Out of a spider barrel: the look that showed under it.)
+            var wanted = makingBarrelSpider ? hidden.Find(h => h.name == barrelLook) : null;
+            if (hidden.Count > 0) (wanted != null ? wanted : hidden[Random.Range(0, hidden.Count)]).SetActive(true);
             transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
         }
 

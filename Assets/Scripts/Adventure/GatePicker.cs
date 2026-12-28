@@ -81,6 +81,8 @@ namespace Game.Adventure
         {
             var games = AdventureSettings.I.gates.For(gate).ToList();
             string why = FreePlay.WhyNot();
+            // (Its two games are there to win it with.)
+            bool seal = gate == 1 && games.Count > 1 && Arsenal.Sealed;
             var choices = games.Select(a =>
             {
                 string best = FreePlayBests.BestLine(a);
@@ -93,7 +95,8 @@ namespace Game.Adventure
                 if (id == "no") Forget();
                 else Start(games.Find(a => a.id == id));
                 return true;
-            });
+            }, strip: seal ? ArsenalCrest.High : 0f, low: true);
+            if (seal) ArsenalCrest.Put(board);
             // (A dark weapon on a dark card: lit by its own colours.)
             Light(board);
             if (games.Count == 0) return;

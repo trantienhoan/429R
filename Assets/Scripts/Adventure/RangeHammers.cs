@@ -17,7 +17,9 @@ namespace Game.Adventure
     /// - The one in the hand is a real XR thing picked up in the usual way, but it has no collider, no FSM and no health: nothing
     ///   else can take it, wear it or keep it. One for each hand, for good; it's only ever hidden.
     /// - The ones in the air are looks moved here (no bodies): they break one piece of cover and go on, and are spent on the
-    ///   first slime, the floor, a second piece or the field's edge. The oldest goes first when they run out.
+    ///   first slime, the floor, a second piece or the field's edge. A spent one hits nothing more, but it bounces off, falls and
+    ///   lies in the snow till it's gone (user 2026-12-26: "the hammer should fly out and gone after few seconds (7 seconds)").
+    ///   The oldest goes first when they run out.
     /// - The throw is worked out here on purpose, not by Throw Assist: the game's own throwing help and the Throw Power upgrade
     ///   stay out of it, so everyone's score is worth the same.
     /// - While it's on, a hand is never a fist, a finger light, a beam or half a shield; all of it is back when it stops.
@@ -28,7 +30,12 @@ namespace Game.Adventure
         public class Thrown
         {
             public Transform look;
+            public Renderer[] parts;
+            /// <summary>It can still hit something.</summary>
             public bool on;
+            /// <summary>It's there to be seen: flying, falling or lying.</summary>
+            public bool shown;
+            public bool lies;
             public Vector3 at, speed;
             public Vector3 axis;
             public float spin, since;
@@ -75,6 +82,16 @@ namespace Game.Adventure
                 return n;
             }
         }
+        /// <summary>Thrown ones to be seen: in the air, falling or lying.</summary>
+        public int Shown
+        {
+            get
+            {
+                int n = 0;
+                foreach (var f in flying) if (f.shown) n++;
+                return n;
+            }
+        }
         public int Held
         {
             get
@@ -94,6 +111,7 @@ namespace Game.Adventure
             }
         }
         public Vector3 LastSpeed { get; private set; }
+        public IReadOnlyList<Thrown> All => flying;
 
         private readonly List<Hand> hands = new();
         private readonly List<Thrown> flying = new();
@@ -112,7 +130,11 @@ namespace Game.Adventure
             made.rig = origin.transform;
             foreach (var by in origin.GetComponentsInChildren<NearFarInteractor>(true)) made.Add(by);
             for (int i = 0; i < Mathf.Max(2, made.set.hammers - made.hands.Count); i++)
-                made.flying.Add(new Thrown { look = made.Look("Thrown Hammer", made.transform, null) });
+            {
+                var look = made.Look("Thrown Hammer", made.transform, made.set.hammer);
+                made.flying.Add(new Thrown { look = look, parts = look.GetComponentsInChildren<Renderer>() });
+            }
+            made.Measure();
             foreach (var f in made.flying) f.look.gameObject.SetActive(false);
             return made;
         }
@@ -195,7 +217,7 @@ namespace Game.Adventure
         private void OnDestroy()
         {
             Shut();
-            foreach (var f in flying) f.on = false;
+            foreach (var f in flying) f.on = f.shown = false;
             foreach (var h in hands) if (h.ghost != null) Destroy(h.ghost);
         }
 
@@ -228,7 +250,14 @@ namespace Game.Adventure
         private void Update()
         {
             float dt = Time.deltaTime;
-            if (dt > 0f) foreach (var f in flying) if (f.on) Move(f, dt);
+            if (dt > 0f)
+                foreach (var f in flying)
+                {
+                    if (!f.shown) continue;
+                    if (f.on) Move(f, dt);
+                    else if (!f.lies) Fall(f, dt);
+                    if (!f.on && Time.time - f.since >= set.gone) Vanish(f);
+                }
             if (!on) return;
             bool paused = PauseMenu.IsPaused || PauseMenu.IsHeld;
             foreach (var h in hands) Tick(h, paused);
@@ -348,7 +377,8 @@ namespace Game.Adventure
         private void Throw(Hand h, Vector3 at, Quaternion turn, Vector3 hand)
         {
             var f = Free();
-            f.on = true;
+            f.on = f.shown = true;
+            f.lies = false;
             f.at = at;
             f.since = Time.time;
             f.smashed = false;
@@ -371,10 +401,11 @@ namespace Game.Adventure
             Thrown oldest = null;
             foreach (var f in flying)
             {
-                if (!f.on) return f;
-                if (oldest == null || f.since < oldest.since) oldest = f;
+                if (!f.shown) return f;
+                // (A spent one before one that still flies.)
+                if (oldest == null || (f.on == oldest.on ? f.since < oldest.since : oldest.on)) oldest = f;
             }
-            End(oldest, false);
+            oldest.on = false;
             return oldest;
         }
 
@@ -386,10 +417,17 @@ namespace Game.Adventure
             if (hand.magnitude < set.dropBelow) return v;
             if (speed < set.helpSpeed) speed = Mathf.Lerp(speed, set.helpSpeed, Mathf.InverseLerp(set.dropBelow, 2.2f, hand.magnitude));
             v = v.normalized * speed;
+            // A grip let go late sends it at the player's own feet: it leaves at least this much upward, unless a slime is nearly
+            // in line lower down.
+            var level = Vector3.ProjectOnPlane(v, Vector3.up);
+            float pitch = Mathf.Atan2(v.y, level.magnitude) * Mathf.Rad2Deg, lifted = pitch;
+            if (set.throwUp > 0f && pitch > -70f) lifted = Mathf.Max(pitch, set.throwUp);
+            Vector3 Raised(float to) => (level.normalized * Mathf.Cos(to * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(to * Mathf.Deg2Rad)) * speed;
+            if (lifted > pitch) v = Raised(lifted);
             if (set.helpTurn <= 0f || set.helpWithin <= 0f) return v;
             float g = -Physics.gravity.y * set.throwGravity;
             float least = set.helpWithin;
-            var best = v;
+            Vector3 best = v, from = v;
             foreach (var m in field.marks)
             {
                 if (m == null || !m.Open || m.what == RangeMark.What.Bell || (m.slime != null && !m.slime.Seen)) continue;
@@ -402,11 +440,15 @@ namespace Game.Adventure
                 if (x < 0.3f || root < 0f) continue;
                 float up = Mathf.Atan((vv - Mathf.Sqrt(root)) / (g * x));
                 var wanted = flat / x * (Mathf.Cos(up) * speed) + Vector3.up * (Mathf.Sin(up) * speed);
-                float off = Vector3.Angle(v, wanted);
+                // (Anywhere between the way the hand went and the raised one.)
+                var near = lifted > pitch ? Raised(Mathf.Clamp(up * Mathf.Rad2Deg, pitch, lifted)) : v;
+                float off = Vector3.Angle(near, wanted);
                 if (off >= least) continue;
                 least = off;
                 best = wanted;
+                from = near;
             }
+            v = from;
             return Vector3.RotateTowards(v, best, set.helpTurn * Mathf.Deg2Rad, 0f);
         }
 
@@ -434,7 +476,7 @@ namespace Game.Adventure
                 {
                     f.at += way * toMark;
                     Struck?.Invoke(mark, f.at, f);
-                    End(f, true);
+                    Spend(f, way, true);
                     return;
                 }
                 if (piece == null) break;
@@ -446,7 +488,7 @@ namespace Game.Adventure
                     // The second one, or one that held: spent.
                     if (!broke) f.smashed = false;
                     Wasted?.Invoke(f);
-                    End(f, true);
+                    Spend(f, way, true);
                     return;
                 }
                 f.smashed = true;
@@ -462,7 +504,99 @@ namespace Game.Adventure
             bool back = field.Head != null && f.speed.y < 0f && (f.at - field.Head.position).sqrMagnitude < 0.2f && Time.time - f.since > 0.25f;
             if (!down && !gone && !back) return;
             Wasted?.Invoke(f);
-            End(f, down);
+            if (back)
+            {
+                f.on = false;
+                Vanish(f, false);
+                return;
+            }
+            f.on = false;
+            if (down) Land(f);
+        }
+
+        // It hit something: it hits nothing more, and comes back off it a little.
+        private void Spend(Thrown f, Vector3 way, bool puff)
+        {
+            if (puff) field.Puff(f.at, 0.8f);
+            f.on = false;
+            f.look.position = f.at;
+            var flat = Vector3.ProjectOnPlane(way, Vector3.up) * Mathf.Min(f.speed.magnitude, 8f);
+            f.speed = flat * -0.2f + Vector3.up * 1.6f;
+            f.spin *= -0.45f;
+        }
+
+        // A spent one on its way down.
+        private void Fall(Thrown f, float dt)
+        {
+            f.speed += Physics.gravity * dt;
+            var step = f.speed * dt;
+            // (It doesn't go through what still stands.)
+            float far = step.magnitude;
+            if (far > 0.0001f && field.OnTheWay(f.at, step / far, far, 0.05f, out _) != null)
+            {
+                f.speed = new Vector3(f.speed.x * -0.3f, Mathf.Min(0f, f.speed.y), f.speed.z * -0.3f);
+                step = f.speed * dt;
+                if (field.OnTheWay(f.at, step.normalized, step.magnitude, 0.05f, out _) != null)
+                {
+                    // On top of something: it stays there.
+                    f.lies = true;
+                    return;
+                }
+            }
+            f.at += step;
+            f.look.position = f.at;
+            f.look.rotation = Quaternion.AngleAxis(f.spin * dt, f.axis) * f.look.rotation;
+            if (f.speed.y < 0f && Low(f) < field.transform.position.y) Land(f);
+        }
+
+        // On the snow: a short hop on, the first time or two, then it lies down flat.
+        private void Land(Thrown f)
+        {
+            field.Puff(f.at, 0.8f);
+            float hit = -f.speed.y;
+            if (hit > 2.2f)
+            {
+                f.speed = new Vector3(f.speed.x * 0.4f, Mathf.Min(hit * 0.3f, 2f), f.speed.z * 0.4f);
+                f.spin *= 0.5f;
+                return;
+            }
+            f.lies = true;
+            var turn = f.look.rotation;
+            var along = Vector3.ProjectOnPlane(turn * longest, Vector3.up);
+            if (along.sqrMagnitude < 0.001f) along = Vector3.ProjectOnPlane(turn * thinnest, Vector3.up);
+            var up = (turn * thinnest).y >= 0f ? Vector3.up : Vector3.down;
+            f.look.rotation = Quaternion.LookRotation(along.normalized, up) * Quaternion.Inverse(Quaternion.LookRotation(longest, thinnest));
+            f.look.position = f.at;
+            // (A little into the snow.)
+            f.at.y += field.transform.position.y - 0.015f - Low(f);
+            f.look.position = f.at;
+        }
+
+        // Its lowest point.
+        private static float Low(Thrown f)
+        {
+            float low = f.at.y;
+            foreach (var r in f.parts) low = Mathf.Min(low, r.bounds.min.y);
+            return low;
+        }
+
+        private Vector3 longest = Vector3.forward, thinnest = Vector3.up;
+
+        // Which way a hammer is long and which way it's thin, in its own space (its handle points half up, half forward).
+        private void Measure()
+        {
+            if (flying.Count == 0) return;
+            var look = flying[0].look;
+            var filter = look.GetComponentInChildren<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return;
+            var b = filter.sharedMesh.bounds;
+            var way = look.InverseTransformPoint(filter.transform.TransformPoint(b.center));
+            var side = b.extents.x <= Mathf.Min(b.extents.y, b.extents.z) ? Vector3.right : b.extents.y <= b.extents.z ? Vector3.up : Vector3.forward;
+            side = look.InverseTransformDirection(filter.transform.TransformDirection(side));
+            way = Vector3.ProjectOnPlane(way, side);
+            if (way.sqrMagnitude < 0.0001f) return;
+            longest = way.normalized;
+            thinnest = side.normalized;
         }
 
         private static bool Meets(Vector3 a, Vector3 way, float far, float r, Vector3 c, out float t)
@@ -478,17 +612,17 @@ namespace Game.Adventure
             return t <= far;
         }
 
-        private void End(Thrown f, bool puff)
+        private void Vanish(Thrown f, bool puff = true)
         {
-            if (puff) field.Puff(f.at, 0.8f);
-            f.on = false;
+            if (puff) field.Puff(f.look.position, 0.6f);
+            f.on = f.shown = false;
             f.look.gameObject.SetActive(false);
         }
 
-        /// <summary>Nothing in the air any more (the round is over).</summary>
+        /// <summary>The round is over: what's in the air hits nothing any more, it only falls.</summary>
         public void Sweep()
         {
-            foreach (var f in flying) if (f.on) End(f, false);
+            foreach (var f in flying) f.on = false;
         }
     }
 }

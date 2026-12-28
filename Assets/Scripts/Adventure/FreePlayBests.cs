@@ -67,6 +67,36 @@ namespace Game.Adventure
             }
         }
 
+        /// <summary>
+        /// A save slot goes, or a new game begins in it: its bests, medals, last games and settings go with it. The other slots'
+        /// stay as they are. Folder: the player's folder under Saves.
+        /// </summary>
+        public static void Delete(string folder, int slot)
+        {
+            string path = Path.Combine(folder, FileName);
+            if (now == null || readFrom != path)
+            {
+                if (!File.Exists(path)) return;
+                Kept other = null;
+                // (Unreadable: it's left as it is.)
+                try { other = JsonUtility.FromJson<Kept>(File.ReadAllText(path)); }
+                catch (Exception e) { Debug.LogWarning("[Free Play] Couldn't read the bests: " + e.Message); }
+                if (other == null) return;
+                now = other;
+                readFrom = path;
+            }
+            string head = slot + ":";
+            int gone = (now.list?.RemoveAll(e => e.slot == slot) ?? 0) + (now.last?.RemoveAll(s => s.StartsWith(head, StringComparison.Ordinal)) ?? 0) +
+                       (now.set?.RemoveAll(s => s.StartsWith(head, StringComparison.Ordinal)) ?? 0);
+            if (gone > 0)
+            {
+                Write();
+                Debug.Log($"[Free Play] Slot {slot}'s bests and medals are gone with it ({gone}).");
+            }
+            // (Read again, whole, the next time.)
+            now = null;
+        }
+
         private static void Write()
         {
             try

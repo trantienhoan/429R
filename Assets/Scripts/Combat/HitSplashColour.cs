@@ -12,7 +12,7 @@ namespace Game.Combat
     ///   slime a new colour every hit (Slimes Own Colour off: Slime Splash);
     /// - a ghost balloon: Ghost Splash;
     /// - a bug (a spider, cockroach, bee or flea brain): Bug Splash;
-    /// - anything else (the pumpkins): Pumpkin Splash.
+    /// - anything else (the pumpkins): Pumpkin Splash; Snow Splash on Christmas, when they are snowballs.
     /// </summary>
     [DisallowMultipleComponent]
     public class HitSplashColour : MonoBehaviour
@@ -33,7 +33,7 @@ namespace Game.Combat
         public static Color Of(Component enemy, HitSettings settings)
         {
             if (settings == null) settings = HitSettings.Shared;
-            if (enemy == null) return settings.PumpkinSplash;
+            if (enemy == null) return settings.PlainSplash;
             var own = enemy.GetComponentInParent<HitSplashColour>();
             if (own != null) return own.colour;
             // A flying paint slime is dressed in its paint when it's made (and may be dressed again): asked every hit.
@@ -71,7 +71,7 @@ namespace Game.Combat
             }
             if (enemy.GetComponentInParent<GhostBalloon>() != null) return settings.GhostSplash;
             if (enemy.GetComponentInParent<SpiderBrain>() != null) return settings.BugSplash;
-            return settings.PumpkinSplash;
+            return settings.PlainSplash;
         }
 
         private static bool IsSlime(Material material) =>

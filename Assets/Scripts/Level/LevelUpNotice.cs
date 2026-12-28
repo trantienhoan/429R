@@ -40,7 +40,7 @@ namespace Game.Leveling
             "Make two fists, open both arms wide, then bump your fists in front of your chest. Do it twice to open the Level Up menu.";
         [TextArea(2, 6)]
         [SerializeField] private string shortText =
-            "Level {level}: {points} points to spend.\nArms wide, bump your fists in front of you, twice, to open the Level Up menu.";
+            "Level {level}: {points} points to spend.\nHands apart, bump your fists in front of you, twice, to open the Level Up menu.";
         [TextArea(2, 6)]
         [SerializeField] private string bonusText =
             "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (arms wide, bump your fists in front of you, twice) and press the arrow on its right.";

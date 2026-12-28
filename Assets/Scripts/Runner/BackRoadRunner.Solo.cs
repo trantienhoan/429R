@@ -44,6 +44,9 @@ namespace Game.Runner
             [Tooltip("... or ran this many seconds faster than the road carries them.")]
             [Min(0.1f)] public float runs = 1f;
             [Header("The way in")]
+            [Tooltip("The sign and the candies on the arm. Off (user 2026-12-26: \"that is for a surprise, for anyone who wandering " +
+                     "around and maybe find it\"): nothing points at the road. The best runs still show after the first run.")]
+            public bool invite;
             [Tooltip("The running Knight on the sign: its pictures one after the other, so many a second.")]
             public Sprite[] knight = System.Array.Empty<Sprite>();
             [Min(1f)] public float knightSpeed = 6f;
@@ -56,6 +59,9 @@ namespace Game.Runner
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private bool solo, finishing, carriedAside, running, settled, leaving;
+        // Retry: the road closes and opens again in one go. Simulated: a test button opened it (Test: Open Now).
+        private bool retrying, simulated;
+        private CloverWallet.Receipt paid;
         private readonly DreamSuspend asleep = new();
         private readonly HashSet<int> played = new();
         private CloverWallet.Ticket ticket;
@@ -218,13 +224,31 @@ namespace Game.Runner
             {
                 count = GameHud.Open("BACK ROAD", "METRES", null, false, 1, heartHud != null ? 0.24f : 1f);
                 count.On(hudRoot, heartHud != null);
+                if (riddles != null) count.Picture(null);   // (made now, not in the middle of the run)
             }
             count.Count(Metres);
             bool start = Time.time - chaseStart < 2.5f || (roaredAt >= 0f && Time.time - roaredAt < 2.5f);
             count.Title(start ? "RUN!" : "BACK ROAD");
+            // A riddle's shield or magnet: its picture and seconds, no words.
+            int left = 0;
+            var prize = extras != null ? extras.Prize(out left) : null;
+            if (riddles != null) count.Picture(prize);
+            if (prize != null)
+            {
+                count.Say(Seconds(left));
+                return true;
+            }
             string help = extras != null ? extras.Line : "";
             count.Say(string.IsNullOrEmpty(help) ? CoinWords() : help.Trim());
             return true;
+        }
+
+        private static readonly string[] seconds = new string[100];
+
+        private static string Seconds(int left)
+        {
+            left = Mathf.Clamp(left, 0, seconds.Length - 1);
+            return seconds[left] ??= left.ToString();
         }
 
         private string CoinWords()
@@ -279,9 +303,11 @@ namespace Game.Runner
         {
             settled = true;
             var claim = CoinClaim.Road(Metres, Earned, true);
-            claim.mode = finishing ? "finished" : "caught";
+            claim.mode = finishing ? CoinClaim.Stopped : CoinClaim.Caught;
+            claim.solo = true;
+            claim.simulated = simulated && !SaveManager.Profile.StartsWith("_");   // (the test profiles may)
             claim.active = claim.wall = Time.time - chaseStart;
-            CoinDesk.Settle(ticket, claim);
+            paid = CoinDesk.Settle(ticket, claim);
             if (giant != null)
             {
                 var front = road.transform.InverseTransformPoint(PlayerFeet);
@@ -300,6 +326,7 @@ namespace Game.Runner
             string place = finalPlace == 0 && !helped ? "   NEW BEST!" : "";
             string next = RunnerExtras.NextScenery(Metres);
             string words = $"{Metres} METRES   {far}\n{picked} candies   Score {finalScore}{place}" + (next.Length > 0 ? "\nNext: " + next : "");
+            bool row = EnduranceRow.For(paid);
             results = ChoiceBoard.Open(finishing ? "RUN FINISHED" : "CAUGHT!", words, new[]
             {
                 new ChoiceBoard.Choice { id = "retry", title = "RETRY", line = "From the line." },
@@ -308,7 +335,8 @@ namespace Game.Runner
             {
                 if (!leaving) StartCoroutine(Away(id == "retry"));
                 return true;
-            });
+            }, null, row ? EnduranceRow.High : 0f);
+            if (row) EnduranceRow.Put(results, paid);
         }
 
         // RETRY: the same road from the line, everything of the last run gone. HOME: in the arm, looking at the rooftop.
@@ -325,7 +353,9 @@ namespace Game.Runner
             if (giant != null) Destroy(giant.gameObject);
             giant = null;
             BringBack();
+            retrying = again;   // (not a moment of the Adventure's walking speed in between)
             Again();
+            retrying = false;
             if (again && Available())
             {
                 StartOfTheRoad(out var at, out var outward);
@@ -336,6 +366,7 @@ namespace Game.Runner
             }
             else
             {
+                Endurance.LetGo(this);
                 var back = transform.TransformPoint(new Vector3(0f, roadStart.y, openAtZ + 5f));
                 DreamTravel.Place(origin, back, Quaternion.LookRotation(transform.TransformDirection(-roadOutward)).eulerAngles.y);
             }

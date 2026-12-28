@@ -63,7 +63,7 @@ The final column governs automatic display. Retired cards remain archived. Confi
 | 03 | A book will do | Grab a loose book and throw it at a bug. | First thrown hit in a room with books |
 | 04 | Fight on, Knight | Dodge the swing. Take your turn. | Once after defeat, then retire for the run |
 | 05 | Water nearby? | A sip between rooms is fine. | Manual comfort page only, no random rest prompt |
-| 06 | Spend your points | Arms wide. Bump fists, part slightly, bump again. | Level board opens or no points remain |
+| 06 | Spend your points | Hands apart. Bump fists, part slightly, bump again. | Level board opens or no points remain |
 | 07 | Shake and throw | Toss the bottle before it bursts! | Throw Power unlocked, until successful toss |
 | 08 | Candy Shop | Hold {Shop} to spend Wraps. | First shop open |
 | 09 | Curious, Knight? | Touch for a hint. Tap Next for another. | First interaction, use firm-hit copy if Next absent |

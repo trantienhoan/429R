@@ -150,6 +150,27 @@ namespace Game.Weapons
             Hurt(hit.transform, point, 0f, damage, byPlayer);
         }
 
+        /// <summary>
+        /// The one thing Damage would hurt through this collider (the same rule as Hurt), or null when it can't be hurt: a
+        /// wall, the floor. For what goes through things one by one (the palm beam).
+        /// </summary>
+        public static GameObject OwnerOf(Collider hit)
+        {
+            if (hit == null || IsPlayer(hit)) return null;
+            if (hit.GetComponentInParent<Game.Combat.IHittable>() is Component target) return target.gameObject;
+            var hits = hit.GetComponentInParent<Game.Combat.EnemyHitDamage>();
+            if (hits != null) return hits.gameObject;
+            var whack = hit.GetComponentInParent<Game.Combat.FairHits>();
+            if (whack != null) return whack.gameObject;
+            PlayMakerFSM nearest = null;
+            for (var t = hit.transform; t != null; t = t.parent)
+            {
+                if (HasHealth(t.gameObject, out var health, out var damageFsm)) return health != null ? t.gameObject : null;
+                if (nearest == null) nearest = damageFsm;
+            }
+            return nearest != null ? nearest.gameObject : null;
+        }
+
         /// <summary>The player's body, head and hands: everything under the XR Origin.</summary>
         public static bool IsPlayer(Collider collider)
         {

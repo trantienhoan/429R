@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game.Coins
 {
     /// <summary>The games that pay Clover Coins. Their names are in the wallets' files: never change them.</summary>
-    public enum CoinGame { Archery, Hammer, Arena, Club, Valley, Bowling, Road }
+    public enum CoinGame { Archery, Hammer, Arena, Club, Valley, Bowling, Road, Arsenal }
 
     /// <summary>A game that can say what it earned, once it is really over.</summary>
     public interface ICoinGame
@@ -29,6 +29,13 @@ namespace Game.Coins
         public bool won, strike, spare;
         /// <summary>The run was helped along (the metres nobody steered for don't count): the metres that do.</summary>
         public int earned;
+        /// <summary>The Back Road by itself, not a practice run (Knight's Endurance counts only those).</summary>
+        public bool solo;
+        /// <summary>Opened by a test button on somebody's own save: its metres don't count for the Knight's Endurance.</summary>
+        public bool simulated;
+
+        /// <summary>The two ways a Back Road run really ends (its Mode).</summary>
+        public const string Caught = "caught", Stopped = "finished";
 
         // Only for the playtest log.
         public float active, wall;
@@ -76,6 +83,7 @@ namespace Game.Coins
             {
                 case CoinGame.Archery: return Medal(set.bowMarks, set.bowPays, count, c.finished);
                 case CoinGame.Hammer: return Medal(set.hammerMarks, set.hammerPays, count, c.finished);
+                case CoinGame.Arsenal: return Medal(set.arsenalMarks, set.arsenalPays, count, c.finished);
                 case CoinGame.Arena:
                     return c.finished && c.won ? new CoinPay(Mathf.Max(0, set.arenaPays[level]), 0, "", "") : None("Beat the Champion to earn coins.");
                 case CoinGame.Club:

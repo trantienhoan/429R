@@ -22,5 +22,16 @@ namespace Game.Audio
         public AudioClip skipSound;
         [Range(0f, 1f)]
         public float skipVolume = 0.8f;
+        [Tooltip("One song at a time (user, 2026-12-26): of all the playlists with this ticked only one is heard: a fight's " +
+                 "before a radio's, the newest first; none while a game's own song plays (a bonus round, boxing). The others " +
+                 "wait where they are and go on afterwards. Off: it plays over the others.")]
+        public bool oneAtATime = true;
+        [Tooltip("Seconds a song comes in over: at its start, and when it goes on after waiting. 0: at once.")]
+        [Range(0f, 3f)]
+        public float fadeIn;
+        [Tooltip("Seconds a song goes out over: before the next one, when its place is left, and when its fight is over. A radio " +
+                 "that has to wait is silent at once (it breaks). 0: at once.")]
+        [Range(0f, 3f)]
+        public float fadeOut;
     }
 }

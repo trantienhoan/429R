@@ -4139,6 +4139,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.PlayGround.NearGrabOnly
   reach: 0.25
+  fromTheHand: 0
 --- !u!114 &1539139356228216866
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4258,6 +4259,9 @@ MonoBehaviour:
   toughness: 2
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45
@@ -4369,7 +4373,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9121067748849260547}
-  m_Mesh: {fileID: -3155950981760207524, guid: 6f1246f202fa72f4ca6a4d6becc984aa, type: 3}
+  m_Mesh: {fileID: -5991472281753565642, guid: be05d67a52388ac41ba7ffe4a684cfd5, type: 3}
 --- !u!23 &5645346432186040501
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4395,7 +4399,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9fc3c4ae449a4c940b700e75492c948c, type: 2}
+  - {fileID: 2100000, guid: 421bdd401564849439d9cbc4c4897e98, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

@@ -207,6 +207,7 @@ namespace Game.Enemies
         /// <summary>A manager starts a new wave: its group starts over (Start Wave).</summary>
         public static void NewEncounter(GameObject spawner)
         {
+            SpiderBrain.NewDefenceWave();
             if (gangs.Count == 0) return;
             if (spawner != null) gangs.Remove(spawner);
             gone.Clear();
@@ -248,6 +249,8 @@ namespace Game.Enemies
         public bool diveOn;
         public int dives, side = UnityEngine.Random.value < 0.5f ? 1 : -1;
         public float nextDiveAt, quietUntil;
+        // Defence III, two dives one after another: 1 the second one is called, 2 it's on.
+        public int pair;
 
         /// <summary>The web shot is over, or off: its number is spent.</summary>
         public void EndPair()

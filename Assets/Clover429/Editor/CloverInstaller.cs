@@ -271,6 +271,7 @@ namespace Clover429.EditorTools
             so.FindProperty("bareModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(BareModel);
             so.FindProperty("idle").objectReferenceValue = idle;
             so.FindProperty("flourish").objectReferenceValue = flourish;
+            so.FindProperty("bodyInBoots").objectReferenceValue = CloverArmorWeights.Of("Body In Boots");
             var armor = so.FindProperty("armor");
             var pieces = Armor.Select(a => (a.id, go: AssetDatabase.LoadAssetAtPath<GameObject>(a.model), a.bone)).Where(a => a.go != null).ToArray();
             armor.arraySize = pieces.Length;
@@ -281,6 +282,7 @@ namespace Clover429.EditorTools
                 e.FindPropertyRelative("model").objectReferenceValue = pieces[i].go;
                 e.FindPropertyRelative("bone").stringValue = pieces[i].bone;
                 e.FindPropertyRelative("grow").floatValue = 1.02f;
+                e.FindPropertyRelative("skinned").objectReferenceValue = EditorTools.CloverArmorWeights.Of(pieces[i].id);
                 var cuffs = e.FindPropertyRelative("cuffs");
                 var made = pieces[i].id == "Bracers" ? MakeCuffs(pieces[i].go) : null;
                 cuffs.arraySize = made != null ? 2 : 0;

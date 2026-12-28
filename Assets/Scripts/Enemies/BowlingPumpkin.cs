@@ -463,7 +463,7 @@ namespace Game.Enemies
             // The player in reach takes only Player Damage Share of the blast (the next damage they take is cut).
             var eyes = Camera.main;
             if (eyes != null && (eyes.transform.position - at).sqrMagnitude <= blastRadius * blastRadius)
-                PlayerDamageShare.Next(playerDamageShare);
+                Adventure.DefenceNow.Share(playerDamageShare);
             bool hurt = Blast.Explode(at, blastRadius, blastDamage, blastPush, body, blastEffects, blastSound, 1f, playerEvent,
                 false, blastEffectSize, -1f, byPlayer);
             if (hurt) PlayerLaunch.Launch(at, playerLaunch.x, playerLaunch.y);

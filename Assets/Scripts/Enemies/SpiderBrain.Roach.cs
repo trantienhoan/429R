@@ -109,8 +109,10 @@ namespace Game.Enemies
             var settings = Tricks;
             if (settings == null) return false;
             if (settings.PlayDead && roach.playsDead && models != null && NobodyPlaysDead() &&
-                Random.value < (ForcePlayDeadChance ?? settings.PlayDeadChance))
+                (PlaysAmbush || Random.value < (ForcePlayDeadChance ?? settings.PlayDeadChance)))
             {
+                ambush = PlaysAmbush;
+                ambushed |= ambush;
                 StartPlayDead();
                 return true;
             }
@@ -286,7 +288,10 @@ namespace Game.Enemies
                     break;
                 default:
                     overNow = 1f - Mathf.SmoothStep(0f, 1f, t / settings.RollUpSeconds);
-                    if (t >= settings.RollUpSeconds) TrickOver("PlayDeadOver");
+                    if (t < settings.RollUpSeconds) break;
+                    bool comes = ambush;
+                    TrickOver("PlayDeadOver");
+                    if (comes) AmbushOver();
                     break;
             }
         }
@@ -313,7 +318,7 @@ namespace Game.Enemies
         private void TrickOver(string signal)
         {
             GiveUpTurn();
-            nextAttack = Mathf.Max(nextAttack, Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Rest);
+            nextAttack = Mathf.Max(nextAttack, Time.time + Random.Range(attackCooldown.x, attackCooldown.y) * Recovery);
             lastSeen = Time.time;
             Enter(State.Chase, 0f);
             Signalled?.Invoke(this, signal);
@@ -330,6 +335,7 @@ namespace Game.Enemies
         private void LeaveTrick()
         {
             trickPhase = TrickPhase.None;
+            ambush = false;
             if (playingDead == this) playingDead = null;
         }
 
@@ -366,12 +372,14 @@ namespace Game.Enemies
         private void TrickLateUpdate()
         {
             if (models == null) return;
-            if (state == State.Panic && trickPhase == TrickPhase.Twitch)
+            // (Its tell before a planned attack is the same twitch: Defence.)
+            bool ready = state == State.Gang && act == Act.Ready;
+            if (ready || state == State.Panic && trickPhase == TrickPhase.Twitch)
             {
                 var settings = AdventureRoaches.Settings;
                 float degrees = settings != null ? settings.TwitchDegrees : 0f;
                 overShown = true;
-                models.SetLocalPositionAndRotation(modelsHome, Quaternion.AngleAxis(Mathf.Sin((Time.time - trickPhaseAt) * 75f) * degrees, Vector3.up) * modelsHomeRotation);
+                models.SetLocalPositionAndRotation(modelsHome, Quaternion.AngleAxis(Mathf.Sin((Time.time - (ready ? actAt : trickPhaseAt)) * 75f) * degrees, Vector3.up) * modelsHomeRotation);
                 return;
             }
             if (state != State.PlayDead && overNow > 0f) overNow = Mathf.MoveTowards(overNow, 0f, Time.deltaTime / UprightSeconds);
@@ -385,6 +393,8 @@ namespace Game.Enemies
             if (models == null || settings == null) return;
             overShown = true;
             float rock = state == State.PlayDead && trickPhase == TrickPhase.Wiggle ? Mathf.Sin((Time.time - trickPhaseAt) * 11f) * settings.RockDegrees : 0f;
+            // One that will come at the player twitches hard just before it rolls up (Defence III).
+            if (ambush && trickPhase == TrickPhase.Wiggle && Time.time - trickPhaseAt > settings.WiggleSeconds - 0.5f) rock = Mathf.Sin(Time.time * 42f) * Mathf.Max(10f, settings.RockDegrees * 1.8f);
             var turn = Quaternion.AngleAxis((180f * overNow + rock) * overSide, Vector3.forward);
             var middle = Vector3.up * (settings.BodyHeight * 0.5f);
             var at = middle + turn * (modelsHome - middle) + Vector3.up * (settings.TipHop * Mathf.Sin(overNow * Mathf.PI));

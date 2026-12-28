@@ -48,8 +48,9 @@ namespace HutongGames.PlayMaker.Actions
             if (playerToughness != null && playerToughness.Value && amount > 0f)
             {
                 // A hit only partly blocked (a bare fist in the way) does its share (Player Damage Share).
-                amount *= Game.Leveling.PlayerLevel.DamageShare * Game.Leveling.PlayerBuffs.DamageTakenScale * Game.Combat.PlayerDamageShare.Take();
-                if (wholeNumbers.Value) amount = UnityEngine.Mathf.Round(amount);
+                amount *= Game.Leveling.PlayerLevel.DamageShare * Game.Leveling.PlayerBuffs.DamageTakenScale * Game.Combat.PlayerDamageShare.Take(out float ofLevel);
+                amount = Game.Adventure.DefenceNow.Survivable(amount, ofLevel);
+                if (wholeNumbers.Value) amount = Game.Adventure.DefenceNow.WholeBlow(amount);
                 amount = UnityEngine.Mathf.Max(amount, 1f);
                 // The guard shield takes the hit first (Guard Shield). A run's Bubble (Adventure's magic candies) takes
                 // whatever got past it, whole: a hit the guard stopped never costs the Bubble. Then the Knight's armor

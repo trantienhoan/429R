@@ -204,7 +204,8 @@ namespace Game.Rooms
 
         void LateUpdate()
         {
-            bool show = edge && edge.gameObject.activeInHierarchy && edge.enabled;
+            // (The green path brings its own sheet of the same clouds: user 2026-12-25.)
+            bool show = edge && edge.gameObject.activeInHierarchy && edge.enabled && !GreenPathClouds.Current;
             if (sea.enabled != show) sea.enabled = show;
             if (!show) { nextCheck = 0; ShowGround(); Bank(false); return; }
             HideGround();

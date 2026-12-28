@@ -13,8 +13,9 @@ namespace Game.Combat
     /// - Firing: open both hands (let go of the triggers) while they're still together, with at least Beam Min Charge: a
     ///   green beam from between the palms, along the hands' pick-up lines (user 2026-12-07: the average of the two rays;
     ///   until then the way the palms face with the head's line as a help, still used with Beam Along Rays off), up to
-    ///   Beam Range, stopping at the first thing in it. That thing takes Beam Damage every Beam Tick (the
-    ///   blast rule: Toughness counts, drops and breaking as usual), with a green burst. It lasts Beam Seconds x the
+    ///   Beam Range. It goes through up to Beam Through things (user 2026-12-25; walls and the floor stop it), each taking
+    ///   Beam Damage every Beam Tick (the blast rule: Toughness counts, drops and breaking as usual), with a green burst;
+    ///   every thing gone through leaves Beam Through Left of the damage for the next. It lasts Beam Seconds x the
     ///   charge (at least 1 s) and ends at once when the hands are more than Beam Break Gap apart.
     /// - Seed Power (user 2026-12-04): every seed piece picked up since the last HEE HEE makes it reach further, wider,
     ///   last longer and hit harder (Fairy Hands Settings' Seed Power numbers; up to Seed Power Cap pieces).
@@ -33,7 +34,21 @@ namespace Game.Combat
         private const float HitSoundEvery = 0.25f;
 
         private static FairyBeam instance;
-        private static readonly RaycastHit[] hits = new RaycastHit[32];
+        private static readonly RaycastHit[] hits = new RaycastHit[64];
+
+        // What the beam goes through now, nearest first, and the damage each is still owed (whole numbers only: a weaker
+        // beam hits as hard, less often).
+        private struct Struck { public GameObject owner; public Collider part; public Vector3 at; public float left; }
+        private sealed class Nearest : System.Collections.Generic.IComparer<RaycastHit>
+        {
+            public int Compare(RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance);
+        }
+        private static readonly Nearest nearest = new Nearest();
+        private readonly System.Collections.Generic.List<Struck> struck = new System.Collections.Generic.List<Struck>(16);
+        private readonly System.Collections.Generic.Dictionary<GameObject, float> owed = new System.Collections.Generic.Dictionary<GameObject, float>();
+
+        /// <summary>For tests: how many things the beam goes through or ends at now.</summary>
+        public static int StruckNow => instance != null && instance.state == State.Firing ? instance.struck.Count : 0;
 
         private State state;
         private float charge, fireCharge, fireUntil, nextTick, nextSound, waitSince = -1f;
@@ -165,6 +180,7 @@ namespace Game.Combat
             fireSeeds = SeedPower.Level;
             fireUntil = Time.time + Mathf.Lerp(1f, settings.BeamSecondsFor(fireSeeds), charge);
             nextTick = Time.time;
+            owed.Clear();
             // The Fairy Beam Glow plays its own shot, roar, zaps and power-down (user 2026-12-04: "make the beam sound
             // flashier too"); the old sounds only without it.
             var shots = settings.ShotSounds;
@@ -176,7 +192,8 @@ namespace Game.Combat
             MakeLine(settings);
         }
 
-        // The beam this frame: from between the palms, to the first thing in its way (not the player or what they hold).
+        // The beam this frame: from between the palms, through what can be hurt or moved, to a wall or its last thing (not
+        // the player or what they hold).
         private void Shine(FairyHandsSettings settings, FairyHand left, FairyHand right, Vector3 middle)
         {
             var direction = Aim(settings, left, right, middle);
@@ -186,20 +203,31 @@ namespace Game.Combat
             float range = settings.BeamRangeFor(fireSeeds);
             float radius = settings.BeamRadius * thick * Mathf.Lerp(0.6f, 1f, fireCharge);
             Vector3 end = from + direction * range;
-            Collider target = null;
+            bool stopped = false;
             // The surface it hits faces this way (for the splash lying on it).
             var normal = -direction;
             int count = Physics.SphereCastNonAlloc(from, radius, direction, hits, range, Physics.AllLayers, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
-            for (int i = 0; i < count; i++)
+            System.Array.Sort(hits, 0, count, nearest);
+            struck.Clear();
+            float share = 1f;
+            for (int i = 0; i < count && !stopped; i++)
             {
                 var hit = hits[i];
                 if (hit.collider == null || Weapons.Blast.IsPlayer(hit.collider) || Held(hit.collider)) continue;
-                if (hit.distance >= best) continue;
-                best = hit.distance;
-                target = hit.collider;
-                end = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(from);
-                normal = hit.distance > 0f ? hit.normal : -direction;
+                var owner = Weapons.Blast.OwnerOf(hit.collider);
+                // (A loose prop that can't be hurt still counts as one thing gone through.)
+                var body = hit.collider.attachedRigidbody;
+                var thing = owner != null ? owner : body != null && !body.isKinematic ? body.gameObject : null;
+                if (thing != null && Has(thing)) continue;
+                var at = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(from);
+                if (thing != null) struck.Add(new Struck { owner = owner != null ? thing : null, part = hit.collider, at = at, left = share });
+                if (thing == null || struck.Count > settings.BeamThrough)
+                {
+                    stopped = true;
+                    end = at;
+                    normal = hit.distance > 0f ? hit.normal : -direction;
+                }
+                share *= settings.BeamThroughLeft;
             }
 
             // Thins out over its last half second.
@@ -208,7 +236,7 @@ namespace Game.Combat
             {
                 // A white-hot core inside the green, flares at both ends: all of it bigger the more it was charged.
                 if (line != null) line.enabled = false;
-                fx.ShowBeam(from, end, target != null, fireCharge, fade, settings.BeamWidth * thick, normal);
+                fx.ShowBeam(from, end, stopped, fireCharge, fade, settings.BeamWidth * thick, normal);
             }
             else
             {
@@ -221,20 +249,43 @@ namespace Game.Combat
                 ShowGlow(from, Mathf.Lerp(0.8f, 1.6f, fireCharge) * flicker);
             }
 
-            if (target == null || Time.time < nextTick) return;
+            if (Time.time < nextTick || (struck.Count == 0 && !stopped)) return;
             nextTick = Time.time + settings.BeamTick;
+            float damage = settings.BeamDamageFor(fireSeeds);
+            var strongest = struck.Count > 0 ? struck[0].at : end;
             // Its blast counts as the beam's (Enemy Hit Damage's Last Hit Source: the achievements).
             EnemyHitDamage.BeamTick = true;
-            try { Weapons.Blast.Damage(target, end, settings.BeamDamageFor(fireSeeds)); }
+            try
+            {
+                foreach (var s in struck)
+                {
+                    if (s.owner == null || s.part == null) continue;
+                    // The first is hit in full at once; the ones behind when their smaller shares add up to a whole.
+                    owed.TryGetValue(s.owner, out float due);
+                    due += damage * s.left;
+                    float whole = Mathf.Floor(due + 0.001f);
+                    owed[s.owner] = due - whole;
+                    if (whole < 1f) continue;
+                    Weapons.Blast.Damage(s.part, s.at, whole);
+                    if (settings.Burst != null) EffectPool.Play(settings.Burst, s.at, (0.8f + 0.6f * fireCharge) * Mathf.Lerp(0.5f, 1f, s.left));
+                }
+            }
             finally { EnemyHitDamage.BeamTick = false; }
-            // Every damage tick flashes the impact bigger (lightning, embers).
-            if (fx != null) fx.ImpactPop(end, fireCharge);
-            if (settings.Burst != null) EffectPool.Play(settings.Burst, end, 0.8f + 0.6f * fireCharge);
+            // Every damage tick flashes the impact bigger (lightning, embers), where it's strongest.
+            if (fx != null) fx.ImpactPop(strongest, fireCharge);
+            if (struck.Count == 0 && settings.Burst != null) EffectPool.Play(settings.Burst, end, 0.8f + 0.6f * fireCharge);
             if (!OwnSounds && settings.HitSound != null && Time.time >= nextSound)
             {
                 nextSound = Time.time + HitSoundEvery;
-                AudioSource.PlayClipAtPoint(settings.HitSound, end, settings.HitVolume * 0.6f);
+                AudioSource.PlayClipAtPoint(settings.HitSound, strongest, settings.HitVolume * 0.6f);
             }
+        }
+
+        private bool Has(GameObject thing)
+        {
+            foreach (var s in struck)
+                if (s.owner == thing || (s.owner == null && s.part != null && s.part.attachedRigidbody != null && s.part.attachedRigidbody.gameObject == thing)) return true;
+            return false;
         }
 
         /// <summary>

@@ -42,6 +42,9 @@ namespace Game.Combat
         // Her lost things (story idea 8): one goes into each room's set, besides the armor.
         private readonly List<string> keepsakeQueue = new();
         private readonly Dictionary<Object, string> hidden = new();
+
+        /// <summary>A piece of armor is in this thing (it falls out as it breaks).</summary>
+        public bool Hides(EnemyHitDamage thing) => thing != null && hidden.ContainsKey(thing);
         private readonly Dictionary<Object, float> nextGlint = new();
         private readonly HashSet<EnemyHitDamage> known = new();
         private readonly List<EnemyHitDamage> batch = new();

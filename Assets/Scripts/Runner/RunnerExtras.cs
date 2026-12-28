@@ -26,6 +26,9 @@ namespace Game.Runner
         private TrialCard card;
         private Kind lying;
         private bool lies, stopped;
+        // A riddle's prizes (shown by a picture and seconds, not by a word), and where a magnet won there starts.
+        private bool magnetWon, shieldWon;
+        private float magnetFrom = float.NaN;
         private float nextPickup, magnetUntil, shieldUntil, freeUntil, nextStumble, firstTrip = float.MaxValue, shadowAt = -10f;
         private int lastTick;
         private MeshRenderer ring, shadow;
@@ -46,8 +49,27 @@ namespace Game.Runner
         public bool Shielded => ShieldOn || Time.time < freeUntil;
 
         /// <summary>For the score line.</summary>
-        public string Line => (MagnetOn ? $"\nMAGNET {Mathf.CeilToInt(magnetUntil - Time.time)}" : "") +
-                              (ShieldOn ? $"\nSHIELD {Mathf.CeilToInt(shieldUntil - Time.time)}" : "");
+        public string Line => (MagnetOn && !magnetWon ? $"\nMAGNET {Mathf.CeilToInt(magnetUntil - Time.time)}" : "") +
+                              (ShieldOn && !shieldWon ? $"\nSHIELD {Mathf.CeilToInt(shieldUntil - Time.time)}" : "");
+
+        /// <summary>What a riddle gave that still works, and its seconds left (null: nothing).</summary>
+        public Texture Prize(out int left)
+        {
+            left = 0;
+            if (!float.IsNaN(magnetFrom))
+            {
+                left = Mathf.CeilToInt(trial.magnetSeconds);
+                return trial.magnetIcon;
+            }
+            if (MagnetOn && magnetWon)
+            {
+                left = Mathf.CeilToInt(magnetUntil - Time.time);
+                return trial.magnetIcon;
+            }
+            if (!ShieldOn || !shieldWon) return null;
+            left = Mathf.CeilToInt(shieldUntil - Time.time);
+            return trial.shieldIcon;
+        }
 
         /// <summary>For tests: where the pick-up lies (road space), if one does.</summary>
         public Vector3? Lying => lies ? card.Place : null;
@@ -55,7 +77,7 @@ namespace Game.Runner
         public static RunnerExtras Begin(BackRoadRunner runner, RunnerRoad road)
         {
             var trial = StageTrials.I.runner;
-            if (road == null || (!trial.pickups && !trial.stumbleGag)) return null;
+            if (road == null || (!trial.pickups && !trial.stumbleGag && road.Gates == null)) return null;
             var extras = road.gameObject.AddComponent<RunnerExtras>();
             extras.trial = trial;
             extras.runner = runner;
@@ -65,6 +87,13 @@ namespace Game.Runner
             extras.nextStumble = Time.time + Random.Range(trial.stumbleEvery.x, trial.stumbleEvery.y);
             // By distance: the player hears it trip early on, wherever the clock is.
             extras.firstTrip = runner.Pacing != null ? runner.Pacing.firstTrip : float.MaxValue;
+            if (road.Gates != null)
+            {
+                // (A riddle can give both: their ring and sparks are ready before the run needs them.)
+                if (trial.ringMaterial != null) extras.ring = extras.Flat("Pick-up Ring", trial.ringMaterial);
+                EffectPool.Warm(trial.takeEffect);
+                EffectPool.Warm(trial.shieldBreakEffect);
+            }
             return extras;
         }
 
@@ -73,6 +102,7 @@ namespace Game.Runner
         {
             stopped = true;
             magnetUntil = shieldUntil = freeUntil = 0f;
+            magnetFrom = float.NaN;
             road.Magnet = 0f;
             road.PopBugs = false;
             lies = false;
@@ -103,6 +133,13 @@ namespace Game.Runner
             if (stopped || runner == null || road == null || runner.Now != BackRoadRunner.Phase.Chasing || Time.deltaTime <= 0f) return;
             var me = road.transform.InverseTransformPoint(runner.HeadPosition);
             if (trial.pickups) PickUps(me);
+            if (me.z >= magnetFrom)
+            {
+                magnetFrom = float.NaN;
+                magnetUntil = Time.time + trial.magnetSeconds;
+                lastTick = 0;
+            }
+            road.Magnet = MagnetOn ? trial.magnetReach : 0f;
             Ring(me);
             if (trial.stumbleGag) Gag(me);
         }
@@ -119,13 +156,13 @@ namespace Game.Runner
                 else if (d.z < -3f) Next(me.z);
             }
             else if (me.z >= nextPickup) Lay(me.z + 26f);
-            road.Magnet = MagnetOn ? trial.magnetReach : 0f;
         }
 
         // In a lane no barrel is near, so it never pulls the player into one.
         private void Lay(float z)
         {
             if (z > road.FormedTo - 1f) return;
+            if (road.Gates != null && road.Gates.Holds(z)) return;   // (not in a riddle's stretch: after it)
             int from = Random.Range(0, 3), lane = -1;
             for (int i = 0; i < 3 && lane < 0; i++)
                 if (road.LaneClear(Lanes[(from + i) % 3], z - 3.5f, z + 3.5f)) lane = (from + i) % 3;
@@ -157,15 +194,46 @@ namespace Game.Runner
 
         private void Take()
         {
-            Taken++;
-            StageLog.Count(lying == Kind.Magnet ? "magnets" : "shields");
-            if (lying == Kind.Magnet) magnetUntil = Time.time + trial.magnetSeconds;
-            else shieldUntil = Time.time + trial.shieldSeconds;
-            lastTick = 0;
+            Works(lying, false);
             var at = road.transform.TransformPoint(card.Place);
             TrialSound.Play(trial.takeSound, at, 0.9f);
             EffectPool.Play(trial.takeEffect, at, 0.6f);
             Next(card.Place.z);
+        }
+
+        // It works from now on, and counts (such a run is on its own best list), wherever it came from.
+        private void Works(Kind kind, bool won)
+        {
+            Taken++;
+            StageLog.Count(kind == Kind.Magnet ? "magnets" : "shields");
+            if (kind == Kind.Magnet)
+            {
+                magnetUntil = Time.time + trial.magnetSeconds;
+                magnetWon = won;
+            }
+            else
+            {
+                shieldUntil = Time.time + trial.shieldSeconds;
+                shieldWon = won;
+            }
+            lastTick = 0;
+        }
+
+        /// <summary>
+        /// A riddle's prize: the same power as from a card, with the random pick-ups on or off. The magnet's seconds start when
+        /// the player is at Magnet From S (road metres). False: there's nothing to show it with, so it isn't given.
+        /// </summary>
+        public bool Give(Kind kind, float magnetFromS)
+        {
+            if (stopped || trial.ringMaterial == null || (kind == Kind.Magnet ? trial.magnetIcon : trial.shieldIcon) == null) return false;
+            Works(kind, true);
+            if (kind == Kind.Magnet)
+            {
+                magnetUntil = 0f;
+                magnetFrom = magnetFromS;
+            }
+            EffectPool.Play(trial.takeEffect, runner.HeadPosition + runner.HeadForward * 1.2f + Vector3.down * 0.4f, 0.6f);
+            return true;
         }
 
         // The ring round the feet: the shield's colour over the magnet's; it blinks and ticks as it runs out.
@@ -212,6 +280,7 @@ namespace Game.Runner
             }
             if (shadow != null) shadow.enabled = false;
             if (Time.time < nextStumble && me.z < firstTrip) return;
+            if (runner.Riddles != null && runner.Riddles.Asking) return;   // (after the riddle)
             firstTrip = float.MaxValue;
             nextStumble = Time.time + Random.Range(trial.stumbleEvery.x, trial.stumbleEvery.y);
             if (runner.Giant == null || runner.Gap > 45f) return;

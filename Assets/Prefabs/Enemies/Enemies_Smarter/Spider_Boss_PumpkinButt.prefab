@@ -172,6 +172,17 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 918527a13aab65e4dbf94d9cac21a3d3,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 421bdd401564849439d9cbc4c4897e98, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 918527a13aab65e4dbf94d9cac21a3d3,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 6200853746056349243, guid: be05d67a52388ac41ba7ffe4a684cfd5,
+        type: 3}
     - target: {fileID: 919132149155446097, guid: 918527a13aab65e4dbf94d9cac21a3d3,
         type: 3}
       propertyPath: m_Name
@@ -214,6 +225,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
         type: 3}
+      propertyPath: boss.rest
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
+        type: 3}
       propertyPath: boss.speed
       value: 1.345
       objectReference: {fileID: 0}
@@ -221,6 +237,11 @@ PrefabInstance:
         type: 3}
       propertyPath: randomSize
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
+        type: 3}
+      propertyPath: boss.windUp
+      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
         type: 3}
@@ -259,6 +280,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
         type: 3}
+      propertyPath: boss.damageTimes
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
+        type: 3}
       propertyPath: stunGuardSeconds
       value: 6
       objectReference: {fileID: 0}
@@ -271,6 +297,11 @@ PrefabInstance:
         type: 3}
       propertyPath: setOnDeath.Array.data[0].value
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
+        type: 3}
+      propertyPath: attacks.Array.data[1].pushFarther
+      value: 1.75
       objectReference: {fileID: 0}
     - target: {fileID: 517038379249011428, guid: 2dc3a50fdaa9b6f49a54e2b71aff4733,
         type: 3}

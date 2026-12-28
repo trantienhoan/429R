@@ -88,6 +88,17 @@ namespace Game.FaceWorkshop.EditorTools
             return report.ToString();
         }
 
+        /// <summary>Only the snowman for both themes again (after the boxer got a new look).</summary>
+        public static string RefreshAnyTheme()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<FaceWorkshopSettings>(SettingsPath);
+            if (settings == null) return "";
+            var report = new StringBuilder();
+            settings.boxerAnyTheme = AnyTheme(AssetDatabase.LoadAssetAtPath<GameObject>(ManPath), report);
+            EditorUtility.SetDirty(settings);
+            return report.ToString();
+        }
+
         public static void Folder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
@@ -104,7 +115,7 @@ namespace Game.FaceWorkshop.EditorTools
             var shapes = new List<FaceWorkshopSettings.Shape>();
             // (Unity gives a file's first mesh the file's own name, so one face has lost its: those come last and are told by
             // what they are.)
-            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(PatchesPath).Concat(AssetDatabase.LoadAllAssetsAtPath(NewPatchesPath)).OfType<Mesh>().OrderBy(m => CellOf(m) < 0).ThenBy(m => m.name))
+            foreach (var m in new[] { PatchesPath, NewPatchesPath, Game.EditorTools.ThemeNewBoxingSnowmanMenu.FacesPath }.SelectMany(AssetDatabase.LoadAllAssetsAtPath).OfType<Mesh>().OrderBy(m => CellOf(m) < 0).ThenBy(m => m.name))
             {
                 int cell = CellOf(m);
                 var points = m.vertices;

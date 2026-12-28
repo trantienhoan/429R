@@ -48,6 +48,17 @@ namespace Game.Combat
         [Tooltip("Every hit of the player's counts (user, 2026-10-29, the bonus round's pumpkins): one too soft to hurt " +
                  "still takes its weapon's damage (at least 1).")]
         [SerializeField] private bool everyHitCounts;
+        [Tooltip("The run's bonus on a weapon in the hand (Weapon Efficiency, Weapon Master) counts once a hit: a hard hit " +
+                 "or a smash multiplies only the weapon's own damage, as for a throw (boss balance plan, 2026-12-26). Off = " +
+                 "the bonus is multiplied too. On only for the last giant.")]
+        [SerializeField] private bool heldBonusOnce;
+        [Tooltip("With Held Bonus Once: this many points of the bonus are still multiplied, as everywhere else; only what's " +
+                 "above them counts once. So a strong Knight's sword is tamed and an ordinary one's stays as it was.")]
+        [Min(0)] [SerializeField] private int heldPointsMultiplied = 3;
+        [Tooltip("With Held Bonus Once: two weapons at once, one of them the legendary sword. This many seconds after one " +
+                 "hand's hit, the other hand's only taps: 1, never a hard hit (user, 2026-12-27: \"tame the two legendary swords " +
+                 "too\": he was down in nine seconds). 0 = off.")]
+        [Min(0f)] [SerializeField] private float otherHandSeconds = 0.8f;
 
         [Header("Big hits")]
         [Tooltip("Knock the enemy back, away from the player, on a big hit.")]
@@ -135,6 +146,9 @@ namespace Game.Combat
         private PumpkinBossBrain giant;
         // When each fist or thing may hurt it again (Hit Cooldown).
         private readonly Dictionary<UnityEngine.Object, float> nextHitBy = new();
+        // The weapon in the hand whose hit counted in full last, and when (Other Hand Seconds).
+        private WeaponPower lastFull;
+        private float lastFullAt;
         // The hit freeze: its own, and until when the one running now holds it (a knock-back waits for it).
         private HitFreeze freezer;
         private float frozenUntil = -1f;
@@ -435,13 +449,19 @@ namespace Game.Combat
             if (thrown) power /= Game.Leveling.PlayerLevel.HardThrowShare;
             // A flying jab: the skill move, its hard hit one more (not twice).
             bool flyingFist = Fist.IsFlyingFist(collision.rigidbody);
-            var judged = Settings.Evaluate(power, WeaponPower.DamageOf(collision), thrown ? WeaponPower.ThrowBonusOf(collision) : 0f, thrown, flyingFist);
+            // The bonus a hard hit's or a smash's times leave alone: a throw's always, a held weapon's on the last giant.
+            float flat = thrown ? WeaponPower.ThrowBonusOf(collision) : heldBonusOnce ? WeaponPower.HeldBonusOf(collision, heldPointsMultiplied) : 0f;
+            float damage = heldBonusOnce ? WeaponPower.SwingDamageOf(collision) : WeaponPower.DamageOf(collision);
+            var judged = Settings.Evaluate(power, damage, flat, thrown, flyingFist);
+            var inHand = heldBonusOnce ? WeaponPower.InHand(collision) : null;
+            bool otherHand = inHand != null && IsOtherHand(inHand);
+            if (otherHand) judged = Tap(judged);
             // Every Hit Counts: the player's hit too soft to hurt (but more than a touch) takes its weapon's damage.
             if (everyHitCounts && byPlayer && !furniture && judged.Damage <= 0f && power >= MinFlinchPower)
-                judged = new HitResult(power, Mathf.Max(1f, HitSettings.Whole(WeaponPower.DamageOf(collision))), false);
+                judged = new HitResult(power, Mathf.Max(1f, HitSettings.Whole(damage)), false);
             // A bare fist (no gloves on) only taps: 1, never a hard hit, no Hot Hands bonus (user, 2026-11-18).
             bool bare = Fist.IsBareFist(collision.rigidbody);
-            if (bare) judged = BareTap(judged);
+            if (bare) judged = Tap(judged);
             var hit = Taken(judged, byPlayer && !bare ? HotHandsBonus(collision) : 0);
             // A Fairy palm charge (Fairy Hand, user 2026-12-03): the player's next hit that hurts an enemy uses it all,
             // more damage and a longer stun.
@@ -486,6 +506,7 @@ namespace Game.Combat
             bool wasAlive = health.Value > 0f;
             health.Value -= hit.Damage;
             LastHurtAt = Time.time;
+            if (inHand != null && !otherHand) (lastFull, lastFullAt) = (inHand, Time.time);
             if (byPlayer && hit.Damage > 0f) NoteHurtByPlayer();
             if (byPlayer) MaybeSpare(wasAlive);
             LastHurtFromAbove = byPlayer && FromAbove(collision);
@@ -626,6 +647,11 @@ namespace Game.Combat
 
         private float NextHitBy(UnityEngine.Object hitter) => hitter != null && nextHitBy.TryGetValue(hitter, out float at) ? at : 0f;
 
+        // The other hand's weapon, just after a full hit by the first one's (two weapons, one the legendary sword).
+        private bool IsOtherHand(WeaponPower weapon) =>
+            lastFull != null && lastFull != weapon && Time.time < lastFullAt + otherHandSeconds &&
+            (weapon.IsLegendarySword || lastFull.IsLegendarySword);
+
         // This hitter may hurt it again after Hit Cooldown; the ones long done are forgotten.
         private void WaitOut(UnityEngine.Object hitter)
         {
@@ -665,8 +691,8 @@ namespace Game.Combat
             return damage == hit.Damage ? hit : hit.WithDamage(damage);
         }
 
-        // A bare fist's hit (Fist.IsBareFist): 1 if it hurt at all, never a hard one.
-        private static HitResult BareTap(HitResult hit) => hit.Damage > 0f ? new HitResult(hit.Power, 1f, false) : hit;
+        // A bare fist's hit (Fist.IsBareFist) and the other hand's weapon: 1 if it hurt at all, never a hard one.
+        private static HitResult Tap(HitResult hit) => hit.Damage > 0f ? new HitResult(hit.Power, 1f, false) : hit;
 
         // Hot Hands' bonus is for punches (the fist's own and flying ones) and throws (user, 2026-10-28): not for a weapon
         // in the hand, a shot, or a blast; and only from the hand that's hot (user, 2026-11-01).
@@ -692,7 +718,7 @@ namespace Game.Combat
             if (thrown) power /= Game.Leveling.PlayerLevel.HardThrowShare;
             var hit = settings.Evaluate(power, WeaponPower.DamageOf(collision), thrown ? WeaponPower.ThrowBonusOf(collision) : 0f, thrown, Fist.IsFlyingFist(collision.rigidbody));
             // A bare fist (no gloves on) only taps (user, 2026-11-18).
-            if (Fist.IsBareFist(collision.rigidbody)) return BareTap(hit);
+            if (Fist.IsBareFist(collision.rigidbody)) return Tap(hit);
             int bonus = hit.Damage > 0f && byPlayer ? HotHandsBonus(collision) : 0;
             return bonus == 0 ? hit : hit.WithDamage(hit.Damage + bonus);
         }

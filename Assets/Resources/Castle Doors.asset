@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6230a1751f6e5a941a7322cfc5179e99, type: 3}
+  m_Name: Castle Doors
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Rooms.CastleDoorSettings
+  damageLooks: 1
+  knocks: 1
+  piecesCanBeGrabbed: 1
+  knockSpeed: 0.15
+  knockEvery: 0.8
+  knockApart: 0.04
+  answerAfter: 0.2
+  tick: {fileID: 8300000, guid: 1ab0a3a1ae573ae4a83eec9c81323797, type: 3}
+  tickVolume: 0.3
+  glow: 1.6
+  answers:
+  - kind: 0
+    notes:
+    - clip: {fileID: 8300000, guid: 68a7f656701af0142a1137e8722090bd, type: 3}
+      after: 0
+      volume: 0.4
+    breakClip: {fileID: 0}
+    breakVolume: 0.6
+  - kind: 1
+    notes:
+    - clip: {fileID: 8300000, guid: 812a451a7bc9449499422d51b14b4031, type: 3}
+      after: 0
+      volume: 0.55
+    - clip: {fileID: 8300000, guid: 812a451a7bc9449499422d51b14b4031, type: 3}
+      after: 0.24
+      volume: 0.45
+    breakClip: {fileID: 0}
+    breakVolume: 0.6
+  - kind: 2
+    notes:
+    - clip: {fileID: 8300000, guid: 4885bb3bfe406a44ab63462c4440da59, type: 3}
+      after: 0
+      volume: 0.5
+    - clip: {fileID: 8300000, guid: 5d6338b20e6fedf4ba06ecf36792924e, type: 3}
+      after: 0.12
+      volume: 0.35
+    breakClip: {fileID: 8300000, guid: 1a00bc715eb32084fad24a3db5bbfd86, type: 3}
+    breakVolume: 0.6
+  - kind: 3
+    notes:
+    - clip: {fileID: 8300000, guid: 956e17fac0656824b963ccb842b10876, type: 3}
+      after: 0
+      volume: 0.6
+    - clip: {fileID: 8300000, guid: 956e17fac0656824b963ccb842b10876, type: 3}
+      after: 0.24
+      volume: 0.5
+    breakClip: {fileID: 0}
+    breakVolume: 0.6
+  - kind: 4
+    notes:
+    - clip: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+      after: 0
+      volume: 0.35
+    - clip: {fileID: 8300000, guid: 4e6efe95af19bb14aa25c0029c0bc5dc, type: 3}
+      after: 0.18
+      volume: 0.3
+    - clip: {fileID: 8300000, guid: 4e6efe95af19bb14aa25c0029c0bc5dc, type: 3}
+      after: 0.34
+      volume: 0.16
+    - clip: {fileID: 8300000, guid: 4e6efe95af19bb14aa25c0029c0bc5dc, type: 3}
+      after: 0.48
+      volume: 0.07
+    breakClip: {fileID: 0}
+    breakVolume: 0.6

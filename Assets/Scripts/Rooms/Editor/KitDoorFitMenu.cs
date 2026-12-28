@@ -59,7 +59,7 @@ namespace Game.EditorTools
             int fitted = 0;
             foreach (var door in room.GetComponentsInChildren<Transform>(true))
             {
-                if (System.Array.IndexOf(Doors, door.name) < 0 || door.parent == null) continue;
+                if (System.Array.IndexOf(Doors, door.name) < 0 || door.parent == null || WearsCastleLook(door, notes)) continue;
                 var way = door.parent;
                 var frame = way.GetComponent<MeshFilter>();
                 if (frame == null || frame.sharedMesh == null) continue;
@@ -173,7 +173,7 @@ namespace Game.EditorTools
             int fitted = 0;
             foreach (var door in room.GetComponentsInChildren<Transform>(true))
             {
-                if (door.name != "Secret_Door" || door.parent == null) continue;
+                if (door.name != "Secret_Door" || door.parent == null || WearsCastleLook(door, notes)) continue;
                 var way = door.parent;
                 var frame = way.GetComponent<MeshFilter>();
                 if (frame == null || frame.sharedMesh == null) continue;
@@ -235,6 +235,14 @@ namespace Game.EditorTools
                 fitted++;
             }
             return fitted;
+        }
+
+        // A castle door (Castle Door Menu) already stands where it was fitted, and its old mesh, which this measures, is off.
+        private static bool WearsCastleLook(Transform door, List<string> notes)
+        {
+            if (door.GetComponentInChildren<Game.Rooms.CastleDoor>(true) == null) return false;
+            notes.Add(door.name + " wears its castle look, left where it is");
+            return true;
         }
 
         [MenuItem("Tools/429 Game/Rooms/Fit Secret Door", true)]

@@ -14,10 +14,13 @@ namespace Game.FaceWorkshop
 {
     /// <summary>
     /// The fight against the snowman the player drew (docs/429-Face-Workshop.md P2): the campaign's own snowman (Pumpkin
-    /// Boxer) with its own fighting and tuning, one round, the drawn face on from its first snowball to its bow. Nothing of
-    /// it counts: from here to the last results Practice is on (nothing earned, lost or saved), his punches take no health,
-    /// no candies pour out, no K.O. is told to the achievements. It ends by itself when the game moves on, the player walks
-    /// off or leaves from the pause menu; whatever ends it, Finish puts everything back, and only once.
+    /// Boxer) with its own fighting and tuning, one round, the drawn face on from its first snowball to its bow. Each time
+    /// he's knocked down he comes back quicker and trickier, as in the sparring's next round; his stamina and how near he is
+    /// to going down are over his head, and his punches hurt (user 2026-12-27: "the boxing match ends too fast, I can't
+    /// feel anything"). Nothing of it counts: from here to the last results Practice is on (nothing earned, lost or
+    /// saved), the health he takes comes back, no candies pour out, no K.O. is told to the achievements. It ends by itself
+    /// when the game moves on, the player walks off or leaves from the pause menu; whatever ends it, Finish puts
+    /// everything back, and only once.
     /// </summary>
     [DisallowMultipleComponent]
     public class FaceBout : MonoBehaviour
@@ -27,6 +30,8 @@ namespace Game.FaceWorkshop
         public static FaceBout Running { get; private set; }
 
         private static readonly Color Gold = new(1f, 0.82f, 0.25f, 1f), Pale = new(1f, 1f, 1f, 1f), Red = new(1f, 0.35f, 0.25f, 1f);
+        // His stamina's bars, by level (as in the sparring).
+        private static readonly Color[] LevelColours = { new(0.55f, 1f, 0.42f, 1f), new(1f, 0.62f, 0.15f, 1f), new(1f, 0.24f, 0.2f, 1f) };
         // Music this long or longer that's playing is muted meanwhile (as Sparring Round does).
         private const float OtherMusicLength = 30f;
 
@@ -36,7 +41,7 @@ namespace Game.FaceWorkshop
         private GameObject ring;
         private Light lamp;
         private TextMeshPro board;
-        private string boardText;
+        private string boardText, metersShown;
         private AudioSource song;
         private readonly List<AudioSource> hushed = new();
         private readonly DreamSuspend asleep = new();
@@ -148,6 +153,8 @@ namespace Game.FaceWorkshop
             man = Instantiate(settings.Boxer, spot, Quaternion.identity);
             man.name = "Drawn Snowman";
             man.Difficulty = booth.FightLevel;
+            // (As every other fight: Hard and Expert take more to go down. It was forgotten here, so Expert fell like Easy.)
+            man.DazeTimes = man.DazeTimesFor(booth.FightLevel) * settings.tougher;
             man.SizeTimes = booth.FightSize;
             man.Teach = StageTrials.I.sparring;
             // The face first, so its head already wears it as it drops in.
@@ -158,6 +165,7 @@ namespace Game.FaceWorkshop
             if (settings.puff != null) EffectPool.Play(settings.puff, spot + Vector3.up * 0.6f, settings.puffSize * 2f);
             Play(settings.rise, spot, 1f);
             man.KnockedDown += OnKnockedDown;
+            man.PunchEnded += OnPunchEnded;
             man.Begin(spot, -way);
             MakeRing(-way);
             MakeLamp(from, way);
@@ -188,12 +196,15 @@ namespace Game.FaceWorkshop
 
             Now = Step.Round;
             man.Round = 1;
+            // (Fresh for every bout; their own health comes back when it's all over.)
+            if (settings.punchesHurt > 0f) PlayerBoosts.HealToFull();
             Play(settings.bell, man.HeadPoint, settings.bellVolume);
             StartMusic();
             // (Grown to the player standing up, if they were bent over when he was built; never smaller.)
             man.Fit(false, true);
             man.Fighting = true;
             lastTick = -1;
+            metersShown = null;
             for (TimeLeft = settings.roundSeconds; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
             {
                 if (man == null) yield break;
@@ -202,13 +213,17 @@ namespace Game.FaceWorkshop
                     KnockedOut = true;
                     break;
                 }
+                // (Up again: his next round.)
+                if (!man.IsDown && man.Round != downs + 1) man.Round = downs + 1;
                 int whole = Mathf.CeilToInt(TimeLeft);
-                if (whole != lastTick)
+                string meters = man.Meters(LevelColours[Mathf.Clamp((int)man.Difficulty, 0, 2)], downs, settings.koKnockdowns);
+                if (whole != lastTick || !ReferenceEquals(meters, metersShown))
                 {
-                    // (Once a second: nothing made in between.)
-                    if (whole is <= 5 and > 0) Play(settings.tick, man.HeadPoint, 0.6f);
+                    // (Once a second, or when his meters change: nothing made in between.)
+                    if (whole != lastTick && whole is <= 5 and > 0) Play(settings.tick, man.HeadPoint, 0.6f);
                     lastTick = whole;
-                    Say(booth.FightName + "\n0:" + whole.ToString("00"), whole <= 5 ? Red : Pale);
+                    metersShown = meters;
+                    Say(booth.FightName + "\n" + whole / 60 + ":" + (whole % 60).ToString("00") + meters, whole <= 5 ? Red : Pale);
                 }
                 if (song != null && Time.unscaledTime >= nextHush) Hush();
                 yield return null;
@@ -244,6 +259,21 @@ namespace Game.FaceWorkshop
             if (Now == Step.Round) downs++;
         }
 
+        // His punch landed on the player: it hurts, as in the living room's sparring (its numbers), never below 1.
+        private void OnPunchEnded(PumpkinBoxer.Move move, PumpkinBoxer.Outcome outcome)
+        {
+            if (Now != Step.Round || man == null || outcome != PumpkinBoxer.Outcome.Hit || Checkpoints.IsDying) return;
+            if (!PlayerBoosts.TryGetHealth(out float health)) return;
+            bool heavy = move == PumpkinBoxer.Move.Haymaker;
+            float share = settings.punchesHurt * (heavy ? 0.5f : move == PumpkinBoxer.Move.Jab ? 1f : 1.5f) * (man.LastPower ? 1.5f : 1f) *
+                          (man.Difficulty switch { PumpkinBoxer.Level.Easy => 1f, PumpkinBoxer.Level.Hard => 1.25f, _ => 1.5f });
+            float room = health - 1f, most = (heavy ? 50f : 9f) * share;
+            if (room <= 0f || share <= 0f) return;
+            if (most > room) share *= room / most;
+            Game.Combat.PlayerDamageShare.Next(share);
+            Game.Weapons.Blast.SendToPlayer(heavy ? "DamageHeavy" : "Damage");
+        }
+
         private void ShowResults()
         {
             var eyes = DreamHands.Head;
@@ -261,6 +291,7 @@ namespace Game.FaceWorkshop
             if (man != null)
             {
                 man.KnockedDown -= OnKnockedDown;
+                man.PunchEnded -= OnPunchEnded;
                 Destroy(man.gameObject);
             }
             man = null;
@@ -304,6 +335,7 @@ namespace Game.FaceWorkshop
         {
             if (board == null || man == null) return;
             var t = board.transform;
+            // (The words grow upwards from here: two lines or four, his hat stays free.)
             t.position = man.Above(settings.boardAbove);
             var eyes = DreamHands.Head;
             if (eyes != null && (t.position - eyes.position).sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(t.position - eyes.position, Vector3.up);
@@ -447,7 +479,8 @@ namespace Game.FaceWorkshop
             if (settings.font != null) board.font = settings.font;
             Game.Adventure.KnightSkin.Letters(board);
             board.fontSize = 6f;
-            board.alignment = TextAlignmentOptions.Center;
+            board.alignment = TextAlignmentOptions.Bottom;
+            board.rectTransform.pivot = new Vector2(0.5f, 0f);
             board.outlineWidth = 0.2f;
             board.outlineColor = new Color32(30, 10, 40, 255);
             board.rectTransform.sizeDelta = new Vector2(16f, 4f);
@@ -500,6 +533,8 @@ namespace Game.FaceWorkshop
         private void Hush()
         {
             nextHush = Time.unscaledTime + 4f;
+            // (The radios and the fights at once, by name; whatever else is long and playing below.)
+            Game.Audio.PlaylistPlayer.GameSong(this);
             foreach (var s in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             {
                 if (s == null || s == song || s.mute || !s.isPlaying || s.clip == null || s.clip.length < OtherMusicLength) continue;
@@ -510,6 +545,7 @@ namespace Game.FaceWorkshop
 
         private void Unhush()
         {
+            Game.Audio.PlaylistPlayer.GameSongOver(this);
             foreach (var s in hushed) if (s != null) s.mute = false;
             hushed.Clear();
         }

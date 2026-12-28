@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c8ee2cc5af924447a690c51dc6ae6e2, type: 3}
+  m_Name: Cloud Fishing Settings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Story.CloudFishingSettings
+  smoothRide: 1
+  fish: 1
+  candyCatch: 1
+  startSpeed: 1.35
+  startSeconds: 0.5
+  topSpeed: 5
+  rampSeconds: 7.5
+  brake: 3
+  fishPrefab: {fileID: 5394600915615785762, guid: 97a72a6f36baf3446a8f4d2cb1d02414,
+    type: 3}
+  fishSize: 2.8
+  swimSide: 1.9
+  leapSide: 1.45
+  leapUnderEyes: 0.6
+  leapSeconds: 1.2
+  firstFin: 3
+  firstLeap: 5
+  secondFin: 12.5
+  secondLeap: 15
+  jitter: 0.4
+  clearEnd: 7
+  pairShare: 0.25
+  goldenShare: 0.12
+  glowInTheLight: 0.3
+  glowInTheDark: 0.6
+  splash: {fileID: 2100000, guid: 24b1750d27d787846aafbdea11db2f1e, type: 2}
+  splashSound: {fileID: 8300000, guid: 1a00bc715eb32084fad24a3db5bbfd86, type: 3}
+  splashVolume: 0.45
+  candies:
+  - {fileID: 8690403555129543112, guid: cdc38a3b62c4ce74599d6cfed8d6c696, type: 3}
+  - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
+  - {fileID: 8690403555129543112, guid: f4484be4d3c9d8c4298c6f277b0e1307, type: 3}
+  - {fileID: 8690403555129543112, guid: 095b3a6dbb3314a4aa1260a5b1e49c40, type: 3}
+  - {fileID: 8690403555129543112, guid: ec76c087b6f2f7e449bd46ac0079ccba, type: 3}
+  - {fileID: 8690403555129543112, guid: 423da62656a4eb74a94fb73d5dce640f, type: 3}
+  catchSide: 0.3
+  catchUnderEyes: 0.4
+  catchAhead: {x: 0.5, y: 0.3}
+  tossSeconds: 0.6
+  glideSeconds: 1.4
+  glideAtLeast: 1.2
+  sinkSeconds: 0.45
+  handReach: 0.12
+  eatAfter: 0.3
+  buzz: 0.4
+  buzzSeconds: 0.06
+  catchSound: {fileID: 8300000, guid: fd5f2b81fa451ef4182c60e3d03083ef, type: 3}
+  catchVolume: 0.45

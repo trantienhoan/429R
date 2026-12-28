@@ -19,7 +19,7 @@ throwaway save, *headset* = none so far.
 presses buttons with a click.
 
 **In the headset:** take the pen off the ledge with either hand and draw, or point and pull the trigger. Poke the buttons.
-Draw > SAVE > choose size and strength > LET'S FIGHT! > touch gloves or raise your fists > one 28 s round, 3 knockdowns = K.O. > REMATCH / EDIT
+Draw > SAVE > choose size and strength > LET'S FIGHT! > touch gloves or raise your fists > one 90 s round, 3 knockdowns = K.O. (28 s till 2026-12-27) > REMATCH / EDIT
 THIS FACE / BACK. The pause menu has "Leave the Fight". Walking 4.5 m away also ends it.
 
 **My Faces** (gallery): draw on it, new, favourite, plays along (may be worn by snowballs), pick this, new name, copy, delete (asks first). On its left:
@@ -124,6 +124,28 @@ New: `Assets/Scripts/FaceWorkshop/` (13 scripts, and 3 more in `Editor/`), `Asse
 `Assets/Resources/Face Workshop/`, `Exports/FaceWorkshop/tools/cut_stickers.py`.
 Changed: `Bonus/PumpkinBoxer.cs` (says where and how hard a head punch landed), `Themes/RandomFace.cs` (asks for a drawing first; off = exactly as before),
 `Combat/FairyHand.cs` (quiet at the booth), `Level/PlayerLevel.cs` (lent practice gloves are no news). The stock face sheet, its material and meshes: untouched.
+
+## The fight lasts longer (2026-12-27)
+
+User, after a headset fight: "the boxing match ends too fast, I can't feel anything". Their Expert fight: K.O. 20 s after the bell, 12 hits.
+- **Why:** this fight never took Hard's and Expert's extra toughness (every other fight does), so Expert fell like Easy, in one round of 28 s.
+- **Now:** that toughness, times `tougher` 1.7; 90 s on the clock; after each knockdown he comes back quicker and trickier (the sparring's next round);
+  his STAMINA, KO and DOWN 0/3 are on the board over his head, which hangs higher (0.34) so the hat doesn't cover it.
+- **His punches hurt now**, with the living-room sparring's numbers (jab 6-9 health, more on Hard and Expert), never below 1. Full health at each bell;
+  the player's own health comes back after the fight and nothing is saved (tested: 60 before, 60 after). Before, they took none.
+- **Editor, the same test boxer before and after** (it hits less hard than the user; one fight each, Expert two):
+
+| Level | Before | Now |
+|---|---|---|
+| Easy | 28 s, time up, 2 knockdowns, 9 hits | 48 s, K.O., 24 hits |
+| Hard | not run | 90 s, time up, 2 knockdowns, 35 hits |
+| Expert | 28 s, time up, 2 knockdowns, 17 hits | 75 and 87 s, K.O., 51 and 49 hits; in the second he landed 11 punches, the player was down to 5 health |
+
+- Still practice: nothing earned or lost. The hand buzzes on a hit or a block, as before. Both themes looked at. **Not in the headset yet.**
+- To tune: `Round Seconds`, `Ko Knockdowns`, `Tougher`, `Punches Hurt` in the settings. The living room's sparring and gate 2 were not touched.
+- Gate 2, measured the same night with the same test boxer (nothing changed; the old 28 s Quick Fight is retired and has no way in since 2026-12-25):
+  Boxing Arena on Easy 7-17 s and 4-5 hits a fighter, the Champion 25 s and still going when the test stopped it at 97 s; on Expert 9-21 s and 3-10 hits a
+  fighter, the Champion not reached in 97 s. Fight Club is always 180 s.
 
 ## Fixed on the way
 

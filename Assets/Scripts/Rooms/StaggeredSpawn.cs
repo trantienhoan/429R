@@ -28,8 +28,18 @@ namespace Game.Rooms
         /// <summary>Set for one room: the points it says yes to stay empty this time (an Adventure room variant's).</summary>
         public static System.Func<GameObject, bool> Skip;
 
+        /// <summary>
+        /// Set for one room (an Adventure layout of its own): the lowest points first, so nothing falls to the floor before
+        /// the table it stands on is there (a slow first frame: the chest came up inside its own fallen jar, 2026-12-28).
+        /// </summary>
+        public static bool LowFirst;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Skip = null;
+        private static void ResetStatics()
+        {
+            Skip = null;
+            LowFirst = false;
+        }
 
         private void OnEnable()
         {
@@ -40,6 +50,12 @@ namespace Game.Rooms
         {
             var justOn = new List<(GameObject point, int children)>();
             int next = 0;
+            var points = this.points;
+            if (LowFirst)
+            {
+                points = (GameObject[])points.Clone();
+                System.Array.Sort(points, (a, b) => Height(a).CompareTo(Height(b)));
+            }
             while (next < points.Length || justOn.Count > 0)
             {
                 // Last frame's points have made their things: off again, so they wait for the set next time too.
@@ -60,6 +76,8 @@ namespace Game.Rooms
                 yield return null;
             }
         }
+
+        private static float Height(GameObject point) => point != null ? Mathf.Round(point.transform.position.y * 10f) : 0f;
 
         // Its FSMs have all finished (a last state, its actions done), and it made nothing under itself.
         private static bool Done(GameObject point, int childrenBefore)

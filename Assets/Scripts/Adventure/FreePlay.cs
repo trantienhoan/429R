@@ -101,7 +101,7 @@ namespace Game.Adventure
         /// <summary>Starts a game. Home: where the player comes back to (outside any trigger), facing Yaw.</summary>
         public static bool Go(AdventureSettings.Activity activity, Vector3 home, float yaw)
         {
-            string why = activity == null ? "no game" : WhyNot();
+            string why = activity == null ? "no game" : Arsenal.WhyNot(activity) ?? WhyNot();
             if (why != null)
             {
                 Debug.LogWarning("[Free Play] Not now: " + why + ".");
@@ -259,8 +259,15 @@ namespace Game.Adventure
         {
             Now = Phase.Results;
             string line = Game_.Line;
+            bool arsenal = Arsenal.Open;
             string best = FreePlayBests.Note(Which, Game_.BestKey, Game_.Score, Game_.Scored, (Game_ as ICountsForMedal)?.MedalCount);
             if (best.Length > 0) line += "\n" + best;
+            // (This very medal was the second one: said once, and nothing starts by itself.)
+            if (!arsenal && Arsenal.Open)
+            {
+                line += "\n" + Arsenal.Unlocked;
+                Debug.Log("[Free Play] The Knight's Arsenal is open.");
+            }
             yield return new WaitForSeconds(Game_.ResultsAfter);
             while (PauseMenu.IsPaused) yield return null;
             if (stop) yield break;

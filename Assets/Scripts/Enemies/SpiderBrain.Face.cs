@@ -17,6 +17,7 @@ namespace Game.Enemies
             get
             {
                 if (state == State.Dead || state == State.PlayDead) return BugMood.Dead;
+                if (barrelDizzy) return BugMood.Dizzy;
                 // The white one never bites: it laughs at the player and runs.
                 if (anomaly) return BugMood.Laugh;
                 switch (state)

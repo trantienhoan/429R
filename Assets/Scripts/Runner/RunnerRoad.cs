@@ -87,6 +87,8 @@ namespace Game.Runner
             // The pacing by distance (Runner Pacing, 2026-12-24): rows, candies and blasts come from its table (Runner Rows).
             // Null: the numbers here, as before.
             public RunnerPacing pacing;
+            /// <summary>The riddle walls' places (null: none, and the road is what it was).</summary>
+            public RunnerGatePlan gates;
             // The road test's own clock (now, seconds a tick): Unity's stands still in the Editor. Null: the game's.
             public Func<(float now, float step)> clock;
             // Barrel blasts (user 2026-12-09: "sometime them barrels can be exploded from afar and bugs come out and run
@@ -379,7 +381,7 @@ namespace Game.Runner
         private void Build()
         {
             if (setup.pacing != null)
-                plan = new RunnerRows(setup.pacing, random.Next(), setup.quietTiles * setup.tileLength, setup.dodgeSeconds, setup.farJumpSeconds);
+                plan = new RunnerRows(setup.pacing, random.Next(), setup.quietTiles * setup.tileLength, setup.dodgeSeconds, setup.farJumpSeconds, setup.gates);
             floorMesh = FloorMesh(setup.width, setup.tileLength);
             lightsMesh = LightsMesh(setup.width, setup.tileLength);
             if (setup.lampPairs > 0 && setup.lampPost != null && setup.lampGlow != null)
@@ -947,6 +949,11 @@ namespace Game.Runner
                 rb.asked = true;   // the rows are too close for this speed: no bugs here
                 return;
             }
+            if (setup.gates != null && !setup.gates.BlastFits(playerS, zb, zm, v, out bool never))
+            {
+                if (never) rb.asked = true;   // (no bugs at a riddle)
+                return;
+            }
             float d = Mathf.Min(setup.blastMostAhead, (zb - zm) * (v + sb) / sb);
             float ahead = zb - playerS;
             // (The shaking comes first: it starts that much earlier.)
@@ -1362,6 +1369,43 @@ namespace Game.Runner
             }
             return fell;
         }
+
+        // Half the way between two of a riddle's candies side by side, in metres.
+        private const float TreatSide = 0.25f;
+
+        /// <summary>
+        /// A riddle's candies: Count of them in one lane, from From S to To S (road metres), dropping a little as they show.
+        /// More than five lie two by two, close enough to run through both.
+        /// They are the road's own (points, speed, the magnet). Returns how many there are.
+        /// </summary>
+        public int Treat(int lane, float fromS, float toS, int count)
+        {
+            int fell = 0;
+            float now = Now;
+            int wide = count > 5 ? 2 : 1, rows = (count + wide - 1) / wide;
+            for (int i = 0; i < count; i++)
+            {
+                float s = rows > 1 ? Mathf.Lerp(fromS, toS, i / wide / (rows - 1f)) : fromS;
+                // (An odd last one lies in the middle.)
+                float side = wide == 1 || (i == count - 1 && count % 2 == 1) ? 0f : (i % 2 == 0 ? -TreatSide : TreatSide);
+                Tile tile = null;
+                foreach (var t in tiles)
+                    if (s >= t.start && s < t.start + setup.tileLength) { tile = t; break; }
+                if (tile == null) continue;
+                var candy = TakeCandy(tile.root);
+                candy.y = setup.candyHeight;
+                candy.dropFrom = candy.y + 0.9f;
+                candy.dropAt = now + i * 0.05f;
+                candy.t.localPosition = new Vector3(Lanes[Mathf.Clamp(lane, 0, 2)] + side, candy.dropFrom, s - tile.start);
+                candy.t.localScale = Vector3.one * setup.candyScale;
+                tile.candies.Add(candy);
+                fell++;
+            }
+            return fell;
+        }
+
+        /// <summary>Where the riddle walls stand (null: a road without them).</summary>
+        public RunnerGatePlan Gates => setup.gates;
 
         // ---------- the player and the giant ----------
 

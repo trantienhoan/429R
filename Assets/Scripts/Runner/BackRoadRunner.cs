@@ -357,6 +357,9 @@ namespace Game.Runner
         // The pick-ups and the stumble gag (Stage Trials > Runner; null: neither).
         private RunnerExtras extras;
         public RunnerExtras Extras => extras;
+        private RunnerRiddles riddles;
+        /// <summary>The run's riddle gates (null: none).</summary>
+        public RunnerRiddles Riddles => riddles;
 
         // The open sky and the night fog during the chase (Back Road Look; user 2026-12-09).
         private readonly RunnerSky sky = new();
@@ -374,6 +377,9 @@ namespace Game.Runner
         public int Metres => Mathf.Max(0, Mathf.FloorToInt(bestS));
         /// <summary>The player's eyes (the rooftop's own spot before the player is found).</summary>
         public Vector3 HeadPosition => cam != null ? cam.transform.position : transform.position;
+        public Vector3 HeadForward => cam != null ? cam.transform.forward : transform.forward;
+        /// <summary>When he roared this run (-1: not yet).</summary>
+        public float RoaredAt => roaredAt;
         public int Candies => picked;
 
         /// <summary>
@@ -459,7 +465,7 @@ namespace Game.Runner
         {
             if (tooEarly) Arm();
             if (!spawnedOk) return;
-            // The route is open from the first tutorial, even on a save with no scores.
+            // The route is open from the first tutorial, even on a save with no scores (the sign only if it's asked for).
             if (entranceSign != null)
             {
                 bool show = phase == Phase.Waiting && !Game.Bonus.Practice.On && Available();
@@ -482,7 +488,11 @@ namespace Game.Runner
                 case Phase.Waiting:
                     if (local.z >= openAtZ) practised = false;
                     PayExp();
-                    if (!practised && !Game.Bonus.Practice.On && Available() && local.z < openAtZ && Mathf.Abs(local.x) < armHalfWidth) Open();
+                    if (!practised && !Game.Bonus.Practice.On && Available() && local.z < openAtZ && Mathf.Abs(local.x) < armHalfWidth)
+                    {
+                        simulated = false;
+                        Open();
+                    }
                     break;
                 case Phase.Opening:
                     Sink();
@@ -543,6 +553,8 @@ namespace Game.Runner
         private void Open()
         {
             Go(Phase.Opening);
+            // Everyone runs the road at the same pace, from here till the player is back in the Adventure: the scores stay fair.
+            Game.Coins.Endurance.Hold(this);
             solo = Game.Adventure.GateGameSettings.Road && !Game.Bonus.Practice.On;
             // The road goes far past the world's edge (the Skydome's 75 m FIREKILL sphere): held open while it's out.
             WorldEdgeHold.Hold(this);
@@ -634,7 +646,10 @@ namespace Game.Runner
             // The Christmas roadside (snow field, bulbs, candy canes, trees, gifts): only when the theme gives one.
             if (look != null && look.Roadside != null) setup.roadside = look.Roadside.pieces;
             if (Game.Bonus.StageTrials.I.runner.scenery) setup.scenery = RunnerExtras.SceneryFor(setup.roadside != null && setup.roadside.Length > 0);
+            // The riddle gates (2026-12-26): only the run by itself, by distance, with their switch on in Back Road Pacing.
+            if (solo && pace != null && pace.Riddles) setup.gates = new RunnerGatePlan(pace);
             road = RunnerRoad.Make(transform, start, outward, setup, Random.Range(1, int.MaxValue));
+            riddles = RunnerRiddles.Begin(this, road, setup.roadside != null && setup.roadside.Length > 0);
             if (solo) SoloLine();
             if (sinkSound != null) AudioSource.PlayClipAtPoint(sinkSound, transform.TransformPoint(roadStart) + Vector3.up, sinkVolume);
             Debug.Log("[Back Road] Open: the end wall sinks, the road rolls out.");
@@ -823,6 +838,7 @@ namespace Game.Runner
             if (boardRoot != null) boardRoot.gameObject.SetActive(false);
             WorldEdgeHold.Release(this);
             SoloOver();
+            if (!retrying) Game.Coins.Endurance.LetGo(this);
         }
 
         // ---------- the drop and the chase ----------
@@ -945,7 +961,8 @@ namespace Game.Runner
                 }
             }
             // A bug on the face bites: a stumble each bite (no health lost).
-            if (road.Bites != seenBites)
+            bool bitten = road.Bites != seenBites;
+            if (bitten)
             {
                 seenBites = road.Bites;
                 Game.Bonus.StageLog.Count("bites");
@@ -960,13 +977,11 @@ namespace Game.Runner
             }
             else if (bumped.HasValue)
             {
-                Game.Bonus.StageLog.Count("bumps");
-                if (bumps == 0) firstBump = $"{Metres} m, {Time.time - chaseStart:0} s";
-                Stumble();
-                bumps++;
+                CountBump();
                 if (pace != null) EffectPool.Play(pace.bumpPuff, bumped.Value + Vector3.up * 0.7f, pace.bumpPuffSize);
                 if (bumpSound != null) AudioSource.PlayClipAtPoint(bumpSound, bumped.Value + Vector3.up * 0.5f, bumpVolume);
             }
+            if (riddles != null) riddles.Tick(local, dt, bitten || bumped.HasValue);
             float gap = Gap;
             // (While nobody can be caught, the red and the rumble only hint at him.)
             float threat = pace != null ? Mathf.Lerp(pace.safeThreat, 1f, pace.Danger(bestS)) : 1f;
@@ -977,6 +992,17 @@ namespace Game.Runner
                 rumbleSource.volume = Mathf.MoveTowards(rumbleSource.volume, want * want * threat * rumbleVolume, dt * 0.8f);
             }
         }
+
+        private void CountBump()
+        {
+            Game.Bonus.StageLog.Count("bumps");
+            if (bumps == 0) firstBump = $"{Metres} m, {Time.time - chaseStart:0} s";
+            Stumble();
+            bumps++;
+        }
+
+        /// <summary>A riddle's wrong door: a bump like a barrel's (it makes its own noise).</summary>
+        public void DoorBump() => CountBump();
 
         // A bump or a bite: slower for a moment. By distance it starts soft, and the run's first is always the softest.
         private void Stumble()
@@ -1112,6 +1138,7 @@ namespace Game.Runner
             Game.Bonus.StageLog.Count("candies", picked);
             Game.Bonus.StageLog.Count("score", finalScore);
             Game.Bonus.StageLog.Count("pick-ups", extras != null ? extras.Taken : 0);
+            if (riddles != null && !finishing) riddles.Caught();
             Game.Bonus.StageLog.End(finishing ? "finished" : "caught");
             if (extras != null) extras.Stop();
             int exp = Mathf.Min(mostExp, Mathf.RoundToInt(Metres * expPerMetre + picked * expPerCandy));
@@ -1317,8 +1344,14 @@ namespace Game.Runner
             nextTeleportCheck = 0f;
         }
 
+        private void OnEnable()
+        {
+            if (phase != Phase.Waiting) Game.Coins.Endurance.Hold(this);
+        }
+
         private void OnDisable()
         {
+            Game.Coins.Endurance.LetGo(this);
             if (entranceSign != null) entranceSign.SetActive(false);
             TakeLocomotion(false);
             SetCarrying(false);
@@ -1496,6 +1529,8 @@ namespace Game.Runner
             RefreshBoard();
             boardRoot.gameObject.SetActive(false);
 
+            // A secret (user 2026-12-26): no sign and no candies, whoever wanders down there finds it.
+            if (Game.Adventure.GateGameSettings.I == null || !Game.Adventure.GateGameSettings.I.backRoad.invite) return;
             // The same board across the path from the best runs, for a new Knight too: they start looking down this path (the
             // Fairy is behind them), so it's in view at once. The centre stays clear on both rooftops.
             entranceSign = Instantiate(boardRoot.gameObject, transform, false);
@@ -1622,6 +1657,7 @@ namespace Game.Runner
         {
             if (phase == Phase.Waiting)
             {
+                simulated = true;
                 spawnedOk = true;
                 FindPlayer();
                 Open();

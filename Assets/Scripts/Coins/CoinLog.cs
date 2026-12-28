@@ -28,9 +28,12 @@ namespace Game.Coins
         {
             if (!On || receipt.Status is CloverWallet.Status.Refused or CloverWallet.Status.Already) return;
             var c = receipt.Claim;
+            // (Written for its metres alone: for the coins that is a run that earned nothing; with them switched off, no line.)
+            if (!CoinSettings.I.Pays(c.game)) return;
+            var how = receipt.OnlyMetres ? CloverWallet.Status.Nothing : receipt.Status;
             int coins = receipt.Match + receipt.Extra;
             float active = c.active > 0f ? c.active : c.wall;
-            Line(c.game.ToString(), c.mode ?? "", c.level.ToString(), receipt.Status.ToString(), c.won ? "1" : "0", c.count.ToString(), c.minutes.ToString(),
+            Line(c.game.ToString(), c.mode ?? "", c.level.ToString(), how.ToString(), c.won ? "1" : "0", c.count.ToString(), c.minutes.ToString(),
                 c.chances.ToString(), c.hits.ToString(), F(c.active), F(c.wall), coins.ToString(), receipt.First.ToString(), active > 1f ? F(coins / active * 60f) : "");
         }
 

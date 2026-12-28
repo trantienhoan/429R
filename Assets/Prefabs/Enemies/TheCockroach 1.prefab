@@ -3508,6 +3508,9 @@ MonoBehaviour:
   toughness: 7
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 1
   knockBackDistance: 1.2
   knockBackTime: 0.45
@@ -3524,6 +3527,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: Damage
   furniture: 0
+  playerHitsOnly: 0
   bumpShare: 0.35
   wieldedShare: 0.15
   settleSeconds: 2
@@ -3560,6 +3564,7 @@ MonoBehaviour:
   lift: 0.3
   forwardPush: 0.6
   minMoveSpeed: 0.2
+  heavyMass: 0
 --- !u!1 &5106415279579626434
 GameObject:
   m_ObjectHideFlags: 0
@@ -5098,6 +5103,17 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 6a78b8805fcc6ee49ad0e68cf8b82105,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 421bdd401564849439d9cbc4c4897e98, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 6a78b8805fcc6ee49ad0e68cf8b82105,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -5991472281753565642, guid: be05d67a52388ac41ba7ffe4a684cfd5,
+        type: 3}
     - target: {fileID: 919132149155446097, guid: 6a78b8805fcc6ee49ad0e68cf8b82105,
         type: 3}
       propertyPath: m_Name

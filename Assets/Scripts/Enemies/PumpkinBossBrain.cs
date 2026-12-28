@@ -54,7 +54,7 @@ namespace Game.Enemies
     /// Tools > 429 Game > Enemies > Set Up Pumpkin Boss builds it.
     /// </summary>
     [DisallowMultipleComponent]
-    public class PumpkinBossBrain : MonoBehaviour
+    public partial class PumpkinBossBrain : MonoBehaviour
     {
         private enum Phase { Head, Rising, Upper, Transforming, True, Dying }
 
@@ -83,7 +83,7 @@ namespace Game.Enemies
 
         // JumpSlam is the leg jump, or with Slide On Pumpkin the butt bounce; Charge the slide charge; Stagger a short reel
         // without stars (a wall bonk while its Stun Guard is up); Roar its roar (calling its minions, or the pumpkin rain).
-        private enum Act { None, Taunt, PunchL, PunchR, Slam, Throw, JumpSlam, Vomit, Cyclone, Dizzy, Clap, Charge, Stagger, Roar }
+        private enum Act { None, Taunt, PunchL, PunchR, Slam, Throw, JumpSlam, Vomit, Cyclone, Dizzy, Clap, Charge, Stagger, Roar, SecondSlam, Volley }
 
         /// <summary>
         /// One kind of bug its roar calls (user, 2026-12-07): its chance (shared out among the kinds by these numbers) while
@@ -212,6 +212,14 @@ namespace Game.Enemies
                  "form spins or leaps into its body slam (Spam Slam Chance). It cuts short a punch, clap, throw or vomit, " +
                  "never a body slam, a cyclone or a dizzy spell (it answers as soon as that's over if the hits kept coming).")]
         [Min(2)] [SerializeField] private int spamHits = 4;
+        [Tooltip("Its first slam, as its body comes up, always comes down: quick hits don't replace it with the cyclone " +
+                 "until it has landed (boss balance plan, 2026-12-26). Off = as before.")]
+        [SerializeField] private bool openingSlamLands = true;
+        [Tooltip("This many seconds before that first slam lands, the Rain Mark's closing rings show on the floor where its fists come " +
+                 "down: from sword reach its arms are out of sight above, and a step straight back is right under them. 0: no mark.")]
+        [Min(0f)] [SerializeField] private float openingSlamMark = 0.8f;
+        [Tooltip("Where they come down: metres to each side (x) and ahead (y), for a boss of size 1.")]
+        [SerializeField] private Vector2 openingSlamAt = new Vector2(0.48f, 2.03f);
         [Min(0.2f)] [SerializeField] private float spamSeconds = 2f;
         [Tooltip("True form: the chance its answer is the body slam instead of the cyclone.")]
         [Range(0f, 1f)] [SerializeField] private float spamSlamChance = 0.5f;
@@ -1132,6 +1140,8 @@ namespace Game.Enemies
         // (each win adds again, Boss Win Power's Most Wins at most), and its punches that hit let out spiders or roaches.
         private void ApplyWinPower()
         {
+            // (Defence I to III instead: Protect The Green.)
+            if (ApplyChallenge()) return;
             winPower = BossWinPower.Instance;
             if (winPower == null) return;
             WinsApplied = winPower.CountedWins;
@@ -1323,6 +1333,7 @@ namespace Game.Enemies
             if (!FindPlayer()) return;
             TrackPlayerMove();
             TrackHealth();
+            KeepChallenge();
             if (phase == Phase.Upper || phase == Phase.True) TryAnswerSpam();
             UpdateSlide();
             UpdateModel();
@@ -1427,6 +1438,13 @@ namespace Game.Enemies
         // maybe its body slam, cutting short whatever smaller move it was making.
         private void TryAnswerSpam()
         {
+            if (openingSlam && openingSlamLands)
+            {
+                if (act == Act.Slam && !actImpact) { recentHits.Clear(); return; }
+                openingSlam = false;
+            }
+            // (Defence: nor does it cut short its level's own moves.)
+            if (InNewMove) { recentHits.Clear(); return; }
             recentHits.RemoveAll(t => Time.time - t > spamSeconds);
             if (recentHits.Count < spamHits || Time.time < nextSpamAnswer) return;
             if (act == Act.JumpSlam || act == Act.Cyclone || act == Act.Dizzy || act == Act.Charge || act == Act.Roar) return;
@@ -1440,6 +1458,7 @@ namespace Game.Enemies
             if (phase == Phase.True && !buttBroken && Random.value < spamSlamChance) StartJumpSlam();
             else StartCyclone();
             nextSpamAnswer = actUntil + spamCooldown;
+            newNext = NewOwed;
         }
 
         // Whatever it was doing, it stands there swaying, arms hanging, for a few seconds (being_hit, an upper-body clip:
@@ -1510,6 +1529,27 @@ namespace Game.Enemies
             if (Time.time >= phaseUntil) EnterUpper();
         }
 
+        // Its opening slam always comes down: until it lands quick hits don't replace it with the cyclone, and they don't
+        // count towards one after it (boss balance plan, 2026-12-26: hits from while it rose cut the slam off in its first
+        // frame, in every strong test fight). It still loses health all the way, and can go down.
+        private bool openingSlam;
+        private readonly GameObject[] slamMarks = new GameObject[2];
+        private const float SlamLandsAt = 1.58f;
+
+        // Its fists' two rings on the floor, turning with it until they land.
+        private void MarkOpeningSlam(float t)
+        {
+            if (rainMark == null || openingSlamMark <= 0f || t < SlamLandsAt - openingSlamMark) return;
+            for (int i = 0; i < slamMarks.Length; i++)
+            {
+                var ahead = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+                var spot = transform.position + (ahead * openingSlamAt.y + Vector3.Cross(Vector3.up, ahead) * (i == 0 ? -openingSlamAt.x : openingSlamAt.x)) * Size;
+                spot.y = PlayerFloor().y + 0.04f;
+                if (slamMarks[i] == null) slamMarks[i] = PlayMark(spot, SlamLandsAt - t);
+                else slamMarks[i].transform.position = spot;
+            }
+        }
+
         // Out of the ground it comes out swinging: a two-arm slam on the spot first, then the chase.
         private void EnterUpper()
         {
@@ -1518,6 +1558,8 @@ namespace Game.Enemies
             daze = 0f;
             agent.speed = trueSpeed * upperSpeed;
             Begin(Act.Slam, Slam, 2.75f);
+            openingSlam = true;
+            slamMarks[0] = slamMarks[1] = null;
             PlaySound(attackSound);
         }
 
@@ -1637,12 +1679,18 @@ namespace Game.Enemies
         // What it does next; false: it just chases the player (or stands facing them, in reach).
         private bool ChooseAttack(bool trueForm, float distance, float reach)
         {
+            // Defence III, low on health: the two slow balls after its second slam.
+            if (ComboVolley()) return true;
+            // Defence: after the spin that answered quick hits, its level's own move.
+            if (NewAfterSpin(distance)) return true;
             // Too close for its punches to land: its cyclone pushes the player away.
             if (distance <= tooClose * Size && Time.time >= nextCyclone)
             {
                 StartCyclone();
                 return true;
             }
+            // Defence: nothing has touched the player so far: it calls one or two bugs, once.
+            if (CallsBugs()) return true;
             // Fewer than Roar Below Minions of its bugs fighting: it roars for more (user, 2026-12-07).
             if (RoarReady())
             {
@@ -1728,19 +1776,25 @@ namespace Game.Enemies
         // One of its three punches: left, right, or both arms (the slam, only when the player stands where it lands).
         private void StartPunch(float distance)
         {
+            if (VolleyInstead()) return;
             // Low on health: maybe its rage combo instead (left, right, slam, back to back).
-            if (rageChance > 0f && HealthShare < rageBelowHealth && Time.time >= nextRage && Random.value < rageChance)
+            if (rageChance > 0f && HealthShare < rageBelowHealth && (rageOwed || Time.time >= nextRage && Random.value < rageChance))
             {
                 StartRage();
                 return;
             }
             bool canSlam = distance >= SlamFrom * Size && distance <= SlamTo * Size;
             float r = Random.value * (canSlam ? 3f : 2f);
+            if (SecondOwed) r = 2.5f;
             // Upper-body moves: the true form drops into the floor for them (the legs fold up as it goes down).
             float fade = SinkDown(PumpkinBossFx.Blast.Small);
             if (r < 1f) Begin(Act.PunchL, PunchLState, 1.6f, fade);
             else if (r < 2f) Begin(Act.PunchR, PunchRState, 1.6f, fade);
-            else Begin(Act.Slam, Slam, 2.75f, fade);
+            else
+            {
+                CountSlam();
+                Begin(Act.Slam, Slam, 2.75f, fade);
+            }
             spreePunches++;
             punchesSinceBodySlam++;
             PlaySound(attackSound);
@@ -1751,6 +1805,12 @@ namespace Game.Enemies
         // A combo of Throw Combo pumpkins, left hand then right.
         private void StartThrows()
         {
+            if (VolleyInstead())
+            {
+                spreePunches = 0;
+                spreeMisses = 0;
+                return;
+            }
             throwsLeft = Random.Range(Mathf.Max(1, throwCombo.x), Mathf.Max(throwCombo.x, throwCombo.y) + 1);
             throwLeftNext = true;
             pumpkinsOut = 0;
@@ -1876,13 +1936,15 @@ namespace Game.Enemies
                     }
                     break;
                 case Act.Slam:
-                    if (t < 1.3f) Face(target, 200f);
+                    if (t < 1.3f) { Face(target, 200f); StepBack(); }
+                    if (openingSlam && !actImpact) MarkOpeningSlam(t);
                     if (t >= 1.5f && t <= 1.8f) { TryHit(handL, 0.42f, slamLaunch, false); TryHit(handR, 0.42f, slamLaunch, false); }
                     // The fists smash into the floor: a blast under each and a shake. Standing on its legs (true form)
                     // the clip's fists come down short of the floor: the blast goes off at the fist, dust below it.
-                    if (!actImpact && t >= 1.58f)
+                    if (!actImpact && t >= SlamLandsAt)
                     {
                         actImpact = true;
+                        openingSlam = false;
                         foreach (var fist in new[] { handL, handR })
                         {
                             if (fist == null) continue;
@@ -1892,7 +1954,16 @@ namespace Game.Enemies
                             GroundBlast(at, PumpkinBossFx.Blast.Small);
                         }
                         SendShake("ShakeMed");
+                        MarkSecond();
                     }
+                    // Once more, where it landed (Protect The Green, Defence I).
+                    if (secondDue && t >= 2.1f) { StartSecondSlam(); return; }
+                    break;
+                case Act.SecondSlam:
+                    UpdateSecondSlam(t);
+                    break;
+                case Act.Volley:
+                    UpdateVolley(t);
                     break;
                 case Act.Throw:
                     Face(target, 260f);
@@ -2018,7 +2089,8 @@ namespace Game.Enemies
             rainNext = rainChance > 0f && Random.value < rainChance;
             act = Act.None;
             idleSince = Time.time;
-            nextAct = Time.time + (trueForm ? Random.Range(0.6f, 1.2f) : Random.Range(0.8f, 1.6f));
+            nextAct = Time.time + (trueForm ? Random.Range(0.6f, 1.2f) : Random.Range(0.8f, 1.6f)) + ExtraRest();
+            if (newNext) nextAct = Time.time + 0.25f;
         }
 
         // ---------- roar: calling its minions, or the pumpkin rain (user, 2026-12-07) ----------
@@ -2098,9 +2170,10 @@ namespace Game.Enemies
 
         // It stops dead, faces the player and rears up (its transform clip from Roar Clip From); at the arms-up moment it
         // roars (Roar Out). Rain: it roars at the sky and pumpkins fall round the player; otherwise its minions come.
-        private void StartRoar(bool isRain)
+        private void StartRoar(bool isRain, bool forBugs = false)
         {
             roarRain = isRain;
+            bugsCalled = forBugs;
             HardStop();
             float peak = RoarPeak;
             float length = peak + (RoarArmsDown - RoarArmsUp) / Mathf.Max(0.05f, roarHoldSpeed) + (RoarClipEnd - RoarArmsDown);
@@ -2114,6 +2187,7 @@ namespace Game.Enemies
                 RainsDone++;
                 return;
             }
+            if (forBugs) return;
             nextRoar = Time.time + length + roarCooldown;
             LastRoarMinionsBefore = MinionsFighting();
             int kind = PickRoarKind(HealthShare);
@@ -2171,6 +2245,7 @@ namespace Game.Enemies
                 }
             }
             if (roarRain) StartRain();
+            if (bugsCalled) LetCalledBugsOut();
         }
 
         // Its minions come out one by one, each as the game has room (Enemy Limit; a full game skips it).
@@ -2516,6 +2591,19 @@ namespace Game.Enemies
             }
         }
 
+        // The Rain Mark on the floor. Built for 1.2 s: played faster or slower so its ring closes in just as it's hit.
+        private GameObject PlayMark(Vector3 at, float left)
+        {
+            var mark = EffectPool.Play(rainMark, at, 1f, left + 0.3f);
+            if (mark == null) return null;
+            foreach (var part in mark.GetComponentsInChildren<ParticleSystem>())
+            {
+                var main = part.main;
+                main.simulationSpeed = RainMarkBuiltFor / Mathf.Max(0.1f, left);
+            }
+            return mark;
+        }
+
         private void MarkRainDrop(RainDrop drop)
         {
             drop.marked = true;
@@ -2528,19 +2616,7 @@ namespace Game.Enemies
             if (NavMesh.SamplePosition(spot, out var hit, 2f, NavMesh.AllAreas)) spot = hit.position;
             drop.spot = spot;
             float left = Mathf.Max(0.1f, drop.landAt - Time.time);
-            if (rainMark != null)
-            {
-                // Built for 1.2 s: played faster or slower so its ring closes in just as the pumpkin lands.
-                var mark = EffectPool.Play(rainMark, spot + Vector3.up * 0.04f, 1f, left + 0.3f);
-                if (mark != null)
-                {
-                    foreach (var part in mark.GetComponentsInChildren<ParticleSystem>())
-                    {
-                        var main = part.main;
-                        main.simulationSpeed = RainMarkBuiltFor / left;
-                    }
-                }
-            }
+            PlayMark(spot + Vector3.up * 0.04f, left);
             var prefab = rainPumpkin != null ? rainPumpkin : pumpkinDrop;
             if (prefab == null) return;
             // From as high as it falls in the time left (it lands as its mark runs out).
@@ -2648,7 +2724,9 @@ namespace Game.Enemies
         // Its rage: a roar and its first punch (the left), then the right and the two-arm slam back to back.
         private void StartRage()
         {
-            rageLeft = 2;
+            // (Defence's last stand: two blows, then it stands there.)
+            rageLeft = Stand == 2 ? 1 : 2;
+            rageOwed = false;
             RageCombos++;
             nextRage = Time.time + rageNextAt * 2f + 2.75f + rageCooldown;
             float fade = SinkDown(PumpkinBossFx.Blast.Small);
@@ -2664,6 +2742,7 @@ namespace Game.Enemies
         {
             rageLeft--;
             RageBlows++;
+            if (rageLeft == 0 && Stand == 2) extraRest = Rules.punishSeconds;
             bool canSlam = distance >= SlamFrom * Size && distance <= SlamTo * Size;
             float fade = SinkDown(PumpkinBossFx.Blast.Small);
             if (rageLeft == 0 && canSlam) Begin(Act.Slam, Slam, 2.75f, fade);
@@ -2963,7 +3042,9 @@ namespace Game.Enemies
             if (fx != null) fx.Hit(point, new Vector3(transform.position.x, point.y, transform.position.z), Size);
             // Where it landed (before the blow throws the player away): its bugs come out there.
             var landed = PlayerFloor();
+            float before = PlayerHealthNow();
             HitPlayer(launch, trueForm || phase == Phase.True);
+            ChallengeHit(landed, before);
             if (winPower != null && winPower.PunchBugs && (act == Act.PunchL || act == Act.PunchR || act == Act.Slam))
                 PunchBugsLetOut += winPower.LetOutBugs(landed, transform.parent);
         }
@@ -2989,8 +3070,10 @@ namespace Game.Enemies
             foreach (var fsm in fsmBuffer)
             {
                 if (fsm.FsmName != playerHealthFsm) continue;
-                fsm.SendEvent(healthEvent);
                 health ??= fsm.FsmVariables.FindFsmFloat("PlayerHealth");
+                float was = health != null ? health.Value : 0f;
+                fsm.SendEvent(healthEvent);
+                if (health != null && health.Value < was - 0.01f) BlowsLanded++;
             }
             // Not used up (the player is down or getting up): thrown away, or the next spider bite would hurt more.
             if (shared) PlayerDamageShare.Take();

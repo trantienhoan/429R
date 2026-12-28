@@ -12,7 +12,8 @@ namespace Game.Combat
     /// USER RULE 2026-11-30, later (replaces that morning's palms-to-the-chest rule): "the only way that can be opened is
     /// that Player open up both arms to the side of body and hit the center infront of the body, open the arms up again
     /// and hit the center point". So a bump counts only right after both arms were open wide (Arms Open: each hand at least
-    /// Open Side metres out to its own side of the body's middle, within Open Within seconds before the hit), with the
+    /// Each Out metres to its own side of the body's middle, Hands Apart between them, within Bump Within seconds before
+    /// the hit), with the
     /// fists meeting side by side (Side Angle), each coming straight at the other (Aim Share), in the middle in front of
     /// the chest (Middle Width, Front Reach, Below Eyes). A bump uses up the open arms: the next one needs them opened
     /// again. Each bump clanks like two knight gauntlets over a heavy punch thump, and a hit goes off where the fists meet
@@ -22,6 +23,9 @@ namespace Game.Combat
     /// USER 2026-12-16: "the 1st punch, open hand like right now is good enough, but the 2nd punch shouldn't be that hard,
     /// make it easier": the second bump only needs the fists pulled apart a little again (Second Apart, not the arms
     /// open wide), and meets looser checks (The Second Bump); both hands still move in and both are still fists.
+    /// USER 2026-12-25: "check open level up gesture, make it easier a little bit, right now we have to open the hand to
+    /// wide, which is kind of fake and not ideal": open means the hands 62 cm apart, each 24 cm to its own side (elbows
+    /// bent is enough; it was 40 cm each, 80 apart), and the bump may come 2 s after (1.5).
     /// Goes on the XR Origin; it finds the two Fists on the controllers by itself.
     /// </summary>
     [DisallowMultipleComponent]
@@ -39,13 +43,17 @@ namespace Game.Combat
         [SerializeField] private float rumble = 0.6f;
 
         [Header("Arms open, then a hit in the middle, twice (user 2026-11-30)")]
-        [Tooltip("Arms open: each hand at least this far out to its own side of the body's middle line, in metres (along the " +
-                 "player's left-right; arms down at the sides are about 0.25 m, wide open about 0.6-0.8 m).")]
-        [Min(0.1f)]
-        [SerializeField] private float openSide = 0.4f;
+        // (New names on 2026-12-25, so the scene's older, wider numbers don't hold.)
+        [Tooltip("Arms open: the hands at least this far apart, in metres, along the player's left-right (arms down at the " +
+                 "sides are about 0.5, wide open 1.2 to 1.6).")]
+        [Min(0.2f)]
+        [SerializeField] private float handsApart = 0.62f;
+        [Tooltip("... and each hand at least this far to its own side of the body's middle line, in metres.")]
+        [Min(0.05f)]
+        [SerializeField] private float eachOut = 0.24f;
         [Tooltip("The hit must come within this many seconds after the arms were last open.")]
         [Min(0.2f)]
-        [SerializeField] private float openWithin = 1.5f;
+        [SerializeField] private float bumpWithin = 2f;
         [Tooltip("The second hit (arms opened again in between) must come within this many seconds of the first.")]
         [Min(0.5f)]
         [SerializeField] private float secondHitSeconds = 3f;
@@ -184,7 +192,7 @@ namespace Game.Combat
                 touching = false;
                 return;
             }
-            // Arms open wide (fists made or not): remembered until a bump uses it up.
+            // Arms open (fists made or not): remembered until a bump uses it up.
             ArmsOpenNow = ArmsOpen(a, b);
             if (ArmsOpenNow)
             {
@@ -229,10 +237,10 @@ namespace Game.Combat
             }
             miss = InFrontOfChest(a, b, second);
             if (miss.Length > 0) return;
-            bool opened = armsOpened && Time.unscaledTime - openedAt <= openWithin;
+            bool opened = armsOpened && Time.unscaledTime - openedAt <= bumpWithin;
             if (second ? !opened && !apartAgain : !opened)
             {
-                miss = second ? "fists not pulled apart first" : "arms not opened wide first";
+                miss = second ? "fists not pulled apart first" : "arms not opened first";
                 return;
             }
             // This bump uses the open arms up: the next one needs them opened again.
@@ -272,12 +280,13 @@ namespace Game.Combat
             return true;
         }
 
-        // Both arms open wide: one hand at least Open Side out to the player's left, the other as far out to the right.
+        // Both arms open: one hand out to the player's left, the other to the right (Each Out), Hands Apart between them.
         private bool ArmsOpen(Fist a, Fist b)
         {
             if (!Body(out var head, out _, out var right)) return false;
             float sideA = Vector3.Dot(a.Knuckles - head.position, right), sideB = Vector3.Dot(b.Knuckles - head.position, right);
-            return sideA * sideB < 0f && Mathf.Abs(sideA) >= openSide && Mathf.Abs(sideB) >= openSide;
+            return sideA * sideB < 0f && Mathf.Abs(sideA) >= eachOut && Mathf.Abs(sideB) >= eachOut &&
+                   Mathf.Abs(sideA - sideB) >= handsApart;
         }
 
         // Where the hit must be (user 2026-11-30): the fists side by side along the player's left-right, meeting in the

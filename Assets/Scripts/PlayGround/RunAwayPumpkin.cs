@@ -368,6 +368,19 @@ namespace Game.PlayGround
         public bool TurnedAway => turnedAway;
 
         /// <summary>
+        /// Hide and seek (Adventure's Hide And Seek): it stays where it hides till the player is this near (metres along the
+        /// floor), seen or not. 0 or less: its own Flee Range, as ever.
+        /// </summary>
+        public float FleeOnlyWithin { get; set; }
+
+        /// <summary>Its health from here on is whole: no bruises yet, and this isn't a hit.</summary>
+        public void HurtFrom(float full)
+        {
+            startHealth = full;
+            lastHealth = full;
+        }
+
+        /// <summary>
         /// It turns its face to the player (Show Face Speed), wherever they are, for this many more seconds of game time
         /// (a paused game keeps it facing them); then it hides its face again as before. E.g. as Pumpkin_0 jumps out of the
         /// start pumpkin for its tutorial (the Runner Show Face action).
@@ -726,6 +739,7 @@ namespace Game.PlayGround
         private float FleeRangeNow(Transform head)
         {
             if (head == null) return fleeRange;
+            if (FleeOnlyWithin > 0f) return FleeOnlyWithin;
             if (Time.time >= seenCheckAt)
             {
                 seenCheckAt = Time.time + 0.2f;

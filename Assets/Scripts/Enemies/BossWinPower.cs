@@ -119,6 +119,29 @@ namespace Game.Enemies
 
         private static readonly List<GameObject> picks = new();
 
+        /// <summary>This many of its bugs (or fewer: the enemy limit, the NavMesh) round At; added to Made. For Defence I to III.</summary>
+        public int LetOut(Vector3 at, Transform parent, int count, List<GameObject> made)
+        {
+            picks.Clear();
+            foreach (var bug in punchBugs) if (bug != null) picks.Add(bug);
+            int out_ = 0;
+            for (int i = 0; i < count && picks.Count > 0; i++)
+            {
+                if (!EnemyLimit.TryTakeSlot()) break;
+                var around = Random.insideUnitCircle * punchBugSpread;
+                if (!NavMesh.SamplePosition(at + new Vector3(around.x, 0f, around.y), out var hit, 2.5f, NavMesh.AllAreas)) continue;
+                var bug = Instantiate(picks[Random.Range(0, picks.Count)], hit.position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
+                if (bug.TryGetComponent(out SpiderBrain brain))
+                {
+                    brain.MarkBossMinion();
+                    brain.ComeAtOnce();
+                }
+                made.Add(bug);
+                out_++;
+            }
+            return out_;
+        }
+
         /// <summary>
         /// Lets out 1..5 bugs (Punch Bug Count) on the NavMesh round At (the floor where the punch landed), under Parent,
         /// within the game's enemy limit; they come at the player at once. Returns how many came out.

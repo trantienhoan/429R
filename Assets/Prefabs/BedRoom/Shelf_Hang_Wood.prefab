@@ -729,7 +729,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3693015224974393828}
-  m_Mesh: {fileID: -5811158277397047160, guid: 051da901ac14bb14281cf4838bf33e62, type: 3}
+  m_Mesh: {fileID: -7087246088330267026, guid: e630e95fff2ef564d91c7502c7c45ba0, type: 2}
 --- !u!23 &981725254009440501
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -755,7 +755,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9fc3c4ae449a4c940b700e75492c948c, type: 2}
+  - {fileID: 2100000, guid: 27c29aec5d623d348b5bc66a86203404, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2686,6 +2686,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Rooms.WallHungProp
   massWhenDropped: 20
+  grabbableWhenDropped: 1
 --- !u!114 &362181362738206652
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2701,6 +2702,7 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: a4bb7cba2ad24374b96f92f2938fdc52, type: 2}
   toughness: 1
   hitCooldown: 0.3
+  everyHitCounts: 0
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45
@@ -2717,6 +2719,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 0.35
   wieldedShare: 0.15
   settleSeconds: 2
@@ -2727,7 +2730,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9044708629856060257}
-  m_Mesh: {fileID: -5811158277397047160, guid: 051da901ac14bb14281cf4838bf33e62, type: 3}
+  m_Mesh: {fileID: -7087246088330267026, guid: e630e95fff2ef564d91c7502c7c45ba0, type: 2}
 --- !u!23 &1480330477158710537
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2753,7 +2756,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9fc3c4ae449a4c940b700e75492c948c, type: 2}
+  - {fileID: 2100000, guid: 27c29aec5d623d348b5bc66a86203404, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

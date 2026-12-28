@@ -283,9 +283,9 @@ namespace Game.EditorTools
 
         // Saves a mesh asset. One that's there keeps its GUID: a new file goes over it. (EditorUtility.CopySerialized left a
         // changed model with the old one's points and the new one's triangles, 2026-12-25.)
-        private static Mesh Keep(Mesh mesh, string path)
+        private static Mesh Keep(Mesh mesh, string path, bool readable = false)
         {
-            mesh.UploadMeshData(true);
+            if (!readable) mesh.UploadMeshData(true);
             if (AssetDatabase.LoadAssetAtPath<Mesh>(path) == null)
             {
                 AssetDatabase.CreateAsset(mesh, path);
@@ -313,7 +313,7 @@ namespace Game.EditorTools
         /// "old bind pose x old vertex = new bind pose x new vertex": the move between them is worked out from the bones
         /// and must be the same for all of them, or the skeletons differ (stops).
         /// </summary>
-        private static Mesh Fit(SkinnedMeshRenderer made, SkinnedMeshRenderer worn, string path, StringBuilder report)
+        internal static Mesh Fit(SkinnedMeshRenderer made, SkinnedMeshRenderer worn, string path, StringBuilder report, bool readable = false)
         {
             var from = made.sharedMesh;
             var bones = worn.bones;
@@ -357,7 +357,7 @@ namespace Game.EditorTools
                 for (int s = 0; s < mesh.subMeshCount; s++) mesh.SetTriangles(mesh.GetTriangles(s).Reverse().ToArray(), s);
             mesh.RecalculateBounds();
 
-            var asset = Keep(mesh, path);
+            var asset = Keep(mesh, path, readable);
             var was = worn.sharedMesh.bounds;
             report.AppendLine($"  {asset.name}: {asset.vertexCount} verts, {(asset.GetIndexCount(0) + asset.GetIndexCount(1)) / 3} triangles on {fromBones.Length} of {bones.Length} bones " +
                               $"({off / size:P3} off); size {asset.bounds.size.x / was.size.x:F2} x {asset.bounds.size.y / was.size.y:F2} x {asset.bounds.size.z / was.size.z:F2} of the old");

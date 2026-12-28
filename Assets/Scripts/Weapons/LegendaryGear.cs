@@ -105,6 +105,41 @@ namespace Game.Weapons
 
         public bool IsBig => size > 1.001f;
 
+        /// <summary>A shield (it blocks), not a sword.</summary>
+        public bool IsShield => blocks;
+
+        /// <summary>Lent by a game (the Knight's Arsenal, 2026-12-27): it never counts down and turns into nothing, and it
+        /// doesn't sparkle (right before the player, that hides the field). Grow: this many times its size with the trigger
+        /// held, instead of its own (0: its own).</summary>
+        public void Lend(float grow = 0f)
+        {
+            lifeSeconds = 0f;
+            if (grow >= 1f) growScale = grow;
+            SparklesOff();
+        }
+
+        /// <summary>The clang, the sparks and the hand's buzz of a block the game judged itself (a snowball on the plate).</summary>
+        public void Block(Vector3 from) => Blocked(from);
+
+        /// <summary>Its biggest solid box: a shield's plate. Null: it has none.</summary>
+        public BoxCollider Plate
+        {
+            get
+            {
+                BoxCollider best = null;
+                foreach (var box in GetComponentsInChildren<BoxCollider>())
+                {
+                    if (box.isTrigger || !box.enabled) continue;
+                    if (best == null || Vector3.Scale(box.size, box.transform.lossyScale).sqrMagnitude >
+                        Vector3.Scale(best.size, best.transform.lossyScale).sqrMagnitude) best = box;
+                }
+                return best;
+            }
+        }
+
+        /// <summary>Which way its face points (world; either side of it), or zero.</summary>
+        public Vector3 Face => FaceNormal();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -361,13 +396,7 @@ namespace Game.Weapons
         // Its face's normal (world): the thinnest axis of its biggest solid box, or zero.
         private Vector3 FaceNormal()
         {
-            BoxCollider best = null;
-            foreach (var box in GetComponentsInChildren<BoxCollider>())
-            {
-                if (box.isTrigger || !box.enabled) continue;
-                if (best == null || Vector3.Scale(box.size, box.transform.lossyScale).sqrMagnitude >
-                    Vector3.Scale(best.size, best.transform.lossyScale).sqrMagnitude) best = box;
-            }
+            var best = Plate;
             if (best == null) return Vector3.zero;
             var size = Vector3.Scale(best.size, best.transform.lossyScale);
             var x = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));

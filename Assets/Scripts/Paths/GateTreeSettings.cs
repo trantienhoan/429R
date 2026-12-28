@@ -49,9 +49,16 @@ namespace Game.Paths
         public bool on = true;
         [Header("The tree")]
         public GameObject pine;
-        [Min(1f)] public float height = 3.5f;
+        [Min(1f)] public float height = 5.6f;
         [Tooltip("How wide it is at the bottom (metres): the stone was 2.4, and it must fill the way like it.")]
-        [Min(0.5f)] public float width = 2.4f;
+        [Min(0.5f)] public float width = 3.8f;
+        [Tooltip("How much of it stands in the floor (a share of its height): no trunk shows, its lowest leaves lie on the ground " +
+                 "(user 2026-12-25). The model's lowest leaves start at 0.164.")]
+        [Range(0f, 0.4f)] public float sunk = 0.172f;
+        [Tooltip("How much bigger its ornaments are than their own sizes say (they hang a bit higher then, too).")]
+        [Min(0.1f)] public float things = 1.35f;
+        [Tooltip("How far it stands back from the stone's place (metres), so its leaves don't reach the candle in front.")]
+        public float back = 0f;
         [Tooltip("The pine's own colours, faintly lit: nights are dark on the rooftop. Empty: the model's material.")]
         public Material pineMaterial;
         [Tooltip("The trims' two materials: the snow and ribbons, then the lights and the star.")]

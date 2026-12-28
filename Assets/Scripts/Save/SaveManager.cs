@@ -364,6 +364,8 @@ namespace Game.Saving
             }
             // Its Clover Coins go with it (also what still waited to be written), and its id.
             if (profile == Profile && slot == lastReadSlot) SlotId = "";
+            // And what it won at the gates (medals, bests, the last games), which lies in one file for all slots.
+            Game.Adventure.FreePlayBests.Delete(Path.Combine(SavesRoot, profile), slot);
             return deleted + Game.Coins.CloverWallet.Delete(Path.Combine(SavesRoot, profile), slot);
         }
 
@@ -752,6 +754,8 @@ namespace Game.Saving
                 // that they wouldn't belong to.)
                 string found = data != null || File.Exists(path) ? Game.Coins.CoinBook.IdOnDisk(SaveFolder, CurrentSlot) : "";
                 SlotId = found == null ? "" : found.Length > 0 ? found : Guid.NewGuid().ToString("N");
+                // (Nor the medals of one that an older build deleted without them.)
+                if (data == null && !File.Exists(path)) Game.Adventure.FreePlayBests.Delete(SaveFolder, CurrentSlot);
             }
 
             // The tutorials this slot has seen: none for a new save (also one that starts fresh), so they show; every one

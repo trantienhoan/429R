@@ -9,6 +9,7 @@ namespace Game.Coins.Editor
     {
         private const string AssetPath = "Assets/Resources/" + CoinSettings.ResourceName + ".asset";
         private const string IconPath = "Assets/Data/Coins/Clover_Coin.png", ModelPath = "Assets/Data/Coins/Clover_Coin.prefab";
+        private const string BootPath = "Assets/Data/Coins/Winged_Boot.png", LevelSoundPath = "Assets/Audio/SFX/levelup.wav";
 
         [MenuItem("Tools/429 Game/Clover Coins/Set Up Or Select The Settings")]
         public static void SetUp()
@@ -24,6 +25,8 @@ namespace Game.Coins.Editor
             if (set.icon == null) set.icon = AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
             if (set.model == null) set.model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (set.paidSound == null) set.paidSound = Game.Adventure.AdventureSettings.I.offers.paidSound;
+            if (set.endurance.icon == null) set.endurance.icon = AssetDatabase.LoadAssetAtPath<Sprite>(BootPath);
+            if (set.endurance.sound == null) set.endurance.sound = AssetDatabase.LoadAssetAtPath<AudioClip>(LevelSoundPath);
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssetIfDirty(set);
             Selection.activeObject = set;

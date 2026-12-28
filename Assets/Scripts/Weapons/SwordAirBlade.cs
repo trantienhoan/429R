@@ -70,6 +70,37 @@ namespace Game.Weapons
         /// <summary>Blades thrown so far (for tests).</summary>
         public int Thrown { get; private set; }
 
+        /// <summary>One hard swing, as it's told to a game that lent the sword out.</summary>
+        public struct Cut
+        {
+            /// <summary>The blade's tip, how fast it moves (metres a second), and the blade from the grip's end to the tip.</summary>
+            public Vector3 tip, velocity, blade;
+            /// <summary>Its sharp side's own line (world).</summary>
+            public Vector3 edge;
+            public bool big;
+        }
+
+        private System.Func<Cut, bool> lent;
+        private float lentSpeed, lentRest;
+        private Vector3 tipWas;
+
+        /// <summary>
+        /// Lent by a game (the Knight's Arsenal, 2026-12-27): a swing whose tip moves this fast is told to it, and the game
+        /// throws its own blade; it says whether that was a cut. None of the Adventure's blades then.
+        /// </summary>
+        public void Lend(System.Func<Cut, bool> cut, float leastSpeed, float rest)
+        {
+            lent = cut;
+            lentSpeed = leastSpeed;
+            lentRest = rest;
+        }
+
+        /// <summary>The ends of the blade now, the glow it throws, and who holds it.</summary>
+        public Vector3 Tip => transform.TransformPoint(tipLocal);
+        public Vector3 Root => transform.TransformPoint(baseLocal);
+        public Material Glow => material;
+        public XRGrabInteractable Grab => grab;
+
         /// <summary>Set up by the menu.</summary>
         public void SetUp(Material line, GameObject burst, AudioClip hit, AudioClip whoosh)
         {
@@ -117,7 +148,15 @@ namespace Game.Weapons
 
         private void FixedUpdate()
         {
-            if (!grab.isSelected || Time.time < nextAt || Time.timeScale <= 0f || ArmSwinging()) return;
+            var was = tipWas;
+            if (lent != null) tipWas = Tip;
+            if (!grab.isSelected || Time.time < nextAt || Time.timeScale <= 0f) return;
+            if (lent != null)
+            {
+                Tell((tipWas - was).magnitude / Time.fixedDeltaTime);
+                return;
+            }
+            if (ArmSwinging()) return;
             var tip = transform.TransformPoint(tipLocal);
             var velocity = body != null ? body.GetPointVelocity(tip) : Vector3.zero;
             if (velocity.magnitude < minTipSpeed) return;
@@ -125,6 +164,19 @@ namespace Game.Weapons
             if (eyes != null && Vector3.Dot(velocity.normalized, eyes.transform.forward) < facing) return;
             nextAt = Time.time + cooldown;
             Throw(tip, Aim(tip, Flatten(velocity)));
+        }
+
+        // (Pressed against the shield, the body has a speed it never gets to: how far the tip really went counts too.)
+        private void Tell(float went)
+        {
+            var tip = Tip;
+            var velocity = body != null ? body.GetPointVelocity(tip) : Vector3.zero;
+            if (velocity.magnitude < lentSpeed || went < lentSpeed * 0.6f) return;
+            var cut = new Cut { tip = tip, velocity = velocity, blade = tip - Root, edge = transform.forward, big = gear != null && gear.IsBig };
+            if (!lent(cut)) return;
+            nextAt = Time.time + lentRest;
+            if (throwSound != null) AudioSource.PlayClipAtPoint(throwSound, tip, throwVolume);
+            Thrown++;
         }
 
         // Turned to the enemy nearest its line (within Aim Angle and Aim Reach), if there is one.

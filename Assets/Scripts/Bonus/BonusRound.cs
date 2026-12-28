@@ -519,14 +519,14 @@ namespace Game.Bonus
         }
 
         // Enemies still alive: bugs and bosses that give EXP (not furniture, doors or the start pumpkin, not the ones a
-        // broken wall's portal keeps letting in, and not the rare white bug).
+        // broken wall's portal keeps letting in, not the rare white bug, and not the one out of a spider barrel).
         private static int AliveEnemies()
         {
             int alive = 0;
             foreach (var enemy in FindObjectsByType<EnemyHitDamage>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (enemy.enabled && enemy.CountsAsKill && !enemy.IsDead && !Game.Enemies.WallPortal.IsPortalEnemy(enemy.gameObject) &&
-                    !Game.Enemies.SpiderBrain.IsAnomalyBug(enemy.gameObject)) alive++;
+                    !Game.Enemies.SpiderBrain.IsAnomalyBug(enemy.gameObject) && !Game.Enemies.SpiderBrain.IsBarrelSpider(enemy.gameObject)) alive++;
             }
             return alive;
         }
@@ -1246,7 +1246,9 @@ namespace Game.Bonus
             else if (hat != null) yield return HatPrize();
             yield return EatTheCandies();
             while (blowing || floorsBursting) yield return null;
-            ShowBoard();
+            var board = ShowBoard();
+            // (On its own for a moment: the next stage may open a board to choose from at once.)
+            for (float seen = 0f; board != null && seen < BoardAlone; seen += Time.deltaTime) yield return null;
             Finished = true;
         }
 
@@ -1274,12 +1276,15 @@ namespace Game.Bonus
 
         // The round goes on the player's leaderboard (saved), and the board shows it: it stays a while by itself, as the
         // stages go on.
-        private void ShowBoard()
+        private const float BoardAlone = 4.5f;
+
+        private BonusBoard ShowBoard()
         {
             int place = Game.Saving.BonusScores.Add(Broken, PumpkinCount, Punches, PerfectJabs);
-            if (boardSeconds <= 0f) return;
+            if (boardSeconds <= 0f) return null;
             var board = BonusBoard.Show(Punches, PerfectJabs, place, boardSeconds, font);
             if (bonusSound != null) AudioSource.PlayClipAtPoint(bonusSound, board.transform.position);
+            return board;
         }
 
         // The player keeps every candy they got: the ones still coming out of the last pumpkins, then the helmet eats

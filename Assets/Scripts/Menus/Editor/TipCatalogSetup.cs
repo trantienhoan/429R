@@ -50,7 +50,7 @@ namespace Game.EditorTools
             Card("book-throw", "A book will do", "Grab a loose book and throw it at a bug.", "Grab a loose book and throw it at a bug.", TipWhen.BookRoom, Kind.Basic, Until.Learned),
             Card("fight-on", "Fight on, Knight", "Dodge the swing. Take your turn.", "", TipWhen.AfterDeath, Kind.Retry, Until.OnceARun, Crest, atOnce: true),
             Card("water", "Water nearby?", "A sip between rooms is fine.", "", TipWhen.Always, Kind.Flavor, Until.NeverStops, Crest, atOnce: true, browseOnly: true),
-            Card("spend-points", "Spend your points", "Arms wide. Bump fists, part slightly, bump again.", "Arms wide. Bump fists, part slightly, bump again to spend your points.", TipWhen.SkillPoints, Kind.New, Until.Learned),
+            Card("spend-points", "Spend your points", "Hands apart. Bump fists, part slightly, bump again.", "Hands apart. Bump fists, part slightly, bump again to spend your points.", TipWhen.SkillPoints, Kind.New, Until.Learned),
             Card("shake-throw", "Shake and throw", "Toss the bottle before it bursts!", "Shake a bottle, then toss it before it bursts!", TipWhen.ThrowPower, Kind.New, Until.Learned, Warn),
             Card("candy-shop", "Candy Shop", "Hold {Shop} to spend Wraps.", "Hold {Shop} to spend Wraps in the Candy Shop.", TipWhen.ShopReady, Kind.Basic, Until.Learned, Candy, TipCatalog.Button.Shop),
             Card("curious", "Curious, Knight?", "Touch for a hint. Tap Next for another.", "", TipWhen.Always, Kind.Flavor, Until.Learned, Crest, other: "Touch for a hint. Hit me for another.", atOnce: true),
@@ -121,11 +121,11 @@ namespace Game.EditorTools
         private static readonly (string field, string old, string now)[] LevelLines =
         {
             ("teachText", "You reached level {level} and have {points} points to spend.\n\nMake two fists, open both arms wide, then bump your fists in front of your chest. Do it twice to open the Level Up menu.",
-                "Level {level}: {points} points to spend.\n\nArms wide. Bump fists, part slightly, bump again."),
+                "Level {level}: {points} points to spend.\n\nHands apart. Bump fists, part slightly, bump again."),
             ("shortText", "Level {level}: {points} points to spend.\nArms wide, bump your fists in front of you, twice, to open the Level Up menu.",
-                "Level {level}: {points} points to spend.\nArms wide. Bump fists, part slightly, bump again."),
+                "Level {level}: {points} points to spend.\nHands apart. Bump fists, part slightly, bump again."),
             ("bonusText", "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (arms wide, bump your fists in front of you, twice) and press the arrow on its right.",
-                "Level {level}! Bonus Stats unlocked.\n\nArms wide. Bump fists, part slightly, bump again. Then press the arrow on the right."),
+                "Level {level}! Bonus Stats unlocked.\n\nHands apart. Bump fists, part slightly, bump again. Then press the arrow on the right."),
         };
 
         private static string Plain(string text) => (text ?? "").Replace("\r", "").Trim();

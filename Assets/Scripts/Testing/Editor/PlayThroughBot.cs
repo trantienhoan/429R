@@ -36,10 +36,11 @@ namespace Game.EditorTools.Testing
     /// skipped, PLANT THE SEED...). ACCEPTANCE RUN: no shortcut at all in the main game and from the rooftop on; stuck for
     /// Strict Stall Seconds in one state = the run FAILED there. Its gates go on to the tree, the boss and the ending (a
     /// gate's own test buttons are still used inside the gate, and said).
+    /// START (LIKE A PERSON) (user 2026-12-25): the same run with real fists, health and deaths; see PlayThroughBot.Person.cs.
     /// Report: Exports/Tests/PlayThroughBot_[date].md (+ _log.txt). Stop: Tools > 429 Game > Test > Play-Through Bot > Stop
     /// (or leave Play). Editor only; nothing of it goes in a build.
     /// </summary>
-    public static class PlayThroughBot
+    public static partial class PlayThroughBot
     {
         private const string Profile = "_test_bot";
         private const string PrefRunning = "429.PlayThroughBot.Pending";
@@ -151,7 +152,9 @@ namespace Game.EditorTools.Testing
             bool gatesOnly = false, mainOnly = true;
             SessionState.SetBool(PrefGatesOnly, false);
             SessionState.SetBool(PrefMainOnly, false);
-            runner = new Runner(gatesOnly, mainOnly, SessionState.GetBool(PrefStrict, false), SessionState.GetString(PrefBoards, "play"));
+            runner = new Runner(gatesOnly, mainOnly, SessionState.GetBool(PrefStrict, false), SessionState.GetString(PrefBoards, "play"),
+                SessionState.GetBool(PrefPerson, false));
+            SessionState.SetBool(PrefPerson, false);
             SessionState.SetBool(PrefStrict, false);
             SessionState.SetString(PrefBoards, "play");
             EditorApplication.update += runner.Tick;
@@ -159,7 +162,7 @@ namespace Game.EditorTools.Testing
 
         // ------------------------------------------------------------------------------------------------------------
 
-        private sealed class Runner
+        private sealed partial class Runner
         {
             private const BindingFlags Any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
@@ -258,14 +261,16 @@ namespace Game.EditorTools.Testing
             private float nextAnswer;
             private readonly List<string> answers = new();
 
-            public Runner(bool gatesOnly, bool mainOnly, bool strict, string boards)
+            public Runner(bool gatesOnly, bool mainOnly, bool strict, string boards, bool person)
             {
+                this.person = person;
                 this.strict = strict;
                 this.boards = boards;
                 this.gatesOnly = gatesOnly;
                 this.mainOnly = mainOnly;
                 Application.logMessageReceived += OnLog;
-                Note("bot started (profile " + Profile + ")");
+                Note("bot started (profile " + Profile + ")" + (person ? ", like a person" : ""));
+                if (person) PersonBegin();
             }
 
             // ---------- the loop ----------
@@ -299,18 +304,19 @@ namespace Game.EditorTools.Testing
                         Directory.CreateDirectory(ReportFolder);
                         File.WriteAllText(Path.Combine(ReportFolder, $"PlayThroughBot_{stamp}_log.txt"), log.ToString());
                     }
-                    KeepAlive();
+                    if (person) PersonKeep(); else KeepAlive();
                     if (Time.frameCount % 60 == 0) valleyHere = gate > 0 && Object.FindAnyObjectByType<Balls.BallValleyGate>() != null;
                     WatchStage();
                     WatchRooms();
                     if (done) return;
-                    if (nextShot > 0f && Time.time >= nextShot && shotsThisStage < 6)
+                    if (nextShot > 0f && Time.time >= nextShot && shotsThisStage < (person ? 12 : 6))
                     {
                         shotsThisStage++;
-                        nextShot = Time.time + 40f;
+                        nextShot = Time.time + (person ? 25f : 40f);
                         Snap(state);
                     }
                     if (Time.timeScale == 0f) return;
+                    if (person) { PersonAct(dt); return; }
                     Fall(dt);
                     Act(dt);
                 }
@@ -346,17 +352,24 @@ namespace Game.EditorTools.Testing
                         break;
                     case 1:
                     {
-                        SkipOpening();
-                        if (!Game.Menus.OpeningCutscene.IsPlaying && now - bootAt > 1f) { boot = 2; bootAt = now; }
+                        if (!person) SkipOpening();
+                        if (person || (!Game.Menus.OpeningCutscene.IsPlaying && now - bootAt > 1f)) { boot = 2; bootAt = now; }
                         break;
                     }
                     case 2:
                     {
-                        // (The opening waits for the health warning, so it may only come now.)
-                        SkipOpening();
+                        // (The opening waits for the health warning, so it may only come now. A person watches it.)
+                        if (!person) SkipOpening();
+                        else if (now - lastOpeningShot > 4f)
+                        {
+                            lastOpeningShot = now;
+                            MakePictures();
+                            if (Game.Menus.OpeningCutscene.IsPlaying) { bootAt = now; Snap("opening"); }
+                            else if (now - bootAt > 3f) Snap("start_menu");
+                        }
                         foreach (var hw in Object.FindObjectsByType<Game.Menus.HealthWarning>(FindObjectsSortMode.None))
                         {
-                            if (!hw.enabled) continue;
+                            if (!hw.enabled || (person && now - bootAt < 3f)) continue;
                             typeof(Game.Menus.HealthWarning).GetField("shownAt", Any)?.SetValue(hw, -100f);
                             typeof(Game.Menus.HealthWarning).GetField("closing", Any)?.SetValue(hw, true);
                         }
@@ -391,10 +404,10 @@ namespace Game.EditorTools.Testing
                             foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                                 staticObjects.Add(go.GetInstanceID());
                             var pc = Game.Locomotion.PcControls.Active;
-                            if (pc != null) pc.enabled = false;
+                            if (pc != null && !person) pc.enabled = false;
+                            if (person) state = null;
                             xr = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
-                            picDir = Path.Combine(ReportFolder, "PlayThroughBot_" + stamp);
-                            Directory.CreateDirectory(picDir);
+                            MakePictures();
                             lastPos = Head();
                             boot = 4;
                             Note($"playing from '{gs.ActiveStateName}', {allStates.Length} GAMESTAGES states, {staticObjects.Count} objects at the start");
@@ -406,6 +419,15 @@ namespace Game.EditorTools.Testing
                         }
                         break;
                 }
+            }
+
+            private float lastOpeningShot = -100f;
+
+            private void MakePictures()
+            {
+                if (picDir != null) return;
+                picDir = Path.Combine(ReportFolder, "PlayThroughBot_" + stamp);
+                Directory.CreateDirectory(picDir);
             }
 
             private void FindPlayer()
@@ -479,7 +501,7 @@ namespace Game.EditorTools.Testing
             {
                 var board = Game.Adventure.ChoiceBoard.Current;
                 if (board == null) { nextAnswer = 0f; return; }
-                if (nextAnswer == 0f) { nextAnswer = Time.time + 2f; Snap("board_" + board.Title); }
+                if (nextAnswer == 0f) { nextAnswer = Time.time + (person ? 5f : 2f); Snap("board_" + board.Title); }
                 if (Time.time < nextAnswer) return;
                 var ids = board.Ids;
                 string pick = ids.Contains(boards) ? boards : ids.Contains("go") ? "go" : ids.Contains("plant") ? "plant" : ids.Contains("tree") ? "tree" : ids[0];
@@ -800,7 +822,7 @@ namespace Game.EditorTools.Testing
             private bool valleyHere;
             private readonly HashSet<int> brokenThisStage = new();
 
-            private float StallLimit() => valleyHere ? ValleyStallSeconds : strict && (gate == 0 || onRooftop) ? StrictStallSeconds : StallSeconds;
+            private float StallLimit() => person ? (state == "BOSS" ? PersonStallSeconds * 2f : PersonStallSeconds) : valleyHere ? ValleyStallSeconds : strict && (gate == 0 || onRooftop) ? StrictStallSeconds : StallSeconds;
 
             // ---------- rooms and leftovers ----------
 
@@ -955,13 +977,50 @@ namespace Game.EditorTools.Testing
                     var run = Game.Story.GreenPathRun.Current;
                     if (run != null && run.Path != null && run.Path.Drawn && !run.Teleporting && Camera.main != null)
                     {
-                        var goal = run.NextGoal(Camera.main.transform.position);
+                        var goal = person ? AlongPath(run) : run.NextGoal(Camera.main.transform.position);
                         bool zone = (goal - run.Path.ZoneAt).sqrMagnitude < 0.01f;
                         WalkTo(goal, 0.25f, dt, zone ? "the green path's zone" : "the green path's doorway");
                     }
                     return true;
                 }
                 if (inState > 2.5f && TryEncounter(dt)) return true;
+                // A slot with a win: the free Fairy waits on the start rooftop. Up to her, then The Path on her card.
+                if (state == "Stage 1 - The Start" && inState > 2f)
+                {
+                    var hers = Object.FindAnyObjectByType<Game.Story.StoryFairyBoard>();
+                    if (hers != null && !(bool)typeof(Game.Story.StoryFairyBoard).GetField("picked", Any).GetValue(hers))
+                    {
+                        var card = typeof(Game.Story.StoryFairyBoard).GetField("cardPicture", Any).GetValue(hers) as Component;
+                        var button = card != null && card.gameObject.activeInHierarchy ? card.GetComponentInParent<UnityEngine.UI.Button>() : null;
+                        // (A click on her from close by brings the card up, as well as a touch.)
+                        var touch = typeof(Game.Story.StoryFairyBoard).GetField("touchTarget", Any).GetValue(hers) as Component;
+                        if (button == null)
+                        {
+                            if (WalkTo(hers.transform.position, 1.5f, dt, "the free Fairy") && Time.time >= nextPunch && touch != null && touch.gameObject.activeInHierarchy)
+                            {
+                                nextPunch = Time.time + 2f;
+                                touch.GetComponentInChildren<UnityEngine.UI.Button>().onClick.Invoke();
+                            }
+                        }
+                        else if (Time.time >= nextPunch) { nextPunch = Time.time + 2f; Snap("fairy_card"); button.onClick.Invoke(); Note("picked The Path on the Fairy's card"); }
+                        return true;
+                    }
+                }
+                // The seed she leaves hangs at a standing player's chest; the bot's body, without a headset, ends at 0.7 m.
+                if (state == "Stage 1 - The Start" && Game.GameStages.GetBool("Pumpkin_0"))
+                {
+                    var left = GameObject.Find("Seed_Bracer(Clone)");
+                    if (left != null && left.transform.position.y > 1.2f)
+                    {
+                        if (!WalkTo(left.transform.position, 0.6f, dt, "her seed") || Time.time < nextPunch) return true;
+                        nextPunch = Time.time + 2f;
+                        foreach (var f in left.GetComponents<PlayMakerFSM>())
+                            foreach (var a in f.FsmStates.Where(x => x.Name == f.ActiveStateName).SelectMany(x => x.Actions).OfType<HutongGames.PlayMaker.Actions.TriggerEvent>())
+                                f.SendEvent(a.sendEvent.Name);
+                        Did("took her seed");
+                        return true;
+                    }
+                }
                 // The Fairy (the first meeting, after the boss).
                 if ((state == "Move to Fairy" || state == "wait") && inState > 2f)
                 {
@@ -979,7 +1038,8 @@ namespace Game.EditorTools.Testing
                         string what = Clean(f.gameObject.name);
                         // A pumpkin is up about 4.3 s in whack 7; a player throws a flying jab at it from where they
                         // stand rather than walking over (1.2 m reach never got there in time: 2026-12-01 run).
-                        if (WalkTo(Centre(f.gameObject), WhackReach, dt, "whack " + what) && Time.time >= nextPunch)
+                        if (person) { if (WalkTo(Centre(f.gameObject), 0.9f, dt, "whack " + what)) PersonHit(Centre(f.gameObject), dt, what); }
+                        else if (WalkTo(Centre(f.gameObject), WhackReach, dt, "whack " + what) && Time.time >= nextPunch)
                         {
                             nextPunch = Time.time + PunchEvery;
                             punches++;
@@ -1003,6 +1063,7 @@ namespace Game.EditorTools.Testing
                         if (Clean(p.name).StartsWith("-Wood_Barrels")) continue;
                         if (p.GetComponent<TouchOnlyDamage>() != null || p.GetComponent<Game.Enemies.BombPumpkin>() != null)
                             WalkInto(p, dt, "run into " + Clean(p.name));
+                        else if (person) Hit(Centre(p), Flat(Centre(p) - Head()) - ReachOfThing(p) + 0.7f, dt, "punch " + Clean(p.name));
                         else if (WalkTo(Centre(p), ReachOfThing(p), dt, "punch " + Clean(p.name))) { PunchThing(p); Did("punched " + Clean(p.name)); }
                         return true;
                     }
@@ -1020,6 +1081,7 @@ namespace Game.EditorTools.Testing
                     {
                         var hat = Global(name);
                         if (hat == null || !hat.activeInHierarchy || liftedHats.Contains(hat.GetInstanceID()) || inState < 4f) continue;
+                        if (person) { PersonLift(hat, dt); return true; }
                         if (WalkTo(hat.transform.position, 0.7f, dt, "lift " + name))
                         {
                             hat.transform.position += Vector3.up * 1.5f;
@@ -1040,6 +1102,7 @@ namespace Game.EditorTools.Testing
                     foreach (var c in giant.GetComponentsInChildren<Collider>())
                         if (!c.isTrigger && c.enabled) half = Mathf.Max(half, Mathf.Max(c.bounds.extents.x, c.bounds.extents.z));
                     var at = giant.transform.position;
+                    if (person) { Hit(at, Flat(at - Head()) - half, dt, "punch " + Clean(giant.name)); return true; }
                     if (WalkTo(at, Mathf.Clamp(half + 0.7f, 1f, 4f), dt, "punch " + Clean(giant.name)) && Time.time >= nextPunch)
                     {
                         nextPunch = Time.time + PunchEvery;
@@ -1050,7 +1113,7 @@ namespace Game.EditorTools.Testing
                     return true;
                 }
                 // The boss and the rooftop tree.
-                if (state == "BOSS" || state == "Wait For the Punch")
+                if (!person && (state == "BOSS" || state == "Wait For the Punch"))
                 {
                     foreach (var e in Object.FindObjectsByType<EnemyHitDamage>(FindObjectsSortMode.None))
                     {
@@ -1067,7 +1130,7 @@ namespace Game.EditorTools.Testing
                 // The whack-a-pumpkin round: both mallets in the hands start it; let go once it's over.
                 var whack = Game.Bonus.WhackRound.Running;
                 if (whack == null) foreach (var w in Object.FindObjectsByType<Game.Bonus.WhackRound>(FindObjectsSortMode.None)) whack = w;
-                if (whack != null && whack.Hammers != null && whack.Hammers.Count > 0 && !whack.Finished)
+                if (!person && whack != null && whack.Hammers != null && whack.Hammers.Count > 0 && !whack.Finished)
                 {
                     if (!whack.Playing) TakeMallets(whack, dt);
                     return true;
@@ -1099,6 +1162,7 @@ namespace Game.EditorTools.Testing
                 if (enc is Game.Adventure.PaintPanic paint)
                 {
                     if (paint.Hands == null || !paint.Next(out var slime, out int colour)) return false;
+                    if (person) { PaintHit(paint.Hands, colour, slime.Middle, dt); return true; }
                     if (WalkTo(slime.Middle, 1.3f, dt, "a slime") && Time.time >= nextPunch)
                     {
                         nextPunch = Time.time + 1.2f;   // (a dip and a punch)
@@ -1117,7 +1181,34 @@ namespace Game.EditorTools.Testing
                         if (b.name.StartsWith("Paper_Box") && !b.IsDead && d < near) { near = d; box = b; }
                     }
                     if (box == null) return false;
-                    if (WalkTo(box.BodyCenter, ReachOf(box), dt, "dig")) { Punch(box); Did("dug at " + Clean(box.name)); }
+                    if (person) Hit(box.BodyCenter, Flat(box.BodyCenter - Head()) - ReachOf(box) + 0.7f, dt, "dig");
+                    else if (WalkTo(box.BodyCenter, ReachOf(box), dt, "dig")) { Punch(box); Did("dug at " + Clean(box.name)); }
+                    return true;
+                }
+                // Protect The Green: it stands in the shot's way, lifts the boxes off (a punch does), mends the bridge.
+                if (enc is Game.Adventure.GreenEncounter green) green.TouchIt = green.Misses % 2 == 1;
+                if (enc is Game.Adventure.TakeCover cover)
+                {
+                    if (cover.Shoot == null) return false;
+                    WalkTo(cover.GuardAt, 0.12f, dt, "guard the shoot");
+                    return true;
+                }
+                if (enc is Game.Adventure.UnderTheCrates crates)
+                {
+                    var on = crates.NextBox;
+                    if (on == null || !on.TryGetComponent(out EnemyHitDamage lid)) return false;
+                    if (WalkTo(on.transform.position, ReachOf(lid), dt, "free the shoot")) { Punch(lid); Did("dug at " + Clean(on.name)); }
+                    return true;
+                }
+                if (enc is Game.Adventure.BuildItBack bridge)
+                {
+                    var block = bridge.NextBlock;
+                    if (block == null || Time.time < nextPunch) return block != null;
+                    if (!WalkTo(bridge.NextGap, 1.4f, dt, "mend the bridge")) return true;
+                    nextPunch = Time.time + 2f;
+                    if (block.TryGetComponent(out Game.Adventure.HangsInReach hangs)) hangs.LetFall();
+                    block.transform.position = bridge.NextGap;
+                    Did("put a block in");
                     return true;
                 }
                 Game.Adventure.HitTarget best = null;
@@ -1125,14 +1216,17 @@ namespace Game.EditorTools.Testing
                 foreach (var t in Game.Adventure.HitTarget.All)
                 {
                     if (t == null || !t.isActiveAndEnabled) continue;
+                    // (Snowball War: only one that shows itself.)
+                    if (enc is Game.Adventure.SnowballWar war && !war.Throwers.Any(w => w.target == t && w.shown > 0.5f)) continue;
                     float d = Flat(t.Middle - Head());
                     if (d < bestD) { bestD = d; best = t; }
                 }
                 if (best == null) return false;
+                if (person) { Hit(best.Middle, Flat(best.Middle - Head()) - 0.2f, dt, "hit " + Clean(best.name)); return true; }
                 // (Pillows are thrown from where one stands.)
-                if (WalkTo(best.Middle, enc is Game.Adventure.PillowFight ? 4f : 1.2f, dt, "hit " + Clean(best.name)) && Time.time >= nextPunch)
+                if (WalkTo(best.Middle, enc is Game.Adventure.PillowFight or Game.Adventure.SnowballWar ? 4f : 1.2f, dt, "hit " + Clean(best.name)) && Time.time >= nextPunch)
                 {
-                    nextPunch = Time.time + (enc is Game.Adventure.PillowFight ? 1.6f : PunchEvery);
+                    nextPunch = Time.time + (enc is Game.Adventure.PillowFight or Game.Adventure.SnowballWar ? 1.6f : PunchEvery);
                     Touch(best, null);
                 }
                 return true;
@@ -1162,6 +1256,7 @@ namespace Game.EditorTools.Testing
                     if (f.FsmName == "Chest_Control" && f.ActiveStateName == "Play_Smoke_n_Wait")
                     {
                         giveUp = () => giveUpUntil[fid] = Time.time + 30f;
+                        if (person) { Hit(Centre(f.gameObject), Flat(Centre(f.gameObject) - Head()) - 0.35f, dt, "open " + Clean(f.gameObject.name)); return true; }
                         if (WalkTo(f.transform.position, 1f, dt, "open " + Clean(f.gameObject.name)))
                         {
                             f.SendEvent("FINISHED");
@@ -1255,6 +1350,7 @@ namespace Game.EditorTools.Testing
             // teleport next to it, as a VR player would.
             private bool WalkTo(Vector3 target, float stop, float dt, string what)
             {
+                if (person) return PersonWalk(target, stop, dt, what);
                 if (!hasGoal || goalWhat != what)
                 {
                     hasGoal = true;
@@ -1533,6 +1629,7 @@ namespace Game.EditorTools.Testing
                 done = true;
                 EditorApplication.update -= Tick;
                 Application.logMessageReceived -= OnLog;
+                if (person) PersonEnd();
                 if (state != null) stages.Add((state, Time.time - stateSince, movedBy ?? "(still here)"));
                 Note("finished: " + why);
                 // What the run made that's still in the scene and outside CurrentlySpawnedStuffs (no clean-up reaches it).
@@ -1612,6 +1709,8 @@ namespace Game.EditorTools.Testing
                 sb.AppendLine();
                 sb.AppendLine($"Pictures: {shotNo} in `{picDir}` (numbered in order, named by stage).");
                 sb.AppendLine();
+                if (person) PersonReport(sb);
+                else {
                 sb.AppendLine("## Player damage (god mode on; the bot never dodges or blocks)");
                 sb.AppendLine();
                 sb.AppendLine($"Punches: {(HumanPunches ? "a player's (1, every third one 2)" : PunchDamage + " a punch")}. Hurt {hurtTotal:F0} in all, healed {healTotal:F0}. A {PlayerStartHealth:F0}-health player taking the same: **{downs} downs**{(downs > 0 ? " (in " + string.Join(", ", downsAt.Select(d => "`" + d + "`")) + ")" : "")}.");
@@ -1619,6 +1718,7 @@ namespace Game.EditorTools.Testing
                 foreach (var kv in hurtIn.OrderByDescending(k => k.Value).Take(12))
                     sb.AppendLine($"- {kv.Value:F0} in `{kv.Key}`");
                 sb.AppendLine();
+                }
                 sb.AppendLine("## Rooms: what each room made that was still there after its clean-up stage");
                 sb.AppendLine();
                 if (roomReports.Count == 0) sb.AppendLine("- (no room finished)");

@@ -110,6 +110,7 @@ namespace Game.Enemies
 
         private Bone[] bones;
         private PumpkinBossBrain brain;
+        private Game.VFX.PartJiggle jiggle;
         private Transform chestBone;
         private Mesh whole;
         private float unit = 1f; // a bone's scale while no move scales it (the armature's)
@@ -125,6 +126,7 @@ namespace Game.Enemies
         {
             if (!Ready) { enabled = false; return; }
             brain = GetComponentInParent<PumpkinBossBrain>(true);
+            jiggle = GetComponentInParent<Game.VFX.PartJiggle>(true);
             chestBone = chest.bone;
             bones ??= new[] { new Bone(left.shoulder), new Bone(left.elbow), new Bone(left.fist), new Bone(right.shoulder), new Bone(right.elbow), new Bone(right.fist), new Bone(head.bone) };
             var armature = hips != null && hips.parent != null ? hips.parent : chestBone;
@@ -180,6 +182,8 @@ namespace Game.Enemies
         /// <summary>Fits the pose his move just made to his fat body (every frame, after the brain).</summary>
         public void Pose()
         {
+            // (A hit's jiggle comes after this and goes first: what it left isn't the move's.)
+            if (jiggle != null) jiggle.TakeBack();
             for (int i = 0; i < bones.Length; i++) bones[i].Back();
             for (int i = 0; i < bones.Length; i++) bones[i].Read();
             KeepHeadDown();

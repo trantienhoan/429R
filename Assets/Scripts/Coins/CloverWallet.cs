@@ -13,6 +13,8 @@ namespace Game.Coins
     /// - Couldn't be written: nothing is shown as paid. It's Pending, and tried again every few seconds with the same ticket,
     ///   as long as that slot is being played.
     /// - It never asks Practice or touches the campaign's save: the coins have a file of their own (Coin Book).
+    /// - A Back Road run's active metres (Knight's Endurance) go with its coins, in the same write. A run too short for coins,
+    ///   or with the coins switched off, is written for its metres alone: no coins, and the first win is still to come.
     /// Nothing here spends coins: there is no shop yet.
     /// </summary>
     public static class CloverWallet
@@ -54,10 +56,17 @@ namespace Game.Coins
             public readonly CoinPay Pay;
             /// <summary>What went in: the game's own, the extra, the first win; and what's in it now.</summary>
             public readonly int Match, Extra, First, Balance;
+            /// <summary>What the run adds to the Knight's Endurance (Metres 0: nothing). Pending: not in the file yet.</summary>
+            public readonly EnduranceStep Road;
             public readonly string Attempt, Why;
             public int Total => Match + Extra + First;
+            /// <summary>Written (or waiting) for its metres alone: no coins in it, so whatever shows coins stays quiet.</summary>
+            public bool OnlyMetres => Road.Metres > 0 && Total <= 0 && Pay.Total <= 0;
 
-            internal Receipt(Status status, in CoinClaim claim, in CoinPay pay, int match, int extra, int first, int balance, string attempt, string why)
+            /// <summary>The same receipt, with what the run really added (it was written later).</summary>
+            internal Receipt As(in EnduranceStep road) => new(Status.Paid, Claim, Pay, Match, Extra, First, Balance, Attempt, Why, road);
+
+            internal Receipt(Status status, in CoinClaim claim, in CoinPay pay, int match, int extra, int first, int balance, string attempt, string why, in EnduranceStep road = default)
             {
                 Status = status;
                 Claim = claim;
@@ -68,6 +77,7 @@ namespace Game.Coins
                 Balance = balance;
                 Attempt = attempt;
                 Why = why ?? "";
+                Road = road;
             }
         }
 
@@ -78,6 +88,9 @@ namespace Game.Coins
         private static readonly List<(Ticket ticket, CoinClaim claim)> waiting = new();
         private static float nextTry;
         private static bool busy;
+
+        /// <summary>Goes up whenever what's in the book may be another: a payout, another slot, a slot deleted.</summary>
+        public static int Turn { get; private set; }
 
         /// <summary>The balance changed, or another slot's is read.</summary>
         public static event Action Changed;
@@ -135,7 +148,7 @@ namespace Game.Coins
         {
             var set = CoinSettings.I;
             var pay = CoinMath.Work(set, claim);
-            if (set == null || !set.Pays(claim.game)) return Not(Status.Refused, ticket, claim, pay, "switched off");
+            if (!Allowed(set, claim, ref pay)) return Not(Status.Refused, ticket, claim, pay, "switched off");
             if (!ticket.Valid) return Not(Status.Refused, ticket, claim, pay, "no ticket");
             // (Whoever listens to the wallet may ask again in the middle of it.)
             if (busy) return Not(Status.Refused, ticket, claim, pay, "being paid");
@@ -147,26 +160,45 @@ namespace Game.Coins
             finally { busy = false; }
         }
 
+        // The switches. The Endurance has its own: with the road's coins off its metres still count, and nothing else is paid.
+        private static bool Allowed(CoinSettings set, in CoinClaim claim, ref CoinPay pay)
+        {
+            if (set != null && set.Pays(claim.game)) return true;
+            if (!EnduranceMath.Counts(set, claim)) return false;
+            pay = new CoinPay(0, 0, "", "");
+            return true;
+        }
+
         private static Receipt SettleIn(CoinBook now, in Ticket ticket, in CoinClaim claim, in CoinPay pay, CoinSettings set)
         {
-            if (now.Now == CoinBook.State.Locked) now.Read();
+            if (now.Now == CoinBook.State.Locked)
+            {
+                now.Read();
+                Turn++;
+            }
             if (now.Find(ticket.Attempt) is { } old)
-                return new Receipt(Status.Already, claim, pay, old.match, old.extra, old.first, now.Balance, ticket.Attempt, "");
+                return new Receipt(Status.Already, claim, pay, old.match, old.extra, old.first, now.Balance, ticket.Attempt, "", EnduranceMath.Add(set, old.metresBefore, old.metres));
             if (now.TooOld(ticket.Number)) return Not(Status.Refused, ticket, claim, pay, "too long ago");
-            if (pay.Total <= 0) return Not(Status.Nothing, ticket, claim, pay, "");
-            int first = now.HasFirst(claim.game) ? 0 : Mathf.Max(0, set.firstWin), before = now.Balance;
-            var entry = now.Pay(ticket.Attempt, ticket.Number, claim, pay, first);
+            // (Worked out here, from what's in the file now: a payout that waited adds to what was paid meanwhile.)
+            long metres = EnduranceMath.Credit(set, claim);
+            var road = EnduranceMath.Add(set, now.ActiveMetres, metres, set.Pays(claim.game));
+            bool won = pay.Total > 0;
+            var whole = road.Coins > 0 ? new CoinPay(pay.Match, pay.Extra + road.Coins, "Endurance", pay.Tip) : pay;
+            if (whole.Total <= 0 && metres <= 0) return Not(Status.Nothing, ticket, claim, pay, "");
+            int first = !won || now.HasFirst(claim.game) ? 0 : Mathf.Max(0, set.firstWin), before = now.Balance;
+            var entry = now.Pay(ticket.Attempt, ticket.Number, claim, whole, first, road, won);
             if (entry == null)
             {
                 string attempt = ticket.Attempt;
                 if (!waiting.Exists(w => w.ticket.Attempt == attempt)) waiting.Add((ticket, claim));
                 nextTry = Time.unscaledTime + RetryEvery;
-                Debug.LogWarning($"[Clover Coins] {claim.game}: {pay.Total + first} coins wait, slot {now.Slot} couldn't be written ({now.Problem}). Trying again.");
-                return new Receipt(Status.Pending, claim, pay, pay.Match, pay.Extra, first, before, ticket.Attempt, now.Problem);
+                Debug.LogWarning($"[Clover Coins] {claim.game}: {whole.Total + first} coins{(metres > 0 ? $" and {metres} m" : "")} wait, slot {now.Slot} couldn't be written ({now.Problem}). Trying again.");
+                return new Receipt(Status.Pending, claim, whole, whole.Match, whole.Extra, first, before, ticket.Attempt, now.Problem, road);
             }
-            Debug.Log($"[Clover Coins] {claim.game} {claim.mode} | match {entry.match}, extra {entry.extra}, first {entry.first} | balance {before} > {now.Balance} | slot {now.Slot}, try {ticket.Attempt}");
+            Debug.Log($"[Clover Coins] {claim.game} {claim.mode} | match {entry.match}, extra {entry.extra}, first {entry.first} | balance {before} > {now.Balance} | slot {now.Slot}, try {ticket.Attempt}" +
+                      (metres > 0 ? $" | Endurance +{road.Metres} m = {road.After} m, level {road.OldLevel} > {road.Level}" : ""));
             Tell();
-            return new Receipt(Status.Paid, claim, pay, entry.match, entry.extra, entry.first, now.Balance, ticket.Attempt, "");
+            return new Receipt(Status.Paid, claim, whole, entry.match, entry.extra, entry.first, now.Balance, ticket.Attempt, "", road);
         }
 
         private static Receipt Not(Status status, in Ticket ticket, in CoinClaim claim, in CoinPay pay, string why)
@@ -189,6 +221,7 @@ namespace Game.Coins
                 var receipt = Settle(ticket, claim);
                 if (receipt.Status == Status.Pending) return;
                 waiting.RemoveAll(w => w.ticket.Attempt == ticket.Attempt);
+                if (receipt.Status == Status.Already) Tell();
                 if (receipt.Status != Status.Paid) continue;
                 try { PaidLate?.Invoke(receipt); }
                 catch (Exception e) { Debug.LogException(e); }
@@ -200,11 +233,13 @@ namespace Game.Coins
         {
             waiting.RemoveAll(w => w.ticket.Slot == slot && w.ticket.Folder == folder);
             if (book != null && book.Slot == slot && book.Folder == folder) book = null;
+            Turn++;
             return CoinBook.Delete(folder, slot);
         }
 
         private static void Tell()
         {
+            Turn++;
             try { Changed?.Invoke(); }
             catch (Exception e) { Debug.LogException(e); }
         }

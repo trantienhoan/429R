@@ -1572,6 +1572,10 @@ MonoBehaviour:
   power: 1
   damage: 1
   thrownBonus: 1
+  stunSeconds: 0
+  knockBackTimes: 0
+  hitSounds: []
+  hitVolume: 0.9
 --- !u!114 &3097096463897974216
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1587,6 +1591,7 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: a4bb7cba2ad24374b96f92f2938fdc52, type: 2}
   toughness: 1
   hitCooldown: 0.3
+  everyHitCounts: 0
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45
@@ -1603,6 +1608,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 0.35
   wieldedShare: 0.15
   settleSeconds: 2
@@ -1613,7 +1619,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2331266065811276141}
-  m_Mesh: {fileID: -1420682521744834995, guid: f67a9c5fb9e78644ca10d02788829947, type: 3}
+  m_Mesh: {fileID: -1735951009169764081, guid: 68db744e82ceb2d4e9b0160866e4b12d, type: 2}
 --- !u!23 &7653611387581112536
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1639,8 +1645,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9fc3c4ae449a4c940b700e75492c948c, type: 2}
-  - {fileID: 2100000, guid: 5caa8fe753a8549408419718bdf0f0bd, type: 2}
+  - {fileID: 2100000, guid: e5980c4c80e8e0c4b81bcf9816802419, type: 2}
+  - {fileID: 2100000, guid: 01381e64e7824b84980fa511152b07a7, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

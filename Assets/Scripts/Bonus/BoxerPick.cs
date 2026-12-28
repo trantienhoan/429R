@@ -28,6 +28,8 @@ namespace Game.Bonus
 
         private const float RiseSeconds = 0.7f;
         private const float LabelAbove = 0.3f;
+        // The same over a head with a hat: this far over the top of what it wears, at size 1.
+        private const float LabelOverHat = 0.17f;
         // A fist this near a head makes it perk up.
         private const float EagerReach = 0.35f;
 
@@ -53,6 +55,7 @@ namespace Game.Bonus
         private readonly Dictionary<Collider, Pick> pickParts = new();
         private PumpkinBoxer boxer;
         private GameObject model;
+        private float labelAbove = LabelAbove;
         private TMP_FontAsset font;
         private float boardScale = 0.1f;
         private GameObject puffEffect;
@@ -98,6 +101,7 @@ namespace Game.Bonus
         {
             boxer = man;
             model = man != null ? man.HeadPumpkin : null;
+            labelAbove = LabelAbove;
             font = words;
             boardScale = wordsScale;
             puffEffect = puff;
@@ -149,7 +153,7 @@ namespace Game.Bonus
             var right = Vector3.Cross(Vector3.up, ahead);
             float high = Mathf.Max(floor + 0.5f, eyes.position.y - belowEyes);
             var middle = new Vector3(eyes.position.x, high, eyes.position.z) + ahead * distance;
-            BoardAt = middle + Vector3.up * (LabelAbove + 0.2f);
+            BoardAt = middle + Vector3.up * (labelAbove + 0.2f);
             int punched = -1;
             Picking = true;
             pending = -1;
@@ -245,6 +249,9 @@ namespace Game.Bonus
             var look = FindChild(copy.transform, "Model");
             var r = look != null ? look.GetComponent<Renderer>() : copy.GetComponentInChildren<Renderer>();
             if (r != null) copy.transform.localPosition = -holder.InverseTransformPoint(r.bounds.center);
+            // (Christmas's snowman wears a tall hat: the names go over it.)
+            foreach (var worn in copy.GetComponentsInChildren<MeshRenderer>())
+                if (worn.enabled) labelAbove = Mathf.Max(labelAbove, (holder.InverseTransformPoint(worn.bounds.max).y + LabelOverHat) * 0.8f);
             var faces = FindChild(copy.transform, "Faces");
             if (faces != null)
                 foreach (Transform face in faces)
@@ -282,7 +289,7 @@ namespace Game.Bonus
                 {
                     float want = Mathf.Max(floor + 0.5f, eyes.position.y - belowEyes);
                     if (want > p.spot.y) p.spot.y = Mathf.MoveTowards(p.spot.y, want, dt * 0.6f);
-                    if (Mathf.Abs(p.index - mid) < 0.6f) BoardAt = new Vector3(BoardAt.x, p.spot.y + LabelAbove + 0.2f, BoardAt.z);
+                    if (Mathf.Abs(p.index - mid) < 0.6f) BoardAt = new Vector3(BoardAt.x, p.spot.y + labelAbove + 0.2f, BoardAt.z);
                 }
                 float k = Mathf.Clamp01((t - p.born) / RiseSeconds);
                 float grown = EaseOutBack(k);
@@ -311,7 +318,7 @@ namespace Game.Bonus
                 p.holder.localScale = Vector3.one * (size * Mathf.Max(0.01f, grown) * (1f + 0.12f * p.eager));
                 if (p.label == null) continue;
                 var lt = p.label.transform;
-                lt.position = at + Vector3.up * (LabelAbove * size / 0.8f);
+                lt.position = at + Vector3.up * (labelAbove * size / 0.8f);
                 lt.localScale = Vector3.one * (boardScale * Mathf.Clamp01(grown));
                 Face(lt);
             }

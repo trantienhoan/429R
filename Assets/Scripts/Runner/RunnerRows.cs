@@ -11,6 +11,8 @@ namespace Game.Runner
     /// - Rows are never closer than Dodge Seconds at top speed, whatever the table and the jitter say.
     /// - After every 100 m the road is clear for a while: candies only.
     /// - The candy trail runs through an open lane of every row: straight, a gentle slalom, or a crescent out and back.
+    /// - A riddle wall's stretch (Runner Gate Plan) has no row and, from its question on, no candy: the trail ends in the middle
+    ///   and goes on in the middle after it, so it never points to a door.
     /// </summary>
     public class RunnerRows
     {
@@ -43,8 +45,12 @@ namespace Game.Runner
         private int tough, easy, pattern;
         private bool stretch;
         private float nextCandy = 2f;
+        // The riddle walls (null: none, and the road is as it was without them).
+        private readonly RunnerGatePlan gates;
+        private RunnerGatePlan.Gate gate;
+        private bool gated;
 
-        public RunnerRows(RunnerPacing pacing, int seed, float quietMetres, float dodgeSeconds, float farJumpSeconds)
+        public RunnerRows(RunnerPacing pacing, int seed, float quietMetres, float dodgeSeconds, float farJumpSeconds, RunnerGatePlan gates = null)
         {
             this.pacing = pacing;
             random = new System.Random(seed);
@@ -52,6 +58,8 @@ namespace Game.Runner
             this.dodgeSeconds = Mathf.Max(0.5f, dodgeSeconds);
             this.farJumpSeconds = farJumpSeconds;
             last = new Row { s = 0f, free = 1, gap = float.MaxValue };
+            this.gates = gates;
+            gates?.Begin(seed, farJumpSeconds);
         }
 
         private float Rand => (float)random.NextDouble();
@@ -79,8 +87,16 @@ namespace Game.Runner
         {
             for (int guard = 0; guard < 1000 && last.s < to; guard++)
             {
+                var from = last;
                 var next = Next(Mathf.Max(1f, topSpeed));
-                Trail(any ? last.s : 0f, Lanes[last.free], next.s, Lanes[next.free]);
+                if (gated)
+                {
+                    // Up to the question, and on after the wall: from the middle to the middle.
+                    Trail(any ? from.s : 0f, Lanes[from.free], gate.readFrom, 0f);
+                    nextCandy = Mathf.Max(nextCandy, gate.resume);
+                    Trail(gate.resume - Straight, 0f, next.s, Lanes[next.free]);
+                }
+                else Trail(any ? from.s : 0f, Lanes[from.free], next.s, Lanes[next.free]);
                 rows.Enqueue(next);
                 last = next;
                 any = true;
@@ -99,6 +115,18 @@ namespace Game.Runner
                 row.s = last.s + Mathf.Max(gap, dodgeSeconds * topSpeed);
             }
             row.s = PastTheClear(row.s);
+            gated = false;
+            if (gates != null)
+            {
+                float s = gates.Past(any ? last.s : 0f, row.s, topSpeed, out gate, out gated);
+                if (gated)
+                {
+                    // The wall is open in all three lanes: the next row's open lane is one step from each of them.
+                    row.s = PastTheClear(s);
+                    last = new Row { s = gate.s, shut = 0, free = 1 };
+                    any = true;
+                }
+            }
             row.gap = any ? row.s - last.s : float.MaxValue;
 
             var here = pacing.At(row.s);
@@ -117,7 +145,7 @@ namespace Game.Runner
             }
             else tough = 0;
 
-            bool far = any && row.s >= pacing.farJumpsFrom && row.gap >= farJumpSeconds * topSpeed;
+            bool far = any && !gated && row.s >= pacing.farJumpsFrom && row.gap >= farJumpSeconds * topSpeed;
             row.free = one ? OneLane(far) : NearLane();
             if (one) row.shut = 7 & ~(1 << row.free);
             else

@@ -257,6 +257,9 @@ namespace Game.Enemies
         /// <summary>Another kind of box woke up: it takes an awake slot. Give it back with Attack Over.</summary>
         internal static void AttackStarted() => awakeCount++;
 
+        /// <summary>No box starts an attack for this many seconds (while the Knight guards a green shoot).</summary>
+        internal static void RestAll(float seconds) => restUntil = Mathf.Max(restUntil, Time.time + seconds);
+
         /// <summary>That box's attack ended: its slot is free, and no box wakes for this many seconds.</summary>
         internal static void AttackOver(float rest)
         {

@@ -72,7 +72,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 46f861416cb520a48a2dc66865620f29, type: 2}
-  - {fileID: 2100000, guid: 752f114f8c8b98c4bb312c1041dbdf35, type: 2}
+  - {fileID: 2100000, guid: d9e1f776408c4a242bff761f38d5005d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -603,3 +603,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Rooms.WallHungProp
   massWhenDropped: 20
+  grabbableWhenDropped: 1

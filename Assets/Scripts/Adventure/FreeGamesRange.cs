@@ -65,10 +65,10 @@ namespace Game.Adventure
         {
             place = Floor(A.at, 9f, solid: true).transform;
             Put(A.at, 0f);
-            // One bow hangs in front of the player; put down or thrown away, another comes.
+            // One bow hangs in front of the player; put down or thrown away, it's back in its place soon after.
             var supply = place.gameObject.AddComponent<FreeSupply>();
-            supply.most = 2;
-            supply.again = 1.5f;
+            supply.most = 1;
+            supply.lies = 1.5f;
             supply.Add(Set.bow, A.at + new Vector3(0.28f, 1.15f, 0.5f));
         }
 

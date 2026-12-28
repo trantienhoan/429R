@@ -60,7 +60,7 @@ namespace Game.Menus
             "Clean your room and watch out for the bug bite",
             "DONT RUN\nDONT FEAR\nDONT GIVE UP",
             "Drink Water",
-            "Arms wide, bump your fists in front of you, twice, to spend your level-up points",
+            "Hands apart, bump your fists in front of you, twice, to spend your level-up points",
             "Shake a bottle before you throw it. Careful though!",
             "Hold B to open the Candy Shop",
         };

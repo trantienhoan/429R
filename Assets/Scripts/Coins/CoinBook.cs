@@ -9,8 +9,9 @@ namespace Game.Coins
 {
     /// <summary>
     /// One save slot's Clover Coins in a file of its own, slot1.coins.json next to slot1.json: the balance, the first wins, the
-    /// last receipts. Free Play holds the campaign's save back and compares it, so the coins never go through that.
-    /// - One write holds all of it: the balance, the first win and the receipt. It goes to a temporary file, is read back, and
+    /// last receipts, and the lifetime of active metres on the Back Road (Knight's Endurance). Free Play holds the campaign's
+    /// save back and compares it, so the coins never go through that.
+    /// - One write holds all of it: the balance, the first win, the metres and the receipt. It goes to a temporary file, is read back, and
     ///   only then takes the old one's place; a second copy (.bak) is made after it. The newest copy that is whole counts.
     /// - It says whose it is (the slot's own id, Save Manager's Slot Id). A slot deleted and begun again has another id, so it
     ///   never gets the old one's coins: that file is set aside (.old).
@@ -19,7 +20,8 @@ namespace Game.Coins
     /// </summary>
     public sealed class CoinBook
     {
-        public const int Version = 1;
+        /// <summary>1: coins. 2 (2026-12-27): the active metres too; a file of 1 is read as one with 0 of them.</summary>
+        public const int Version = 2;
         /// <summary>Receipts kept. Older tickets than the oldest one that went are refused.</summary>
         public const int MostReceipts = 64;
         public const int MostCoins = 9_999_999;
@@ -39,6 +41,9 @@ namespace Game.Coins
             public int number;
             public string game, mode;
             public int match, extra, first, after;
+            // Knight's Endurance: the metres this run added, the lifetime before and after, and the levels they made.
+            public long metres, metresBefore, metresAfter;
+            public int levels;
             public string at;
             public int Total => match + extra + first;
         }
@@ -53,6 +58,8 @@ namespace Game.Coins
             public int revision;
             public int balance;
             public int earned;
+            // Active metres on the Back Road, ever (the receipts go after a while, this doesn't).
+            public long activeMetres;
             // The numbers of tickets: the highest one paid, and the highest one whose receipt went.
             public int last;
             public int floor;
@@ -73,6 +80,8 @@ namespace Game.Coins
 
         public int Balance => data.balance;
         public int Earned => data.earned;
+        /// <summary>The lifetime of active metres on the Back Road.</summary>
+        public long ActiveMetres => data.activeMetres;
         public int Revision => data.revision;
         public int LastNumber => data.last;
         public IReadOnlyList<Entry> Receipts => data.receipts;
@@ -223,7 +232,7 @@ namespace Game.Coins
                 var read = JsonUtility.FromJson<Data>(text);
                 if (read == null || string.IsNullOrEmpty(read.check) || read.version < 1) return null;
                 if (Sum(text.Replace(Quoted(read.check), Quoted(""))) != read.check) return null;
-                if (read.balance < 0 || read.earned < 0) return null;
+                if (read.balance < 0 || read.earned < 0 || read.activeMetres < 0) return null;
                 read.firsts ??= new List<string>();
                 read.receipts ??= new List<Entry>();
                 return read;
@@ -246,10 +255,11 @@ namespace Game.Coins
         // ------------------------------------------------------------------------------------------------ paying
 
         /// <summary>
-        /// Writes a payout: the coins, the first win and the receipt in one file. Null: it couldn't (Problem), and nothing
-        /// changed, on the disk or here. Whether it may be paid at all is Clover Wallet's to say.
+        /// Writes a payout: the coins, the first win, the metres and the receipt in one file. Null: it couldn't (Problem), and
+        /// nothing changed, on the disk or here. Whether it may be paid at all is Clover Wallet's to say. Won false: the game's
+        /// own marks weren't reached (only metres), so its first win is still to come.
         /// </summary>
-        public Entry Pay(string attempt, int number, in CoinClaim claim, in CoinPay pay, int first)
+        public Entry Pay(string attempt, int number, in CoinClaim claim, in CoinPay pay, int first, in EnduranceStep road = default, bool won = true)
         {
             if (Now != State.Ready) return null;
             // (Its ticket was taken while the file couldn't be opened.)
@@ -268,13 +278,18 @@ namespace Game.Coins
                 match = match,
                 extra = extra,
                 first = first,
+                metres = road.Metres,
+                metresBefore = road.Before,
+                metresAfter = road.After,
+                levels = road.Gained,
                 at = DateTime.UtcNow.ToString("o"),
             };
             next.balance += entry.Total;
             next.earned = Mathf.Min(MostCoins, next.earned + entry.Total);
             entry.after = next.balance;
             string name = claim.game.ToString();
-            if (!next.firsts.Contains(name)) next.firsts.Add(name);
+            if (won && !next.firsts.Contains(name)) next.firsts.Add(name);
+            if (road.Metres > 0) next.activeMetres = road.After;
             next.receipts.Add(entry);
             while (next.receipts.Count > MostReceipts)
             {
@@ -282,6 +297,7 @@ namespace Game.Coins
                 next.receipts.RemoveAt(0);
             }
             next.last = Mathf.Max(next.last, number);
+            next.version = Version;
             next.revision++;
             if (!Write(next)) return null;
             data = next;
@@ -307,7 +323,7 @@ namespace Game.Coins
                     file.Write(bytes, 0, bytes.Length);
                     file.Flush(true);
                 }
-                if (Parse(File.ReadAllText(temp)) is not { } back || back.revision != next.revision) throw new IOException("it didn't read back as written");
+                if (Parse(File.ReadAllText(temp)) is not { } back || back.revision != next.revision || back.activeMetres != next.activeMetres) throw new IOException("it didn't read back as written");
                 BeforeWrite?.Invoke(path);
                 if (File.Exists(path)) File.Replace(temp, path, null);
                 else File.Move(temp, path);

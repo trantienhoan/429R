@@ -57,6 +57,11 @@ namespace Game.EditorTools
             var so = new SerializedObject(set);
             so.FindProperty("table").objectReferenceValue = table;
             so.FindProperty("chair").objectReferenceValue = chair;
+            so.FindProperty("candle").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Light/Candle_Land.prefab");
+            so.FindProperty("cup").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/BedRoom/Wood_Cup.prefab");
+            so.FindProperty("lowerBook").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Items/Breakable/Bedroom_Book_8.prefab");
+            so.FindProperty("upperBook").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Items/Breakable/Bedroom_Book_9.prefab");
+            so.FindProperty("readingBook").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Items/Breakable/Bedroom_Book_12.prefab");
             so.FindProperty("puff").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PuffPath);
             so.ApplyModifiedProperties();
             EditorSceneManager.MarkSceneDirty(scene);

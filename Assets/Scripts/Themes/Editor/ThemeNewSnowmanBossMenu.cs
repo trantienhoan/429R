@@ -75,6 +75,9 @@ namespace Game.EditorTools
             var mesh = ChristmasThemeSetup.BuildBossMesh(report, PartsPath, MeshPath, true);
             var headOnly = HeadOnly(mesh, report);
             var faces = Faces(parts["Snowman_Face"], FacesPath, "Snowman_Boss_Face_");
+            var mean = MeanFaces(parts["Snowman_Face"]);
+            var meanSkin = MeanPaint();
+            var gemSkin = GemPaint();
             var burst = Burst(report);
 
             int rows = ThemeNewSnowPumpkinsMenu.Swap(pack, r => !OnBoss(r) ? null : r.property switch
@@ -95,7 +98,10 @@ namespace Game.EditorTools
                     var animator = body != null ? body.GetComponentInParent<Animator>(true) : null;
                     if (head < 0 || animator == null) { report.AppendLine($"  {path}: no {BodyName} with a {HeadBone} bone under an Animator"); return false; }
                     if (!animator.TryGetComponent<SnowArmChain>(out _)) report.AppendLine($"  {path}: no arm snowballs (15 Snowman Arm Snowballs makes them)");
-                    bool changed = Fit(animator, body, headOnly, mesh.bindposes, parts, report, path) | Face(body, head, faces, skin, out var face);
+                    bool changed = Fit(animator, body, headOnly, mesh.bindposes, parts, report, path) | Face(body, head, faces, skin, mean, meanSkin, out var face);
+                    int chest = Array.FindIndex(body.bones, b => b != null && b.name == "Chest");
+                    changed |= SnowBossGemBuilder.Put(body, chest, parts["Snowman_Buttons"], gemSkin, out var gem);
+                    specs.Add(new ThemeSwap { path = ThemeMenu.PathOf(gem, root.transform), component = "GameObject", property = "m_IsActive", kind = ThemeValueKind.Active, themeFloat = 1f, note = Note + ": his gem's light" });
                     specs.Add(new ThemeSwap { path = ThemeMenu.PathOf(animator.transform, root.transform), component = nameof(SnowBossBody), property = "m_Enabled", kind = ThemeValueKind.Active, themeFloat = 1f, note = Note + ": fat body on" });
                     specs.Add(new ThemeSwap { path = ThemeMenu.PathOf(face, root.transform), component = "GameObject", property = "m_IsActive", kind = ThemeValueKind.Active, themeFloat = 1f, note = Note + ": face on" });
                     return changed;
@@ -129,7 +135,7 @@ namespace Game.EditorTools
             foreach (var path in Prefabs)
                 ThemeNewSnowPumpkinsMenu.Edit(path, root =>
                 {
-                    var made = root.GetComponentsInChildren<Transform>(true).Where(t => t.name == FaceName && !ThemeNewSnowPumpkinsMenu.Inherited(t)).ToList();
+                    var made = root.GetComponentsInChildren<Transform>(true).Where(t => (t.name == FaceName || t.name == SnowBossGemBuilder.Name) && !ThemeNewSnowPumpkinsMenu.Inherited(t)).ToList();
                     foreach (var t in made) Object.DestroyImmediate(t.gameObject);
                     var fat = root.GetComponentsInChildren<SnowBossBody>(true).ToList();
                     foreach (var b in fat) Object.DestroyImmediate(b);
@@ -191,10 +197,31 @@ namespace Game.EditorTools
         // (As the new snowballs': a hint of its own light, so the facets don't drown in the dark.)
         internal static Material Paint() => Made(MaterialPath, Picture(Textures + "/Snowman_Boss.png", false), 0.12f, new Color(0.07f, 0.07f, 0.09f));
 
-        // Cut out, and it glows a little: his eyes are the first thing seen in the dark.
-        internal static Material FacePaint()
+        // His gem: the same paint, clearer and with a light of its own (Snow Boss Gem drives it).
+        private static Material GemPaint() => Made(ChristmasThemeSetup.MaterialsFolder + "/Snowman_Boss_Gem_Mat.mat", Picture(Textures + "/Snowman_Boss.png", false), 0.85f, new Color(1.5f, 0.35f, 2.6f));
+
+        // His mean drawings (user 2026-12-25: "he is a mean one"): 4 across, made by Scripts/snowman_boss/mean_faces.py.
+        private static Material MeanPaint() => CutOut(ChristmasThemeSetup.MaterialsFolder + "/Snowman_Boss_Mean_Mat.mat", Textures + "/Snowman_Boss_Mean.png");
+        private static readonly string[] MeanNames = { "Glare", "Smirk", "Grin", "Cackle" };
+
+        private static Mesh[] MeanFaces(Mesh patch)
         {
-            var mat = Made(FaceMaterialPath, Picture(Textures + "/Snowman_Boss_Faces.png", true), 0.2f, new Color(0.7f, 0.7f, 0.7f));
+            var uv = patch.uv;
+            var made = MeanNames.Select((name, i) => new Mesh
+            {
+                name = "Snowman_Boss_Mean_" + name, vertices = patch.vertices, normals = patch.normals, triangles = patch.triangles,
+                uv = uv.Select(p => new Vector2((i + p.x) / MeanNames.Length, p.y)).ToArray(),
+            }).ToList();
+            foreach (var m in made) m.RecalculateBounds();
+            return ThemeSnowFacesMenu.SaveMeshes(ChristmasThemeSetup.ModelsFolder + "/Faces/New_Snowman_Boss_Mean.asset", made).ToArray();
+        }
+
+        // Cut out, and it glows a little: his eyes are the first thing seen in the dark.
+        internal static Material FacePaint() => CutOut(FaceMaterialPath, Textures + "/Snowman_Boss_Faces.png");
+
+        private static Material CutOut(string path, string picture)
+        {
+            var mat = Made(path, Picture(picture, true), 0.2f, new Color(0.7f, 0.7f, 0.7f));
             mat.SetFloat("_AlphaClip", 1f);
             mat.SetFloat("_Cutoff", 0.5f);
             mat.SetFloat("_AlphaToMask", 1f);
@@ -325,7 +352,7 @@ namespace Game.EditorTools
         }
 
         // The face hangs on the Head bone (the ball does too), in the mesh's own place.
-        private static bool Face(SkinnedMeshRenderer body, int head, Mesh[] faces, Material skin, out Transform face)
+        private static bool Face(SkinnedMeshRenderer body, int head, Mesh[] faces, Material skin, Mesh[] mean, Material meanSkin, out Transform face)
         {
             var bone = body.bones[head];
             bool changed = false;
@@ -354,6 +381,7 @@ namespace Game.EditorTools
             if (renderer.sharedMaterial != skin) { renderer.sharedMaterial = skin; changed = true; }
             if (renderer.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) { renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; changed = true; }
             if (!mood.faces.SequenceEqual(faces)) { mood.faces = faces; changed = true; }
+            if (!mood.mean.SequenceEqual(mean) || mood.meanSkin != meanSkin) { mood.mean = mean; mood.meanSkin = meanSkin; changed = true; }
             return changed;
         }
 

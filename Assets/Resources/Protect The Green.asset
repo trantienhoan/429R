@@ -1,0 +1,139 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dc3fb451d160e54ab57e82897f3e560, type: 3}
+  m_Name: Protect The Green
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.ProtectSettings
+  on: 1
+  rooms: 1
+  treeEcho: 1
+  signs: 1
+  challenge: 1
+  boss: 1
+  cueSeconds: 6
+  easierSeconds: 12
+  mostQuietSeconds: 45
+  leaf: {fileID: 2100000, guid: 1f8babd4572391c41987a78f32efd900, type: 2}
+  soil: {fileID: 5574053433701336849, guid: d0e0c2bdd7b039c46aa67409ea526364, type: 3}
+  stand: {fileID: 5019187381480544623, guid: 76f9432e01ea7e749be95d6125a69c6b, type: 3}
+  shootHeight: 0.4
+  standShare: 0.42
+  standMost: 0.7
+  greenPuff: {fileID: 8259643301142642745, guid: 136f374bb3488a64187c68f5bce81bfd,
+    type: 3}
+  saveSound: {fileID: 8300000, guid: 0acdbd19a1f27d249a4a9ff855bacf39, type: 3}
+  openSound: {fileID: 8300000, guid: 5943196f0a63fe2479f529bd4acc00e5, type: 3}
+  growSound: {fileID: 8300000, guid: 3b726b2cac4693747bbae56f01b234e5, type: 3}
+  shadowPuff: {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0,
+    type: 3}
+  band: {fileID: 2100000, guid: 4488ae8735baeec4f827bbdf9ee70958, type: 2}
+  shadow: {r: 0.55, g: 0.16, b: 0.95, a: 1}
+  green: {r: 0.45, g: 1, b: 0.4, a: 1}
+  gatherSound: {fileID: 8300000, guid: 97d2e1dfb0c1d454cb1ef3d2f8ce2511, type: 3}
+  missSound: {fileID: 8300000, guid: 50769f3ce14004b4bbd064e3c43450b1, type: 3}
+  pillow: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044, type: 3}
+  coverAhead: 0.8
+  shotFrom: 2.7
+  shotAngle: 55
+  shotHigh: 1.45
+  warnSeconds: 1.2
+  flySeconds: 1.8
+  restSeconds: 1.1
+  shotSize: 0.24
+  handReach: 0.2
+  touchReach: 0.17
+  bodyReach: 0.36
+  touchSeconds: 5
+  easierTimes: 1.35
+  mostPillows: 4
+  crateScale: 1
+  tapSound: {fileID: 8300000, guid: be9beca93dc0f514c8220a12fd387f63, type: 3}
+  slideSeconds: 7
+  sealSize: 0.42
+  ballSize: 0.24
+  throwSeconds: 2.1
+  throwRest: 2.4
+  mostBalls: 4
+  coverBug: {fileID: 6220525217888808520, guid: 3f36e39c26e449b448cf35bde06ec618,
+    type: 3}
+  coverBugScale: 0.45
+  swapSeconds: 6
+  openSeconds: 5
+  spanLength: 0.36
+  snapReach: 0.24
+  backSeconds: 2.5
+  treeAway: 4
+  treeOver: 11
+  treeLeaves: 16
+  defenceWeight: 2.5
+  bossHealth: 0.05
+  secondEvery: 3
+  secondWarn: 1.2
+  secondReach: 0.8
+  warnColour: {r: 1, g: 0.45, b: 0.12, a: 1}
+  warn: {fileID: 2100000, guid: d6c08407188e306419d9c2759049b4b8, type: 2}
+  volleySeconds: 1.8
+  volleyEvery: 10
+  volleyShare: 0.5
+  punishSeconds: 2.2
+  bossBugsEvery: 12
+  mostBossBugs: 2
+  defence:
+    stats: 1
+    tactics: 1
+    rooms: 1
+    boss: 1
+    pay: 1
+    levels:
+    - name: Calm
+      enemyHealth: 1
+      often: 1
+      enemyDamage: 1
+      miniHealth: 1
+      bossHealth: 1
+      wraps: 1
+      rooms: []
+    - name: Defence I
+      enemyHealth: 1.1
+      often: 1.1
+      enemyDamage: 1.05
+      miniHealth: 1.15
+      bossHealth: 1.15
+      wraps: 1.15
+      rooms:
+      - storage
+      - playroom
+    - name: Defence II
+      enemyHealth: 1.15
+      often: 1.2
+      enemyDamage: 1.1
+      miniHealth: 1.25
+      bossHealth: 1.3
+      wraps: 1.3
+      rooms:
+      - storage
+      - living
+      - playroom
+    - name: Defence III
+      enemyHealth: 1.2
+      often: 1.3
+      enemyDamage: 1.15
+      miniHealth: 1.4
+      bossHealth: 1.5
+      wraps: 1.5
+      rooms:
+      - storage
+      - bedroom
+      - living
+      - playroom
+    impactGap: 0.55
+    fatBug: {fileID: 9003613759866821804, guid: e99e0ff83f2a2134db4a1ec3a6357312,
+      type: 3}

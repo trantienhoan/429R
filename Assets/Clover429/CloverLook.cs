@@ -96,10 +96,14 @@ namespace Clover429
             text.color = colour;
         }
 
-        /// <summary>The fonts have no round dot: a raised full stop stands in for it.</summary>
-        public static string Safe(TMP_FontAsset font, string words) =>
-            string.IsNullOrEmpty(words) || words.IndexOf('\u2022') < 0 || font == null || font.HasCharacter('\u2022') ? words
+        /// <summary>The theme's words (snowballs for pumpkins on Christmas). The fonts have no round dot: a raised full stop
+        /// stands in for it.</summary>
+        public static string Safe(TMP_FontAsset font, string words)
+        {
+            words = Game.Themes.ThemeWords.Text(words);
+            return string.IsNullOrEmpty(words) || words.IndexOf('\u2022') < 0 || font == null || font.HasCharacter('\u2022') ? words
                 : words.Replace("\u2022", "<voffset=0.22em><b>.</b></voffset>");
+        }
 
         /// <summary>The last two words stay on one line: no lonely number at the end.</summary>
         public static string Together(string words)

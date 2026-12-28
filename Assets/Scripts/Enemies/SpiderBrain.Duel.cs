@@ -67,7 +67,9 @@ namespace Game.Enemies
             var settings = GangOn;
             if (settings == null || !IsFlying || gang.diver != null || Time.time < gang.nextDiveAt) return false;
             if (gang.lastDiver == this && gang.AnotherFlies(this)) return false;
-            if (!tooClose && gang.dives > 0 && Random.value >= settings.DiveShare) return false;
+            if (!tooClose && gang.dives > 0 && gang.pair != 1 && Random.value >= settings.DiveShare) return false;
+            // After a win: every other one from a wider angle (II), and it may change sides first (I).
+            diveWide = tactic >= 2 && gang.dives % 2 == 1;
             if (!ClearWayIn(settings, gang.side))
             {
                 if (!ClearWayIn(settings, -gang.side))
@@ -79,6 +81,12 @@ namespace Game.Enemies
             }
             duelSide = gang.side;
             gang.side = -gang.side;
+            switchSides = tactic >= 1 && Random.value < 0.6f;
+            if (gang.pair == 1)
+            {
+                gang.pair = 2;
+                coordinated = true;
+            }
             gang.diver = this;
             gang.diveOn = false;
             duel = Duel.LineUp;
@@ -86,14 +94,14 @@ namespace Game.Enemies
             hasTurn = true;
             turnCounted = false;
             feinting = strikeBack = quickWindUp = calledIn = false;
-            nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y));
+            nextWeb = Time.time + Random.Range(webCooldown.x, Mathf.Max(webCooldown.x, webCooldown.y)) / Often;
             Enter(State.Chase, 0f);
             Signalled?.Invoke(this, "DiveLineUp");
             return true;
         }
 
         private Vector3 DiveSpot(AdventureSpidersAndBees settings, float side) =>
-            PlayerFloor() + Quaternion.AngleAxis(side * settings.DiveSide, Vector3.up) * PlayersLook() * settings.DiveFrom;
+            PlayerFloor() + Quaternion.AngleAxis(side * DiveAngle(settings), Vector3.up) * PlayersLook() * settings.DiveFrom;
 
         private bool ClearWayIn(AdventureSpidersAndBees settings, int side)
         {
@@ -125,9 +133,10 @@ namespace Game.Enemies
             var away = Flat(transform.position - floor);
             float now = Vector3.SignedAngle(look, away, Vector3.up);
             float waited = Time.time - duelAt;
-            bool inPlace = Mathf.Abs(Mathf.DeltaAngle(now, duelSide * settings.DiveSide)) < 14f || waited > 1.5f;
+            bool inPlace = Mathf.Abs(Mathf.DeltaAngle(now, duelSide * DiveAngle(settings))) < 14f || waited > 1.5f;
             if (inPlace && Mathf.Abs(now) <= settings.DiveViewAngle && away.magnitude <= settings.DiveFrom + 1f)
             {
+                if (SwitchesSides(settings)) return true;
                 // One already winding up a shot gets it off first.
                 if (!gang.ShotComing(this))
                 {
@@ -145,7 +154,7 @@ namespace Game.Enemies
                 GoHigh();
                 return true;
             }
-            float next = Mathf.MoveTowardsAngle(now, duelSide * settings.DiveSide, 45f);
+            float next = Mathf.MoveTowardsAngle(now, duelSide * DiveAngle(settings), 45f);
             Run(floor + Quaternion.AngleAxis(next, Vector3.up) * look * settings.DiveFrom);
             return true;
         }
@@ -164,7 +173,8 @@ namespace Game.Enemies
             }
             gang.diveOn = false;
             gang.lastDiver = this;
-            gang.nextDiveAt = Time.time + (settings != null ? settings.DiveGap : 0f);
+            if (CallsSecondDive()) return;
+            gang.nextDiveAt = Time.time + (settings != null ? settings.DiveGap / Often : 0f);
             gang.quietUntil = Time.time + (settings != null ? settings.QuietAfterDive : 0f);
             Signalled?.Invoke(this, "DiveOver");
         }
@@ -244,7 +254,8 @@ namespace Game.Enemies
                     var at = Vector3.Lerp(bankFrom, bankTo, 1f - (1f - k) * (1f - k));
                     agent.Move(Flat(at - transform.position));
                     if (Time.time < stateUntil) return;
-                    StartAct(Act.Hover, settings != null ? settings.MissedPause : 0f);
+                    // (The second of two dives hangs there longer: the player's turn.)
+                    StartAct(Act.Hover, (settings != null ? settings.MissedPause : 0f) * (gang.pair == 2 ? 2f : 1f));
                     Play(RunLook);
                     return;
                 case Act.Hover:

@@ -355,7 +355,7 @@ namespace Game.Adventure
             if (of != null) Sound(One(of.sounds), box.center, of.volume * 0.8f, Random.Range(0.94f, 1.08f));
         }
 
-        public void Sound(AudioClip clip, Vector3 at, float volume = 0.8f, float pitch = 1f)
+        public void Sound(AudioClip clip, Vector3 at, float volume = 0.8f, float pitch = 1f, float after = 0f)
         {
             if (clip == null || volume <= 0f) return;
             var v = voices[nextVoice];
@@ -365,7 +365,8 @@ namespace Game.Adventure
             v.clip = clip;
             v.volume = volume;
             v.pitch = pitch;
-            v.Play();
+            if (after > 0f) v.PlayDelayed(after);
+            else v.Play();
         }
 
         public static AudioClip One(AudioClip[] of) => of != null && of.Length > 0 ? of[Random.Range(0, of.Length)] : null;
