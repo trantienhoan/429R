@@ -85,7 +85,7 @@ namespace Game.Adventure
         [Header("The leaf shield")]
         [Tooltip("What it's drawn with (its colours, how see-through it is, how wide its lines are).")]
         public Material shieldPaint;
-        [Tooltip("How far from the Knight's eyes it stands (metres).")]
+        [Tooltip("Vertical rise of the canopy above its base (metres). Width follows the rooftop floor.")]
         [Range(1.4f, 4f)] public float shieldSize = 2.1f;
         [Tooltip("Seconds the light takes from the roots to the shield.")]
         [Range(0.2f, 1.5f)] public float shieldRun = 0.7f;

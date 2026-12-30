@@ -11,8 +11,8 @@ using UnityEngine;
 namespace Game.Adventure
 {
     /// <summary>
-    /// What the player sees when Wraps went into the pocket (Wrap Pay; user, 2026-12-24, docs/429-Room-Rewards.md): a small
-    /// receipt with what really went in and what's in it now, and after a won room the chest (Reward Chest). Only a show: the
+    /// What the player sees when Wraps went into the pocket (Wrap Pay; user, 2026-12-24, docs/429-Room-Rewards.md): after a
+    /// won room the chest (Reward Chest), and for Wraps owed from before a small receipt with what went in and what's there now. Only a show: the
     /// Wraps are saved before any of it, and nothing here can be pressed or waited for.
     /// - It hangs under the player's view, further off than the hands, above the chest's open lid, or over a choice board that's open. It goes out of the way
     ///   while the game is paused or the Level Up menu is up, and its seconds wait with it.
@@ -74,7 +74,9 @@ namespace Game.Adventure
         {
             // (Paid while a save was being read: it's in the log.)
             if (!Checkpoints.HasResumed) return;
-            waiting.Enqueue(receipt);
+            // (Won or taken just now: the hat or the card said how much, and the Wraps fly to the wrist. Only what was owed
+            // from before is news. Owner, 2026-12-29.)
+            if (!receipt.First) waiting.Enqueue(receipt);
             var set = AdventureSettings.I;
             // The first Wraps of a won room bring the chest and the candies to eat, once; the rest of a reward doesn't.
             if (RoomReward.IsRoom(receipt.Key) && receipt.First) RewardChest.Begin(receipt, RoomReward.CandiesOf(receipt));
@@ -121,8 +123,7 @@ namespace Game.Adventure
             panel = null;
         }
 
-        private static string TitleOf(WrapPay.Receipt receipt) =>
-            !receipt.First ? "WRAPS YOU WERE OWED" : RoomReward.IsRoom(receipt.Key) ? "ROOM CLEARED" : "PRIZE TAKEN";
+        private const string Title = "WRAPS YOU WERE OWED";
 
         private void Build()
         {
@@ -138,7 +139,7 @@ namespace Game.Adventure
             group = panel.gameObject.AddComponent<CanvasGroup>();
             group.interactable = group.blocksRaycasts = false;
             group.alpha = 0f;
-            string title = TitleOf(now), wraps = RoomReward.WrapsLine(now.Credited);
+            string title = Title, wraps = RoomReward.WrapsLine(now.Credited);
             if (clover)
             {
                 CloverLook.Panel(panel, false, 24f);

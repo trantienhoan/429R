@@ -9,9 +9,9 @@ namespace Game.Dreamland
     /// <summary>
     /// The one owner of a visit to Dreamland (user's plan, docs/429-Dreamland.md): Outside -> Entering -> Visiting -> Leaving ->
     /// Outside. It makes itself when the game scene loads (nothing to save in the scene), shows the sleeping pumpkin while the
-    /// start rooftop is idle, and for a visit loads the island prefab far from every stage, moves the player's own rig there and
-    /// back, and puts to sleep only what could reach them: the start pumpkin's 5-minute boss timer, the fall damage, the Christmas
-    /// snow, the sky's flyers, the story's laughs. The game's save, GAMESTAGES, EXP and inventory aren't touched: a visit is outside
+    /// start rooftop is idle (only for a save that has played all three gates: Locked), and for a visit loads the island prefab
+    /// far from every stage, moves the player's own rig there and back, and puts to sleep only what could reach them: the start
+    /// pumpkin's 5-minute boss timer, the fall damage, the Christmas snow, the sky's flyers, the story's laughs. The game's save, GAMESTAGES, EXP and inventory aren't touched: a visit is outside
     /// the campaign. The shop, wrist inventory, level menu and throw count ask Is Away and stay shut.
     /// </summary>
     [DisallowMultipleComponent]
@@ -24,7 +24,9 @@ namespace Game.Dreamland
         public static bool IsAway => Instance != null && Instance.phase != Phase.Outside;
         public static event Action<Phase> Changed;
         /// <summary>The Fairy's board shows the Dreamland card: the way in is open.</summary>
-        public static bool HasFairyCard => Instance != null && Instance.settings.fairyCard && Instance.entrance != null;
+        public static bool HasFairyCard => Instance != null && Instance.settings.fairyCard && Instance.entrance != null && Instance.Locked() == null;
+        /// <summary>Said once, in gold, on the results of the round that opened the way (GPT's review, 2026-12-29: a landmark; owner: "little moon", as a big one hangs in the sky).</summary>
+        public const string Earned = "Find the little moon on the rooftop.";
 
         private Phase phase;
         private DreamSettings settings;
@@ -105,7 +107,7 @@ namespace Game.Dreamland
             }
             if (phase != Phase.Outside || Time.unscaledTime < nextLook) return;
             nextLook = Time.unscaledTime + 0.25f;
-            bool idle = OnIdleState() && Game.Story.StoryDarkWalk.Darkness <= 0.01f && RooftopStands();
+            bool idle = OnIdleState() && Game.Story.StoryDarkWalk.Darkness <= 0.01f && RooftopStands() && Locked() == null;
             if (!idle)
             {
                 idleSince = -1f;
@@ -113,8 +115,23 @@ namespace Game.Dreamland
                 entrance = null;
                 return;
             }
+            // (A gate's game, its results and the way home, a practice stage: the rooftop only looks idle.)
+            if (Game.Adventure.FreePlay.On || Game.Bonus.Practice.On)
+            {
+                idleSince = -1f;
+                return;
+            }
             if (idleSince < 0f) idleSince = Time.unscaledTime;
             if (entrance == null && Time.unscaledTime - idleSince >= settings.idleSeconds) OpenEntrance();
+        }
+
+        /// <summary>Why this save has no way in at all, or null: the one question for the sleeper, the Fairy's card and going in.
+        /// (Never for coming home: a visit that's on is left as ever.)</summary>
+        private string Locked()
+        {
+            if (!Game.Saving.SaveManager.IsLoaded || !Game.Saving.Checkpoints.HasResumed) return "the save isn't loaded yet";
+            if (settings.requireAllGates && Game.Adventure.FreePlayBests.GatesDone != Game.Adventure.FreePlayBests.AllGates) return "not every gate has been played";
+            return null;
         }
 
         private bool OnIdleState()
@@ -135,6 +152,7 @@ namespace Game.Dreamland
 
         private void OpenEntrance()
         {
+            if (Locked() != null) return;
             var prefab = Resources.Load<GameObject>(DreamSettings.EntranceResource);
             if (prefab == null)
             {
@@ -155,7 +173,9 @@ namespace Game.Dreamland
             if (!OnIdleState()) return "the rooftop isn't idle (" + GameStages.ActiveState() + ")";
             if (Game.Story.StoryDarkWalk.Darkness > 0.01f) return "the dark walk is on";
             if (Game.Menus.OpeningCutscene.IsPlaying || Game.Menus.HealthWarning.IsShowing) return "the opening is on";
-            if (!Game.Saving.Checkpoints.HasResumed) return "the save isn't loaded yet";
+            string locked = Locked();
+            if (locked != null) return locked;
+            if (Game.Adventure.FreePlay.On || Game.Bonus.Practice.On) return "a game is on";
             if (Game.Menus.PauseMenu.IsPaused || Game.Menus.PauseMenu.IsHeld || Game.Menus.PauseMenu.IsOpeningBlocked) return "a menu or notice is open";
             if (Game.Saving.Checkpoints.IsDying || Game.Enemies.BoxBomb.IsPlayerDown) return "the player is down";
             if (Game.Gates.GateExit.Running) return "a gate is running";

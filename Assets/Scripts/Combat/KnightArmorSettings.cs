@@ -14,6 +14,8 @@ namespace Game.Combat
     /// all ... make them really rare", the sword and shield "even rarer than the rest of armor": each room's set now has
     /// only a small chance to hide one piece (Room Chance) and a smaller one to hide a legendary weapon (Weapon Room
     /// Chance). Tools > 429 Game > Items > Knight Armor: Rarer, Grab And Eat sets the numbers.
+    /// Owner, 2026-12-28: the pieces are permanent now, the save slot's own (Knight Armor; docs/429-Permanent-Armor.md), so
+    /// each gives less. Tools > 429 Game > Items > Armor Numbers: Permanent / Old switches between the two sets of numbers.
     /// </summary>
     [CreateAssetMenu(menuName = "429 Game/Combat/Knight Armor Settings", fileName = "Knight Armor Settings")]
     public class KnightArmorSettings : ScriptableObject
@@ -28,14 +30,28 @@ namespace Game.Combat
             [Tooltip("What pops out of its hiding place (a Knight Armor Pickup).")]
             public GameObject pickup;
             [Tooltip("Armor it gives: taken by hits before health.")]
-            [Min(0f)] public float armor = 15f;
-            [Tooltip("The stat it raises for the run, and by how many points (like a glove's).")]
+            [Min(0f)] public float armor = 10f;
+            [Tooltip("The stat it raises, and by how many points: always, also with the armor broken, on top of candies and gloves.")]
             public Stat stat = Stat.Toughness;
-            [Min(0f)] public float points = 2f;
+            [Min(0f)] public float points = 1f;
         }
 
-        [Header("The Knight's armor: eaten for armor and a stat, for this run")]
+        /// <summary>Found instead of a piece once the slot owns them all: it gives armor back.</summary>
+        [Serializable]
+        public class Mend
+        {
+            [Tooltip("Small (furniture, a fat pumpkin), Large (a chest, a mini boss, the last boss) or Secret (a secret room).")]
+            public string id = "Small";
+            [Tooltip("What pops out (a Knight Armor Pickup). None: nothing comes.")]
+            public GameObject pickup;
+            [Tooltip("Armor it gives back, never more than the pieces hold. At full armor a candy comes instead.")]
+            [Min(0f)] public float armor = 5f;
+        }
+
+        [Header("The Knight's armor: eaten, and then the save slot's for good")]
         [SerializeField] private Piece[] pieces = new Piece[0];
+        [Tooltip("With all of them owned, these come in their place, as often.")]
+        [SerializeField] private Mend[] mends = new Mend[0];
 
         [Header("The legendary weapons: hidden the same way, found as weapons to grab (never eaten for stats)")]
         [SerializeField] private GameObject[] weapons = new GameObject[0];
@@ -50,27 +66,40 @@ namespace Game.Combat
         [SerializeField] private AudioClip allKeepsakesSound;
         [Range(0f, 1f)] [SerializeField] private float allKeepsakesVolume = 1f;
 
-        [Header("Hiding (each run, at random)")]
-        [Tooltip("When a room's breakable furniture and boxes have all come (a set), the chance one armor piece still not " +
-                 "found hides in it (0-1; one at most).")]
+        [Header("Hiding (each run, at random; each source of a room rolls once a run, only for a piece the slot doesn't own)")]
+        [Tooltip("When a room's breakable furniture and boxes have all come (a set), the chance one armor piece still " +
+                 "missing hides in it (0-1; one at most).")]
         [Range(0f, 1f)] [SerializeField] private float roomChance = 0.08f;
         [Tooltip("The chance a room's set hides one of the legendary weapons (0-1; one at most): rarer than the armor.")]
         [Range(0f, 1f)] [SerializeField] private float weaponRoomChance = 0.03f;
         [Tooltip("A seed piece's chest holds an armor piece this often (0-1; never a weapon).")]
-        [Range(0f, 1f)] [SerializeField] private float chestChance = 0.05f;
+        [Range(0f, 1f)] [SerializeField] private float chestChance = 0.1f;
         [Tooltip("A secret room's giant pumpkin (behind the bedroom's chained door, the living room's double door) holds an " +
                  "armor piece this often (0-1; user 2026-11-27: \"increase chance of obtains them when break stuffs in " +
                  "secret rooms\"). Breaking it lets it out.")]
         [Range(0f, 1f)] [SerializeField] private float secretRoomChance = 0.5f;
+        [Tooltip("A room's mini boss drops one this often when the player beats it (0-1).")]
+        [Range(0f, 1f)] [SerializeField] private float miniBossChance = 0.1f;
+        [Tooltip("A fat pumpkin (at Christmas the fat snowman) drops one this often when the player bursts it (0-1).")]
+        [Range(0f, 1f)] [SerializeField] private float fatPumpkinChance = 0.03f;
+        [Tooltip("The last boss leaves one this often (0-1), in front of the player.")]
+        [Range(0f, 1f)] [SerializeField] private float finalBossChance = 0.25f;
+
+        [Header("Bad luck: main rooms finished in a row without a new piece (kept through deaths and runs)")]
+        [Tooltip("From this many on, furniture and seed chests give one more often (the two chances below). 0 = never.")]
+        [Min(0)] [SerializeField] private int dryRooms = 6;
+        [Range(0f, 1f)] [SerializeField] private float dryRoomChance = 0.16f;
+        [Range(0f, 1f)] [SerializeField] private float dryChestChance = 0.2f;
+        [Tooltip("From this many on, the next seed chest holds one for sure (or the last boss leaves one), until a piece is put " +
+                 "on. 0 = never.")]
+        [Min(0)] [SerializeField] private int sureRooms = 10;
+
+        [Header("One a room")]
         [Tooltip("At most this many armor pieces hide in one room, whatever hides them (its furniture sets, its seed " +
                  "chest, one lost in an earlier room). A secret room counts as a room of its own (user 2026-11-27: \"1 " +
                  "armour piece can find per room. secret room counts as another room\"). The legendary weapons aren't armor: " +
                  "they keep their own chance.")]
         [Min(1)] [SerializeField] private int piecesPerRoom = 1;
-        [Tooltip("A new room starts when GAMESTAGES enters a state whose name starts with one of these: the clean-ups " +
-                 "between rooms, the rooftop coming (also after a gate), a checkpoint, a new run.")]
-        [SerializeField] private string[] roomStarts =
-            { "Clean", "clean", "Destroy PlayGroundZ", "Rooftop_ON", "Boss PG", "CP ", "Game Over", "Restart Loop" };
         [Tooltip("Only things at least this big (metres, their longest side) can hide one.")]
         [Min(0f)] [SerializeField] private float smallestSpot = 0.4f;
         [Tooltip("Things whose name has any of these never hide one.")]
@@ -114,6 +143,9 @@ namespace Game.Combat
         /// <summary>The ids of her lost things start with this ("Keepsake:0").</summary>
         public const string KeepsakePrefix = "Keepsake:";
 
+        /// <summary>A pickup that gives armor back has an id that starts with this ("Mend:Small").</summary>
+        public const string MendPrefix = "Mend:";
+
         public Piece[] Pieces => pieces;
         public GameObject[] Weapons => weapons;
         public GameObject[] Keepsakes => keepsakes;
@@ -137,7 +169,13 @@ namespace Game.Combat
         public float ChestChance => chestChance;
         public float SecretRoomChance => secretRoomChance;
         public int PiecesPerRoom => piecesPerRoom;
-        public string[] RoomStarts => roomStarts;
+        public float MiniBossChance => miniBossChance;
+        public float FatPumpkinChance => fatPumpkinChance;
+        public float FinalBossChance => finalBossChance;
+        public int DryRooms => dryRooms;
+        public float DryRoomChance => dryRoomChance;
+        public float DryChestChance => dryChestChance;
+        public int SureRooms => sureRooms;
         public float SmallestSpot => smallestSpot;
         public string[] SkipNames => skipNames;
         public float RoomSettles => roomSettles;
@@ -164,6 +202,16 @@ namespace Game.Combat
             if (pieces == null || string.IsNullOrEmpty(id)) return null;
             foreach (var piece in pieces)
                 if (piece != null && piece.id == id) return piece;
+            return null;
+        }
+
+        /// <summary>What gives armor back with this id ("Small" or "Mend:Small"), or null.</summary>
+        public Mend FindMend(string id)
+        {
+            if (mends == null || string.IsNullOrEmpty(id)) return null;
+            if (id.StartsWith(MendPrefix, StringComparison.Ordinal)) id = id.Substring(MendPrefix.Length);
+            foreach (var mend in mends)
+                if (mend != null && mend.id == id) return mend;
             return null;
         }
 

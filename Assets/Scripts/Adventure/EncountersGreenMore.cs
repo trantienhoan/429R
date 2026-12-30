@@ -26,6 +26,7 @@ namespace Game.Adventure
         }
 
         private readonly List<Spot> spots = new();
+        private readonly List<GameObject> company = new();
         private GameObject slider;
         private XRGrabInteractable sliderGrab;
         private Vector3 hides;
@@ -42,11 +43,26 @@ namespace Game.Adventure
         {
             Goal = Defence ? 3 : Mathf.Min(3, HuntSettings.By(b => b.crates, 2));
             var look = Ahead;
-            var first = Roomy(-24f, 1.05f, null);
-            Under(first);
-            yield return new WaitForSeconds(0.25f);
-            var second = Roomy(48f, 1.55f, first);
-            Under(second);
+            if (WideRooms.CratesOn)
+            {
+                // One near, one to the side, one in a corner, each with an empty box beside it: which first is the player's choice.
+                bool slides = Goal > 2;
+                var w = WideRooms.I;
+                foreach (var (turn, far) in new[] { (w.crateTurn.x, w.crateFar.x), (w.crateTurn.y, w.crateFar.y), (w.crateTurn.z, w.crateFar.z) })
+                {
+                    Under(Roomy(turn, far, null));
+                    yield return new WaitForSeconds(0.2f);
+                    if (spots.Count > 0) Company(spots[spots.Count - 1].at);
+                }
+                Goal = spots.Count + (slides ? 1 : 0);
+            }
+            else
+            {
+                var first = Roomy(-24f, 1.05f, null);
+                Under(first);
+                yield return new WaitForSeconds(0.25f);
+                Under(Roomy(48f, 1.55f, first));
+            }
             hides = Clear(Feet + Quaternion.Euler(0f, 10f, 0f) * look * 2.3f, 0.4f);
             if (spots.Count < 2)
             {
@@ -55,13 +71,13 @@ namespace Game.Adventure
             }
             Shoot = spots[0].shoot;
             nextRock = Time.time + 1f;
-            while (!spots[0].free || !spots[1].free)
+            while (!spots.TrueForAll(s => s.free))
             {
                 foreach (var s in spots) Watch(s);
                 Rock();
                 yield return null;
             }
-            if (Goal > 2) yield return Slide(spots[1]);
+            if (Goal > spots.Count) yield return Slide(spots[1]);
             foreach (var s in spots) if (s.shoot != null) s.shoot.Point(hides);
             Sound(Laugh(), hides + Vector3.up * 0.4f, 1f, 0.9f, 1f);
             yield return new WaitForSeconds(1.1f);
@@ -75,10 +91,25 @@ namespace Game.Adventure
                 var way = Quaternion.Euler(0f, turn + more, 0f) * Ahead;
                 var at = Feet + way * far;
                 if (not != null && (at - not.Value).magnitude < 0.8f) continue;
+                if (spots.Exists(s => (at - s.at).magnitude < 1.2f)) continue;
                 if (Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)) > Half - 0.7f) continue;
                 if (Free(at, 0.34f, 0.7f) && Free(at + way * 0.5f, 0.3f, 0.7f)) return at;
             }
             return Clear(Feet + Quaternion.Euler(0f, turn, 0f) * Ahead * far, 0.34f, 0.7f);
+        }
+
+        // An empty box or two beside it, a little further off: the leaves tell which is which.
+        private void Company(Vector3 of)
+        {
+            var away = Vector3.ProjectOnPlane(of - Eyes, Vector3.up).normalized;
+            var side = Vector3.Cross(Vector3.up, away) * (Dice(2) == 0 ? 1f : -1f);
+            foreach (var at in new[] { of + side * 0.62f + away * 0.3f, of - side * 0.62f + away * 0.3f, of + away * 0.8f })
+            {
+                if (Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)) > Half - 0.45f || !Free(at, 0.24f, 0.6f)) continue;
+                var box = Crate(at + Vector3.up * 0.12f, Quaternion.LookRotation(away) * Quaternion.Euler(0f, Dice(-25f, 25f), 0f));
+                if (box != null) company.Add(box);
+                return;
+            }
         }
 
         // A shoot lying flat, and a box on it: its leaves stick out towards the player.
@@ -282,6 +313,8 @@ namespace Game.Adventure
                 Away(s.box, s.grab);
             }
             Away(slider, sliderGrab);
+            foreach (var box in company) Away(box, box != null ? box.GetComponent<XRGrabInteractable>() : null);
+            company.Clear();
             spots.Clear();
             Shoot = null;
             base.StepAside();
@@ -744,7 +777,7 @@ namespace Game.Adventure
     /// care: near enough is in). The light runs one piece further each time, then all the way, and shows where he hides.
     /// Won before (Defence): the second gap is a fork, and the light flashes which way it wants to go.
     /// </summary>
-    public class BuildItBack : GreenEncounter
+    public class BuildItBack : GreenEncounter, IMendBridge
     {
         private class Gap
         {

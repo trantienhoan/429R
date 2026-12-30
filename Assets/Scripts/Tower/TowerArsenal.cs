@@ -15,13 +15,25 @@ namespace Game.Tower
     /// The Knight's Arsenal on the tower: the sword and the shield on loan, as in gate 1's third game. A hard cut throws an air
     /// blade that goes through everyone in its way, each once. The shield stops a bomb meant for a clover of the rail (it has to
     /// be near it and face it), a slime that leaps on foot, and pushed forward it bashes those right before it. The trigger makes
-    /// both big, as ever.
+    /// both big, as ever. What the shield stopped charges it (a leaf lights up behind it): the next push goes down the lane that
+    /// one came by, with the skills in it. A block or an empty push alone sets off nothing.
     /// </summary>
     public class TowerArsenal : TowerWeapon
     {
         private const int BladesKept = 3;
         private readonly List<ArsenalBlade> blades = new();
+        // One swing of the sword, or one push of the shield: whatever of it hits first sets off the skills, once.
+        private class Stroke { public bool spent, cut; }
+
         private readonly int[] attacks = new int[BladesKept];
+        private readonly float[] hurts = new float[BladesKept];
+        private readonly Stroke[] strokes = new Stroke[BladesKept];
+        private Stroke stroke;
+        private float cutAt = -9f;
+        private Material glow;
+        private MeshRenderer charge;
+        private bool charged;
+        private Vector3 chargedWay;
         private readonly Collider[][] solid = new Collider[2][];
         private readonly GameObject[] lent = new GameObject[2];
         private readonly Rigidbody[] hung = new Rigidbody[2];
@@ -39,6 +51,11 @@ namespace Game.Tower
         public LegendaryGear Shield { get; private set; }
         public int Cuts { get; private set; }
         public int Bashes { get; private set; }
+        /// <summary>Attacks the shield stopped, and pushes that went down a lane.</summary>
+        public int Stopped { get; private set; }
+        public int Released { get; private set; }
+        public override Transform Grip =>
+            Sword != null && Sword.TryGetComponent(out XRGrabInteractable grab) && grab.isSelected ? grab.interactorsSelecting[0].transform : null;
 
         private WinterRangeSettings Its => game.Field.Set;
 
@@ -74,8 +91,9 @@ namespace Game.Tower
             for (int i = 0; i < blades.Count; i++)
             {
                 int k = i;
-                blades[i].Move(dt, game.Field, (b, step) => Meets(b, step, attacks[k]));
+                blades[i].Move(dt, game.Field, (b, step) => Meets(b, step, k));
             }
+            Charge();
         }
 
         // ------------------------------------------------------------------------------------------------ the sword
@@ -96,13 +114,32 @@ namespace Game.Tower
             var side = goes.sqrMagnitude >= sweeps.sqrMagnitude ? goes : sweeps;
             if (side.magnitude < 0.3f) side = Vector3.ProjectOnPlane(c.edge, d);
             side = side.sqrMagnitude > 0.001f ? side.normalized : Vector3.Cross(Vector3.up, d).normalized;
-            int at = 0;
-            for (int i = 0; i < blades.Count; i++) if (!blades[i].On) at = i;
             Cuts++;
             game.Shots++;
-            attacks[at] = Sim.NewAttack();
-            blades[at].Throw(c.tip, d, side, Its.bladeHalf * (c.big ? Its.bladeBig : 1f), c.big, Sword.Glow, Its);
+            // (The sword itself may touch somebody in the same swing: that's one stroke.)
+            if (stroke == null || stroke.cut || ownAttack == 0) stroke = new Stroke();
+            stroke.cut = true;
+            cutAt = Time.time;
+            Throw(c.tip, d, side, c.big, c.big ? Set.bladeBig : Set.blade, stroke);
             return true;
+        }
+
+        private void Throw(Vector3 from, Vector3 way, Vector3 side, bool big, float damage, Stroke by)
+        {
+            int at = 0;
+            for (int i = 0; i < blades.Count; i++) if (!blades[i].On) at = i;
+            attacks[at] = Sim.NewAttack();
+            hurts[at] = damage;
+            strokes[at] = by;
+            blades[at].Throw(from, way, side, Its.bladeHalf * (big ? Its.bladeBig : 1f) * game.WideTimes, big, glow, Its, Set.bladeFar);
+        }
+
+        // The first slime a stroke hits: the skills, once.
+        private void Spark(Stroke by, Vector3 at, int lane, int attack)
+        {
+            if (by == null || by.spent) return;
+            by.spent = true;
+            game.Spark(at, lane, Sim.Following(attack));
         }
 
         // Whom the player looks at: the one nearest to the middle of the view, up and down counting less than to the side.
@@ -127,8 +164,9 @@ namespace Game.Tower
             return least < Its.bladeTurn ? best : (Vector3?)null;
         }
 
-        private bool Meets(ArsenalBlade b, float step, int attack)
+        private bool Meets(ArsenalBlade b, float step, int k)
         {
+            int attack = attacks[k];
             var ring = game.RingMark;
             if (ring != null && b.Touches(ring.Middle, ring.radius, step)) game.HitRing();
             foreach (var s in Sim.Slimes)
@@ -140,8 +178,10 @@ namespace Game.Tower
                 if (!crown && !b.Touches(middle, r, step)) continue;
                 var at = game.In(Vector3.MoveTowards(middle, b.At, r));
                 bool weak = crown || s.kind != TowerKind.King && TowerSim.IsFront(s, Sim.Middle(s), at, r);
-                if (!Sim.Strike(new TowerSim.Touch { slime = s, bomb = -1, at = at, weak = weak }, attack, b.Big ? Set.bladeBig : Set.blade, b.Big)) continue;
+                int lane = s.lane;
+                if (!Sim.Strike(new TowerSim.Touch { slime = s, bomb = -1, at = at, weak = weak }, attack, hurts[k] * game.SharpTimes, b.Big)) continue;
                 if (b.Count++ == 0) game.Hits++;
+                Spark(strokes[k], at, lane, attack);
             }
             for (int i = 0; i < Sim.Bombs.Length; i++)
                 if (Sim.Bombs[i].live && b.Touches(game.Out(Sim.BombAt(Sim.Bombs[i])), Sim.Rules.bombBall, step))
@@ -164,9 +204,14 @@ namespace Game.Tower
             {
                 ownAttack = Sim.NewAttack();
                 sworeAt = Time.time;
+                if (stroke == null || Time.time > cutAt + 0.3f) stroke = new Stroke();
             }
             var t = Sim.Line(game.In(Sword.Root), game.In(Sword.Tip), 0.06f, ownAttack);
-            if (t.Any && Sim.Strike(t, ownAttack, Set.bladeBig, true)) game.Hits++;
+            bool slime = t.slime != null;
+            int lane = t.slime?.lane ?? 0;
+            if (!t.Any || !Sim.Strike(t, ownAttack, Set.bladeBig * game.SharpTimes, true)) return;
+            game.Hits++;
+            if (slime) Spark(stroke, t.at, lane, ownAttack);
         }
 
         // ------------------------------------------------------------------------------------------------ the shield
@@ -188,6 +233,10 @@ namespace Game.Tower
             if (foot && Vector3.Angle(Vector3.ProjectOnPlane(middle - game.Eyes.position, Vector3.up), way) > Set.shieldTurn) return false;
             if (Mathf.Abs(Vector3.Dot(Shield.Face, way.normalized)) < Mathf.Cos(Set.shieldTurn * Mathf.Deg2Rad)) return false;
             Shield.Block(Vector3.MoveTowards(middle, from, 0.3f));
+            Stopped++;
+            // (One at a time: it doesn't add up.)
+            charged = game.Skills != null;
+            chargedWay = TowerSim.Flat(game.In(from) - (foot ? Sim.KnightAt : Vector3.zero)).normalized;
             return true;
         }
 
@@ -229,15 +278,84 @@ namespace Game.Tower
             }
             float reach = Set.bashReach * (Shield.IsBig ? 1.3f : 1f);
             var at = game.In(middle + face * (reach * 0.5f));
-            bool any = false;
-            foreach (var s in Sim.Slimes) any |= s.live && (Sim.Middle(s) - at).magnitude - Sim.Radius(s.kind) < reach * 0.5f;
-            if (!any) return;
+            TowerSim.Slime first = null;
+            float least = reach * 0.5f;
+            foreach (var s in Sim.Slimes)
+            {
+                float far = s.live ? (Sim.Middle(s) - at).magnitude - Sim.Radius(s.kind) : 99f;
+                if (far >= least) continue;
+                least = far;
+                first = s;
+            }
+            if (first == null)
+            {
+                Release(middle, face);
+                return;
+            }
             bashedAt = Time.time;
             Bashes++;
             game.Shots++;
             game.Hits++;
-            Sim.Area(at, reach * 0.5f, Set.bash, 1f, Sim.NewAttack(), 1.2f);
+            var there = Sim.Middle(first);
+            int lane = first.lane, attack = Sim.NewAttack();
+            Sim.Area(at, reach * 0.5f, Set.bash, 1f, attack, 1.2f);
             game.Field.Puff(game.Out(at), 1.2f);
+            if (!charged) return;
+            charged = false;
+            Spark(new Stroke(), there, lane, attack);
+        }
+
+        // Nobody right before it, but it's charged: a wave from the shield down the lane the blocked one came by, at whoever is
+        // nearest there. Nobody there, or they're not where it's pushed: it keeps its charge.
+        private void Release(Vector3 middle, Vector3 face)
+        {
+            if (!charged) return;
+            var from = Sim.OnFoot ? Sim.KnightAt : Vector3.zero;
+            TowerSim.Slime best = null;
+            float least = float.MaxValue;
+            foreach (var s in Sim.Slimes)
+            {
+                if (!s.live) continue;
+                var to = TowerSim.Flat(s.pos - from);
+                if (Vector3.Angle(to, chargedWay) > 50f || (game.Out(Sim.Middle(s)) - middle).magnitude > Set.bladeFar - 0.5f) continue;
+                // (Those on the ground first: that's where fire burns.)
+                float cost = to.magnitude + (s.kind == TowerKind.Flyer ? 6f : 0f);
+                if (cost >= least) continue;
+                least = cost;
+                best = s;
+            }
+            if (best == null) return;
+            var way = (game.Out(Sim.Middle(best)) - middle).normalized;
+            if (Vector3.Angle(Vector3.ProjectOnPlane(face, Vector3.up), Vector3.ProjectOnPlane(way, Vector3.up)) > 75f) return;
+            bashedAt = Time.time;
+            charged = false;
+            Bashes++;
+            Released++;
+            game.Shots++;
+            Throw(middle, way, Vector3.Cross(Vector3.up, way), true, Set.bash, new Stroke());
+            game.Field.Sound(Its.throwSound, middle, Its.throwVolume);
+        }
+
+        // The leaf that says it's charged: behind the shield, where the player sees it.
+        private void Charge()
+        {
+            bool show = charged && plate != null && Shield != null && Held(Shield.gameObject);
+            if (charge == null)
+            {
+                if (!show) return;
+                charge = TowerShapes.Show("Shield Leaf", game.Field.transform, TowerShapes.Leaf, Set.clover, false);
+                charge.transform.localScale = Vector3.one * 0.13f;
+                var tint = new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor", Set.cloverGood);
+                tint.SetColor("_EmissionColor", Set.cloverGood * 1.6f);
+                charge.SetPropertyBlock(tint);
+            }
+            if (charge.gameObject.activeSelf != show) charge.gameObject.SetActive(show);
+            if (!show) return;
+            var eyes = game.Eyes.position;
+            var at = plate.transform.TransformPoint(plate.center);
+            charge.transform.position = Vector3.MoveTowards(at, eyes, 0.14f) + Vector3.up * 0.1f;
+            charge.transform.rotation = Quaternion.LookRotation(Vector3.up, eyes - charge.transform.position);
         }
 
         // ------------------------------------------------------------------------------------------------ the two things on loan
@@ -250,7 +368,9 @@ namespace Game.Tower
             var spot = game.Floor(near);
             if (lent[i] != null)
             {
-                bool held = Held(lent[i]), off = (lent[i].transform.position - spot).sqrMagnitude > 0.09f;
+                bool held = Held(lent[i]);
+                if (hung[i] != null && !held) lent[i].transform.SetPositionAndRotation(spot, game.Way * Quaternion.Euler(0f, turn, 0f));
+                bool off = (lent[i].transform.position - spot).sqrMagnitude > 0.09f;
                 if (hung[i] != null && (held || off))
                 {
                     hung[i].constraints = was[i];
@@ -266,7 +386,7 @@ namespace Game.Tower
                 lent[i] = null;
             }
             if (prefab == null || Time.time - goneAt[i] < 0.3f) return;
-            var go = lent[i] = Object.Instantiate(prefab, spot, Quaternion.Euler(0f, turn, 0f), FreePlay.Holder());
+            var go = lent[i] = Object.Instantiate(prefab, spot, game.Way * Quaternion.Euler(0f, turn, 0f), FreePlay.Holder());
             goneAt[i] = Time.time;
             Lend(go);
             solid[i] = Array.FindAll(go.GetComponentsInChildren<Collider>(true), c => !c.isTrigger);
@@ -292,6 +412,7 @@ namespace Game.Tower
             else if (go.TryGetComponent(out SwordAirBlade sword))
             {
                 Sword = sword;
+                glow = sword.Glow;
                 sword.Lend(OnCut, Its.cutSpeed, Its.cutRest);
             }
         }
@@ -321,6 +442,8 @@ namespace Game.Tower
             }
             foreach (var b in blades) if (b != null) Object.Destroy(b.gameObject);
             blades.Clear();
+            if (charge != null) Object.Destroy(charge.gameObject);
+            charged = false;
             Sword = null;
             Shield = null;
             plate = null;

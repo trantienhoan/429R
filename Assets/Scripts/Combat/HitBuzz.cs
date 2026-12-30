@@ -121,6 +121,25 @@ namespace Game.Combat
         /// <summary>The last block buzz: which hand, how strong (for checking it works).</summary>
         public static string LastBlock { get; private set; } = "";
 
+        /// <summary>
+        /// A mallet's whack that counted (Whack-a-Pumpkin): one short tap in the hand that holds it, a little stronger for a
+        /// harder blow (0 to 1). It's damage, so it fits the rule.
+        /// </summary>
+        public static void Whacked(XRGrabInteractable held, float hard)
+        {
+            if (held == null) return;
+            foreach (var interactor in held.interactorsSelecting)
+            {
+                if (interactor is not XRBaseInputInteractor hand) continue;
+                float now = Time.unscaledTime;
+                if (nextBuzz.TryGetValue(hand, out float next) && now < next) continue;
+                nextBuzz[hand] = now + Cooldown;
+                float strength = Mathf.Lerp(0.35f, 0.75f, hard);
+                hand.SendHapticImpulse(strength, Mathf.Lerp(0.03f, 0.05f, hard));
+                LastBuzz = $"{hand.transform.parent?.name} {strength:0.00} for a whack at {now:0.00}";
+            }
+        }
+
         /// <summary>A buzz that isn't for damage (e.g. a gun overheating): silent while Only Damage is on.</summary>
         public static void Other(XRBaseInputInteractor hand, float strength, float seconds)
         {

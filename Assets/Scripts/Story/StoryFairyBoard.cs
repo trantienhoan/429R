@@ -80,7 +80,7 @@ namespace Game.Story
         private static Color Dim => CloverLook.On ? CloverLook.Dull : DotOff;
 
         // The user's words: the title, the choices' names (The Path first), the hint.
-        private const string Title = "Choose your path";
+        private const string Title = "Choose a path";
         private static readonly string[] Names = { "The Path", "Gate 1", "Gate 2", "Gate 3", "Dreamland" };
         private static readonly string[] Pictures = { "FairyBoard/Path", "FairyBoard/Gate_1", "FairyBoard/Gate_2", "FairyBoard/Gate_3", "FairyBoard/Dreamland" };
         private const int DreamlandCard = 4;

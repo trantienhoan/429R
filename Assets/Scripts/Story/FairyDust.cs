@@ -365,6 +365,31 @@ namespace Game.Story
             }
         }
 
+        /// <summary>A puff of glitter flying out from this point, round a short glow (she comes or goes right there).</summary>
+        public void Burst(Vector3 at, int sparkles, float speed)
+        {
+            emit.position = at;
+            emit.velocity = Vector3.zero;
+            emit.startSize = 0.7f;
+            emit.startLifetime = 0.22f;
+            var glow = green;
+            glow.a = 0.45f;
+            emit.startColor = glow;
+            emit.rotation = 0f;
+            wispGlow.Emit(emit, 1);
+            for (int n = 0; n < sparkles; n++)
+            {
+                var way = Random.onUnitSphere;
+                emit.position = at + way * Random.Range(0.05f, 0.16f);
+                emit.velocity = way * (speed * Random.Range(0.25f, 1f)) + Vector3.up * 0.1f;
+                emit.startSize = Random.value < 0.15f ? Random.Range(0.04f, 0.07f) : Random.Range(0.012f, 0.035f);
+                emit.startLifetime = Random.Range(0.45f, 1.2f);
+                emit.startColor = Pick();
+                emit.rotation = Random.Range(0f, 360f);
+                glitter.Emit(emit, 1);
+            }
+        }
+
         /// <summary>
         /// The fairy ring round the portal (made the first time, at this centre): sparkles swirling up round its edge, a
         /// swirling column inside and fairy lights circling it; Strength scales it (0 = none).

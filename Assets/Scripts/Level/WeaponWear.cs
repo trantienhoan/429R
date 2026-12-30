@@ -128,6 +128,16 @@ namespace Game.Leveling
             Warn(health.Value);
         }
 
+        /// <summary>
+        /// The player's hit landed ON this thing (a punch on a snowball head they had picked up before), so what it lost is
+        /// damage, not wear, and stays off. Until 2026-12-29 every one-point hit on such a head was given back: punches
+        /// stopped hurting it once it had been picked up. Enemy Hit Damage calls this right after it takes the health.
+        /// </summary>
+        public static void RealHit(Component thing)
+        {
+            if (thing != null && thing.TryGetComponent(out WeaponWear wear) && wear.health != null) wear.last = wear.health.Value;
+        }
+
         // A swing is over once the weapon has been slow for a moment (or after Longest Swing): the next one may wear it.
         private void TrackSwing()
         {

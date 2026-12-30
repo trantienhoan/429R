@@ -45,7 +45,7 @@ namespace Game.Adventure
             // (The Bedroom's stop: a small HEAL too, while it helps. It never answers the offer.)
             bool heal = set.rest.on && offer.key == RestBoard.WithBonus && RestBoard.CanHeal();
             if (heal) RestBoard.AddHeal(choices);
-            board = ChoiceBoard.Open("BONUS ROUND!", "You beat every bug before the seed. Play, or take the small prize?", choices, Picked);
+            board = ChoiceBoard.Open("Bonus round", "", choices, Picked);
         }
 
         private bool Picked(string id)

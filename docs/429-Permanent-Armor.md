@@ -54,6 +54,8 @@ In KnightArmorHider, coordinate furniture, seed chests, secret pumpkins and enem
 | Fat Snowman | 3% | Once per eligible death, including seasonal FatPumpkin implementation |
 | Final boss | 25% | Once per completed Adventure victory before scene cleanup |
 
+**Since 29 December 2026, on trial:** seed chest 5%, mini-boss 5%, final boss 10%, secret room 25%. Everything else in this plan stays. Results: [progress](429-permanent-armor-progress.md).
+
 - Trace actual death and victory callbacks for both themes. Classify by components or configured references. Use the highest applicable category once if roles overlap. Ignore despawn, transformations, respawned copies and duplicate hit events. Protect victory rewards from cleanup. If pickup time is too short, persist a pending offer and present it on the next safe rooftop.
 - Keep one ordinary armor opportunity per logical room across furniture, chests, carry-over and enemy rolls. Treat the secret room as separate and final victory as a distinct reward. Use stable room identity. Check WatchRoom resets against GAMESTAGES cleanup, checkpoint and set swaps. Do not reroll on menu opening, reload or returning from practice.
 - Exclude owned and already reserved IDs from selection. Recheck ownership before hiding, delayed reveal and equip. Remove stale reservations, hidden loot and carry-over on equip or slot change. Requeue a missed item once while still missing. A missed piece must remain obtainable. When all four are owned, stop selecting armor IDs entirely.

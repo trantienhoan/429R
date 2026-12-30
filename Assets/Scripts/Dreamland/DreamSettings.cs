@@ -19,6 +19,9 @@ namespace Game.Dreamland
         [Header("The way in")]
         [Tooltip("Who gets the sleeping pumpkin on the start rooftop. Off = Dreamland isn't in the game at all.")]
         public Availability availability = Availability.Everyone;
+        [Tooltip("Only once this save has played a real round to its end at each of the three gates, won or lost (user, 2026-12-29). " +
+                 "Before that nothing shows it's there. Off: it's open from the first quiet rooftop; what was played is kept either way.")]
+        public bool requireAllGates = true;
         [Tooltip("GAMESTAGES states in which the start rooftop is idle: only then the entrance is there.")]
         public string[] idleStates = { "Stage 1 - The Start" };
         [Tooltip("Where the sleeping pumpkin and its bridge stand on the start rooftop, and which way they face.")]

@@ -1008,7 +1008,8 @@ namespace Game.Adventure
             return b;
         }
 
-        public void Throw(Vector3 at, Vector3 way, Vector3 side, float half, bool big, Material glow, WinterRangeSettings set)
+        /// <summary>Far: how many metres it goes (0: as set for this game).</summary>
+        public void Throw(Vector3 at, Vector3 way, Vector3 side, float half, bool big, Material glow, WinterRangeSettings set, float far = 0f)
         {
             did.Clear();
             Count = 0;
@@ -1018,7 +1019,7 @@ namespace Game.Adventure
             Way = way.normalized;
             Side = Vector3.ProjectOnPlane(side, Way).normalized;
             this.half = half;
-            (speed, life, thick) = (set.bladeSpeed, set.bladeSeconds, set.bladeThick * (big ? set.bladeBig : 1f));
+            (speed, life, thick) = (set.bladeSpeed, far > 0f ? far / Mathf.Max(1f, set.bladeSpeed) : set.bladeSeconds, set.bladeThick * (big ? set.bladeBig : 1f));
             since = 0f;
             wide = (big ? 1.6f : 1f) * 0.14f;
             float r = half / Mathf.Sin(70f * Mathf.Deg2Rad);

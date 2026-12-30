@@ -16,7 +16,7 @@ namespace Clover429
     /// The Knight on the pause screen's plinth ("You"): a copy of the Knight's bare body (Pie_Knight.fbx, the user
     /// 2026-12-23: naked at first, we are looking for the gear), for looking at only, sized as the full Knight (Knight.fbx).
     /// It has no scripts, physics, lights, sounds or camera, and it is drawn straight in the menu (no second camera).
-    /// It wears only the armor pieces found this run (Knight Armor: all gone on a new run, a game over or Reset Progress)
+    /// It wears only the armor pieces the save slot owns (Knight Armor: for good since 2026-12-28, gone with Reset Progress)
     /// and holds a copy of the sword or shield (Legendary Gear: the legendary and the wooden ones) the player holds, in
     /// the same hand. No clover badges on it (user 2026-12-23).
     /// It stands in its Idle clip on unscaled time (the menu stops the game) and only while the menu shows. Drag across
@@ -242,7 +242,7 @@ namespace Clover429
             root.localScale = Vector3.one * (modelScale * (1f - t));
         }
 
-        /// <summary>Puts on what the player has now: the armor found this run, the legendary gear held.</summary>
+        /// <summary>Puts on what the player has now: the save slot's armor, the legendary gear held.</summary>
         public void Dress()
         {
             if (!built) return;

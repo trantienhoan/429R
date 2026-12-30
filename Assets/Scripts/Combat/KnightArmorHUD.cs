@@ -6,8 +6,9 @@ namespace Game.Combat
 {
     /// <summary>
     /// The Knight's armor on the health HUD (user 2026-11-26): the Knight's helmet icon and the armor left, just above the
-    /// health number, once a piece is found this run (dimmed when the armor is broken). It fades with the HUD, and a
-    /// change in the armor shows the HUD for a moment. Added to the Player Health HUD by the Knight Armor Hider.
+    /// health number, once the save slot owns a piece (dimmed when the armor is broken: the pieces stay). It fades with the
+    /// HUD, and a change in the armor shows the HUD for a moment. Not there where the armor takes no hits (Free Play). Added
+    /// to the Player Health HUD by the Knight Armor Hider.
     /// </summary>
     [RequireComponent(typeof(PlayerHealthHUD))]
     public class KnightArmorHUD : MonoBehaviour
@@ -17,6 +18,7 @@ namespace Game.Combat
         private Image icon;
         private TMP_Text amount;
         private bool built;
+        private bool resting;
 
         private void OnEnable()
         {
@@ -29,6 +31,14 @@ namespace Game.Combat
         private void OnDisable()
         {
             KnightArmor.Changed -= OnChanged;
+        }
+
+        /// <summary>The armor takes no hits here: its number isn't shown.</summary>
+        public void SetResting(bool now)
+        {
+            if (now == resting) return;
+            resting = now;
+            Show();
         }
 
         private void OnChanged()
@@ -67,6 +77,8 @@ namespace Game.Combat
             var style = hud.ChangeText != null ? hud.ChangeText : hud.NumberText;
             amount = Instantiate(style, group);
             amount.name = "Amount";
+            // (The text it's copied from is switched off while it has nothing to say.)
+            amount.enabled = true;
             amount.gameObject.SetActive(true);
             var rect = amount.rectTransform;
             rect.anchorMin = new Vector2(0f, 0f);
@@ -87,11 +99,11 @@ namespace Game.Combat
         {
             if (!built) Build();
             if (group == null) return;
-            bool any = KnightArmor.MaxArmor > 0f;
+            bool any = KnightArmor.MaxArmor > 0f && !resting;
             group.gameObject.SetActive(any);
             if (!any) return;
             amount.SetText("{0}", Mathf.CeilToInt(KnightArmor.Armor));
-            // Broken: the icon and number dim (the pieces' stats stay for the run).
+            // Broken: the icon and number dim (the pieces and their stats stay).
             float alpha = KnightArmor.Armor > 0f ? 1f : 0.35f;
             if (icon != null) icon.color = new Color(1f, 1f, 1f, alpha);
             var colour = amount.color;

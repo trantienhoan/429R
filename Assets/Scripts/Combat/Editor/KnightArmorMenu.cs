@@ -15,8 +15,7 @@ namespace Game.Combat.EditorTools
     /// - Prefabs/Items/Knight_Armor/Knight_Armor_Helmet, _Chest, _Bracers, _Boots: the armor set's meshes
     ///   (Models/Knight_Armors, from Knight_429.blend) in its material, a soft light, a touch trigger and a Knight Armor
     ///   Pickup;
-    /// - Resources/Knight Armor Settings: the 4 pieces (Helmet 15 + Toughness, Chest 25 + Max Health, Bracers 15 + Fist
-    ///   Size, Boots 15 + Move Speed, 2 points each), the legendary sword and shield, the glint, puff, sounds and icon;
+    /// - Resources/Knight Armor Settings: the 4 pieces (the permanent numbers, see below), the legendary sword and shield, the glint, puff, sounds and icon;
     /// - a Knight Armor Chest on the 5 seed piece chests (Treasure_Chest_and_Seed_*).
     /// Prefabs and assets only: nothing in the scene (the Knight Armor Hider makes itself in Play).
     ///
@@ -24,10 +23,18 @@ namespace Game.Combat.EditorTools
     /// really rare", "Armor thing should have green aura like the sword and shield", "make the armor act like candies,
     /// let's player can grab and eat it", the sword and shield back once fixed, "even rarer than the rest of armor";
     /// her flowers out). Re-runnable; sets:
-    /// - Knight Armor Settings: Room Chance 0.08, Weapon Room Chance 0.03, Chest Chance 0.05, the legendary sword and
+    /// - Knight Armor Settings: Room Chance 0.08, Weapon Room Chance 0.03, Chest Chance 0.1, the legendary sword and
     ///   shield as the weapons, no keepsakes;
     /// - the 4 pickups: no touch bubble; a box round the model, a candy's grab (velocity tracking, held where grabbed),
     ///   eaten at the Mouth; the legendary sword's green aura (GrowthParticles) at their size.
+    ///
+    /// Tools > 429 Game > Items > Set Up Permanent Armor (owner 2026-12-28: "I want them to be permanent items",
+    /// docs/429-Permanent-Armor.md). Re-runnable: the permanent numbers, the chances of every source and the bad-luck rules,
+    /// and the green crystals that mend the armor once every piece is owned (Knight_Armor_Mend_Small, _Large, _Secret).
+    /// Armor Numbers: Permanent = Helmet 10, Chest 20, Bracers 10, Boots 10 and 1, 1, 1, 2 points; Armor Numbers: Old = 15, 25,
+    /// 15, 15 and 2 points each. Only the numbers: the pieces stay permanent with both.
+    /// Armor Chances: Slower (a trial, GPT's review of 2026-12-29: the set came in 3 to 4 runs, 5 to 10 are wanted) and Armor
+    /// Chances: Before: how often a seed chest, a mini boss, a secret room and the last boss hold a piece. Nothing else.
     /// </summary>
     public static class KnightArmorMenu
     {
@@ -41,15 +48,14 @@ namespace Game.Combat.EditorTools
         private const string Models = "Assets/Models/Knight_Armors/";
         private const string ArmorMaterial = "Assets/Materials/Knight_Armour_Sword_Shield_Mat.mat";
 
-        // id, model (Models/Knight_Armors), armor, stat, size (longest side, metres)
-        private static readonly (string id, string model, float armor, Stat stat, float size)[] Pieces =
+        // id, model (Models/Knight_Armors), stat, size (longest side, metres), and its armor and points: permanent, old
+        private static readonly (string id, string model, Stat stat, float size, float armor, float points, float oldArmor, float oldPoints)[] Pieces =
         {
-            ("Helmet", "Pie_Knight_Helmet", 15f, Stat.Toughness, 0.42f),
-            ("Chest", "Pie_Knight_Chest_Piece", 25f, Stat.MaxHealth, 0.42f),
-            ("Bracers", "Pie_Knight_Bracer", 15f, Stat.FistSize, 0.32f),
-            ("Boots", "Pie_Knight_Boots", 15f, Stat.MoveSpeed, 0.34f),
+            ("Helmet", "Pie_Knight_Helmet", Stat.Toughness, 0.42f, 10f, 1f, 15f, 2f),
+            ("Chest", "Pie_Knight_Chest_Piece", Stat.MaxHealth, 0.42f, 20f, 1f, 25f, 2f),
+            ("Bracers", "Pie_Knight_Bracer", Stat.FistSize, 0.32f, 10f, 1f, 15f, 2f),
+            ("Boots", "Pie_Knight_Boots", Stat.MoveSpeed, 0.34f, 10f, 2f, 15f, 2f),
         };
-        private const float Points = 2f;
         private static readonly string[] Weapons = { "Pie_Knight_Sword_Legendary", "Pie_Knight_Shield_Legendary" };
         private static readonly string[] Chests =
             { "Treasure_Chest_and_Seed_Bracer", "Treasure_Chest_and_Seed_Shield", "Treasure_Chest_and_Seed_Head",
@@ -70,10 +76,36 @@ namespace Game.Combat.EditorTools
 
         [MenuItem("Tools/429 Game/Items/Set Up Knight Armor Hunt", true)]
         [MenuItem("Tools/429 Game/Items/Knight Armor: Rarer, Grab And Eat", true)]
+        [MenuItem("Tools/429 Game/Items/Set Up Permanent Armor", true)]
+        [MenuItem("Tools/429 Game/Items/Armor Numbers: Permanent (10, 20, 10, 10)", true)]
+        [MenuItem("Tools/429 Game/Items/Armor Numbers: Old (15, 25, 15, 15)", true)]
+        [MenuItem("Tools/429 Game/Items/Armor Chances: Slower (5, 5, 25, 10)", true)]
+        [MenuItem("Tools/429 Game/Items/Armor Chances: Before (10, 10, 50, 25)", true)]
         private static bool CanRun() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
         // User 2026-11-26 (see the class notes).
-        private const float RoomChance = 0.08f, WeaponRoomChance = 0.03f, ChestChance = 0.05f;
+        private const float RoomChance = 0.08f, WeaponRoomChance = 0.03f;
+
+        /// <summary>How often a seed chest, a mini boss, a secret room and the last boss hold a missing piece.</summary>
+        public struct Chances
+        {
+            public string name;
+            public float chest, miniBoss, secret, boss;
+            public bool Are(KnightArmorSettings s) => Mathf.Approximately(s.ChestChance, chest) && Mathf.Approximately(s.MiniBossChance, miniBoss) &&
+                                                      Mathf.Approximately(s.SecretRoomChance, secret) && Mathf.Approximately(s.FinalBossChance, boss);
+            public void Put(KnightArmorSettings on)
+            {
+                var so = new SerializedObject(on);
+                so.FindProperty("chestChance").floatValue = chest;
+                so.FindProperty("miniBossChance").floatValue = miniBoss;
+                so.FindProperty("secretRoomChance").floatValue = secret;
+                so.FindProperty("finalBossChance").floatValue = boss;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        public static readonly Chances Slower = new() { name = "slower", chest = 0.05f, miniBoss = 0.05f, secret = 0.25f, boss = 0.1f };
+        public static readonly Chances Before = new() { name = "before", chest = 0.1f, miniBoss = 0.1f, secret = 0.5f, boss = 0.25f };
         private const string MouthTag = "Mouth";
         // The green aura: the legendary sword's (its size fits a 0.6 m thing; smaller pieces get a smaller one).
         private const string AuraSource = Items + "Pie_Knight_Sword_Legendary.prefab";
@@ -92,7 +124,6 @@ namespace Game.Combat.EditorTools
             var so = new SerializedObject(settings);
             so.FindProperty("roomChance").floatValue = RoomChance;
             so.FindProperty("weaponRoomChance").floatValue = WeaponRoomChance;
-            so.FindProperty("chestChance").floatValue = ChestChance;
             var weapons = Weapons.Select(n => (Object)AssetDatabase.LoadAssetAtPath<GameObject>(Items + n + ".prefab")).Where(w => w != null).ToArray();
             SetList(so.FindProperty("weapons"), weapons);
             SetList(so.FindProperty("keepsakes"), new Object[0]);
@@ -108,7 +139,7 @@ namespace Game.Combat.EditorTools
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(settings);
-            done.Add($"room chance {RoomChance}, weapon room chance {WeaponRoomChance}, chest chance {ChestChance}; " +
+            done.Add($"room chance {RoomChance}, weapon room chance {WeaponRoomChance}; " +
                      $"weapons {string.Join(", ", weapons.Select(w => w.name))}; no keepsakes (her flowers out)");
 
             foreach (var piece in Pieces)
@@ -132,6 +163,184 @@ namespace Game.Combat.EditorTools
             }
             AssetDatabase.SaveAssets();
             Debug.Log($"{Tag} Rarer, grab and eat: {string.Join("; ", done)}. Prefabs and assets only: no scene change.");
+        }
+
+        // ---------------------------------------------------------------------------------- permanent armor (2026-12-28)
+
+        [MenuItem("Tools/429 Game/Items/Armor Numbers: Permanent (10, 20, 10, 10)")]
+        public static void PermanentNumbers() => Numbers(false);
+
+        [MenuItem("Tools/429 Game/Items/Armor Numbers: Old (15, 25, 15, 15)")]
+        public static void OldNumbers() => Numbers(true);
+
+        [MenuItem("Tools/429 Game/Items/Armor Chances: Slower (5, 5, 25, 10)")]
+        public static void SlowerChances() => Give(Slower);
+
+        [MenuItem("Tools/429 Game/Items/Armor Chances: Before (10, 10, 50, 25)")]
+        public static void ChancesBefore() => Give(Before);
+
+        private static void Give(Chances chances)
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<KnightArmorSettings>(SettingsPath);
+            if (settings == null)
+            {
+                Debug.LogError($"{Tag} No {SettingsPath}: run Set Up Knight Armor Hunt first.");
+                return;
+            }
+            chances.Put(settings);
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssetIfDirty(settings);
+            Debug.Log($"{Tag} Armor chances, {chances.name}: seed chest {chances.chest}, mini boss {chances.miniBoss}, secret room {chances.secret}, last boss {chances.boss}.");
+        }
+
+        private static void Numbers(bool old)
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<KnightArmorSettings>(SettingsPath);
+            if (settings == null)
+            {
+                Debug.LogError($"{Tag} No {SettingsPath}: run Set Up Knight Armor Hunt first.");
+                return;
+            }
+            var so = new SerializedObject(settings);
+            var said = new List<string>();
+            var list = so.FindProperty("pieces");
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                var p = list.GetArrayElementAtIndex(i);
+                foreach (var piece in Pieces)
+                {
+                    if (p.FindPropertyRelative("id").stringValue != piece.id) continue;
+                    float armor = old ? piece.oldArmor : piece.armor, points = old ? piece.oldPoints : piece.points;
+                    p.FindPropertyRelative("armor").floatValue = armor;
+                    p.FindPropertyRelative("points").floatValue = points;
+                    said.Add($"{piece.id} {armor:0} armor, {points:0} {piece.stat}");
+                }
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssetIfDirty(settings);
+            Debug.Log($"{Tag} Armor numbers, {(old ? "old" : "permanent")}: {string.Join("; ", said)}.");
+        }
+
+        private const string CrystalMeshes = Models + "Armor_Crystals.asset";
+        private const string CrystalMaterial = "Assets/Materials/Armor_Crystal_Mat.mat";
+
+        // What mends the armor: its name, the armor it gives back, and its longest side (metres).
+        private static readonly (string id, float armor, float size)[] Mends = { ("Small", 5f, 0.16f), ("Large", 15f, 0.24f), ("Secret", 25f, 0.3f) };
+
+        [MenuItem("Tools/429 Game/Items/Set Up Permanent Armor")]
+        public static void SetUpPermanent()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<KnightArmorSettings>(SettingsPath);
+            if (settings == null)
+            {
+                Debug.LogError($"{Tag} No {SettingsPath}: run Set Up Knight Armor Hunt first.");
+                return;
+            }
+            Numbers(false);
+            Slower.Put(settings);
+            var so = new SerializedObject(settings);
+            so.FindProperty("roomChance").floatValue = RoomChance;
+            so.FindProperty("fatPumpkinChance").floatValue = 0.03f;
+            so.FindProperty("dryRooms").intValue = 6;
+            so.FindProperty("dryRoomChance").floatValue = 0.16f;
+            so.FindProperty("dryChestChance").floatValue = 0.2f;
+            so.FindProperty("sureRooms").intValue = 10;
+            var mends = so.FindProperty("mends");
+            mends.arraySize = Mends.Length;
+            for (int i = 0; i < Mends.Length; i++)
+            {
+                var m = mends.GetArrayElementAtIndex(i);
+                m.FindPropertyRelative("id").stringValue = Mends[i].id;
+                m.FindPropertyRelative("armor").floatValue = Mends[i].armor;
+                m.FindPropertyRelative("pickup").objectReferenceValue = MakeCrystal(Mends[i].id, Mends[i].size);
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"{Tag} Permanent armor is set up: furniture {RoomChance}, chest {Slower.chest}, secret room {Slower.secret}, mini boss {Slower.miniBoss}, fat pumpkin " +
+                      $"0.03, last boss {Slower.boss}; " + "0.16 and 0.2 after 6 dry rooms, for sure after 10; crystals Small +5, Large +15, Secret +25. " +
+                      "Prefabs and assets only: no scene change.");
+        }
+
+        private static GameObject MakeCrystal(string id, float size)
+        {
+            string path = $"{PickupFolder}/Knight_Armor_Mend_{id}.prefab";
+            var root = new GameObject("Knight_Armor_Mend_" + id);
+            try
+            {
+                var model = new GameObject("Model");
+                model.transform.SetParent(root.transform, false);
+                var mesh = CrystalMesh(id);
+                var box = mesh.bounds;
+                float scale = size / Mathf.Max(box.size.x, box.size.y, box.size.z);
+                model.transform.localScale = Vector3.one * scale;
+                model.transform.localPosition = -box.center * scale;
+                model.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var look = model.AddComponent<MeshRenderer>();
+                look.sharedMaterial = CrystalLook();
+                look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var so = new SerializedObject(root.AddComponent<KnightArmorPickup>());
+                so.FindProperty("pieceId").stringValue = KnightArmorSettings.MendPrefix + id;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                MakeEdible(root, size);
+                return PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static Material CrystalLook()
+        {
+            var look = AssetDatabase.LoadAssetAtPath<Material>(CrystalMaterial);
+            if (look != null) return look;
+            look = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Armor_Crystal_Mat" };
+            look.SetColor("_BaseColor", new Color(0.16f, 0.72f, 0.4f));
+            look.SetFloat("_Smoothness", 0.55f);
+            look.SetFloat("_Metallic", 0f);
+            // A little of its own light: the rooms are dark.
+            look.EnableKeyword("_EMISSION");
+            look.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            look.SetColor("_EmissionColor", new Color(0.04f, 0.2f, 0.1f));
+            AssetDatabase.CreateAsset(look, CrystalMaterial);
+            return look;
+        }
+
+        // Six-sided crystals, flat faces: one, one with a small one beside it, or a cluster of four for the secret rooms.
+        private static Mesh CrystalMesh(string id)
+        {
+            foreach (var kept in AssetDatabase.LoadAllAssetsAtPath(CrystalMeshes))
+                if (kept is Mesh had && had.name == id) return had;
+            var points = new List<Vector3>();
+            void Add(Vector3 foot, float radius, float height, Vector3 lean)
+            {
+                var turn = Quaternion.Euler(lean);
+                Vector3 At(int side, float r, float y) =>
+                    foot + turn * new Vector3(Mathf.Cos(side * Mathf.PI / 3f) * r, y, Mathf.Sin(side * Mathf.PI / 3f) * r);
+                Vector3 top = foot + turn * new Vector3(0f, height, 0f), bottom = foot;
+                for (int i = 0; i < 6; i++)
+                {
+                    Vector3 a = At(i, radius, height * 0.22f), b = At(i + 1, radius, height * 0.22f);
+                    Vector3 c = At(i, radius * 0.86f, height * 0.72f), d = At(i + 1, radius * 0.86f, height * 0.72f);
+                    points.AddRange(new[] { bottom, a, b, a, c, d, a, d, b, c, top, d });
+                }
+            }
+            Add(Vector3.zero, 0.26f, 1f, Vector3.zero);
+            if (id != "Small") Add(new Vector3(0.2f, 0.04f, 0.06f), 0.17f, 0.62f, new Vector3(8f, 0f, -24f));
+            if (id == "Secret")
+            {
+                Add(new Vector3(-0.2f, 0.03f, 0.04f), 0.18f, 0.72f, new Vector3(6f, 0f, 26f));
+                Add(new Vector3(0.02f, 0.02f, -0.2f), 0.15f, 0.55f, new Vector3(-28f, 0f, 0f));
+            }
+            var mesh = new Mesh { name = id };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(Enumerable.Range(0, points.Count).ToArray(), 0);
+            mesh.SetUVs(0, points.Select(p => new Vector2(p.x, p.y)).ToArray());
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(CrystalMeshes) == null) AssetDatabase.CreateAsset(mesh, CrystalMeshes);
+            else AssetDatabase.AddObjectToAsset(mesh, CrystalMeshes);
+            return mesh;
         }
 
         private static void SetList(SerializedProperty list, Object[] values)
@@ -352,9 +561,9 @@ namespace Game.Combat.EditorTools
                     p.FindPropertyRelative("id").stringValue = Pieces[i].id;
                     p.FindPropertyRelative("armor").floatValue = Pieces[i].armor;
                     p.FindPropertyRelative("stat").intValue = (int)Pieces[i].stat;
-                    p.FindPropertyRelative("points").floatValue = Points;
+                    p.FindPropertyRelative("points").floatValue = Pieces[i].points;
                 }
-                done.Add("pieces Helmet 15 + Toughness, Chest 25 + Max Health, Bracers 15 + Fist Size, Boots 15 + Move Speed");
+                done.Add("pieces Helmet 10 + Toughness, Chest 20 + Max Health, Bracers 10 + Fist Size, Boots 10 + Move Speed");
             }
             // Empty pickup slots are filled (a re-run after a pickup prefab was made).
             for (int i = 0; i < pieces.arraySize; i++)

@@ -17,17 +17,46 @@ MonoBehaviour:
     hidePays: 20
   hunt:
     on: 1
-    moreRooms: 0
+    moreRooms: 1
     finds: 2
     findsAfterWin: 3
-    laughSeconds: 0.55
-    fleeWithin: 1.3
-    calmSeconds: 2.5
+    wits:
+    - notice: 2.2
+      hear: 2.5
+      away: 1.1
+      sneaks: 1
+      speed: 1.4
+      firstClue: 22
+      secondClue: 36
+    - notice: 3
+      hear: 3.5
+      away: 0.8
+      sneaks: 1
+      speed: 1.7
+      firstClue: 28
+      secondClue: 42
+    - notice: 3.5
+      hear: 4
+      away: 0.65
+      sneaks: 2
+      speed: 1.9
+      firstClue: 32
+      secondClue: 46
+    - notice: 4
+      hear: 4.5
+      away: 0.55
+      sneaks: 2
+      speed: 2.1
+      firstClue: 35
+      secondClue: 50
+    safeSeconds: 0.3
+    viewAngle: 110
+    restSeconds: 6
     leastFar: 1.9
-    laughAt: 8
-    peekAt: 16
-    nearerAt: 25
+    comeOutAt: 60
     peekJump: 3.4
+    sneakUp: 1.5
+    runUp: 2.2
     surprises:
     - {fileID: 8690403555129543112, guid: 69a17a112506bd2499387184d87d5fc2, type: 3}
     - {fileID: 8690403555129543112, guid: 69528a045d53d6c4cb461876e1e31a8d, type: 3}
@@ -38,52 +67,900 @@ MonoBehaviour:
     - {fileID: -3288405685572441796, guid: 7528f0174e77d2c40ba9b5bff58d520e, type: 3}
     - {fileID: 2705468259844466550, guid: c008827d8a80a02458fb6c03fc212fba, type: 3}
   layouts:
+  - variant: storage.lanes
+    moves:
+    - point: Pumpkin_Light_Pos
+      which: 0
+      at: {x: -2.45, y: 0.39, z: -2.55}
+      turn: 308
+    - point: Lair_Jar_Huddle_Pos
+      which: 0
+      at: {x: -3.3, y: 0, z: 3.3}
+      turn: 90
+    - point: Lair_Specimen_Board_Pos
+      which: 0
+      at: {x: 3.74, y: 2.36, z: 0.95}
+      turn: 270
+    - point: Lair_Glow_Jar_Pos
+      which: 0
+      at: {x: 3.4, y: 1.02, z: 0.72}
+      turn: 0
+    - point: Lair_Glow_Jar_Pos
+      which: 1
+      at: {x: 3.4, y: 1.02, z: 1.18}
+      turn: 40
+    - point: Lair_Glow_Jar_Pos
+      which: 2
+      at: {x: 3.4, y: 1.02, z: -0.55}
+      turn: 80
+    leaveOut:
+    - name: Stuffs_Shelf_Pos
+      which: 0
+    - name: Stuffs_Shelf_Pos 2
+      which: 0
+    - name: Stuffs_Shelf_Pos (1)
+      which: 0
+    - name: Stuffs_Shelf_Pos 2 (1)
+      which: 0
+    extras:
+    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
+        type: 3}
+      at: {x: -3.31, y: 0, z: -0.62}
+      turn: 180
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
+        type: 3}
+      at: {x: -3.31, y: 0, z: 0.9}
+      turn: 180
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
+        type: 3}
+      at: {x: 3.31, y: 0, z: -0.62}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
+        type: 3}
+      at: {x: 3.31, y: 0, z: 0.9}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.3, y: 0, z: 1.4}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.3, y: 0.345, z: 1.4}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.3, y: 0, z: 1.81}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.3, y: 0.345, z: 1.81}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.3, y: 0, z: 2.22}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.3, y: 0.345, z: 2.22}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.5, y: 0, z: 0.8}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.5, y: 0.345, z: 0.8}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.5, y: 0, z: 1.21}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.5, y: 0.345, z: 1.21}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.5, y: 0, z: 1.62}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.5, y: 0.345, z: 1.62}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.7, y: 0, z: -2.1}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.7, y: 0.345, z: -2.1}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.7, y: 0, z: -2.51}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.7, y: 0.345, z: -2.51}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.3, y: 0, z: -1.7}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.3, y: 0.345, z: -1.7}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.3, y: 0, z: -2.11}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.3, y: 0.345, z: -2.11}
+      turn: 0
+      lies: 0
+      optional: 0
+    hides:
+    - {x: -1.85, y: 0, z: 1.8}
+    - {x: -1.3, y: 0, z: 2.78}
+    - {x: 2.05, y: 0, z: 1.2}
+    - {x: 1.5, y: 0, z: 2.18}
+    - {x: -2.85, y: 0, z: -1.9}
+    - {x: -0.75, y: 0, z: 1.7}
+    - {x: -3.3, y: 0, z: 2.1}
+  - variant: storage.moving
+    moves:
+    - point: Livingroom_Shelf_01_Pos
+      which: 0
+      at: {x: -3.35, y: 0, z: 2.36}
+      turn: 0
+    leaveOut: []
+    extras:
+    - prefab: {fileID: 6683705802832362783, guid: a8d83b8511e09124c9903a747662170c,
+        type: 3}
+      at: {x: 0.35, y: 0, z: 1.42}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+        type: 3}
+      at: {x: -2.88, y: 0, z: -0.4}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+        type: 3}
+      at: {x: -2.25, y: 0, z: -0.4}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+        type: 3}
+      at: {x: -2.72, y: 0, z: -2.78}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.75, y: 0, z: 0.85}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.75, y: 0.345, z: 0.85}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.75, y: 0, z: 1.26}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -1.75, y: 0.345, z: 1.26}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.95, y: 0, z: 1.5}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.95, y: 0.345, z: 1.5}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.54, y: 0, z: 1.52}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.54, y: 0.345, z: 1.52}
+      turn: 0
+      lies: 0
+      optional: 0
+    hides:
+    - {x: 0.35, y: 0, z: 2.2}
+    - {x: -2.35, y: 0, z: 1.05}
+    - {x: 2.5, y: 0, z: 2.12}
+    - {x: -3.3, y: 0, z: 3.36}
+    - {x: -3.2, y: 0, z: -3.3}
+    - {x: -2.6, y: 0, z: -1.1}
+  - variant: bedroom.fort
+    moves:
+    - point: Bedroom_Shelf_03_Pos
+      which: 0
+      at: {x: -3.34, y: 0, z: 2.5}
+      turn: 0
+    - point: Lair_Glow_Jar_Pos
+      which: 1
+      at: {x: -3.34, y: 1.85, z: 2.5}
+      turn: 60
+    - point: Bedroom_Matt_Pos
+      which: 0
+      at: {x: -0.08, y: 0.01, z: -0.2}
+      turn: 25
+    - point: Lair_Jar_Huddle_Pos
+      which: 0
+      at: {x: -2.3, y: 0, z: 3.35}
+      turn: 90
+    - point: Book_3_Pos
+      which: 0
+      at: {x: -0.75, y: 0.3, z: 0.6}
+      turn: 12
+    - point: Bedroom_Bed_Stool_Pos
+      which: 0
+      at: {x: 1.34, y: 0, z: 3.47}
+      turn: 0
+    leaveOut: []
+    extras:
+    - prefab: {fileID: 386226440228620745, guid: dab883d228673ec48bcf29ba1b3fdd76,
+        type: 3}
+      at: {x: -0.63, y: 0, z: 1.25}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 386226440228620745, guid: dab883d228673ec48bcf29ba1b3fdd76,
+        type: 3}
+      at: {x: 0.55, y: 0, z: 1.25}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
+        type: 3}
+      at: {x: -0.85, y: 0.77, z: 1.25}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
+        type: 3}
+      at: {x: -0.04, y: 0.77, z: 1.25}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
+        type: 3}
+      at: {x: 0.77, y: 0.77, z: 1.25}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -0.45, y: 0, z: 2.32}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -0.45, y: 0.345, z: 2.32}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -0.04, y: 0, z: 2.32}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -0.04, y: 0.345, z: 2.32}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 0.37, y: 0, z: 2.32}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 0.37, y: 0.345, z: 2.32}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.55, y: 0, z: -0.75}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.55, y: 0.345, z: -0.75}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.55, y: 0, z: -1.16}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.55, y: 0.345, z: -1.16}
+      turn: 0
+      lies: 0
+      optional: 0
+    hides:
+    - {x: -0.05, y: 0, z: 1.84}
+    - {x: -0.85, y: 0, z: 1.84}
+    - {x: 0.7, y: 0, z: 1.84}
+    - {x: -0.04, y: 0, z: 2.85}
+    - {x: -3.3, y: 0, z: 3.36}
+    - {x: 3.12, y: 0, z: -0.95}
+    - {x: -0.05, y: 0, z: 0.55}
+  - variant: living.nook
+    moves:
+    - point: Livingroom_Sofa_Couple_Pos
+      which: 0
+      at: {x: -1.35, y: 0, z: 1.35}
+      turn: 155
+    - point: Livingroom_Sofa_Small_Pos
+      which: 1
+      at: {x: 1.75, y: 0, z: 1.25}
+      turn: 295
+    - point: Livingroom_Table_2_Pos
+      which: 1
+      at: {x: 0.35, y: 0, z: 2.2}
+      turn: 90
+    - point: Lair_Jar_Huddle_Pos
+      which: 0
+      at: {x: -4.05, y: 0, z: 1.1}
+      turn: 90
+    - point: Livingroom_Matt_Pos
+      which: 1
+      at: {x: 0.2, y: 0, z: 0.9}
+      turn: 340
+    leaveOut:
+    - name: Livingroom_Table_3_Pos
+      which: 0
+    - name: Livingroom_Chair_Pos
+      which: 0
+    - name: Livingroom_Chair_Pos
+      which: 1
+    - name: Livingroom_Chair_Pos
+      which: 2
+    extras:
+    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
+        type: 3}
+      at: {x: -1.5, y: 0, z: 4.11}
+      turn: 270
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
+        type: 3}
+      at: {x: -0.22, y: 0, z: 4.14}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
+        type: 3}
+      at: {x: -4.14, y: 0, z: -2.95}
+      turn: 0
+      lies: 0
+      optional: 0
+    hides:
+    - {x: -1.75, y: 0, z: 2.3}
+    - {x: 0.35, y: 0, z: 2.95}
+    - {x: 2.1, y: 0, z: 2}
+    - {x: 3.85, y: 0, z: -3.27}
+    - {x: 2.72, y: 0, z: -1.04}
+    - {x: -0.6, y: 0, z: 0.6}
+  - variant: living.dinner
+    moves:
+    - point: Livingroom_Sofa_Couple_Pos
+      which: 0
+      at: {x: -2.6, y: 0, z: 1.6}
+      turn: 90
+    - point: Lair_Jar_Huddle_Pos
+      which: 0
+      at: {x: 3.95, y: 0, z: 3.6}
+      turn: 90
+    - point: Wood_Box_Pos
+      which: 0
+      at: {x: -3.95, y: 0.07, z: 0.45}
+      turn: 0
+    - point: Wood_Box_Pos
+      which: 3
+      at: {x: -3.95, y: 1.15, z: 0.47}
+      turn: 0
+    - point: Livingroom_Matt_Pos
+      which: 1
+      at: {x: -0.2, y: 0, z: 0.9}
+      turn: 340
+    leaveOut:
+    - name: Livingroom_Table_3_Pos
+      which: 0
+    - name: Livingroom_Chair_Pos
+      which: 0
+    extras:
+    - prefab: {fileID: 6683705802832362783, guid: a8d83b8511e09124c9903a747662170c,
+        type: 3}
+      at: {x: -0.73, y: 0, z: 2.35}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6683705802832362783, guid: a8d83b8511e09124c9903a747662170c,
+        type: 3}
+      at: {x: 0.63, y: 0, z: 2.35}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
+        type: 3}
+      at: {x: -2.02, y: 0, z: 4.14}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
+        type: 3}
+      at: {x: 1.75, y: 0, z: 4.14}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 386226440228620745, guid: dab883d228673ec48bcf29ba1b3fdd76,
+        type: 3}
+      at: {x: 2.8, y: 0, z: 1.75}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
+        type: 3}
+      at: {x: -0.55, y: 0, z: 3.07}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
+        type: 3}
+      at: {x: 0.55, y: 0, z: 3.35}
+      turn: 25
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
+        type: 3}
+      at: {x: -0.05, y: 0, z: 1.6}
+      turn: 200
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
+        type: 3}
+      at: {x: 1.15, y: 0, z: 1.35}
+      turn: 160
+      lies: 0
+      optional: 0
+    hides:
+    - {x: -1.2, y: 0, z: 3.2}
+    - {x: 0, y: 0, z: 3.25}
+    - {x: 1.02, y: 0, z: 3.03}
+    - {x: -3.5, y: 0, z: 1.75}
+    - {x: 3.45, y: 0, z: 1.8}
+    - {x: 2.75, y: 0, z: -1.04}
+    - {x: -2.2, y: 0, z: -1.08}
+    - {x: -0.8, y: 0, z: 1.5}
+  - variant: playroom.forts
+    moves: []
+    leaveOut:
+    - name: Sofa_Couple_Pos
+      which: 0
+    extras:
+    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
+        type: 3}
+      at: {x: -2.3, y: 0.255, z: -1.15}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
+        type: 3}
+      at: {x: -2.3, y: 0.255, z: 0.36}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
+        type: 3}
+      at: {x: -2.3, y: 0.76, z: -1.15}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
+        type: 3}
+      at: {x: -2.3, y: 0.76, z: 0.36}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
+        type: 3}
+      at: {x: -2.3, y: 1.265, z: -0.4}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
+        type: 3}
+      at: {x: 2.3, y: 0.255, z: -1.15}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
+        type: 3}
+      at: {x: 2.3, y: 0.255, z: 0.36}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
+        type: 3}
+      at: {x: 2.3, y: 0.76, z: -1.15}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
+        type: 3}
+      at: {x: 2.3, y: 0.76, z: 0.36}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
+        type: 3}
+      at: {x: 2.3, y: 1.265, z: -0.4}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
+        type: 3}
+      at: {x: 0, y: 0.255, z: -2.85}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
+        type: 3}
+      at: {x: 0, y: 0.76, z: -2.85}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6026779422459490702, guid: 81d7be74c2c586241944ee4bf1175bcc,
+        type: 3}
+      at: {x: -4.72, y: 0, z: 2.55}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
+        type: 3}
+      at: {x: -4.66, y: 0.58, z: 2.2}
+      turn: 80
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 8350737783577158643, guid: 069b2b0911806984ab7d38faf3a118a1,
+        type: 3}
+      at: {x: -4.6, y: 0.5, z: 3}
+      turn: 20
+      lies: 1
+      optional: 1
+    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+        type: 3}
+      at: {x: 4.15, y: 0, z: 2.6}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+        type: 3}
+      at: {x: 4.55, y: 0, z: 2.07}
+      turn: 40
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 4.72, y: 0, z: 1.45}
+      turn: 10
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -4.95, y: 0, z: -4.1}
+      turn: 5
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -4.95, y: 0.345, z: -4.1}
+      turn: 12
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 936478556243301555, guid: 253a601c1505b47459b484f46ab69527,
+        type: 3}
+      at: {x: -4.5, y: 0.01, z: -4}
+      turn: 25
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 4.82, y: 0, z: -3.85}
+      turn: -8
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 936478556243301555, guid: 6b4505ef96fbdb14e80642006716ec55,
+        type: 3}
+      at: {x: 4.28, y: 0.01, z: -4.2}
+      turn: 40
+      lies: 0
+      optional: 1
+    hides:
+    - {x: -3.2, y: 0, z: -1.1}
+    - {x: -3.2, y: 0, z: 0.3}
+    - {x: 3.2, y: 0, z: -1.1}
+    - {x: 3.2, y: 0, z: 0.3}
+    - {x: 0, y: 0, z: -3.6}
+    - {x: -4.85, y: 0, z: 3.92}
+    - {x: 4.8, y: 0, z: 3.2}
+  - variant: playroom.castle
+    moves: []
+    leaveOut:
+    - name: Sofa_Couple_Pos
+      which: 0
+    extras:
+    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
+        type: 3}
+      at: {x: -2.48, y: 0.255, z: 1.1}
+      turn: 94
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
+        type: 3}
+      at: {x: -0.93, y: 0.255, z: 1.1}
+      turn: 87
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
+        type: 3}
+      at: {x: -2.4, y: 0.76, z: 1.1}
+      turn: 88
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
+        type: 3}
+      at: {x: -0.85, y: 0.76, z: 1.1}
+      turn: 93
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
+        type: 3}
+      at: {x: -1.7, y: 1.265, z: 1.1}
+      turn: 80
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
+        type: 3}
+      at: {x: 1.75, y: 0.255, z: -0.65}
+      turn: 7
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
+        type: 3}
+      at: {x: 1.75, y: 0.255, z: 0.9}
+      turn: -5
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
+        type: 3}
+      at: {x: 1.75, y: 0.76, z: -0.62}
+      turn: -4
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
+        type: 3}
+      at: {x: 1.75, y: 0.76, z: 0.93}
+      turn: 6
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
+        type: 3}
+      at: {x: 1.75, y: 1.265, z: 0.15}
+      turn: 14
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
+        type: 3}
+      at: {x: 1.1, y: 0.255, z: 3.1}
+      turn: 95
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
+        type: 3}
+      at: {x: 1.1, y: 0.76, z: 3.1}
+      turn: 84
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6683705802832362783, guid: a8d83b8511e09124c9903a747662170c,
+        type: 3}
+      at: {x: 4.4, y: 0, z: 2.45}
+      turn: 68
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
+        type: 3}
+      at: {x: 3.55, y: 0, z: 3.45}
+      turn: 200
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
+        type: 3}
+      at: {x: 4.12, y: 0, z: 3.72}
+      turn: 165
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 8690403555129543112, guid: 9ac6a3073c7087e49bff7fcd9919c79d,
+        type: 3}
+      at: {x: 4.35, y: 0.73, z: 2.6}
+      turn: 0
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 386226440228620745, guid: dab883d228673ec48bcf29ba1b3fdd76,
+        type: 3}
+      at: {x: -4.45, y: 0, z: 2.75}
+      turn: 28
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 8350737783577158643, guid: 069b2b0911806984ab7d38faf3a118a1,
+        type: 3}
+      at: {x: -4.45, y: 0.62, z: 2.6}
+      turn: 15
+      lies: 1
+      optional: 1
+    - prefab: {fileID: 8350737783577158643, guid: 58e2a88621b356a449772ef849f13177,
+        type: 3}
+      at: {x: -4.4, y: 0.62, z: 3}
+      turn: 60
+      lies: 1
+      optional: 1
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -4.3, y: 0, z: -4}
+      turn: 10
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 8350737783577158643, guid: 069b2b0911806984ab7d38faf3a118a1,
+        type: 3}
+      at: {x: -3.5, y: 0.05, z: -2.7}
+      turn: 35
+      lies: 1
+      optional: 1
+    - prefab: {fileID: 8350737783577158643, guid: 069b2b0911806984ab7d38faf3a118a1,
+        type: 3}
+      at: {x: -2.9, y: 0.05, z: -1.2}
+      turn: -20
+      lies: 1
+      optional: 1
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 4.8, y: 0, z: -3.75}
+      turn: -8
+      lies: 0
+      optional: 1
+    - prefab: {fileID: 936478556243301555, guid: 253a601c1505b47459b484f46ab69527,
+        type: 3}
+      at: {x: 4.3, y: 0.01, z: -4.2}
+      turn: 25
+      lies: 0
+      optional: 1
+    hides:
+    - {x: -1.7, y: 0, z: 2.1}
+    - {x: -2.6, y: 0, z: 2}
+    - {x: 2.7, y: 0, z: 0.6}
+    - {x: 2.7, y: 0, z: -0.5}
+    - {x: 1.2, y: 0, z: 3.8}
+    - {x: -1.7, y: 0, z: 0.4}
+    - {x: -4.75, y: 0, z: 3.75}
+    - {x: 4.15, y: 0, z: 4.45}
   - variant: bedroom.midnight
     moves:
     - point: 'Bedroom_Shelf_Pos '
       which: 0
-      at: {x: -1.55, y: 0, z: 0.95}
-      turn: 0
-    - point: Lair_Glow_Jar_Pos
-      which: 0
-      at: {x: -1.51, y: 2.28, z: 1.22}
-      turn: 20
-    - point: Bedroom_Bed_Pos
-      which: 0
-      at: {x: 1.75, y: -0.02, z: 1.5}
+      at: {x: -3.35, y: 0, z: 0.9}
       turn: 0
     - point: Bedroom_Bed_Stool_Pos
       which: 0
-      at: {x: 2.75, y: 0, z: 3.35}
+      at: {x: 1.55, y: 0, z: 0.25}
       turn: 0
-    - point: FlipflopL_Pos
-      which: 0
-      at: {x: 1.5, y: -0.02, z: 0.36}
-      turn: 0
-    - point: FlipflopR_Pos
-      which: 0
-      at: {x: 1.8, y: -0.02, z: 0.38}
-      turn: 12
-    - point: Bedroom_Shelf_03_Pos
-      which: 0
-      at: {x: 0.72, y: 0, z: 1.9}
-      turn: 180
-    - point: Lair_Glow_Jar_Pos
-      which: 1
-      at: {x: 0.71, y: 1.8, z: 2.32}
-      turn: 60
     - point: Bedroom_Coffer_Pos
       which: 0
-      at: {x: -3.34, y: 0, z: -0.14}
-      turn: 0
+      at: {x: -0.05, y: 0, z: 1.75}
+      turn: 90
     - point: Bedroom_Candy_Basket_Pos (3)
       which: 0
       at: {x: -3.32, y: 0, z: -1.9}
       turn: 90
     - point: Lair_Jar_Huddle_Pos
       which: 0
-      at: {x: -3.4, y: 0, z: -1.05}
+      at: {x: -2.2, y: 0, z: 3.3}
       turn: 90
+    - point: Lair_Glow_Jar_Pos
+      which: 0
+      at: {x: -3.31, y: 2.28, z: 1.17}
+      turn: 20
+    - point: FlipflopL_Pos
+      which: 0
+      at: {x: 1.95, y: -0.02, z: 1.5}
+      turn: 0
+    - point: FlipflopR_Pos
+      which: 0
+      at: {x: 2.25, y: -0.02, z: 1.52}
+      turn: 12
     leaveOut:
     - name: Box_5_Pos (2)
       which: 0
@@ -104,466 +981,132 @@ MonoBehaviour:
     extras:
     - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
         type: 3}
-      at: {x: -1.55, y: 0, z: -0.45}
-      turn: 0
+      at: {x: -3.31, y: 0, z: -0.55}
+      turn: 180
+      lies: 0
+      optional: 0
     - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
         type: 3}
-      at: {x: 2.2, y: 0, z: -1.15}
-      turn: 180
+      at: {x: 0.6, y: 0, z: 3.36}
+      turn: 90
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -3.45, y: 0, z: 2.2}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -3.45, y: 0.345, z: 2.2}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -3.04, y: 0, z: 2.2}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -3.04, y: 0.345, z: 2.2}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.63, y: 0, z: 2.2}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.63, y: 0.345, z: 2.2}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.9, y: 0, z: -2.5}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 1.9, y: 0.345, z: -2.5}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.31, y: 0, z: -2.5}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.31, y: 0.345, z: -2.5}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.75, y: 0, z: -0.6}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.75, y: 0.345, z: -0.6}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.75, y: 0, z: -1.01}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: 2.75, y: 0.345, z: -1.01}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.1, y: 0, z: -2.9}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.1, y: 0.345, z: -2.9}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.1, y: 0, z: -3.31}
+      turn: 0
+      lies: 0
+      optional: 0
+    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
+        type: 3}
+      at: {x: -2.1, y: 0.345, z: -3.31}
+      turn: 0
+      lies: 0
+      optional: 0
     hides:
-    - {x: -2.4, y: 0, z: 0.95}
-    - {x: -2.4, y: 0, z: -0.55}
-    - {x: 0.72, y: 0, z: 2.95}
-    - {x: 1.95, y: 0, z: 2.95}
-    - {x: 2.98, y: 0, z: -1.15}
-  - variant: storage.lanes
-    moves:
-    - point: Pumpkin_Light_Pos
-      which: 0
-      at: {x: -2.45, y: 0.39, z: -2.55}
-      turn: 308
-    - point: Lair_Jar_Huddle_Pos
-      which: 0
-      at: {x: 3.3, y: 0, z: -2}
-      turn: 30
-    leaveOut: []
-    extras:
-    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
-        type: 3}
-      at: {x: -1.62, y: 0, z: -0.91}
-      turn: 0
-    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
-        type: 3}
-      at: {x: -1.62, y: 0, z: 0.61}
-      turn: 0
-    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
-        type: 3}
-      at: {x: 1.42, y: 0, z: -0.06}
-      turn: 180
-    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
-        type: 3}
-      at: {x: 1.42, y: 0, z: 1.46}
-      turn: 180
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 0.16, y: 0, z: 2.05}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 0.16, y: 0.345, z: 2.05}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 0.16, y: 0.69, z: 2.05}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 0.57, y: 0, z: 2.05}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 0.57, y: 0.345, z: 2.05}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 0.57, y: 0.69, z: 2.05}
-      turn: 0
-    hides:
-    - {x: -2.5, y: 0, z: 0.8}
-    - {x: -2.5, y: 0, z: -0.55}
-    - {x: 2.4, y: 0, z: 1.5}
-    - {x: 2.4, y: 0, z: 0.2}
-    - {x: 0.36, y: 0, z: 2.68}
-  - variant: storage.moving
-    moves:
-    - point: Livingroom_Shelf_01_Pos (2)
-      which: 0
-      at: {x: 1.25, y: 0, z: 1.6}
-      turn: 90
-    - point: Livingroom_Shelf_01_Pos
-      which: 0
-      at: {x: -1.75, y: 0, z: 1.9}
-      turn: 90
-    - point: Lair_Jar_Huddle_Pos
-      which: 0
-      at: {x: 3.15, y: 0, z: 3.25}
-      turn: 30
-    leaveOut: []
-    extras:
-    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
-        type: 3}
-      at: {x: -2.88, y: 0, z: -0.4}
-      turn: 0
-    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
-        type: 3}
-      at: {x: -2.25, y: 0, z: -0.4}
-      turn: 0
-    - prefab: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
-        type: 3}
-      at: {x: -3, y: 0, z: -3.2}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 2.12, y: 0, z: 1.5}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 2.12, y: 0.345, z: 1.5}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 2.12, y: 0.69, z: 1.5}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 2.54, y: 0, z: 1.52}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 2.54, y: 0.345, z: 1.52}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: 2.96, y: 0, z: 1.5}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: -2.62, y: 0, z: 1.85}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: -2.62, y: 0.345, z: 1.85}
-      turn: 0
-    - prefab: {fileID: 6407918727996856298, guid: 2be4226c2f4bb8046bb261fe8e39f964,
-        type: 3}
-      at: {x: -3.04, y: 0, z: 1.87}
-      turn: 0
-    hides:
-    - {x: 1.25, y: 0, z: 2.45}
-    - {x: 2.2, y: 0, z: 2.35}
-    - {x: -1.75, y: 0, z: 2.7}
-    - {x: -2.65, y: 0, z: 2.6}
-    - {x: 1.7, y: 0, z: 0.8}
-    - {x: -1.9, y: 0, z: 1.1}
-    - {x: -2.6, y: 0, z: -1.1}
-  - variant: bedroom.fort
-    moves:
-    - point: Bedroom_Bed_Pos
-      which: 0
-      at: {x: 1.85, y: -0.02, z: 0}
-      turn: 0
-    - point: FlipflopL_Pos
-      which: 0
-      at: {x: 0.95, y: -0.02, z: -0.3}
-      turn: 0
-    - point: FlipflopR_Pos
-      which: 0
-      at: {x: 0.98, y: -0.02, z: 0.1}
-      turn: 12
-    - point: Bedroom_Shelf_03_Pos
-      which: 0
-      at: {x: -1.62, y: 0, z: -0.25}
-      turn: 0
-    - point: Lair_Glow_Jar_Pos
-      which: 1
-      at: {x: -1.62, y: 1.85, z: -0.25}
-      turn: 60
-    - point: Bedroom_Matt_Pos
-      which: 0
-      at: {x: -0.08, y: 0.01, z: -0.2}
-      turn: 25
-    - point: Lair_Jar_Huddle_Pos
-      which: 0
-      at: {x: -3.4, y: 0, z: 2.4}
-      turn: 90
-    - point: Book_3_Pos
-      which: 0
-      at: {x: -0.75, y: 0.3, z: 0.6}
-      turn: 12
-    leaveOut: []
-    extras:
-    - prefab: {fileID: 386226440228620745, guid: dab883d228673ec48bcf29ba1b3fdd76,
-        type: 3}
-      at: {x: -0.28, y: 0, z: 1.25}
-      turn: 90
-    - prefab: {fileID: 386226440228620745, guid: dab883d228673ec48bcf29ba1b3fdd76,
-        type: 3}
-      at: {x: 0.9, y: 0, z: 1.25}
-      turn: 90
-    - prefab: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
-        type: 3}
-      at: {x: -0.5, y: 0.77, z: 1.25}
-      turn: 0
-    - prefab: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
-        type: 3}
-      at: {x: 0.31, y: 0.77, z: 1.25}
-      turn: 0
-    - prefab: {fileID: 4793160514516786803, guid: eac3916a53bfd7741927353bf09bc044,
-        type: 3}
-      at: {x: 1.12, y: 0.77, z: 1.25}
-      turn: 0
-    hides:
-    - {x: 1.95, y: 0, z: 1.9}
-    - {x: 0.75, y: 0, z: 2.1}
-    - {x: -0.35, y: 0, z: 2.1}
-    - {x: -2.45, y: 0, z: 0.1}
-    - {x: 0.3, y: 0, z: 0.55}
-    - {x: 1.85, y: 0, z: -1.4}
-    - {x: 2.95, y: 0, z: -0.1}
-  - variant: living.nook
-    moves:
-    - point: Livingroom_Sofa_Couple_Pos
-      which: 0
-      at: {x: 0, y: 0, z: 0.6}
-      turn: 180
-    - point: Livingroom_Sofa_Small_Pos
-      which: 1
-      at: {x: 1.42, y: 0, z: 0.6}
-      turn: 0
-    - point: Livingroom_Sofa_Small_Pos
-      which: 0
-      at: {x: 2.35, y: 0, z: -1.75}
-      turn: 0
-    - point: Livingroom_Stool_Pos
-      which: 0
-      at: {x: 0.9, y: 0, z: -3}
-      turn: 0
-    - point: Random_Candle_Pos
-      which: 0
-      at: {x: 0.9, y: 0.53, z: -3}
-      turn: 105
-    - point: Lair_Jar_Huddle_Pos
-      which: 0
-      at: {x: -4.05, y: 0, z: 1.1}
-      turn: 90
-    leaveOut:
-    - name: Livingroom_Table_3_Pos
-      which: 0
-    - name: Livingroom_Table_2_Pos
-      which: 1
-    - name: Livingroom_Chair_Pos
-      which: 1
-    - name: Livingroom_Chair_Pos
-      which: 2
-    - name: Box_4_Pos (8)
-      which: 0
-    - name: Box_4_Pos (10)
-      which: 0
-    - name: Box_1_Pos (10)
-      which: 0
-    - name: Box_3_Pos (10)
-      which: 0
-    - name: Box_2_Pos (8)
-      which: 0
-    - name: Box_1_Pos (8)
-      which: 0
-    - name: Candle_Pos (1)
-      which: 0
-    extras:
-    - prefab: {fileID: 4430696810431751433, guid: ff8d49ed8c881394ea086ff49b8b1b3b,
-        type: 3}
-      at: {x: -2.55, y: 0, z: -1.49}
-      turn: 0
-    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
-        type: 3}
-      at: {x: -2.55, y: 0, z: -0.31}
-      turn: 0
-    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
-        type: 3}
-      at: {x: 2.3, y: 0, z: 1.6}
-      turn: 90
-    hides:
-    - {x: 0.1, y: 0, z: 1.6}
-    - {x: -0.6, y: 0, z: 1.6}
-    - {x: -3.45, y: 0, z: -0.5}
-    - {x: -3.45, y: 0, z: -1.7}
-    - {x: 2.85, y: 0, z: 2.35}
-    - {x: 2.35, y: 0, z: -2.75}
-    - {x: -1.8, y: 0, z: -0.9}
-  - variant: living.dinner
-    moves:
-    - point: Livingroom_Sofa_Couple_Pos
-      which: 0
-      at: {x: -2.95, y: 0, z: 1.6}
-      turn: 90
-    - point: Lair_Jar_Huddle_Pos
-      which: 0
-      at: {x: 3.95, y: 0, z: 0.75}
-      turn: 90
-    - point: Wood_Box_Pos
-      which: 0
-      at: {x: -3.95, y: 0.07, z: 1.05}
-      turn: 0
-    - point: Wood_Box_Pos
-      which: 3
-      at: {x: -3.95, y: 1.15, z: 1.07}
-      turn: 0
-    - point: Livingroom_Matt_Pos
-      which: 1
-      at: {x: -0.2, y: 0, z: 3.3}
-      turn: 340
-    leaveOut:
-    - name: Livingroom_Table_3_Pos
-      which: 0
-    extras:
-    - prefab: {fileID: 6683705802832362783, guid: a8d83b8511e09124c9903a747662170c,
-        type: 3}
-      at: {x: -0.68, y: 0, z: 0.55}
-      turn: 0
-    - prefab: {fileID: 6683705802832362783, guid: a8d83b8511e09124c9903a747662170c,
-        type: 3}
-      at: {x: 0.68, y: 0, z: 0.55}
-      turn: 0
-    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
-        type: 3}
-      at: {x: 2.87, y: 0, z: 1.1}
-      turn: 180
-    - prefab: {fileID: 1651011884527448924, guid: dc347dd99158b1a4f86e8b88c3ef968d,
-        type: 3}
-      at: {x: 2.87, y: 0, z: 2.1}
-      turn: 180
-    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
-        type: 3}
-      at: {x: -1.08, y: 0, z: 1.25}
-      turn: 0
-    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
-        type: 3}
-      at: {x: -0.54, y: 0, z: 1.25}
-      turn: 0
-    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
-        type: 3}
-      at: {x: 0, y: 0, z: 1.25}
-      turn: 0
-    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
-        type: 3}
-      at: {x: 0.54, y: 0, z: 1.25}
-      turn: 0
-    - prefab: {fileID: 7447872628897137060, guid: ba3cc11d29ce3d04fa0f1b0dbe8d7f40,
-        type: 3}
-      at: {x: 1.08, y: 0, z: 1.25}
-      turn: 0
-    hides:
-    - {x: -0.45, y: 0, z: 2.05}
-    - {x: 0.5, y: 0, z: 2.05}
-    - {x: -3.8, y: 0, z: 1.9}
-    - {x: 3.75, y: 0, z: 1.7}
-  - variant: playroom.forts
-    moves: []
-    leaveOut: []
-    extras:
-    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
-        type: 3}
-      at: {x: -2.3, y: 0.255, z: -1.15}
-      turn: 0
-    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
-        type: 3}
-      at: {x: -2.3, y: 0.255, z: 0.36}
-      turn: 0
-    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
-        type: 3}
-      at: {x: -2.3, y: 0.76, z: -1.15}
-      turn: 0
-    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
-        type: 3}
-      at: {x: -2.3, y: 0.76, z: 0.36}
-      turn: 0
-    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
-        type: 3}
-      at: {x: -2.3, y: 1.265, z: -0.4}
-      turn: 0
-    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
-        type: 3}
-      at: {x: 2.3, y: 0.255, z: -1.15}
-      turn: 0
-    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
-        type: 3}
-      at: {x: 2.3, y: 0.255, z: 0.36}
-      turn: 0
-    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
-        type: 3}
-      at: {x: 2.3, y: 0.76, z: -1.15}
-      turn: 0
-    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
-        type: 3}
-      at: {x: 2.3, y: 0.76, z: 0.36}
-      turn: 0
-    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
-        type: 3}
-      at: {x: 2.3, y: 1.265, z: -0.4}
-      turn: 0
-    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
-        type: 3}
-      at: {x: 0, y: 0.255, z: -2.85}
-      turn: 90
-    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
-        type: 3}
-      at: {x: 0, y: 0.76, z: -2.85}
-      turn: 90
-    hides:
-    - {x: -3.2, y: 0, z: -1.1}
-    - {x: -3.2, y: 0, z: 0.3}
-    - {x: 3.2, y: 0, z: -1.1}
-    - {x: 3.2, y: 0, z: 0.3}
-    - {x: 0, y: 0, z: -3.6}
-  - variant: playroom.castle
-    moves: []
-    leaveOut: []
-    extras:
-    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
-        type: 3}
-      at: {x: -2.48, y: 0.255, z: 1.1}
-      turn: 94
-    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
-        type: 3}
-      at: {x: -0.93, y: 0.255, z: 1.1}
-      turn: 87
-    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
-        type: 3}
-      at: {x: -2.4, y: 0.76, z: 1.1}
-      turn: 88
-    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
-        type: 3}
-      at: {x: -0.85, y: 0.76, z: 1.1}
-      turn: 93
-    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
-        type: 3}
-      at: {x: -1.7, y: 1.265, z: 1.1}
-      turn: 80
-    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
-        type: 3}
-      at: {x: 1.75, y: 0.255, z: -0.65}
-      turn: 7
-    - prefab: {fileID: 891425667784877490, guid: ce6eeac20e96230459aa9fea2f26f5c8,
-        type: 3}
-      at: {x: 1.75, y: 0.255, z: 0.9}
-      turn: -5
-    - prefab: {fileID: 891425667784877490, guid: dd8667ae81b9c2b4c8ec949a8742699f,
-        type: 3}
-      at: {x: 1.75, y: 0.76, z: -0.62}
-      turn: -4
-    - prefab: {fileID: 891425667784877490, guid: a5a0cb99590a21340b53476c0a7847e0,
-        type: 3}
-      at: {x: 1.75, y: 0.76, z: 0.93}
-      turn: 6
-    - prefab: {fileID: 891425667784877490, guid: 3b2a569f8c0e9b949bddc8db9ce08aad,
-        type: 3}
-      at: {x: 1.75, y: 1.265, z: 0.15}
-      turn: 14
-    - prefab: {fileID: 4241164772485233792, guid: d9dbb650527852046bcb197d05f479a0,
-        type: 3}
-      at: {x: 1.1, y: 0.255, z: 3.1}
-      turn: 95
-    - prefab: {fileID: 2039692923955944033, guid: cb446ff377b47854ba42db46e91e3666,
-        type: 3}
-      at: {x: 1.1, y: 0.76, z: 3.1}
-      turn: 84
-    hides:
-    - {x: -1.7, y: 0, z: 2.1}
-    - {x: -2.6, y: 0, z: 2}
-    - {x: 2.7, y: 0, z: 0.6}
-    - {x: 2.7, y: 0, z: -0.5}
-    - {x: 1.2, y: 0, z: 3.8}
-    - {x: -1.7, y: 0, z: 0.4}
+    - {x: -0.05, y: 0, z: 2.35}
+    - {x: 3.3, y: 0, z: -0.8}
+    - {x: -2.75, y: 0, z: 2.8}
+    - {x: 2.5, y: 0, z: -3.1}
+    - {x: 1.43, y: 0, z: 3.3}
+    - {x: -2.6, y: 0, z: -3.2}
+    - {x: 0, y: 0, z: 1.1}
   war:
     on: 1
     levels:

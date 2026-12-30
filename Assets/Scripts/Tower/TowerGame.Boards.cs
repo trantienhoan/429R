@@ -7,7 +7,8 @@ using Phase = Game.Tower.TowerSim.Phase;
 namespace Game.Tower
 {
     // What the player reads and presses: the wave and the points over the field, the small board at their left (the weapon before
-    // it starts, CASH OUT from then on), the ring that starts it, and the cards of a level between two waves.
+    // it starts, CASH OUT from then on), the ring that starts it, and the cards of a level between two waves. All around the
+    // tower both boards are there only while nobody comes, low, where the player looks: during a wave the view is free.
     public partial class TowerGame
     {
         public GameHud Hud => hud;
@@ -30,7 +31,7 @@ namespace Game.Tower
             const float size = 0.9f;
             ring = new GameObject("Start Ring");
             ring.transform.SetParent(Field.transform, false);
-            ring.transform.position = Out(new Vector3(0f, set.rules.deckHigh + 1.35f, 4.6f));
+            ring.transform.position = Out(new Vector3(0f, set.rules.High + 1.35f, 4.6f));
             for (int i = 0; i < Set.rings.Length; i++)
             {
                 var one = ModelLook.Make(Set.rings[i], ring.transform, size * (1f - i / (float)Set.rings.Length));
@@ -66,9 +67,45 @@ namespace Game.Tower
             if (hud != null) hud.Close();
             hudWave = -1;
             bool foot = Place != null && Place.Down;
+            if (Around)
+            {
+                hud = GameHud.Open(Begun ? $"WAVE {Sim.Wave}" : "THE LAST TOWER", "POINTS", foot ? "KNIGHT" : null, clock: false, lines: 1, size: foot ? 1f : 1.5f);
+                if (foot) hud.Ahead();
+                else FaceThem();
+                hud.Say(words);
+                return;
+            }
             hud = GameHud.Open(Begun ? $"WAVE {Sim.Wave}" : "THE LAST TOWER", "POINTS", foot ? "KNIGHT" : null, clock: false, lines: 1, size: foot ? 2.4f : 2.9f);
-            hud.At(Out(foot ? new Vector3(0f, 2.9f, 6.2f) : new Vector3(0f, set.rules.deckHigh + 2.35f, 6.5f)));
+            hud.At(Out(foot ? new Vector3(0f, 2.9f, 6.2f) : new Vector3(0f, set.rules.High + 2.35f, 6.5f)));
             hud.Say(words);
+        }
+
+        // (All around.) Nobody's out and nothing opened yet: the boards may be there. And which way they are.
+        private bool calm = true, boards = true;
+        private float boardWay;
+
+        private void FaceThem()
+        {
+            var look = TowerSim.Flat(Head.forward);
+            boardWay = !Begun || look.sqrMagnitude < 0.01f ? 0f : Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
+            if (hud != null && !Place.Down) hud.At(Low(0f, 2.5f, 0.3f));
+        }
+
+        // Over the deck's edge, so many degrees off where they looked.
+        private Vector3 Low(float off, float far, float up) => Out(Vector3.up * (set.rules.High + up) + Quaternion.Euler(0f, boardWay + off, 0f) * Vector3.forward * far);
+
+        private void Free()
+        {
+            if (!Around || hud == null) return;
+            bool may = calm && !Place.Falling || Over;
+            if (may == boards) return;
+            boards = may;
+            if (may) FaceThem();
+            // (On foot it hangs under the view and stays: the Knight's health is on it.)
+            if (!Place.Down) hud.gameObject.SetActive(may);
+            if (may || side == null) return;
+            side.Close();
+            side = null;
         }
 
         /// <summary>A few words under the points, for a moment.</summary>
@@ -82,6 +119,7 @@ namespace Game.Tower
 
         private void Boards()
         {
+            Free();
             if (hud != null)
             {
                 if (Begun && hudWave != Sim.Wave) hud.Title($"WAVE {hudWave = Sim.Wave}");
@@ -107,6 +145,7 @@ namespace Game.Tower
                 }
                 Sim.Hold = false;
             }
+            if (Around && Begun && !calm) return;
             Side();
         }
 
@@ -122,7 +161,8 @@ namespace Game.Tower
 
         // ------------------------------------------------------------------------------------------------ the board at the left
 
-        private Vector3 SideAt => Floor(new Vector3(-1.2f, 1.35f, 0.35f));
+        private Vector3 SideAt => !Around ? Floor(new Vector3(-1.2f, 1.35f, 0.35f))
+            : Place.Down ? Out(TowerSim.Flat(In(Head.position))) + Quaternion.Euler(0f, boardWay, 0f) * new Vector3(-1.1f, 1.2f, 0.9f) : Low(-50f, 1.35f, 1.15f);
 
         private void Side()
         {
@@ -253,8 +293,18 @@ namespace Game.Tower
             int i = Mathf.Clamp(c.rank - 1, 0, TowerSkills.Ranks - 1);
             return c.kind switch
             {
-                TowerSkills.CardKind.Sharp => ("SHARP ARROWS", $"Arrows hurt {Mathf.RoundToInt(r.sharp * 100f)}% more."),
-                TowerSkills.CardKind.Wide => ("WIDE ARROWS", $"Arrows hit {Mathf.RoundToInt(r.wide * 100f)} cm wider."),
+                TowerSkills.CardKind.Sharp => Loadout switch
+                {
+                    TowerWeapon.Hammer => ("HEAVY HAMMERS", $"Hammers hurt {Mathf.RoundToInt(r.sharp * 100f)}% more."),
+                    TowerWeapon.Arsenal => ("SHARP SWORD", $"The sword hurts {Mathf.RoundToInt(r.sharp * 100f)}% more."),
+                    _ => ("SHARP ARROWS", $"Arrows hurt {Mathf.RoundToInt(r.sharp * 100f)}% more."),
+                },
+                TowerSkills.CardKind.Wide => Loadout switch
+                {
+                    TowerWeapon.Hammer => ("BIG SPLASH", $"The splash reaches {Mathf.RoundToInt(r.wideTimes * 100f)}% further."),
+                    TowerWeapon.Arsenal => ("WIDE BLADES", $"Air blades are {Mathf.RoundToInt(r.wideTimes * 100f)}% wider."),
+                    _ => ("WIDE ARROWS", $"Arrows hit {Mathf.RoundToInt(r.wide * 100f)} cm wider."),
+                },
                 _ => c.element == TowerElement.Fire
                     ? ("FIRE", $"Burns the ground {Metres(r.fireReach[i])} m around for {Metres(r.fireSeconds)} s.")
                     : ("BLAST", $"Hits all within {Metres(r.blastReach[i])} m and throws them back."),
@@ -300,42 +350,41 @@ namespace Game.Tower
                 bloom.transform.localScale = Vector3.one * 0.3f;
             }
             bloom.gameObject.SetActive(true);
-            bloom.transform.position = Out(new Vector3(0f, (Place.Down ? 0f : set.rules.deckHigh) + 1.15f, 2.2f));
+            bloom.transform.position = Out(Vector3.up * ((Place.Down ? 0f : set.rules.High) + 1.15f) + Way * Vector3.forward * 2.2f);
             bloomUntil = Time.time + 6f;
         }
 
         private MeshRenderer bloom;
         private float bloomUntil;
-        private readonly MeshRenderer[] leaves = new MeshRenderer[3];
+        // (Three for each hand: a hammer in the other one has its own.)
+        private const int LeavesEach = 3;
+        private readonly MeshRenderer[] leaves = new MeshRenderer[LeavesEach * 2];
+        private bool leavesOn;
         private MaterialPropertyBlock tint;
 
-        // Three small leaves on the bow: they light up one by one, all three lit: the next hit breathes fire.
+        // Three small leaves on the weapon: they light up one by one, all three lit: the next hit breathes fire.
         private void Leaves()
         {
             int lit = Skills?.Leaves ?? 0;
-            bool show = Skills != null && Skills.HasBreath && Weapon?.Held != null && !Closed;
+            leavesOn = Skills != null && Skills.HasBreath && !Closed;
+            if (!leavesOn) return;
             tint ??= new MaterialPropertyBlock();
             for (int i = 0; i < leaves.Length; i++)
             {
-                if (!show)
-                {
-                    if (leaves[i] != null) leaves[i].gameObject.SetActive(false);
-                    continue;
-                }
                 if (leaves[i] == null)
                 {
                     leaves[i] = TowerShapes.Show("Breath Leaf", Place.transform, TowerShapes.Leaf, set.clover, false);
-                    leaves[i].transform.localScale = Vector3.one * 0.07f;
+                    leaves[i].gameObject.SetActive(false);
                 }
-                leaves[i].gameObject.SetActive(true);
-                var c = i < lit ? new Color(1f, 0.5f, 0.12f) : new Color(0.2f, 0.24f, 0.2f);
+                bool on = i % LeavesEach < lit;
+                var c = on ? new Color(1f, 0.5f, 0.12f) : new Color(0.2f, 0.24f, 0.2f);
                 tint.SetColor("_BaseColor", c);
-                tint.SetColor("_EmissionColor", c * (i < lit ? 1.6f : 0.05f));
+                tint.SetColor("_EmissionColor", c * (on ? 1.6f : 0.05f));
                 leaves[i].SetPropertyBlock(tint);
             }
         }
 
-        // (They go along with the bow, over the hand; not its children, so nothing of them can get in a string's or a grip's way.)
+        // (They go along with the weapon, over the hand; not its children, so nothing of them can get in a string's or a grip's way.)
         private void LateLeaves()
         {
             if (bloom != null && bloom.gameObject.activeSelf)
@@ -343,16 +392,19 @@ namespace Game.Tower
                 bloom.transform.Rotate(0f, 60f * Time.deltaTime, 0f);
                 if (Time.time > bloomUntil) bloom.gameObject.SetActive(false);
             }
-            var held = Weapon?.Held;
-            if (leaves[0] == null || !leaves[0].gameObject.activeSelf) return;
-            if (held == null)
-            {
-                foreach (var l in leaves) l.gameObject.SetActive(false);
-                return;
-            }
             for (int i = 0; i < leaves.Length; i++)
             {
-                leaves[i].transform.position = held.position + held.up * (0.13f + 0.045f * i) - Head.forward * 0.03f;
+                if (leaves[i] == null) continue;
+                var held = !leavesOn || Closed ? null : i < LeavesEach ? Weapon?.Grip : Weapon?.OtherGrip;
+                if (leaves[i].gameObject.activeSelf != (held != null)) leaves[i].gameObject.SetActive(held != null);
+                if (held == null) continue;
+                // (Up the bow. A hammer's head or a blade would hide them there: side by side before the wrist, on the player's side.)
+                int k = i % LeavesEach;
+                bool bow = Loadout == TowerWeapon.Bow;
+                leaves[i].transform.localScale = Vector3.one * (bow ? 0.07f : 0.045f);
+                leaves[i].transform.position = bow
+                    ? held.position + held.up * (0.13f + 0.045f * k) - Head.forward * 0.03f
+                    : Vector3.MoveTowards(held.position, Head.position, 0.11f) + Vector3.up * 0.04f + Head.right * (0.045f * (k - 1));
                 leaves[i].transform.rotation = Quaternion.LookRotation(Vector3.up, Head.position - leaves[i].transform.position);
             }
         }

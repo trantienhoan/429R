@@ -12,9 +12,8 @@ namespace Game.EditorTools
     /// - Sets both FBX importers (no animation/cameras/lights; the Blender materials map onto Wood_Furniture_Mat,
     ///   Bedroom_Metal_Mat and the Light Arrow glow).
     /// - Magic_Bow: Model/Limbs shows the new mesh, Model/Gem Top and Gem Bottom are removed (the metal caps sit there),
-    ///   Gem Rest stays. The string ends stay at the caps' middles (0, +-0.55, -0.15). The arrow line goes up from 0.09 to
-    ///   ArrowHeight so the arrow lies on the new metal grip (its top is at 0.103) instead of going through it: Arrow Rest,
-    ///   Nock Rest, the String handle, the Nocked Arrow and Gem Rest move with it. The three body colliders already fit
+    ///   Gem Rest stays. The string ends stay at the caps' middles (0, +-0.55, -0.15). Keep the arrow above the hand.
+    ///   MagicBow mirrors the sideways rest offset for the drawing hand. The three body colliders already fit
     ///   (the new limbs follow the old line within 5 mm).
     /// - The nocked arrow and Light_Arrow.prefab show the new arrow mesh with their own Light Arrow material.
     /// Everything else on the bow (charge, sounds, settings) is kept; never rerun Build Magic Bow. Re-runnable. The old
@@ -31,7 +30,7 @@ namespace Game.EditorTools
         private const string MetalMat = "Assets/Materials/Bedroom_Metal_Mat.mat";
         private const string ArrowMat = "Assets/Data/Effects/Light Arrow.mat";
 
-        private const float ArrowHeight = 0.112f;   // the metal grip's top (0.103) + the arrow shaft
+        private const float ArrowHeight = 0.07f;
         private const float TipHeight = 0.55f;      // the metal caps' middles
         private const float StringBack = -0.15f;
 
@@ -83,6 +82,7 @@ namespace Game.EditorTools
 
                 Place(root, "String Top", new Vector3(0f, TipHeight, StringBack), report);
                 Place(root, "String Bottom", new Vector3(0f, -TipHeight, StringBack), report);
+                Place(root, "Attach", new Vector3(0f, -0.06f, 0f), report);
                 Place(root, "Arrow Rest", new Vector3(0f, ArrowHeight, 0f), report);
                 Place(root, "Nock Rest", new Vector3(0f, ArrowHeight, StringBack), report);
                 Place(root, "String", new Vector3(0f, ArrowHeight, StringBack), report);

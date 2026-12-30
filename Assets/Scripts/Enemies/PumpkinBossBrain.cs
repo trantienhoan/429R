@@ -3060,6 +3060,8 @@ namespace Game.Enemies
         // thrown Push times as far (below 0: Push Power, or its cyclone's).
         private void HitPlayer(string healthEvent, Vector2 launch, Vector3 from, float share = 1f, float push = -1f)
         {
+            // They're getting up, or the Fairy is saving them: this blow is spent on nobody.
+            if (PlayerRevive.Unhurt) return;
             var target = player.gameObject;
             target.GetComponents(fsmBuffer);
             // A chaos boss hits harder: the PlayerHealth FSM's damage (Player Toughness ticked) uses this share up.

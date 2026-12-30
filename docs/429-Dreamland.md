@@ -3,6 +3,8 @@
 
 Build the full optional VR playground in 429R. All phases below are in scope. First make a small playable version, then keep going through the remaining phases. Work in the current Unity project. Read its local instructions and protect unrelated changes. Keep a short checklist in docs/Dreamland-progress.md with phase, files, actual tests, remaining headset checks and next action. Resume from that file after context resets. No publishing or pushing.
 
+> **Changed by the owner, 29 December 2026:** the way in is a surprise now. It opens once a save has finished one real round at each of the three gates, won or lost. This replaces "available during the first session" and "no compulsory unlock" below, for the entrance only: inside Dreamland nothing is locked or scored. See [the unlock brief](../plan/game/429-Dreamland-Unlock.md).
+
 **The promise** — A player can spend 30 seconds feeding a tiny pumpkin or 30 minutes fishing under the stars. Both are complete visits. No countdown, forced objective, enemy attack, death, score, currency, daily chore or compulsory unlock. The best moment might be watching a giant sleeping cloud whale drift over the campfire.
 
 **First minute** — A curled-up pumpkin snores beside a short wooden bridge. Touch its glowing moon charm. Fade in facing a warm campfire, a tiny hungry pumpkin and a bowl of candy. Feed it and watch it grow, hiccup and shrink. Beyond it, a luminous bobber dips into the clouds. The player decides where to go. The return arch stays easy to find.

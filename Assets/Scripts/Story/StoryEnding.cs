@@ -391,12 +391,22 @@ namespace Game.Story
         // an inactive holder so nothing of hers starts first.
         private GameObject MakeFairy(Vector3 spot, float floor, Transform head)
         {
-            var holder = new GameObject("Story Ending Fairy Holder");
-            holder.SetActive(false);
             var look = head != null ? Vector3.ProjectOnPlane(head.position - spot, Vector3.up) : Vector3.back;
             var turn = look.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(look.normalized, Vector3.up) : Quaternion.identity;
-            var made = Instantiate(fairyPrefab, new Vector3(spot.x, floor + 0.07f, spot.z), turn, holder.transform);
-            made.name = "Fairy(Ending)";
+            return MakeFree(fairyPrefab, "Fairy(Ending)", new Vector3(spot.x, floor + 0.07f, spot.z), turn, true);
+        }
+
+        /// <summary>
+        /// The Fairy, free, made here (also for her last chance at the boss), with her green light from above or without it.
+        /// Null without her prefab.
+        /// </summary>
+        internal static GameObject MakeFree(GameObject prefab, string called, Vector3 at, Quaternion turn, bool lightFromAbove)
+        {
+            if (prefab == null) return null;
+            var holder = new GameObject("Story Ending Fairy Holder");
+            holder.SetActive(false);
+            var made = Instantiate(prefab, at, turn, holder.transform);
+            made.name = called;
             foreach (var fsm in made.GetComponents<PlayMakerFSM>()) fsm.enabled = false;
             foreach (var col in made.GetComponents<Collider>()) col.enabled = false;
             if (made.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
@@ -406,7 +416,7 @@ namespace Game.Story
                     child.gameObject.SetActive(false);
                 else if (child.name == "Spot Light_2")
                 {
-                    child.gameObject.SetActive(true);
+                    child.gameObject.SetActive(lightFromAbove);
                     HideFloorCircles(child);
                 }
             }

@@ -809,17 +809,18 @@ namespace Game.Leveling
         // A stat's points as they count: a full Big Last Point stat's last point counts as Last Point Worth. A boong's
         // points for now (Player Buffs: the Bone Boong's Toughness) and the run's points (Run Points: eaten candies', one
         // candy kind for each of the 6 stats, user 2026-11-10, and the gloves', user 2026-11-12) come on top, never as
-        // that last point. Candies' and gloves' Fist Size points make the fist (the glove) and its flying punches bigger
+        // that last point, and so do the Knight's armor's (the save slot's own for good, owner 2026-12-28: outside the limit
+        // on candies and gloves). Candies' and gloves' Fist Size points make the fist (the glove) and its flying punches bigger
         // and the jab harder; only the gloves' also count for the unlocks (Unlock Points). In a special stage only a
         // boong's count.
         private float Worth(Stat stat) =>
-            OwnWorth(stat) + PlayerBuffs.ExtraPoints(stat) + (!StatsDown ? RunPoints(stat) : 0f);
+            OwnWorth(stat) + PlayerBuffs.ExtraPoints(stat) + (!StatsDown ? RunPoints(stat) + Game.Combat.KnightArmor.PointsFor(stat) : 0f);
 
         // The run's points in a stat: eaten candies' and the gloves' (user, 2026-11-12: like candies), together at most
         // Candy Max Points (10). Not saved here: candies are gone after a reload, the gloves come back with the run
         // (Checkpoints keeps them).
         private float RunPoints(Stat stat) =>
-            TakesCandy(stat) ? Mathf.Min(candyPoints[(int)stat] + Gloves.PointsFor(stat) + Game.Combat.KnightArmor.PointsFor(stat), candyMaxPoints) : 0f;
+            TakesCandy(stat) ? Mathf.Min(candyPoints[(int)stat] + Gloves.PointsFor(stat), candyMaxPoints) : 0f;
 
         // The points that unlock things in a stat (user, 2026-11-12): the player's own (and a boong's), and the gloves'
         // while they're worn (none in a special stage); never eaten candies' (they'd come and go with every death).
@@ -904,6 +905,18 @@ namespace Game.Leveling
             {
                 foreach (var name in unlocked) TellOnce(name);
             }
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The Knight's armor was read with the save slot (Knight Armor): its stats count from now on, and what it adds to the
+        /// health cap comes filled, like the level's own points (Get a Rest's health is set after it).
+        /// </summary>
+        public static void ArmorRead()
+        {
+            if (Instance == null) return;
+            Instance.ApplyHealth(true);
+            Instance.ApplySpeed();
             Changed?.Invoke();
         }
 

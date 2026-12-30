@@ -150,12 +150,16 @@ namespace Game.Story
         }
 
         /// <summary>Teleports away at once: the green flash, her teleport sound, and she is gone.</summary>
-        public void Teleport()
+        public void Teleport() => Teleport(1f);
+
+        /// <summary>The same, with a flash of another size (1 = her usual one: far too big right before the
+        /// player's face; 0 = only its light, softer, and her sound).</summary>
+        public void Teleport(float size)
         {
             if (Gone) return;
             Gone = true;
             looking = false;
-            Flash(Middle());
+            Flash(Middle(), size);
 
             // Gone: her body, her own light (the dark walk's), her calls.
             foreach (Transform child in transform)
@@ -170,15 +174,18 @@ namespace Game.Story
         }
 
         /// <summary>Her green flash, its light and her teleport sound where she is now (she teleports in: Story Ending).</summary>
-        public void FlashHere() => Flash(Middle());
+        public void FlashHere(float size = 1f) => Flash(Middle(), size);
+
+        /// <summary>Her head, where her animation has it now (null without the bone).</summary>
+        public Transform Head => headBone;
 
         // The green flash, its light and her teleport sound where she was.
-        private void Flash(Vector3 at)
+        private void Flash(Vector3 at, float size = 1f)
         {
-            if (settings.FlashPrefab != null)
+            if (settings.FlashPrefab != null && size > 0f)
             {
                 var flash = Instantiate(settings.FlashPrefab, at, Quaternion.identity);
-                flash.transform.localScale *= settings.FlashScale;
+                flash.transform.localScale *= settings.FlashScale * size;
                 Destroy(flash, 5f);
             }
             var lightGo = new GameObject("Fairy_Teleport_Flash");
@@ -187,7 +194,7 @@ namespace Game.Story
             flashLight.type = LightType.Point;
             flashLight.color = settings.FlashColour;
             flashLight.range = settings.FlashRange;
-            flashLight.intensity = settings.FlashIntensity;
+            flashLight.intensity = settings.FlashIntensity * Mathf.Lerp(0.3f, 1f, size);
             flashLight.shadows = LightShadows.None;
             lightGo.AddComponent<StoryFlashFade>().Begin(settings.FlashSeconds);
             PlayAt(settings.RandomTeleportSound(), at, settings.TeleportVolume);

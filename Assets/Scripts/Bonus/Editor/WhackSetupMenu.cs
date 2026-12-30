@@ -590,7 +590,8 @@ namespace Game.EditorTools
             var zone = body.gameObject.AddComponent<SphereCollider>();
             zone.isTrigger = true;
             zone.radius = 0.1f;
-            zone.center = new Vector3(0f, 0.07f, 0f);
+            // (Its top just over the head's: it gives when the mallet is there, not 10 cm early; owner, 2026-12-29: "no contact".)
+            zone.center = Vector3.zero;
 
             var head = root.gameObject.AddComponent<WhackHead>();
             var so = new SerializedObject(head);

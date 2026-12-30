@@ -9,7 +9,8 @@ namespace Game.Tower
     /// physics, NavMesh, Animator or PlayMaker of their own), the three supports, the waves, the merges, the fall and the Knight
     /// on foot. It thinks 20 times a second; what is drawn and hit goes smoothly between two of those (Middle). The same seed and
     /// the same hits give the same round, so the rules can be tried out without the game (TowerTests).
-    /// The other parts: TowerSim.Crowd (where they go), .Attacks, .Hits, .Merge, .Waves, .Powers (burns, blasts).
+    /// The other parts: TowerSim.Crowd (where they go), .Sides (which side they come from), .Attacks, .Hits, .Merge, .Waves,
+    /// .Powers (burns, blasts).
     /// </summary>
     public partial class TowerSim
     {
@@ -17,8 +18,8 @@ namespace Game.Tower
         public const int Supports = 3, Knight = 3;
         public const int IdsMost = 6, SeenMost = 32;
 
-        /// <summary>Free: going to its place, or bouncing on it. Tell, Leap: an attack. Huddle: about to merge.</summary>
-        public enum Doing : byte { Free, Tell, Leap, Dizzy, Huddle }
+        /// <summary>Free: going to its place, or bouncing on it. Tell, Leap: an attack. Huddle: about to merge. Back: off the tower's wall, on its way to where it leapt from.</summary>
+        public enum Doing : byte { Free, Tell, Leap, Dizzy, Huddle, Back }
 
         public enum Phase : byte { Practice, Wave, Break, Falling, Over }
 
@@ -27,6 +28,8 @@ namespace Game.Tower
             Came, Hurt, Stopped, ShellOff, Died, Left, Tell, Contact, SupportHurt, SupportCracked, SupportBroke, Fell, Landed,
             Huddle, HuddleOff, Merged, BombOut, BombShot, BombBlocked, BombLanded, KnightHurt, KnightBlocked, KnightMissed,
             WaveOn, WaveOff, Over, Patch, Blast, Breath, Rescued,
+            /// <summary>All around: look to this side (its support's number, seconds). A dune (0-5) shakes (seconds), opens, shuts.</summary>
+            Turn, Shake, Open, Shut,
         }
 
         /// <summary>Something that happened, for the looks and the sounds.</summary>
@@ -45,14 +48,18 @@ namespace Game.Tower
         {
             public int index, id;
             public bool live, shell, pretend, led;
+            /// <summary>Stopped in the air at the tower: it flies back to where it leapt from (From).</summary>
+            public bool thrown;
             public TowerKind kind;
             public Doing doing;
-            /// <summary>Where it came from (0-2) and what it's after: a support (0-2) or the Knight (3).</summary>
+            /// <summary>Where it came from (0-2; all around the dune, 0-5) and what it's after: a support (0-2) or the Knight (3).</summary>
             public int lane, post;
             /// <summary>Its place there: 0 and 1 are at the support itself, the others wait behind. -1: none yet.</summary>
             public int place;
             public Vector3 pos, was, from, to, goal, facing, wasFacing;
             public float lift, wasLift, hp, full, since, until, next, hopAt, seen, side, stillAt, high;
+            /// <summary>From here on nothing but its end stops a big attack.</summary>
+            public float sure;
             public Vector3 stillPos;
             public int stuck, group, bombsLeft;
             // Whom it is made of: one, or a stack's four to six.
@@ -137,11 +144,12 @@ namespace Game.Tower
             Most = Mathf.Clamp(most, 1, 80);
             waveDice = new TowerDice(seed);
             crowdDice = new TowerDice(seed ^ 0x5bd1e995);
+            mirrored = (seed & 1) == 1;
             Slimes = new Slime[Most];
             for (int i = 0; i < Most; i++) Slimes[i] = new Slime { index = i, group = -1, place = -1 };
             for (int i = 0; i < Supports; i++)
             {
-                var pad = new Vector3(rules.pads[i].x, 0f, rules.pads[i].y);
+                var pad = rules.PadAt(i);
                 Posts[i] = new Support { hp = rules.support, full = rules.support, pad = pad, outward = pad.normalized };
             }
             for (int p = 0; p < places.Length; p++)
@@ -268,11 +276,13 @@ namespace Game.Tower
             s.side = crowdDice.Between(-1f, 1f);
             s.hopAt = Time + crowdDice.Roll() * 0.4f;
             s.next = Time + 0.3f;
+            // (From a new side: the player has turned round before anything hits.)
+            if (Rules.Around && !OnFoot) s.next = Mathf.Max(s.next, safeUntil - of.tell - of.leap);
             s.facing = s.wasFacing = -Flat(at).normalized;
             if (kind == TowerKind.Flyer)
             {
-                s.pos.y = s.was.y = 2.2f;
-                s.high = Rules.anchorHigh + crowdDice.Between(-0.2f, 0.25f);
+                s.pos.y = s.was.y = Rules.Around ? 0.9f : 2.2f;
+                s.high = Rules.AnchorHigh + crowdDice.Between(-0.2f, 0.25f);
             }
             s.post = OnFoot ? Knight : Choose(s);
             Tell(What.Came, s);
@@ -286,12 +296,12 @@ namespace Game.Tower
             s.id = ++lastId;
             s.kind = kind;
             s.doing = Doing.Free;
-            s.shell = s.pretend = s.led = false;
+            s.shell = s.pretend = s.led = s.thrown = false;
             s.place = -1;
             s.group = -1;
             s.count = 0;
             s.lift = s.wasLift = 0f;
-            s.since = s.until = s.next = 0f;
+            s.since = s.until = s.next = s.sure = 0f;
             s.seen = Time;
             s.stillAt = Time;
             s.stuck = 0;

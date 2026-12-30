@@ -162,8 +162,7 @@ namespace Game.Bonus
             DreamTravel.LetGo(origin);
             HoldDeath(true);
             // The first walk's dark (the Fairy still caged): off for the stage, back after it.
-            darkWas = Game.Story.StoryDarkWalk.Darkness > 0.5f;
-            if (darkWas) Game.Story.StoryDarkWalk.End(0.3f);
+            darkWas = Game.Story.StoryDarkWalk.StepAside(0.3f);
             // No gloves on this save yet: the Fairy's first pair, only lent (bare fists do 1).
             if (!Gloves.Has && Gloves.Kinds != null) Gloves.Lend(Gloves.Find("Boxing"), this);
             // The start pumpkin's 5-minute boss, as for a visit to Dreamland.
@@ -184,6 +183,7 @@ namespace Game.Bonus
                     fade.FadeOut(0.4f);
                     yield return new WaitForSeconds(0.5f);
                 }
+                if (Game.Story.StoryDarkWalk.On) yield return Game.Story.StoryDarkWalk.Gone();
                 string failed = null;
                 try { failed = Make(); }
                 catch (Exception e)

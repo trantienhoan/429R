@@ -51,7 +51,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 936478556243301555}
-  m_Mesh: {fileID: -1471395465954436130, guid: 3b8019521c25079418a5c56a2caa1f6a, type: 3}
+  m_Mesh: {fileID: -4946958745911859694, guid: c5d4520813bc4ca4fae94572e0002d9e, type: 3}
 --- !u!23 &3520440951724308763
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -77,7 +77,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 3ce5482ca9b5f604aa520bffd542db56, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1596,6 +1596,7 @@ MonoBehaviour:
   knockBackTimes: 0
   hitSounds: []
   hitVolume: 0.9
+  bonusOnceOnGiant: 0
 --- !u!114 &5406813230119669110
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1612,6 +1613,9 @@ MonoBehaviour:
   toughness: 2.3333333
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45
@@ -1723,17 +1727,17 @@ MonoBehaviour:
   healthVariable: health
   shieldTag: Fairy_Shield
   pieces:
-  - mesh: {fileID: 6046270351342553266, guid: 433b8141641a82046ad52e95fa331837, type: 3}
+  - mesh: {fileID: -4038725183025848365, guid: c5d4520813bc4ca4fae94572e0002d9e, type: 3}
     position: {x: -0.06371986, y: 0.1643879, z: -0.000053766184}
     bounds:
-      m_Center: {x: -0.016156994, y: -0.026093706, z: -0.000013500452}
-      m_Extent: {x: 0.08000696, y: 0.1382252, z: 0.15562889}
+      m_Center: {x: -0.016155005, y: -0.026095003, z: -0.00001000613}
+      m_Extent: {x: 0.080005005, y: 0.138225, z: 0.15562999}
     kind: 2
-  - mesh: {fileID: -8222181576012056952, guid: 433b8141641a82046ad52e95fa331837, type: 3}
+  - mesh: {fileID: -2240782209556774253, guid: c5d4520813bc4ca4fae94572e0002d9e, type: 3}
     position: {x: 0.06349531, y: 0.1643656, z: 0.000052654184}
     bounds:
-      m_Center: {x: 0.016381435, y: -0.026125453, z: 0.0000137239695}
-      m_Extent: {x: 0.08000695, y: 0.13817114, z: 0.15562889}
+      m_Center: {x: 0.01638, y: -0.026124999, z: 0.00001000613}
+      m_Extent: {x: 0.08001, y: 0.138175, z: 0.15562999}
     kind: 2
 --- !u!1 &1100433147235037478
 GameObject:

@@ -123,10 +123,11 @@ namespace Game.Saving
         /// Sets the player's health to this share of the cap (0.5 = half, 2 = twice the cap: health has no cap), e.g. a
         /// revive with lucky coins. False when there's no PlayerHealth FSM.
         /// </summary>
-        public static bool HealToShare(float share)
+        public static bool HealToShare(float share, bool roundUp = false)
         {
             if (!Find(out var health, out var cap)) return false;
-            health.Value = cap.Value * Mathf.Max(0f, share);
+            float to = cap.Value * Mathf.Max(0f, share);
+            health.Value = roundUp ? Mathf.Min(cap.Value, Mathf.Ceil(to - 0.001f)) : to;
             return true;
         }
 

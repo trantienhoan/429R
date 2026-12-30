@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Last Tower
   m_EditorClassIdentifier: Assembly-CSharp::Game.Tower.TowerSettings
   on: 0
-  trial: 0
+  trial: 1
   skills: 1
   rules:
     hopper:
@@ -28,6 +28,7 @@ MonoBehaviour:
       hop: 0.28
       size: 0.85
       back: 0
+      wall: 0.32
       points: 10
       xp: 1
       heavy: 0
@@ -43,6 +44,7 @@ MonoBehaviour:
       hop: 0.16
       size: 1.15
       back: 2.5
+      wall: 0.55
       points: 25
       xp: 3
       heavy: 1
@@ -58,6 +60,7 @@ MonoBehaviour:
       hop: 0.12
       size: 2.4
       back: 0
+      wall: 0.32
       points: 10
       xp: 1
       heavy: 0
@@ -73,6 +76,7 @@ MonoBehaviour:
       hop: 0.28
       size: 0.85
       back: 0
+      wall: 0.32
       points: 10
       xp: 1
       heavy: 0
@@ -88,6 +92,7 @@ MonoBehaviour:
       hop: 0.2
       size: 2.1
       back: 2
+      wall: 0.95
       points: 100
       xp: 8
       heavy: 1
@@ -103,6 +108,7 @@ MonoBehaviour:
       hop: 0.2
       size: 1.6
       back: 0.7
+      wall: 0.5
       points: 10
       xp: 1
       heavy: 1
@@ -128,6 +134,19 @@ MonoBehaviour:
     anchorOut: 2.6
     anchorHigh: 3
     bombBall: 0.2
+    layout: 1
+    aroundHigh: 2.9
+    wallOut: 1.175
+    padOut: 6.8
+    duneOut: 11.5
+    fieldRound: 13.5
+    goRound: 7.6
+    aroundBack: 0.5
+    aroundAnchor: {x: 1.4, y: 3.7}
+    duneSide: 25
+    turnWarn: 4
+    sameWarn: 1.5
+    turnSafe: 3
     mostQuest: 24
     mostPc: 40
     field: {x: 8, y: 1.2, z: 16}
@@ -151,7 +170,7 @@ MonoBehaviour:
     standing: 25
     knight: 100
     guard: 0.8
-    orient: 1.5
+    orient: 2.5
     clear: 3
     ring: 2.6
     footAttackers: 2
@@ -209,6 +228,7 @@ MonoBehaviour:
     sharp: 0.15
     sharpLess: 0.8
     wide: 0.05
+    wideTimes: 0.05
     perksMost: 5
   arrow: 20
   arrowWeak: 0.35
@@ -224,6 +244,7 @@ MonoBehaviour:
   blade: 10
   bladeBig: 20
   bash: 20
+  bladeFar: 9
   bashReach: 1.5
   shieldNear: 0.5
   shieldTurn: 65
@@ -252,6 +273,7 @@ MonoBehaviour:
   clover: {fileID: 2100000, guid: ef8f208652fc5b04a919f01ba04b1087, type: 2}
   flat: {fileID: 2100000, guid: 260821a559e732a4e9c9fd48df913b5e, type: 2}
   fire: {fileID: 2100000, guid: 553c05649ef33f74aa391e34aa2c275d, type: 2}
+  finish: {fileID: 2100000, guid: 804c1e445ab17b0458cfb9259d21c5d6, type: 2}
   cloverGood: {r: 0.25, g: 0.95, b: 0.35, a: 1}
   cloverHurt: {r: 1, g: 0.72, b: 0.15, a: 1}
   cloverGone: {r: 0.16, g: 0.14, b: 0.16, a: 1}

@@ -38,6 +38,14 @@ namespace Game.Menus
         [Min(0.01f)]
         [SerializeField] private float fadeSeconds = 0.5f;
 
+        [Tooltip("The board stays away till the player walks up to the knight this near (metres along the floor), or touches " +
+                 "him or hits him. 0: it's there from the start, as before. (Owner, 2026-12-29: no boards nobody asked for.)")]
+        [Min(0f)]
+        [SerializeField] private float showWithin = 1.5f;
+        [Tooltip("...and goes again when they are farther than this.")]
+        [Min(0f)]
+        [SerializeField] private float hideBeyond = 2f;
+
         [Tooltip("Shown the first time, each time the game is launched.")]
         [TextArea(1, 3)]
         [SerializeField] private string firstTip = "High Recommended";
@@ -122,7 +130,11 @@ namespace Game.Menus
         private GlovePickup gloves;
         private CanvasGroup fade;
         private bool passed;
+        // Up (the player is near, or asked), and how far it has faded in.
+        private bool wanted;
+        private float seen = 1f;
         private float shadowLightIntensity;
+        private float gone;
 
         // The tip showing: an index into Tips, or -1 for the First Tip.
         private int current = -1;
@@ -187,6 +199,12 @@ namespace Game.Menus
                 shadowLight.transform.SetParent(transform.parent, true);
                 shadowLightIntensity = shadowLight.intensity;
             }
+            if (board != null && showWithin > 0f)
+            {
+                fade = Fade();
+                fade.alpha = seen = 0f;
+                Solid(false);
+            }
             current = PickTip();
             if (board != null && TipCatalog.I != null)
             {
@@ -195,6 +213,46 @@ namespace Game.Menus
             }
             Write();
         }
+
+        /// <summary>The board is there to be read (tests).</summary>
+        public bool Showing => board != null && board.gameObject.activeInHierarchy && !passed && seen > 0.5f;
+
+        private CanvasGroup Fade() => fade != null || board.TryGetComponent(out fade) ? fade : fade = board.gameObject.AddComponent<CanvasGroup>();
+
+        // Hidden, nothing bumps into it either.
+        private void Solid(bool on)
+        {
+            foreach (var part in boardBody) if (part != null) part.enabled = on;
+            // (Switched on again it forgets that the player's body walks through it.)
+            if (on) { nextLetThrough = 0f; LetPlayerThrough(); }
+        }
+
+        // Up as the player walks up to the knight, away again when they leave.
+        private void ComeAndGo()
+        {
+            if (showWithin <= 0f) return;
+            if (head == null && Camera.main != null) head = Camera.main.transform;
+            if (head == null) return;
+            float far = Mathf.Min(Along(head.position - restPosition), Along(head.position - transform.position));
+            if (far <= showWithin) wanted = true;
+            else if (far > Mathf.Max(showWithin, hideBeyond) && Time.time > askedUntil) wanted = false;
+            float was = seen;
+            seen = Mathf.MoveTowards(seen, wanted ? 1f : 0f, Time.deltaTime / fadeSeconds);
+            if (seen == was) return;
+            Fade().alpha = seen;
+            if ((was > 0.5f) != (seen > 0.5f)) Solid(seen > 0.5f);
+        }
+
+        private float askedUntil;
+
+        // Touched or hit from farther off: it comes up for a while.
+        private void Asked()
+        {
+            wanted = true;
+            askedUntil = Time.time + 6f;
+        }
+
+        private static float Along(Vector3 way) => new Vector2(way.x, way.z).magnitude;
 
         /// <summary>The card showing now (null: the old tips), for tests.</summary>
         public TipCatalog.Tip Card => card;
@@ -222,7 +280,7 @@ namespace Game.Menus
         // The Next key: as a hard hit, without the knock.
         private void PressNext()
         {
-            if (!Listening || Time.time < nextStrong) return;
+            if (!Listening || seen <= 0.5f || Time.time < nextStrong) return;
             nextStrong = Time.time + 0.2f;
             TipCoach.Did("curious");
             NextTip();
@@ -262,6 +320,7 @@ namespace Game.Menus
         {
             if (board == null || !board.gameObject.activeSelf) return;
             Knock();
+            if (!passed) ComeAndGo();
             if (!passed && passedBy >= 0f)
             {
                 // Once the player is past the board (a world-space canvas is read from behind its forward), it fades away.
@@ -269,14 +328,15 @@ namespace Game.Menus
                 if (head != null && Vector3.Dot(head.position - board.position, board.forward) >= passedBy)
                 {
                     passed = true;
-                    if (!board.TryGetComponent(out fade)) fade = board.gameObject.AddComponent<CanvasGroup>();
+                    Fade();
                 }
             }
             if (passed)
             {
                 fade.alpha = Mathf.MoveTowards(fade.alpha, 0f, Time.deltaTime / fadeSeconds);
-                if (shadowLight != null) shadowLight.intensity = shadowLightIntensity * fade.alpha;
-                if (fade.alpha <= 0f)
+                gone = Mathf.MoveTowards(gone, 1f, Time.deltaTime / fadeSeconds);
+                if (shadowLight != null) shadowLight.intensity = shadowLightIntensity * (1f - gone);
+                if (gone >= 1f)
                 {
                     board.gameObject.SetActive(false);
                     if (shadowLight != null) shadowLight.gameObject.SetActive(false);
@@ -289,7 +349,8 @@ namespace Game.Menus
                 hintAlpha = hintFadeSeconds > 0f ? Mathf.MoveTowards(hintAlpha, 1f, Time.deltaTime / hintFadeSeconds) : 1f;
                 Write();
             }
-            WatchHands();
+            // (No Next key and no touch on a board that isn't there.)
+            if (seen > 0.5f) WatchHands();
             LetPlayerThrough();
         }
 
@@ -362,6 +423,10 @@ namespace Game.Menus
         private void Touched(float speed, Vector3 at, bool onKnight = false)
         {
             TipCoach.Did("curious");
+            // (Hidden still: this only brings it up, whatever the hit was.)
+            bool there = seen > 0.5f;
+            Asked();
+            if (!there && !onKnight) return;
             // Where it was hit across the board, from -1 (the reader's left edge) to 1 (the right): it turns that way.
             var local = board.InverseTransformPoint(at);
             var area = board.rect;
@@ -370,7 +435,7 @@ namespace Game.Menus
             if (speed >= strongHit && Time.time >= nextStrong)
             {
                 nextStrong = Time.time + hitCooldown;
-                NextTip();
+                if (there) NextTip();
                 StartKnock(1f, across);
                 PlayKnock();
                 // The knight himself: he and his gloves take the next colour.

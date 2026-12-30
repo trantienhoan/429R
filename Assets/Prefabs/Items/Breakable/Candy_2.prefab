@@ -9641,7 +9641,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 3455834830764898433, guid: 91865f1ca22dd7944aa15422664e1997,
+          value: {fileID: 5037536125942817880, guid: dc6bee83e0581ce4b93707ce7b5acd94,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -11565,6 +11565,7 @@ MonoBehaviour:
   knockBackTimes: 0
   hitSounds: []
   hitVolume: 0.9
+  bonusOnceOnGiant: 0
 --- !u!114 &2439566297969956195
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11595,6 +11596,9 @@ MonoBehaviour:
   toughness: 2.3333333
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45

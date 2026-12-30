@@ -15,8 +15,9 @@ namespace Game.EditorTools
     /// On Whack_Machine (13 heads), each a new part switched on by a theme row at Christmas (the old part off), note
     /// "Whack Christmas"; Halloween is as it was:
     /// - W1 heads: the gold head = a wrapped present (the user's Present_Box model, its gold look, Xmas_Present_Mat; it
-    ///   still spins), the skull = a lump of coal (a PlayGround rock in the clock hands' near-black; it breaks into coal
-    ///   pieces), the time head = a green gift box (user 2026-12-17: "use gift box as + times"; the time ball off, "+2s"
+    ///   still spins), the skull = a black iron bomb with a brass band, a rope and a spark over a red rim (owner
+    ///   2026-12-29: "bomb does not look like a bomb at all, I don't like coal"; GPT's sheet 429-Whack-and-Rooftop.png; made by
+    ///   Tools/Art/Rooftop_Lights/model.py; it breaks into iron pieces), the time head = a green gift box (user 2026-12-17: "use gift box as + times"; the time ball off, "+2s"
     ///   stays; was a bauble with a gold cap, which a re-run removes with its rows).
     /// - Hits (user 2026-12-17: "add particle for when it is hit"): on Whack_Round, a confetti burst out of a whacked gift
     ///   (Time Hit Effect) and snow-white pulp for the snowman heads (Hit Pulp Tint), both by theme rows.
@@ -37,16 +38,14 @@ namespace Game.EditorTools
         private static readonly Color PulpSnow = new(0.93f, 0.97f, 1f, 1f);
         private const string PresentFbx = ChristmasThemeSetup.ModelsFolder + "/Present_Box.fbx";
         private const string PresentMesh = "Present_Box";
-        private const string CoalFbx = "Assets/Models/PlayGround/rock_1_small.fbx";
-        private const string CoalMatPath = "Assets/Materials/Whack/Whack_Clock_Hand_Mat.mat";
-        // The coal's own look (user 2026-12-15: "make the coal lump easier to see"): a copy of the clock hands' material,
-        // charcoal grey and glossy so it catches the light in a dark hole. Remade every run.
-        private const string CoalLookPath = ChristmasThemeSetup.MaterialsFolder + "/Whack_Xmas_Coal_Mat.mat";
-        private static readonly Color CoalColour = new(0.2f, 0.19f, 0.2f, 1f);
-        private const float CoalGloss = 0.8f;
-        // The coal's size: the head's (the skull was 0.9), and at least this share of its width tall (the rock is flat).
-        private const float CoalSize = 1.05f;
-        private const float CoalTallShare = 0.65f;
+        private const string BombMesh = "Xmas_Bomb";
+        private const string IronFromPath = "Assets/Materials/Whack/Whack_Clock_Hand_Mat.mat";
+        // The bomb's iron: a copy of the clock hands' material, black with some blue in it and glossy, so it catches the light in
+        // a dark hole. Remade every run. Its pieces are made of it (so it's the bomb's first material); the brass, the rope, the
+        // spark and the red rim are vertex colours.
+        private const string IronPath = ChristmasThemeSetup.MaterialsFolder + "/Whack_Xmas_Bomb_Mat.mat";
+        private static readonly Color IronColour = new(0.15f, 0.14f, 0.21f, 1f);
+        private const float IronGloss = 0.7f;
         private const string RimMeshPath = ChristmasThemeSetup.Folder + "/Whack_Xmas_Snow_Rim.asset";
         private const string BoardBulbsPath = ChristmasThemeSetup.Folder + "/Whack_Xmas_Board_Bulbs.asset";
         private const string Title = "WHACK-A-SNOWMAN";
@@ -54,6 +53,7 @@ namespace Game.EditorTools
 
         // The new parts' names (also how the round knows the coal: its pieces take its colour).
         private const string PresentPart = "Xmas_Present";
+        private const string BombPart = "Xmas_Bomb";
         private const string CoalPart = "Xmas_Coal";
         private const string CapPart = "Xmas_Bauble_Cap";
         private const string GiftPart = "Xmas_Gift";
@@ -61,15 +61,26 @@ namespace Game.EditorTools
         private const string BulbsPart = "Xmas_Board_Bulbs";
         private const string TitlePart = "Title_Xmas";
 
-        // Sizes, in metres: the board's bulbs.
-        private const float BulbSpacing = 0.1f;
-        private const float BulbSize = 0.05f;
-        private const float HaloSize = 0.13f;
+        // Sizes, in metres: the board's bulbs, how far inside the panel's front edge they hang and how far off it. Calmer since
+        // 2026-12-28, and round the panel alone ("the light not only cover the board, it spill to both sides also").
+        private const float BulbSpacing = 0.13f;
+        private const float BulbSize = 0.04f;
+        private const float HaloSize = 0.08f;
+        private const float BulbInset = 0.055f;
+        private const float BulbLift = 0.012f;
 
         [MenuItem(MenuPath, false, 66)]
         private static void Menu() => Build();
 
+        [MenuItem(MenuPath + ": Board Lights Only", false, 66)]
+        private static void LightsMenu() => Log("[Whack Christmas] " + BoardLights());
+
+        [MenuItem(MenuPath + ": Bombs Only", false, 66)]
+        private static void BombsMenu() => Log("[Whack Christmas] " + Bombs());
+
         [MenuItem(MenuPath, true)]
+        [MenuItem(MenuPath + ": Board Lights Only", true)]
+        [MenuItem(MenuPath + ": Bombs Only", true)]
         private static bool CanRun() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
         public static string Build()
@@ -80,14 +91,14 @@ namespace Game.EditorTools
             var present = meshes.FirstOrDefault(m => m.name == PresentMesh + "_Gold") ?? meshes.FirstOrDefault(m => m.name == PresentMesh);
             var gift = meshes.FirstOrDefault(m => m.name == PresentMesh + "_Green") ?? meshes.FirstOrDefault(m => m.name == PresentMesh);
             var presentMat = AssetDatabase.LoadAssetAtPath<Material>(ThemePresentBoxMenu.PresentMatPath);
-            var coal = AssetDatabase.LoadAllAssetsAtPath(CoalFbx).OfType<Mesh>().FirstOrDefault();
-            var coalMat = CoalLook(AssetDatabase.LoadAssetAtPath<Material>(CoalMatPath));
+            var bomb = RooftopLightsMenu.MeshOf(BombMesh);
+            var bombMats = BombMaterials();
             var glow = AssetDatabase.LoadAssetAtPath<Material>(SnowmanBridgeSetupMenu.BulbGlowPath);
             var side = AssetDatabase.LoadAssetAtPath<Game.Runner.BackRoadSide>(ThemeBackRoadSideMenu.SidePath);
             if (AssetDatabase.LoadAssetAtPath<GameObject>(MachinePath) == null || present == null || presentMat == null ||
-                coal == null || coalMat == null)
-                return Log(report + $" missing one of {MachinePath}, {PresentFbx}, {ThemePresentBoxMenu.PresentMatPath}, {CoalFbx}, " +
-                           $"{CoalMatPath}: nothing changed.");
+                bomb == null || bombMats == null)
+                return Log(report + $" missing one of {MachinePath}, {PresentFbx}, {ThemePresentBoxMenu.PresentMatPath}, {RooftopLightsMenu.ModelPath}, " +
+                           $"{IronFromPath}: nothing changed.");
 
             // 1. The new parts on the machine (off), and the rows' list.
             var on = new List<string>();
@@ -119,13 +130,10 @@ namespace Game.EditorTools
                     on.Add(ThemeMenu.PathOf(gold.transform.Find(PresentPart), root.transform));
                     if (goldModel != null) off.Add(ThemeMenu.PathOf(goldModel, root.transform));
 
-                    // The lump of coal, the size of the skull.
+                    // The bomb (the lump of coal goes).
                     var skullModel = Model(skull.transform);
-                    var skullBox = headBox;
-                    if (skullModel != null) LocalBounds(skull.transform, skullModel, out skullBox);
-                    Swap(skull.transform, CoalPart, coal, new[] { coalMat }, skullBox, Mathf.Max(skullBox.size.x, skullBox.size.y, skullBox.size.z) * CoalSize);
-                    Chunky(skull.transform.Find(CoalPart), coal.bounds, skullBox);
-                    on.Add(ThemeMenu.PathOf(skull.transform.Find(CoalPart), root.transform));
+                    PutBomb(skull.transform, root.transform, bomb, bombMats, gone);
+                    on.Add(ThemeMenu.PathOf(skull.transform.Find(BombPart), root.transform));
                     if (skullModel != null) off.Add(ThemeMenu.PathOf(skullModel, root.transform));
 
                     // The gift box (2026-12-17): a green present the size of the time ball, the ball off ("+2s" stays). The
@@ -197,7 +205,7 @@ namespace Game.EditorTools
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-            report.Append($" {heads} heads: present, coal, gift box;");
+            report.Append($" {heads} heads: present, bomb, gift box;");
             // The snow band's mesh isn't used any more.
             if (AssetDatabase.LoadAssetAtPath<Mesh>(RimMeshPath) != null && AssetDatabase.DeleteAsset(RimMeshPath))
                 report.Append($" {RimMeshPath} deleted;");
@@ -233,6 +241,69 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
             report.Append($" theme now {ThemeMenu.Current}, the pack has {pack.swaps.Count} rows.");
             return Log(report.ToString());
+        }
+
+        /// <summary>Every head's bomb laid in again (a lump of coal out). Nothing else changes on the machine.</summary>
+        public static string Bombs()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "Stop Play first.";
+            var bomb = RooftopLightsMenu.MeshOf(BombMesh);
+            var mats = BombMaterials();
+            if (bomb == null || mats == null) return $"no {BombMesh} in {RooftopLightsMenu.ModelPath} or no {IronFromPath}: nothing changed.";
+            var gone = new List<string>();
+            var specs = new List<ThemeSwap>();
+            var pack = ThemeMenu.Pack(ThemeState.Christmas);
+            var root = PrefabUtility.LoadPrefabContents(MachinePath);
+            try
+            {
+                foreach (var head in root.GetComponentsInChildren<WhackHead>(true))
+                {
+                    var looks = new SerializedObject(head).FindProperty("looks");
+                    if (looks == null || looks.arraySize <= (int)WhackHead.Kind.Skull) continue;
+                    if (looks.GetArrayElementAtIndex((int)WhackHead.Kind.Skull).objectReferenceValue is not GameObject skull) continue;
+                    PutBomb(skull.transform, root.transform, bomb, mats, gone);
+                    specs.Add(Spec(ThemeMenu.PathOf(skull.transform.Find(BombPart), root.transform), true));
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, MachinePath);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+            var machine = AssetDatabase.LoadAssetAtPath<GameObject>(MachinePath);
+            int dropped = pack.swaps.RemoveAll(r => r.asset == machine && gone.Contains(r.path));
+            ThemeMenu.SetRows(pack, MachinePath, specs);
+            AssetDatabase.SaveAssets();
+            return $"{specs.Count} bombs, {dropped} rows of the coal dropped, theme now {ThemeMenu.Current}, the pack has {pack.swaps.Count} rows.";
+        }
+
+        private static void PutBomb(Transform look, Transform root, Mesh bomb, Material[] mats, List<string> gone)
+        {
+            var coal = look.Find(CoalPart);
+            if (coal != null)
+            {
+                gone.Add(ThemeMenu.PathOf(coal, root));
+                Object.DestroyImmediate(coal.gameObject);
+            }
+            // (Modelled in the head's own space, on the middle of its hit ball.)
+            var part = Part(look, BombPart, bomb, mats[0]);
+            part.GetComponent<MeshRenderer>().sharedMaterials = mats;
+        }
+
+        /// <summary>The fairy lights' mesh laid again round the board as it is now. Nothing else changes, not even the prefab.</summary>
+        public static string BoardLights()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "Stop Play first.";
+            var machine = AssetDatabase.LoadAssetAtPath<GameObject>(MachinePath);
+            var board = machine != null ? Find(machine.transform, "Whack_Scoreboard") : null;
+            var part = board != null ? board.Find(BulbsPart) : null;
+            var stand = machine != null ? Find(machine.transform, "Stand_Spot") : null;
+            var bulbs = AssetDatabase.LoadAssetAtPath<Mesh>(BoardBulbsPath);
+            var side = AssetDatabase.LoadAssetAtPath<Game.Runner.BackRoadSide>(ThemeBackRoadSideMenu.SidePath);
+            if (part == null || bulbs == null || side == null || side.bulbColours == null || side.bulbColours.Length == 0 ||
+                part.GetComponent<MeshFilter>().sharedMesh != bulbs)
+                return "no board lights on " + MachinePath + ": run 27 Whack Christmas.";
+            int n = BoardBulbs(bulbs, board.GetComponent<MeshFilter>().sharedMesh, board, part, stand != null ? stand.position : machine.transform.position, side);
+            EditorUtility.SetDirty(bulbs);
+            AssetDatabase.SaveAssetIfDirty(bulbs);
+            return $"{n} bulbs round the board.";
         }
 
         private static ThemeSwap Spec(string path, bool on) => new()
@@ -293,35 +364,23 @@ namespace Game.EditorTools
             go.SetActive(false);
         }
 
-        // The coal's material (see CoalLookPath): made from the clock hands' once, its colour and gloss set every run.
-        private static Material CoalLook(Material from)
+        // The iron (see IronPath), made from the clock hands' material once, its colour and gloss set every run; then the vertex colours'.
+        private static Material[] BombMaterials()
         {
-            if (from == null) return null;
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(CoalLookPath);
+            var from = AssetDatabase.LoadAssetAtPath<Material>(IronFromPath);
+            var paint = AssetDatabase.LoadAssetAtPath<Material>(RooftopLightsMenu.FinishPath);
+            if (from == null || paint == null) return null;
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(IronPath);
             if (mat == null)
             {
-                mat = new Material(from) { name = "Whack_Xmas_Coal_Mat" };
-                AssetDatabase.CreateAsset(mat, CoalLookPath);
+                mat = new Material(from) { name = "Whack_Xmas_Bomb_Mat" };
+                AssetDatabase.CreateAsset(mat, IronPath);
             }
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", CoalColour);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", CoalColour);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", CoalGloss);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", IronColour);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", IronColour);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", IronGloss);
             EditorUtility.SetDirty(mat);
-            return mat;
-        }
-
-        // The rock is flat: stretched up to Coal Tall Share of its width, still sitting on the skull's bottom.
-        private static void Chunky(Transform coal, Bounds mesh, Bounds where)
-        {
-            if (coal == null) return;
-            var s = coal.localScale;
-            float wide = Mathf.Max(mesh.size.x, mesh.size.z) * s.x;
-            float tall = mesh.size.y * s.y;
-            if (tall <= 0.0001f || tall >= wide * CoalTallShare) return;
-            s.y *= wide * CoalTallShare / tall;
-            coal.localScale = s;
-            var p = coal.localPosition;
-            coal.localPosition = new Vector3(p.x, where.min.y - mesh.min.y * s.y, p.z);
+            return new[] { mat, paint };
         }
 
         private static Transform Part(Transform parent, string name, Mesh mesh, Material mat)
@@ -346,25 +405,45 @@ namespace Game.EditorTools
             return null;
         }
 
+        private static Bounds Box(IEnumerable<Vector3> points)
+        {
+            var box = new Bounds();
+            bool any = false;
+            foreach (var q in points)
+            {
+                if (any) box.Encapsulate(q);
+                else box = new Bounds(q, Vector3.zero);
+                any = true;
+            }
+            return box;
+        }
+
         // Coloured bulbs round the scoreboard's face (the side towards the stand spot), a little in front of it. Built in
         // the bulbs part's space (the board's turn, metres).
         private static int BoardBulbs(Mesh mesh, Mesh boardMesh, Transform board, Transform part, Vector3 stand, Game.Runner.BackRoadSide side)
         {
-            var b = boardMesh.bounds;
+            // The panel's face alone. The posts are in the same mesh, but they stand behind it and below: at the mesh's top there
+            // is only the panel, and its face is what lies as far forward as that.
+            var all = boardMesh.vertices;
+            float top = boardMesh.bounds.max.y, tall = boardMesh.bounds.size.y;
+            var b = Box(all.Where(q => q.y > top - tall * 0.05f));
             var p = board.InverseTransformPoint(stand);
             // The board is a thin panel: its thin side across the floor is the way it faces.
             bool facesX = b.size.x < b.size.z;
             float front = facesX ? (p.x > b.center.x ? b.max.x : b.min.x) : (p.z > b.center.z ? b.max.z : b.min.z);
             float outward = facesX ? Mathf.Sign(p.x - b.center.x) : Mathf.Sign(p.z - b.center.z);
+            b = Box(all.Where(q => Mathf.Abs((facesX ? q.x : q.z) - front) < 0.004f));
             // The face's corners (board space), along its width (u) and up (y).
             float u0 = facesX ? b.min.z : b.min.x, u1 = facesX ? b.max.z : b.max.x;
             Vector3 At(float u, float y) => facesX ? new Vector3(front, y, u) : new Vector3(u, y, front);
             var corners = new[] { At(u0, b.min.y), At(u1, b.min.y), At(u1, b.max.y), At(u0, b.max.y) };
-            // Into the part's space (metres), a bit inside the edge and in front of the face.
+            // Into the part's space (metres), inside the edge (the glow never past it) and a little in front of the face.
             var pts = corners.Select(c => part.InverseTransformPoint(board.TransformPoint(c))).ToArray();
-            var centre = (pts[0] + pts[1] + pts[2] + pts[3]) * 0.25f;
             var normal = part.InverseTransformDirection(board.TransformDirection(facesX ? new Vector3(outward, 0f, 0f) : new Vector3(0f, 0f, outward))).normalized;
-            for (int i = 0; i < 4; i++) pts[i] = Vector3.MoveTowards(pts[i], centre, 0.05f) + normal * 0.02f;
+            float inset = Mathf.Max(BulbInset, HaloSize * 0.5f);
+            Vector3 along = (pts[1] - pts[0]).normalized * inset, upward = (pts[3] - pts[0]).normalized * inset;
+            pts[0] += along + upward; pts[1] += upward - along; pts[2] -= along + upward; pts[3] += along - upward;
+            for (int i = 0; i < 4; i++) pts[i] += normal * BulbLift;
 
             var v = new List<Vector3>();
             var uv = new List<Vector2>();

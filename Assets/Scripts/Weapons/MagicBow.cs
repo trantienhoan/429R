@@ -67,7 +67,11 @@ namespace Game.Weapons
 
         [Header("Looks")]
         [Tooltip("The nocked arrow's size: x when the string is just taken, y at full draw.")]
-        [SerializeField] private Vector2 arrowGrow = new(0.55f, 1f);
+        [SerializeField] private Vector2 arrowGrow = new(0.8f, 1f);
+        [Tooltip("Distance from the bow centreline to the shaft, mirrored for the bow hand (metres).")]
+        [Min(0f)] [SerializeField] private float restSide = 0.046f;
+        private Vector3 nockedScale;
+        private float side;
         [Tooltip("How long the string shakes after it's let go, in seconds, and how far, in metres.")]
         [Min(0.01f)]
         [SerializeField] private float twangSeconds = 0.3f;
@@ -154,6 +158,10 @@ namespace Game.Weapons
 
         public bool canProcess => isActiveAndEnabled;
 
+        /// <summary>Its arrows also hit what stands nearer than they are long (Light Arrow). A game that looks over their way
+        /// itself switches it off on its own bow.</summary>
+        public bool NearHits { get; set; } = true;
+
         private void Awake()
         {
             grab = GetComponent<XRGrabInteractable>();
@@ -166,6 +174,7 @@ namespace Game.Weapons
             block = new MaterialPropertyBlock();
             if (nockedArrow != null)
             {
+                nockedScale = nockedArrow.localScale;
                 nockedLooks = nockedArrow.GetComponentsInChildren<Renderer>(true);
                 // Its tip: the furthest point of its meshes along its Z (its tail is its pivot), in its own units.
                 float tip = 0f;
@@ -241,6 +250,11 @@ namespace Game.Weapons
             DropCharge(false);
             drawFist = drawHand != null ? drawHand.transform.GetComponentInParent<Fist>() : null;
             var bowHand = BowHand;
+            // A right-hand draw passes left of the riser. Lock the side for the whole draw.
+            bool leftDraw = drawHand is XRBaseInputInteractor input && input.handedness != InteractorHandedness.None
+                ? input.handedness == InteractorHandedness.Left
+                : bowHand != null && bowHand.handedness == InteractorHandedness.Right;
+            side = leftDraw ? restSide : -restSide;
             bowFist = bowHand != null ? bowHand.GetComponentInParent<Fist>() : null;
             ShowArrow(true);
             if (drawSound != null)
@@ -398,7 +412,8 @@ namespace Game.Weapons
         // After the hands (and the bow with them) have moved this frame.
         private void LateUpdate()
         {
-            Vector3 rest = arrowRest.position;
+            // Keep the relaxed string centred. Only the shaft contact moves sideways.
+            Vector3 rest = arrowRest.position + transform.right * side;
             float restLength = Vector3.Distance(nockRest.position, rest);
             var back = -transform.forward;
 
@@ -447,7 +462,7 @@ namespace Game.Weapons
                 nockedArrow.SetPositionAndRotation(nock, Quaternion.LookRotation(aim, transform.up));
                 // It pops in over a tenth of a second, then grows with the draw.
                 float pop = Mathf.Clamp01((Time.time - nockedSince) / 0.1f);
-                nockedArrow.localScale = Vector3.one * (Mathf.Lerp(arrowGrow.x, arrowGrow.y, drawn) * pop);
+                nockedArrow.localScale = nockedScale * (Mathf.Lerp(arrowGrow.x, arrowGrow.y, drawn) * pop);
             }
             UpdateCharge(drawn);
             if (fullDrawSparkles != null)

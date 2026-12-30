@@ -388,8 +388,7 @@ namespace Game.Story
             if (tube != null) GreenPathDarkness.Keep(tube.transform);
             yield return new WaitForSeconds(settings.TubeSeconds);
 
-            // A green flash, and they stand near the middle (Landing Spread; the tube goes with them); the hallway goes,
-            // the wall rises.
+            // A green flash, and they stand near the middle (Landing Spread) of a clean room: path, hallway and tube are gone.
             fader = HeadsetFade.Find();
             if (fader != null)
             {
@@ -405,10 +404,24 @@ namespace Game.Story
             if (clouds != null) clouds.End();
             MovePlayer(LandedAt);
             PlayAt(settings.JumpSound, settings.JumpVolume, origin.Camera.transform.position);
-            if (path != null) path.Leave(0.6f);
-            if (hall != null) hall.Leave(0.6f);
-            Unswap();
-            if (opened.Count > 0) Slide(false, 0.9f);
+            if (settings.CleanLanding)
+            {
+                // (User 2026-12-28: "When Player get teleported to the new room, the green path should be gone by then": the path,
+                // the hallway and the tube go while the view is out, the wall is whole and the light is on its way back.)
+                if (path != null) path.Vanish();
+                if (hall != null) hall.Vanish();
+                if (tube != null) tube.Vanish();
+                CloseNow();
+                // (The room's own light as they see it first, not a room that gets light.)
+                GreenPathDarkness.End(Mathf.Min(settings.LightBack, 0.05f));
+            }
+            else
+            {
+                if (path != null) path.Leave(0.6f);
+                if (hall != null) hall.Leave(0.6f);
+                Unswap();
+                if (opened.Count > 0) Slide(false, 0.9f);
+            }
             if (fader != null) fader.FadeIn(settings.JumpFade * 1.5f);
             yield return new WaitForSeconds(settings.JumpFade * 1.5f + 0.05f);
             if (fader != null) fader.Color = fadeColourWas;
@@ -416,8 +429,11 @@ namespace Game.Story
             yield return new WaitForSeconds(settings.AfterJump);
 
             // It sinks away and the light comes back.
-            if (tube != null) tube.End(0.5f);
-            GreenPathDarkness.End(settings.LightBack);
+            if (!settings.CleanLanding)
+            {
+                if (tube != null) tube.End(0.5f);
+                GreenPathDarkness.End(settings.LightBack);
+            }
             yield return new WaitForSeconds(0.35f);
             Done = true;
             if (Current == this) Current = null;

@@ -16,27 +16,40 @@ MonoBehaviour:
   - id: Helmet
     pickup: {fileID: 8914777444600935556, guid: 5c220a814e840624f821412d1478ebf5,
       type: 3}
-    armor: 15
+    armor: 10
     stat: 1
-    points: 2
+    points: 1
   - id: Chest
     pickup: {fileID: 6359092593216443307, guid: 91803bbe8040b0c4aa52b5592e761d00,
       type: 3}
-    armor: 25
+    armor: 20
     stat: 0
-    points: 2
+    points: 1
   - id: Bracers
     pickup: {fileID: 8347699329195338303, guid: e34fba70973c0634eac7c2f642850a7f,
       type: 3}
-    armor: 15
+    armor: 10
     stat: 3
-    points: 2
+    points: 1
   - id: Boots
     pickup: {fileID: 5762306074726497294, guid: 3fd4008de2db0b244aa94dbc283afe8a,
       type: 3}
-    armor: 15
+    armor: 10
     stat: 5
     points: 2
+  mends:
+  - id: Small
+    pickup: {fileID: 8194998053244001060, guid: db9e8351c4193a54c869f459b2985509,
+      type: 3}
+    armor: 5
+  - id: Large
+    pickup: {fileID: 8101873625422553988, guid: 43e0a61ef394855418ec32998e58f920,
+      type: 3}
+    armor: 15
+  - id: Secret
+    pickup: {fileID: 2064128244167241611, guid: 5447c1d7ea100a0418d25e1e6e43fbe2,
+      type: 3}
+    armor: 25
   weapons:
   - {fileID: 2754509034827852370, guid: 2351921e578fc5241a832a8d1b971fdd, type: 3}
   - {fileID: 2280671623837054201, guid: 9175f9adec0c8f043b180465df8348f5, type: 3}
@@ -48,17 +61,15 @@ MonoBehaviour:
   roomChance: 0.08
   weaponRoomChance: 0.03
   chestChance: 0.05
-  secretRoomChance: 0.5
+  secretRoomChance: 0.25
+  miniBossChance: 0.05
+  fatPumpkinChance: 0.03
+  finalBossChance: 0.1
+  dryRooms: 6
+  dryRoomChance: 0.16
+  dryChestChance: 0.2
+  sureRooms: 10
   piecesPerRoom: 1
-  roomStarts:
-  - Clean
-  - clean
-  - Destroy PlayGroundZ
-  - Rooftop_ON
-  - Boss PG
-  - 'CP '
-  - Game Over
-  - Restart Loop
   smallestSpot: 0.4
   skipNames:
   - Pumpkin

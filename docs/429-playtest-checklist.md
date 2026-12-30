@@ -21,7 +21,7 @@ About 100 minutes in all; every part stands alone. Write only what is wrong or n
 
 ## 2. Gate 1: the snow range (8 min)
 - [ ] Archery: do the bow and the arrows go where you aim? Are the far targets fair?
-- [ ] **The bow, fixed:** does the hand hold it at a good height, below the gem? Is there only one bow? Let it go: is it back in its place after about a second?
+- [ ] **The bow, new again:** the hand holds the handle and the arrow lies above it, past the side of the bow, and is longer. Does it feel like a real bow, in each hand? Can you take the string easily? Is there only one bow, back in its place about a second after you let go?
 - [ ] **Infinity Hammer, fixed:** do you see each hammer fly out, land in the snow and go after 7 seconds? Does a new one come into the hand?
 - [ ] **Throwing:** does your arm get tired before the round is over?
 - [ ] The three marks (3, 7, 11): too easy, right, too hard?
@@ -149,7 +149,7 @@ In the Editor, first press Play, then choose the room in Tools > 429 Game > Adve
 - [ ] **Living Room boxing on Expert,** one bout: how long, how many clean counters, are you tired? He used to be down after 24 seconds.
 - [ ] **Living Room boxing on Hard,** one bout (new rule since 28 December, only in a build made after it): does it still feel easier than Expert? How long, and how much health did it cost?
 - [ ] **Living Room boxing on Expert, the new K.O.** (a build made after 28 December): the board counts `DOWN 1/3  ALL 4/5`. Do you understand it without help? Does the K.O. on the fifth knockdown feel earned? Your own number to note: health before the bout, at the bell, and after the candies.
-- [ ] **The seven other hide and seek rooms** (in the Editor, or in a build after you switch them on). First play Midnight Reading. Then Next (Play Mode): Book Lanes, Reading Nook, Twin Forts, Moving Day, Pillow Fort, Dinner Party, Crooked Castle. In each one, standing and seated: can you walk round everything without bumping into it? Is he hard to spot from where you start, and fair to find?
+- [ ] **The seven other hide and seek rooms** (on since 29 December: about one comes up in each run; or pick one with Next (Play Mode) in the Editor): Midnight Reading first if you can, then Book Lanes, Reading Nook, Twin Forts, Moving Day, Pillow Fort, Dinner Party, Crooked Castle. In each one, standing and seated: can you walk round everything without bumping into it? Is he hard to spot from where you start, and fair to find?
 - [ ] **The Last Garden: water for the tree** (rooftop, a build made after 28 December). Say nothing to the tester and watch: do they see the snowball melt in the flame at the start, and try it themselves? Can you reach the drop standing and seated, with either hand, without leaning over the flame? Are 6 seconds enough while bugs come?
 - [ ] **The Last Garden: the tree saves you.** You should stay on the ground now. Do you still feel that the tree gave its life for you? And do you notice the 12 snowballs in the boss's arena are its last fruits?
 - [ ] **The Last Garden: the leaf shield.** When the tree bends over you, do you see the green clover open, and can you still see the giants through it? Does it feel like the tree is covering you? Are the cracks and the flying pieces comfortable, or too bright or too close? Try it near the tree and out by a gate, standing and seated.
@@ -160,6 +160,68 @@ In the Editor, first press Play, then choose the room in Tools > 429 Game > Adve
 - [ ] **New skulls:** the blue one and the purple one under the hats, Chip and Grump on the shelves (throw them), the candle, the enemies' masks. Do they look right close up?
 - [ ] **The winter portrait** in the Storage (in since 28 December): does it read well in the dark? Off again: Tools > 429 Game > Theme > Christmas Setup > 47 (not in Play).
 - [ ] **Rooftop tree after a victory:** the bugs come sooner now. Does the tree need you, or does it still look after itself?
+
+## 9c. New in the evening of 28 December (10 min, in the Editor or a test build made after it)
+- [ ] **The Last Tower** (Gate 1, the wide card), bow, first round, standing. Do you notice which side is next, by the shaking dune, the gold arrow and the light on the deck's edge? Is there time to turn?
+- [ ] The same **seated:** can you see and hit the slimes on all three sides before they jump at the wall?
+- [ ] After five waves: dizzy or tired from turning? Is it comfortable up there with no railing? It is 2.9 m high now.
+- [ ] When the tower falls: is the dark moment comfortable? On foot two hits end the round. Is there time for one shot, block or swing before the first hit? Fair, or over too soon?
+- [ ] One round with the **Hammer**, one with the **Arsenal** (needs its two Bronze medals). Does the air blade reach far enough? Does the shield help, up there and on foot?
+- [ ] Both have **Fire and Blast** now, as the bow. After your first card: can you say what it changed? Is the hammer too strong?
+- [ ] **Shield:** block something, a green leaf lights up behind it, push. Do you see the leaf, and where the wave goes?
+- [ ] **Wave 2, the one Ram:** do you see it wind up, and do you try to stop it?
+- [ ] A slime jumps at the wall: do you feel hit, although it lands below the deck's edge? Do you know which side is weak from its shield in the deck?
+- [ ] The soft dunes: do you see the eyes in time?
+- [ ] CASH OUT: do you find it, and do you know what it pays?
+- [ ] **Ball Valley, Peaceful and the crash lane:** balls that can't move by themselves have no eyes now. In Battle they keep them. Right?
+- [ ] **TOP 3** on the results board of Ball Valley, Whack and Snow Bowling: easy to read?
+- [ ] Two or three gate games one after the other, started from the first rooftop: the light should stay the same every time.
+
+## 9d. From your 12 evening wishes (while you play part 7, in the Editor or a build made after 28 December)
+- [ ] **Arriving in a room:** is the green path really gone, from the first moment on?
+- [ ] **Mini boss that comes back:** does he leave the small bugs at home now? One call a room.
+- [ ] **Box Mountain** (Storage): several piles in the corners now. Is looking for him fun? Too long, too short?
+- [ ] **Barrels** (Storage and Living Room): further apart and more of them. Do you have to move? Enough time to reach a head behind you?
+- [ ] **Build It Back** (Playroom): the bridge is 5 metres long. Fun to walk along, or too much carrying?
+- [ ] **Toy Fortress and Paint Panic** (Playroom): do the balls fly where you throw them? Also seated.
+- [ ] **Take Cover** (Bedroom) and **Under The Crates** (Storage): enough room used now?
+- [ ] **Whack-a-Snowman's new table:** do you like the look? Does the light stay on the board?
+- [ ] **Armor pieces** stay with the Knight for good. Is the small bonus right?
+- [ ] New **boxes, bottles and broken candies:** do they fit the rest?
+- [ ] **Infinity Hammer:** the next hammer comes at once, and one that hits is gone in a flash. More like the video?
+
+## 9e. The short pass, 20 minutes (from GPT's review of 29 December; in the Editor, or a build made after 29 December)
+One thing at a time, in this order. Stop if you feel sick. Say when the picture stutters.
+- [ ] **0 to 5 min, Archery.** Each hand: shoot something close, right in front of the bow (it hits now). Then five natural shots at one far mark with each hand. Do the left hand's shots land to one side and the right hand's to the other?
+- [ ] **5 to 9 min, Infinity Hammer.** One round as you like, one as fast as you can. Does a hammer ever leave your hand when you didn't want it to? What do you wait for: the next hammer, or the next target? Then press **FIVE IN A ROW**: more fun than the field, or like a machine?
+- [ ] **9 to 15 min, Twin Forts and Crooked Castle** (Playroom, new furniture). In the Editor: press Play, start a run, then Tools > 429 Game > Adventure > Hunt And War > Next (Play Mode). Do you ever see him at once? Are you stuck anywhere? Is there a reason to look along the edges?
+- [ ] There, pick him up once, then **punch him**. Light punches hurt him now, also after you have held him.
+- [ ] **15 to 18 min, Whack-a-Snowman,** one full minute: can you reach the outer holes? Does the mallet go through the table? Can you read the score?
+- [ ] **18 to 20 min:** skip the green path ride and look round in the next room. Is anything of the path left?
+- Armor pieces come more slowly now. That can't be judged in 20 minutes.
+
+## 9f. New gloves and Dreamland (in the Editor, or a build made after 29 December)
+- [ ] **Gloves:** can you tell red, green and blue apart by the badge, without looking at the colour? In a dark room and on snow.
+- [ ] **Ask somebody who hasn't played** (GPT's glove test, 5 steps):
+  1. Show the three gloves one at a time, in any order. Say no names, explain nothing.
+  2. Hands up in guard: "What would you do with this glove?" Note the first thing they do before you say anything.
+  3. Red should make them punch. Ask what they think happens from far away.
+  4. Green should make them throw, blue hit with a weapon. Hold out a box and a sword: do they think it's only for balls, or only for hammers?
+  5. Again on snow and in a dim room. If two of three people make the same mistake, that badge gets redrawn. If only the light is to blame, the contrast comes first.
+- [ ] **Dreamland, on a new slot:** play one round to its end in each of the three gates, any order. You may lose. Before the third there should be nothing by the rooftop: no sleeper, no moon, no snoring. After the third the results say in gold "Find the little moon on the rooftop."
+- [ ] Go HOME. The sleeper comes after about 2 seconds, behind you, 12 to 17 metres away. Touch the moon with a hand, and once with the ray.
+- [ ] **With somebody who hasn't played:** let them go home without help and count. Do they find the little moon within 15 seconds, or do they stop at the big one in the sky?
+- [ ] **Your own old slot:** if you had played all three gates before, he should be there right away.
+
+## 9g. After your playtest of 29 December (in the Editor, or a build made after 30 December)
+- [ ] **Boards:** play from the start to the boss. Does any card still tell you something you can see? Does anything need words now that has none?
+- [ ] **Finding him:** play Moving Day (Storage) and Midnight Reading (Bedroom). Do you see him slip off? Can you cut him off? Fun, or does it take too long? The first room should stay easy.
+- [ ] Are the rooms good with the shelves on the walls? Anything in your way in the fight afterwards?
+- [ ] **Whack-a-Snowman:** tap softly, then hit hard. Do you feel the contact now, also in the hand? Do you know the bomb at once?
+- [ ] The smaller stool: is it safe to stand on? Can you reach the outer holes, standing and seated?
+- [ ] **The Fairy at the last boss:** only in a slot where you have beaten him once. Lose without a clover. She comes three times in four. To see her every time in the Editor, set Chance to 1 in `Assets/Resources/Fairy Last Chance.asset`, and **back to 0.75 afterwards**. Is she too close to your face? Is half the health right?
+- [ ] Hold on to a clover revive as well: the giant's fists can't hurt you for a moment after you get up. They could before.
+- [ ] **Rooftop:** the new candles and the lantern post. Do they fit?
 
 ## 10. Fun, last
 - [ ] Which game do you want to play again right now?

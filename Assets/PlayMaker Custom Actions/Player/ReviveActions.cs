@@ -9,7 +9,8 @@ namespace HutongGames.PlayMaker.Actions
              "or no coin left, sends Game Over. Without Revive Coins: with a revive left it uses one up and sends " +
              "Revive; otherwise Game Over, and the game over goes on as before. A Game Over with no revive left is " +
              "saved at once: back to the start with all revives, and half the Wraps gone (Wrap Loss; a revive costs none). Every " +
-             "death takes the boongs' leftover buffs.")]
+             "death takes the boongs' leftover buffs. At the last boss, once she's free, the Fairy may come instead of that " +
+             "Game Over, once a fight (Fairy Last Chance).")]
     public class TryRevive : FsmStateAction
     {
         [RequiredField]
@@ -25,11 +26,11 @@ namespace HutongGames.PlayMaker.Actions
             gameOver = FsmEvent.Finished;
         }
 
-        private bool flipping;
+        private bool flipping, rescuing;
 
         public override void OnEnter()
         {
-            flipping = false;
+            flipping = rescuing = false;
             // Every death, for the achievements and stats (Player Events).
             PlayerEvents.RaiseDied(Game.Combat.DeathWithoutLoss.On);
             // A death that costs nothing (the back road runner's catch, user 2026-12-01: "no losing anything ... no revive
@@ -60,14 +61,33 @@ namespace HutongGames.PlayMaker.Actions
                     flipping = true;
                     return;
                 }
-                Finish();
-                GameOver();
+                NobodyGetsUp();
                 return;
             }
 
+            if (PlayerRevive.Instance != null && Checkpoints.UseRevive())
+            {
+                Finish();
+                Fsm.Event(revive);
+            }
+            else NobodyGetsUp();
+        }
+
+        // No coin helped (or there was none). The one place where it would be a game over: at the last boss the Fairy may
+        // come instead, once a fight. Asked and written down before anything shows; till she has the player up, the save
+        // says the game is over, as while the coins fly, so quitting then can't dodge anything.
+        private void NobodyGetsUp()
+        {
+            if (PlayerRevive.Instance != null && Game.Story.FairyLastChance.Offer())
+            {
+                PlayerRevive.Instance.GoDown();
+                Checkpoints.StartDying();
+                rescuing = true;
+                Game.Story.FairyLastChance.Begin();
+                return;
+            }
             Finish();
-            if (PlayerRevive.Instance != null && Checkpoints.UseRevive()) Fsm.Event(revive);
-            else GameOver();
+            GameOver();
         }
 
         // The game is over. With no revive left it's settled and saved at once (back to the last checkpoint, without what
@@ -81,23 +101,34 @@ namespace HutongGames.PlayMaker.Actions
         // Waits for the coins (they run in real time while the game is stopped).
         public override void OnUpdate()
         {
+            if (rescuing)
+            {
+                if (Game.Story.FairyLastChance.IsShowing) return;
+                rescuing = false;
+                Checkpoints.StopDying();
+                var her = Game.Story.FairyLastChanceSettings.Instance;
+                PlayerRevive.Instance.SetRescue(her.healthShare, her.safeSeconds);
+                Finish();
+                Fsm.Event(revive);
+                return;
+            }
             if (!flipping) return;
             var coins = ReviveCoins.Instance;
             if (coins != null && coins.IsFlipping) return;
 
             flipping = false;
-            Finish();
             if (coins != null && coins.Clovers > 0 && PlayerRevive.Instance != null)
             {
                 Checkpoints.StopDying();
                 PlayerRevive.Instance.SetCoinResult(coins.HealthShare);
+                Finish();
                 Fsm.Event(revive);
             }
             else
             {
                 // Out of luck: the revives are gone, so it's a game over (back to the last checkpoint).
                 Checkpoints.UseAllRevives();
-                GameOver();
+                NobodyGetsUp();
             }
         }
 
@@ -105,9 +136,10 @@ namespace HutongGames.PlayMaker.Actions
         {
             // Left some other way while the coins were up: put them away (the save keeps the run again).
             if (flipping && ReviveCoins.Instance != null) ReviveCoins.Instance.Cancel();
-            if (flipping) Checkpoints.StopDying();
-            if (flipping && PlayerRevive.Instance != null) PlayerRevive.Instance.CancelDown();
-            flipping = false;
+            if (rescuing) Game.Story.FairyLastChance.Cancel();
+            if (flipping || rescuing) Checkpoints.StopDying();
+            if ((flipping || rescuing) && PlayerRevive.Instance != null) PlayerRevive.Instance.CancelDown();
+            flipping = rescuing = false;
         }
     }
 

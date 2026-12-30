@@ -309,9 +309,13 @@ namespace Balls
             if (!vrBody && dressHead != null) dressHead(head);   // 429R gate 3: its own look (no face)
             else if (!vrBody)   // 429R: the VR body has no face or smoke (nobody sees it)
             {
-                if (!face) face = BuildFace();
-                face.gameObject.SetActive(true);
-                face.SetPositionAndRotation(pos, Quaternion.LookRotation(aimDir));
+                // (User, 2026-12-28: a ball that can't move by itself has no eyes.)
+                if (!face && brain != null) face = BuildFace();
+                if (face)
+                {
+                    face.gameObject.SetActive(brain != null);
+                    face.SetPositionAndRotation(pos, Quaternion.LookRotation(aimDir));
+                }
                 if (!smoke) smoke = Gfx.MakeSmoke(transform);
             }
 
@@ -1442,7 +1446,14 @@ namespace Balls
             if (!alive || !head) return;
             Vector3 p = head.transform.position;
             lastPosition = p;
-            if (vrBody || !face || !smoke) return;   // 429R: no face or smoke on the VR body (or a ball dressed its own way)
+            if (vrBody || !smoke) return;   // 429R: no face or smoke on the VR body (or a ball dressed its own way)
+            if (brain == null)
+            {
+                // (Its brain can go after it dropped in: the eyes go with it. It never charges or dashes: no smoke either.)
+                if (face && face.gameObject.activeSelf) face.gameObject.SetActive(false);
+                return;
+            }
+            if (!face) return;
             Vector3 v = Velocity;
             v.y = 0f;
             Vector3 look = charging ? aimDir : (v.sqrMagnitude > 2f ? v.normalized : aimDir);

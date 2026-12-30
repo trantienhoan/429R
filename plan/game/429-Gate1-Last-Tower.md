@@ -1,4 +1,6 @@
 # 429 | Gate 1 • The Last Tower
+
+[Standing tower concept](../art/429-One-Storey-Tower.png) and [model and collision notes](../art/429-Last-Tower.md)
 Claude Code design and implementation brief • 28 December 2026
 
 **The promise** — Pick your favourite weapon. Defend the tower beneath your feet against endless waves. When it falls, the monsters come for you. Every enemy still alive at that instant is a problem you created upstairs.
@@ -7,9 +9,9 @@ Owner requirements are a real elevated position, deliberate attacks against the 
 
 ## 1. What a round feels like
 
-The Knight stands on a small clover watchtower overlooking a snowy courtyard. A hammer hangs beside a bow. Beyond the parapet, Hoppers bounce out of two broken gates. One tests the left support, then starts tearing at it. Chips fly up. The left clover on the rail cracks. Hit the Hopper and the chipping stops.
+A dune shivers. Two glowing eyes peek through a crack. A sneeze sends powder flying and Hoppers tumble down the snow. They batter the nearest support. Two waves later a muffled giggle comes from the right. A gold trail sweeps around the deck toward a different dune. Turn and catch the next pack before it breaks through.
 
-A purple Ram flattens like a pancake and springs at the left brace. Shoot its face to stop it or clear the Hoppers already bouncing on the right. Later five wounded Hoppers wobble together into one enormous Jelly Stack. If the tower falls, that same wounded Stack is now right in front of you.
+A purple Ram flattens like a pancake and springs at the marked sector. Shoot its face to stop it or clear the Hoppers already bouncing beside it. Later five wounded Hoppers wobble together into one enormous Jelly Stack. If the tower falls, that same wounded Stack is now right in front of you.
 
 Make the structure itself the objective. The Knight is protecting their own footing. Keep this independent of the Adventure tree, planting, gate unlocks and story.
 
@@ -33,19 +35,28 @@ No mid-wave swapping in the first pass. Existing range weapons may be built arou
 
 ## 4. Tower and battlefield
 
-- Prototype a stationary deck roughly 2.2 m above the courtyard and 3.6 m across. Use chunky castle stone, gold clover details and wood braces. Three attackable buttresses extend toward the field so their bases are visible from above. The player must be able to shoot an enemy at a support without leaning out or looking straight down.
-- Local origin is the deck centre, +Z forward. Trial left/centre/right attack pads at X/Z (-2.4, 3.4), (0, 4.2), (2.4, 3.4) metres. Test spawn mouths near (-6, 12), (0, 15), (6, 12) against actual WinterField bounds. Preserve a clear central sightline. Fit positions to the real field, nav and seated reach. Use a forward arc for the first version. No mandatory spinning or attacks from directly behind.
-- Aim for a clear view at 1.0 m and 1.6 m eye heights. Keep a low or interrupted rail, collision that does not snag arrows, and an invisible safe play boundary. No camera sway, forced fall, headset impulse, real-world step requirement or sudden rotation. Respect tracked offsets and recentering.
+- Open 360 degrees. Round watchtower with one row of windows. Prototype 2.9 m high and keep the 3.6 m open deck on a level courtyard. No rails, raised rim, posts, fixed board or decorative collision above deck level anywhere. Keep the virtual position centred with free head movement and controller turns. No forced rotation, camera shove or physical step.
+- Owner revision. One medium-height round shaft, no legs, ramps, stairs or projecting feet. Support means a health sector of the wall. Preserve the three sectors at 0, 120 and 240 degrees. Test invisible wind-up points 6.8 m out at the proposed height and visible attacks that reach the wall. See the [snow dune sequence](../art/429-Snow-Dune-Sequence.png) and updated modeling notes. Dunes stay at radius 11.5 m and +/-25 degrees per sector.
+- Check seated and standing sightlines at 1.0 and 1.6 m. Test weapon clearance at every sector and after recentering. See art notes for occlusion.
 - Three supports each start at 100 HP. Enemies physically need to reach an attack socket. Two melee attackers maximum per support, with spare enemies queuing, changing lane or gathering. Each strike has a visible wind-up, a contact frame, and recovery. Interrupting or killing before contact cancels damage. No remote damage ticks.
-- A support cracks at half health. At zero it visibly breaks and the attackers reroute. No instant damage transfer to another support. The tower survives on the last support. Small matching clover shields on the railing communicate which side is under attack. No harmful camera tilt. Use existing VFX and audio. The final support breaking triggers collapse exactly once.
-- Trial one optional repair interaction. Every third cleared wave, offer one glowing bolt on the rail. Throw it at a damaged clover for 20 HP, capped at its original maximum. No stacking or reviving destroyed supports. Ignore it without penalty. Leave this out of the first prototype if it complicates the loop.
+- A support cracks at half health. At zero it visibly breaks and the attackers reroute. No instant damage transfer to another support. The tower survives on the last support. Small matching clover shields inlaid in the deck communicate which side is under attack. No harmful camera tilt. Use existing VFX and audio. The final support breaking triggers collapse exactly once.
+- Trial one optional repair interaction. Every third cleared wave, offer one glowing bolt on a temporary between-wave stand. Throw it at a damaged clover for 20 HP, capped at its original maximum. No stacking or reviving destroyed supports. Ignore it without penalty. Leave this out of the first prototype if it complicates the loop.
+
+### Where the next wave comes from
+
+- Trial waves 1-5 use sectors A, A, B, B, B with the Slime King on wave 5. Mirror B to C on alternate seeds. Alternate nearby dunes or use both within the sector. Keep the roster and XP below.
+- Later change sector every 2-3 waves. Give one deliberate 120-degree turn followed by time to enjoy that direction. Alternate turn direction when possible for cable users. Do not chase head movement with spawns. Keep bosses in the established sector. Avoid simultaneous attacks from opposite sides.
+- After Ready, give four seconds of warning before spawning in a changed sector. Play a spatial crunch and giggle at the selected dune. A peripheral gold chevron points along the shortest turn from tracked view. Sweep matching light around the rim toward the shaking mound. Fade the arrow when in view. Never move the camera. Repeat sector gets a short 1.5 s rumble.
+- At zero the cap pops and the pack spills out. Allow at least three more seconds before first possible damage after a turn, including Flyers. Warn only when the lane and spawn budget are available. No false alarms.
+- If a support breaks, keep survivors, signal the new lane and route them around the drum. Pause admissions until that turn is cued. With one support left vary its two dunes. On collapse cancel tower cues, preserve wave accounting and warn again before new ground spawns.
+- Test seated with snap turn, standing with physical turn, muted, recentered and facing away. Check for blind damage, repeated rewards and stalled queues. Tune on headset.
 
 ## 5. Give the enemies jobs
 
 | Enemy | Intent and response | Starting values |
 |---|---|---|
-| Hopper | Rush the least crowded approach, climb onto a brace, headbutt repeatedly. Easy to kill, bad to ignore. | 20 HP, 4 tower damage every 1.6 s |
-| Ram | Lower its head, show a line toward one buttress and ram it. Hit the exposed face or stagger it with a heavy throw. | 55 HP, 18 per ram, minimum 4 s between rams |
+| Hopper | Rush the least crowded approach, spring toward the wall and headbutt it. Easy to kill, bad to ignore. | 20 HP, 4 tower damage every 1.6 s |
+| Ram | Lower its head, show a line toward one wall sector and ram it. Hit the exposed face or stagger it with a heavy throw. | 55 HP, 18 per ram, minimum 4 s between rams |
 | Flyer | Fly to a visible high anchor and drop a snow bomb onto a support. Intercept the Flyer or the bomb. Keep shots blockable. | 20 HP, 8 per bomb, minimum 3 s apart |
 | Gift Hopper | A present covers its eyes. Knock the box off to leave it dizzy for one second. A precise low shot hits the body directly. | One removable shell, 20 body HP. Same attack and rewards as Hopper. |
 | Slime King | One large threat with a clearly glowing strike point. Break its wind-up to interrupt the slam. | 120 HP, 30 per slam, 2 s tell and 6 s recovery |
@@ -89,7 +100,7 @@ Use tower-only groups. Start with 24 visible slimes on Quest and 40 on PC includ
 
 ## 9. Score, rewards and repeat play
 
-Use the existing Clover UI. A single clear board shows wave and points. The three rail clovers show support integrity. Replace them with Knight HP on foot. Give a visible marker when approaching a personal best.
+Use the existing Clover UI. Show wave and points on a low temporary board facing the player between waves. The three flush deck clovers show support integrity. Replace them with Knight HP on foot. Give a visible marker when approaching a personal best.
 
 - Award 10 points per Hopper or Flyer, 25 per Ram and 100 per Slime King. A Gift Hopper pays once for its body. A Jelly Stack pays its constituent totals only. Add 100 per cleared wave and 25 per standing section on wave clear. This keeps it worthwhile to protect the tower. No per-hit farming or bonus for allowing a merge.
 - Local records by loadout in FreePlayBests. Keep highest cleared wave and highest score distinct. Follow Gate 3's local TOP 3 pattern using point ranking for each loadout. Do not insert this game into the Arsenal unlock requirements.

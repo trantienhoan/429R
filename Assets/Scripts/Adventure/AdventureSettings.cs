@@ -586,6 +586,9 @@ namespace Game.Adventure
             [Min(0f)] public float settleSeconds = 1.2f;
             [Tooltip("Safe recovery: after this long the pumpkin comes out by itself, without the reward.")]
             [Min(20f)] public float mostSeconds = 150f;
+            [Tooltip("A room that asks for something its look doesn't show: nothing done after this many seconds, and its goal " +
+                     "is told on a small sign, once on a save.")]
+            [Min(5f)] public float tellAfter = 40f;
             [Tooltip("He laughs this often (seconds).")]
             [Min(1f)] public float laughEvery = 4f;
             [Tooltip("Half the room's floor (metres): Storage and Bedroom, Living Room, Playroom.")]

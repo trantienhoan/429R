@@ -64,13 +64,15 @@ namespace Game.Bonus
         [SerializeField] private WhackMachine machine;
         [Tooltip("A mallet (Whack_Hammer): two are made, one on each post.")]
         [SerializeField] private WhackHammer hammer;
-        [Tooltip("A footstool on the stand spot to step up on (user 2026-12-17: \"add a stool or something for Player's " +
-                 "to step up and can reach better\"): the user's living-room stool, squeezed to Stool Size. It rises and " +
-                 "sinks with the machine; walk or teleport onto it. Empty: no stool.")]
-        [SerializeField] private GameObject stool;
+        [Tooltip("Vertex-colour finish for the walkable Whack step. Leave empty to omit the step.")]
+        [SerializeField] private Material stoolFinish;
         [Tooltip("The stool's size in metres: wide, tall, deep. Its height is kept a little under the player's step " +
                  "(Stay On Ground's Step Offset, 0.3 m) whatever is typed here, or they couldn't walk up onto it.")]
-        [SerializeField] private Vector3 stoolSize = new Vector3(0.7f, 0.28f, 0.68f);
+        [SerializeField] private Vector3 stoolSize = new Vector3(0.6f, 0.25f, 0.45f);
+        [Tooltip("How far back from the machine's stand spot its middle is, in metres: it was as deep as the gap, and stood into " +
+                 "the table (user 2026-12-29). The ring moves with it.")]
+        [Min(0f)]
+        [SerializeField] private float stoolBack = 0.08f;
         [Tooltip("A puff where things appear and go (Smoke_Blast).")]
         [SerializeField] private GameObject puffEffect;
         [Min(0f)]
@@ -213,10 +215,10 @@ namespace Game.Bonus
         [SerializeField] private GameObject pumpkinPieces;
         [Tooltip("What a whacked skull breaks into (Skull_drop). Empty: it squashes.")]
         [SerializeField] private GameObject skullPieces;
-        [Tooltip("How fast the pieces fly apart (metres per second, from .. to).")]
-        [SerializeField] private Vector2 pieceSpeed = new(0.7f, 1.4f);
+        [Tooltip("How fast the pieces fly apart (metres per second): after the softest whack .. after the hardest.")]
+        [SerializeField] private Vector2 pieceSpeed = new(1.5f, 3.2f);
         [Tooltip("How long the pieces stay before they shrink away (seconds, from .. to).")]
-        [SerializeField] private Vector2 pieceSeconds = new(1.0f, 1.5f);
+        [SerializeField] private Vector2 pieceSeconds = new(0.32f, 0.45f);
         [Tooltip("The burst where a pumpkin head is hit (Whack_Hit_Pumpkin). Its 'Pulp' takes the head's colour: green on " +
                  "a time head, every colour on a rainbow one. Empty: the puff.")]
         [SerializeField] private GameObject hitEffect;
@@ -236,6 +238,8 @@ namespace Game.Bonus
         [Tooltip("A gold frenzy's own gold heads get a gold burst this much smaller (they come thick and fast).")]
         [Range(0.3f, 1f)]
         [SerializeField] private float frenzyHitSize = 0.75f;
+        [Tooltip("The hit burst is this much bigger or smaller: after the softest whack .. after the hardest.")]
+        [SerializeField] private Vector2 hitSizes = new(0.9f, 1.35f);
         [Tooltip("The hit bursts are made for heads this tall (metres); taller or shorter heads get bigger or smaller bursts.")]
         [Min(0.01f)]
         [SerializeField] private float hitEffectHeadHeight = 0.1f;
@@ -346,6 +350,8 @@ namespace Game.Bonus
         private float frenzyUntil = -1f;
         // Heads up now as a frenzy's gold (worth Frenzy Candies, no miss, no new frenzy).
         private readonly HashSet<WhackHead> frenzyGold = new();
+        // Whacked ones of those, until they burst: a smaller gold burst.
+        private readonly HashSet<WhackHead> smallBurst = new();
 
         // Stage Trials > Whack (docs/429-Special-Stages.md, 2026-12-22): the last whack (for a pair), and the gold finale.
         private StageTrials.WhackTrial trial;
@@ -426,12 +432,13 @@ namespace Game.Bonus
             // Lower and wider (user 2026-11-30): the table top's height is in its own (scaled) units.
             float scale = Mathf.Max(0.01f, made.transform.lossyScale.y);
             made.Shape(machineSpread, tableHeight > 0f ? tableHeight / scale : 0f);
-            if (stool != null) MakeStool();
+            if (stoolFinish != null) MakeStool();
             made.Hide();
             foreach (var h in made.Heads)
             {
                 if (h == null) continue;
                 h.Whacked += OnWhacked;
+                h.Burst += OnBurst;
                 h.WentDown += OnWentDown;
             }
             trial = StageTrials.I.whack;
@@ -524,8 +531,7 @@ namespace Game.Bonus
             if (BestCombo >= 2) made.ShowCombo(0);
             made.HideTime();
             made.ShowCandies(Payout);
-            made.ShowMessage((place == 0 && Payout > 0 ? "NEW BEST!\n" : "") + "WHACKED " + Whacked + "  MISSED " + Misses +
-                             "\nBEST COMBO " + BestCombo, Gold);
+            made.ShowMessage((place == 0 && Payout > 0 ? "NEW BEST!\n" : "") + "SCORE " + Payout, Gold);
             made.ShowBest(Game.Saving.WhackScores.BestCandies);
 
             // 6. The candies won pour out of the machine, and the helmet feeds them to the player.
@@ -669,7 +675,10 @@ namespace Game.Bonus
         {
             if (!playing) return;
             var top = whacked.Top;
-            bool burst = Shatter(whacked, top);
+            bool burst = HasBurst(whacked.Current);
+            // (What bursts in a blink still is what it was now.)
+            if (frenzyGold.Contains(whacked)) smallBurst.Add(whacked);
+            else smallBurst.Remove(whacked);
             if (whacked.Current == WhackHead.Kind.Skull)
             {
                 // (No pair with one; without its price it only ends the row and knocks the mallet away.)
@@ -679,7 +688,7 @@ namespace Game.Bonus
                 Candies -= lost;
                 Combo = 0;
                 Play(skullSound, top, 1f);
-                ShowPopup(top, lost > 0 ? "-" + lost : "OOPS", Red, 1.2f);
+                if (lost > 0) ShowPopup(top, "-" + lost, Red, 1.2f);
                 if (!burst) Puff(top, puffSize * 0.6f);
                 made.ShowCandies(Candies);
                 made.ShowCombo(0);
@@ -690,7 +699,9 @@ namespace Game.Bonus
             Combo++;
             bool frenzyHead = frenzyGold.Contains(whacked);
             BestCombo = Mathf.Max(BestCombo, Combo);
-            if (whackSounds.Length > 0) Play(whackSounds[Random.Range(0, whackSounds.Length)], top, 1f);
+            if (whackSounds.Length > 0) Play(whackSounds[Random.Range(0, whackSounds.Length)], top, Mathf.Lerp(0.7f, 1f, whacked.Strength));
+            // (A head that was hurt, not a present.)
+            if (by != null && whacked.Current is WhackHead.Kind.Normal or WhackHead.Kind.Rainbow) Game.Combat.HitBuzz.Whacked(by.Grab, whacked.Strength);
             switch (whacked.Current)
             {
                 case WhackHead.Kind.Gold:
@@ -839,7 +850,6 @@ namespace Game.Bonus
             Misses++;
             Combo = 0;
             Play(missSound, head.transform.position, missVolume);
-            ShowPopup(head.transform.position + Vector3.up * 0.12f, "MISS", Red, 0.9f);
             made.ShowCombo(0);
         }
 
@@ -1062,11 +1072,18 @@ namespace Game.Bonus
             shards.Warm(24, mallets);
         }
 
-        // The whacked head breaks into pieces (its look goes at once), with a hit burst at its top: the gold one shinier,
-        // the skull its own. True if a burst played (then no puff or gold sparkle on top of it).
-        private bool Shatter(WhackHead whacked, Vector3 top)
+        // The burst this kind has (then no puff or gold sparkle on top of it).
+        private GameObject BurstOf(WhackHead.Kind kind) => kind == WhackHead.Kind.Skull ? skullHitEffect
+            : kind == WhackHead.Kind.Gold && goldHitEffect != null ? goldHitEffect : hitEffect;
+
+        private bool HasBurst(WhackHead.Kind kind) => BurstOf(kind) != null || (kind == WhackHead.Kind.Clock && timeHitEffect != null);
+
+        // The whacked head, pressed flat, breaks into pieces (its look goes), with a hit burst at its top: the gold one shinier,
+        // the skull its own. The harder the blow, the bigger the burst and the faster the pieces.
+        private void OnBurst(WhackHead whacked)
         {
             var kind = whacked.Current;
+            var top = whacked.Top;
             var look = whacked.CurrentLook;
             bool skull = kind == WhackHead.Kind.Skull;
             if (shards == null && !TryGetComponent(out shards)) shards = gameObject.AddComponent<WhackPieces>();
@@ -1074,20 +1091,20 @@ namespace Game.Bonus
             // (Its height: the world box's width grows when the head is turned, its height doesn't.)
             float tall = hitEffectHeadHeight;
             if (look != null && shards.LookBounds(look, out var lookBox)) tall = lookBox.size.y;
-            var effect = skull ? skullHitEffect : kind == WhackHead.Kind.Gold && goldHitEffect != null ? goldHitEffect : hitEffect;
-            bool burst = false;
+            // (Pressed flat now: as tall as it was.)
+            if (!skull) tall /= Mathf.Max(0.1f, whacked.Flat);
+            var effect = BurstOf(kind);
             if (effect != null)
             {
-                float size = Mathf.Clamp(tall / hitEffectHeadHeight, 0.3f, 3f);
+                float size = Mathf.Clamp(tall / hitEffectHeadHeight, 0.3f, 3f) * Mathf.Lerp(hitSizes.x, hitSizes.y, whacked.Strength);
                 // A frenzy's gold heads come thick and fast: a smaller gold burst each, so the flashes don't hide the next.
-                if (effect == goldHitEffect && frenzyGold.Contains(whacked)) size *= frenzyHitSize;
+                if (effect == goldHitEffect && smallBurst.Contains(whacked)) size *= frenzyHitSize;
                 var fx = EffectPool.Play(effect, top, size);
                 if (fx != null && effect == hitEffect) TintPulp(fx, kind);
-                burst = fx != null;
             }
             // A time head (the gift box at Christmas) bursts out its own as well.
             if (kind == WhackHead.Kind.Clock && timeHitEffect != null)
-                burst |= EffectPool.Play(timeHitEffect, top, timeHitEffectSize * Mathf.Clamp(tall / hitEffectHeadHeight, 0.5f, 2f)) != null;
+                EffectPool.Play(timeHitEffect, top, timeHitEffectSize * Mathf.Clamp(tall / hitEffectHeadHeight, 0.5f, 2f));
 
             var model = skull ? skullPieces : pumpkinPieces;
             if (model != null && look != null)
@@ -1097,15 +1114,17 @@ namespace Game.Bonus
                 foreach (var r in look.GetComponentsInChildren<MeshRenderer>())
                 {
                     if (r.GetComponent<TMP_Text>() != null) continue;
-                    // (The skull's own colours, but the Christmas lump of coal's pieces are coal: Christmas Setup 27. The
+                    // (The skull's own colours, but the Christmas bomb's pieces are its iron: Christmas Setup 27. The
                     // Christmas gifts (gold and time heads) break into the pieces' own snow: the gift paint doesn't fit them.)
                     if (skull == r.name.StartsWith("Xmas_")) material = r.sharedMaterial;
                     break;
                 }
-                if (shards.Break(model, look, whacked.transform.rotation, material, kind == WhackHead.Kind.Rainbow, pieceSpeed, pieceSeconds))
+                float fast = Mathf.Lerp(pieceSpeed.x, pieceSpeed.y, whacked.Strength);
+                if (shards.Break(model, look, whacked.transform.rotation, material, kind == WhackHead.Kind.Rainbow,
+                                 new Vector2(Mathf.Max(pieceSpeed.x, fast * 0.75f), fast), pieceSeconds, whacked.Push, !skull ? whacked.Flat : material != null ? 1.6f : 1f)) // (a bomb's rope and spark aren't iron)
                     whacked.Break();
             }
-            return burst;
+            smallBurst.Remove(whacked);
         }
 
         // The pumpkin burst's pulp: the prefab's own colours (orange), green for a time head, every colour for a rainbow.
@@ -1195,7 +1214,7 @@ namespace Game.Bonus
             if (rig != null && rig.TryGetComponent(out CharacterController walker) && walker.stepOffset > 0.01f)
                 size.y = Mathf.Min(size.y, walker.stepOffset * Mathf.Abs(rig.transform.lossyScale.y) * 0.93f);
             var template = FindAnyObjectByType<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>();
-            made.AddStool(stool, size, template);
+            made.AddStool(stoolFinish, size, stoolBack, template);
         }
 
         private Transform Head()

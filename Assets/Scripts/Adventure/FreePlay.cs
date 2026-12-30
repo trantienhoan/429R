@@ -55,6 +55,7 @@ namespace Game.Adventure
         private Next next;
         private AdventureSettings.Activity nextActivity;
         private bool stop, leaveNow, changed;
+        private bool earned;   // (this very round opened the way to Dreamland)
         private Vector3 marker;
         private float markerYaw, healthWas;
         private string before;
@@ -182,6 +183,8 @@ namespace Game.Adventure
                     fade.FadeOut(0.4f);
                     yield return new WaitForSeconds(0.5f);
                 }
+                // (Else it paints over the light the game sets, and the game would keep a dimmed one as the rooftop's.)
+                if (Game.Story.StoryDarkWalk.On) yield return Game.Story.StoryDarkWalk.Gone();
                 if (Game_.NeedsMiddle) aside.Hide(OnTheRoof());
                 string failed;
                 try { failed = Game_.Begin(this); }
@@ -202,6 +205,8 @@ namespace Game.Adventure
                     Debug.Log($"[Free Play] {Which.id}: on (try {Session}).");
                     while (!stop && !Game_.Over) yield return null;
                     how = stop ? "left" : "finished";
+                    // (Before anything else is asked of it: a round that really ran out counts, won or lost.)
+                    earned = Game_.PlayedOut && FreePlayBests.FinishGate(Which);
                     // A game played to its end (or one without an end, left): its results, and what next.
                     if (stop && next == Next.Home && Game_.Endless && !leaveNow)
                     {
@@ -268,15 +273,37 @@ namespace Game.Adventure
                 line += "\n" + Arsenal.Unlocked;
                 Debug.Log("[Free Play] The Knight's Arsenal is open.");
             }
+            if (earned && DreamSettings.Instance.InThisBuild && DreamSettings.Instance.requireAllGates) line += "\n<color=#FFD54A>" + DreamSession.Earned + "</color>";
+            earned = false;
             yield return new WaitForSeconds(Game_.ResultsAfter);
             while (PauseMenu.IsPaused) yield return null;
             if (stop) yield break;
-            var choices = new List<ChoiceBoard.Choice> { new() { id = "again", title = "AGAIN", line = Which.time, model = Which.model } };
+            var choices = new List<ChoiceBoard.Choice> { new() { id = "again", title = "AGAIN", line = Game_.AgainLine ?? Which.time, model = Which.model } };
             if (Game_.Extra != null) choices.Add(new ChoiceBoard.Choice { id = "extra", title = Game_.Extra, small = true });
             choices.Add(new ChoiceBoard.Choice { id = "other", title = Game_.Switch != null ? "SWITCH WEAPON" : "OTHER GAMES", small = true });
             choices.Add(new ChoiceBoard.Choice { id = "home", title = "HOME", small = true });
-            var board = ChoiceBoard.Open(Which.title, line, choices, id =>
+            string ranks = null;
+            if (Game_ is WinterValleyGame valley)
+                ranks = FreePlayBests.WinterRanks(valley.RankingKey, valley.RankingMode, valley.RankingFastest);
+            else if (Game_ is SnowBowlingGame bowling)
+                ranks = FreePlayBests.WinterRanks(bowling.BestKey, bowling.RankingMode, false);
+            if (ranks != null)
             {
+                choices.Insert(0, new ChoiceBoard.Choice { id = "ranks", title = "TOP 3", small = true });
+                // Reserve enough space for either view, without rebuilding the coin receipt.
+                while (line.Split('\n').Length < ranks.Split('\n').Length) line += "\n ";
+            }
+            bool ranking = false;
+            ChoiceBoard board = null;
+            board = ChoiceBoard.Open(Which.title, line, choices, id =>
+            {
+                if (id == "ranks")
+                {
+                    ranking = !ranking;
+                    board.Say(ranking ? ranks : line);
+                    board.Allow("ranks", true, ranking ? "RESULTS" : "TOP 3");
+                    return false;
+                }
                 if (id == "extra") Changed();
                 else Choose(id == "again" ? Next.Again : id == "other" ? Next.Other : Next.Home);
                 return true;
@@ -287,10 +314,11 @@ namespace Game.Adventure
             if (board != null) board.Close();
         }
 
-        // The results' own button: another try with something changed (its level picked again, other terms).
-        private void Changed()
+        /// <summary>The results' own button (or a game's, while it's played): another try with something changed (its level picked
+        /// again, other terms). While it's played the game has made its change itself.</summary>
+        public void Changed()
         {
-            Game_.OnExtra();
+            if (Now == Phase.Results) Game_.OnExtra();
             changed = true;
             Choose(Next.Again);
         }
@@ -316,15 +344,15 @@ namespace Game.Adventure
             // The campaign as it is now goes to its file first; then nothing more is written till this is over.
             SaveManager.Instance.SaveIfChanged();
             before = SaveManager.Instance.Snapshot();
+            FreePlayBests.SettleGates();
             Practice.Begin();
             PlayerBoosts.TryGetHealth(out healthWas);
             fallWas = (FallOutOfWorld.ReturnSpot, FallOutOfWorld.ReturnYaw);
             DreamTravel.LetGo(Origin);
             HoldRoad(true);
             HoldDeath(true);
-            // The first walk's dark (the Fairy still caged): off meanwhile, back after it.
-            darkWas = Game.Story.StoryDarkWalk.Darkness > 0.5f;
-            if (darkWas) Game.Story.StoryDarkWalk.End(0.3f);
+            // The first walk's dark (the Fairy still caged): off meanwhile, back after it. A later run's light still coming up too.
+            darkWas = Game.Story.StoryDarkWalk.StepAside(0.3f);
             // No gloves on this save yet: the Fairy's first pair, only lent (bare fists do 1).
             if (!Gloves.Has && Gloves.Kinds != null) Gloves.Lend(Gloves.Find("Boxing"), this);
             // The start pumpkin's 5-minute boss, as for a visit to Dreamland.

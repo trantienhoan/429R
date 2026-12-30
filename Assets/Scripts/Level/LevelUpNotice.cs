@@ -1,4 +1,5 @@
 using Game.Menus;
+using Game.Saving;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,6 +22,9 @@ namespace Game.Leveling
     /// away by themselves after Card Seconds. Since the user's "make the level-up notices fly out the same way" (same
     /// day) the level notices are cards too (Level Notices Fly Out): no pause, no trigger to close them, gone after Level
     /// Card Seconds or a hit; untick it for the old notice that pauses until a trigger closes it.
+    /// Since 2026-12-29 (owner: "respect the Player ... leave them some discovery") a new punch or power is only its name
+    /// on a small sign, once on a save; how to open the Level Up menu is told only until the player has opened it once, and
+    /// the Bonus Stats once.
     /// </summary>
     public class LevelUpNotice : MonoBehaviour
     {
@@ -46,9 +50,6 @@ namespace Game.Leveling
             "Level {level}! Bonus Stats unlocked.\n\nOpen the Level Up menu (arms wide, bump your fists in front of you, twice) and press the arrow on its right.";
 
         [Header("New punches (Fist Size unlocks them; shown once the Level Up menu is closed)")]
-        [SerializeField] private string punchTitle = "NEW PUNCH!";
-        [Tooltip("The title when Swing and Uppercut are unlocked together.")]
-        [SerializeField] private string punchesTitle = "NEW PUNCHES!";
         [TextArea(2, 6)]
         [SerializeField] private string jabText = "JAB\n\nPunch straight, fast.";
         [TextArea(2, 6)]
@@ -60,14 +61,11 @@ namespace Game.Leveling
         [SerializeField] private string swingUppercutText = "SWING + UPPERCUT\n\nSweep sideways or drive up, fast.";
         [TextArea(2, 6)]
         [SerializeField] private string tripleText = "DOUBLE PUNCH\n\nEvery flying punch throws 2.";
-        [Tooltip("The title and text for Swollen Hand (a red-hot hand's fist swells bigger).")]
-        [SerializeField] private string swollenTitle = "NEW POWER!";
+        [Tooltip("Swollen Hand (a red-hot hand's fist swells bigger). Of all these words only the first line, the name, is shown.")]
         [TextArea(2, 6)]
         [SerializeField] private string swollenText = "SWOLLEN HAND\n\nRed-hot fists swell bigger.";
 
         [Header("New powers (Throw Power and Weapon Efficiency unlock them; shown once the Level Up menu is closed)")]
-        [Tooltip("The title of every new power (user, 2026-11-12: very few words).")]
-        [SerializeField] private string powerTitle = "NEW POWER!";
         [Tooltip("Explosive Objects level 1 (Throw Power 1, or Throwing gloves).")]
         [TextArea(2, 6)]
         [SerializeField] private string explosive1Text = "EXPLOSIVE THROWS\n\nThrow things hard: BOOM!";
@@ -89,10 +87,10 @@ namespace Game.Leveling
         [TextArea(2, 6)]
         [SerializeField] private string weaponMasterText = "WEAPON MASTER\n\nEvery weapon hit explodes.";
 
-        [Header("Unlock cards (the punches' and powers' notices; user, 2026-11-12)")]
-        [Tooltip("An unlock card nobody hits fades away after this many seconds (it never stops the game).")]
+        [Header("Unlock cards (the punches' and powers' names; user, 2026-11-12)")]
+        [Tooltip("A new punch's or power's name fades away after this many seconds, unless it's hit first.")]
         [Min(1f)]
-        [SerializeField] private float cardSeconds = 7f;
+        [SerializeField] private float nameSeconds = 3f;
         [Tooltip("How far ahead of the eyes it flies out to, in metres.")]
         [Min(0.5f)]
         [SerializeField] private float cardDistance = 1.25f;
@@ -204,9 +202,18 @@ namespace Game.Leveling
             LevelUpMenu.Opened += Close;
             // The menu open: the cards in front go (they'd stand between the player and the menu).
             LevelUpMenu.Opened += UnlockCard.FadeAll;
+            LevelUpMenu.Opened += OnMenuOpened;
         }
 
         private void OnPunchUnlocked(string punch) => punches.Add(punch);
+
+        // What the player knows already, for good (the save's Unlocks).
+        private const string KnowsMenu = "Knows_Level_Up", ToldBonus = "Told_Bonus_Stats", ToldPower = "Told_Power_";
+
+        private static void OnMenuOpened()
+        {
+            if (Unlocks.IsLoaded && !Unlocks.Has(KnowsMenu)) Unlocks.Add(KnowsMenu);
+        }
 
         private void OnDisable()
         {
@@ -216,6 +223,7 @@ namespace Game.Leveling
             PlayerLevel.PunchUnlocked -= OnPunchUnlocked;
             LevelUpMenu.Opened -= Close;
             LevelUpMenu.Opened -= UnlockCard.FadeAll;
+            LevelUpMenu.Opened -= OnMenuOpened;
             // Never leave the game paused (e.g. the scene closing while a notice is up).
             Unpause();
             pendingLevel = -1;
@@ -230,6 +238,7 @@ namespace Game.Leveling
             else if (System.Array.IndexOf(teachLevels, level) >= 0) kind = Kind.Teach;
             else if (System.Array.IndexOf(remindLevels, level) >= 0) kind = Kind.Remind;
             else return;
+            if (Unlocks.Has(kind == Kind.Bonus ? ToldBonus : KnowsMenu)) return;
             // Bonus wins over teaching, teaching over reminding, when several levels come at once.
             if (pendingLevel >= 0 && pendingKind > kind) return;
             pendingLevel = level;
@@ -262,6 +271,7 @@ namespace Game.Leveling
             // Several levels gained at once: the notice names the one the player is at now (the bonus one names the
             // level that unlocked the Bonus Stats).
             if (PlayerLevel.Instance != null && kind != Kind.Bonus) level = Mathf.Max(level, PlayerLevel.Instance.Level);
+            if (kind == Kind.Bonus) Unlocks.Add(ToldBonus);
             string text = kind == Kind.Bonus ? bonusText : kind == Kind.Teach ? teachText : shortText;
             if (levelNoticesFlyOut)
             {
@@ -279,17 +289,15 @@ namespace Game.Leveling
         /// <summary>
         /// Fades in the notice that teaches a punch Fist Size has just unlocked ("Jab", "Swing", "Uppercut" or "Triple").
         /// </summary>
-        public void ShowPunch(string punch)
+        public void ShowPunch(string punch) => UnlockCard.ShowSign(NameIn(PunchText(punch)), nameSeconds, cardDistance);
+
+        private string PunchText(string punch) => punch switch
         {
-            string text = punch switch
-            {
-                "Jab" => jabText,
-                "Swing" => swingText,
-                "Uppercut" => uppercutText,
-                _ => tripleText,
-            };
-            ShowCard(punchTitle, text);
-        }
+            "Jab" => jabText,
+            "Swing" => swingText,
+            "Uppercut" => uppercutText,
+            _ => tripleText,
+        };
 
         /// <summary>A short card like the unlock cards (out in front of the player, no pause, a hit breaks it), gone after
         /// Seconds (1 at least). For other notices, e.g. "BONUS ROUND!" when a bonus round starts (user pick A1, 2026-12-15).
@@ -299,10 +307,19 @@ namespace Game.Leveling
             UnlockCard.Show(panel, title, body, continueText, heading, message, Mathf.Max(1f, seconds), cardDistance, cardScale);
         }
 
-        // An unlock card (user, 2026-11-12): out in front of the player, no pause, broken by a hit, gone after Card Seconds.
-        private void ShowCard(string heading, string message)
+        // The name alone, in the words' first line ("EXPLOSIVE THROWS\n\nThrow things hard: BOOM!" is Explosive Throws).
+        private static string NameIn(string words)
         {
-            UnlockCard.Show(panel, title, body, continueText, heading, message, cardSeconds, cardDistance, cardScale);
+            int end = words.IndexOf('\n');
+            string name = (end < 0 ? words : words.Substring(0, end)).Trim();
+            return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.ToLowerInvariant());
+        }
+
+        private void ShowName(string id, string words)
+        {
+            if (Unlocks.Has(ToldPower + id)) return;
+            Unlocks.Add(ToldPower + id);
+            UnlockCard.ShowSign(NameIn(words), nameSeconds, cardDistance);
             nextCardAt = Time.time + cardEvery;
         }
 
@@ -314,14 +331,11 @@ namespace Game.Leveling
             punches.RemoveAt(0);
             if (Higher(punch)) return;
             string power = PowerText(punch);
-            if (power != null)
-                ShowCard(powerTitle, power);
-            else if (punch == "Swollen")
-                ShowCard(swollenTitle, swollenText);
+            if (power != null) ShowName(punch, power);
+            else if (punch == "Swollen") ShowName(punch, swollenText);
             else if ((punch == "Swing" && punches.Remove("Uppercut")) || (punch == "Uppercut" && punches.Remove("Swing")))
-                ShowCard(punchesTitle, swingUppercutText);
-            else
-                ShowPunch(punch);
+                ShowName("Swing", swingUppercutText);
+            else ShowName(punch, PunchText(punch));
         }
 
         // A power's text (null for a punch).

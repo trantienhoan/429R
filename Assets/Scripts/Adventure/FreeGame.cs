@@ -28,6 +28,9 @@ namespace Game.Adventure
         public virtual int Score => 0;
         /// <summary>This try's score counts for the best (and a medal).</summary>
         public virtual bool Scored => true;
+        /// <summary>Its round really ran to its own end, won or lost (Dreamland's three gates go by this): never one that was left
+        /// or stopped early, that couldn't start, or that a test bent.</summary>
+        public virtual bool PlayedOut => false;
         /// <summary>What it says on the results, one or two lines.</summary>
         public virtual string Line => "";
         /// <summary>Bests are kept apart by this: the game, its difficulty and its help.</summary>
@@ -36,6 +39,8 @@ namespace Game.Adventure
         public virtual float ResultsAfter => 1f;
         /// <summary>One more button on the results ("OTHER LEVEL"), or null.</summary>
         public virtual string Extra => null;
+        /// <summary>The small line under AGAIN; null = the game's own time.</summary>
+        public virtual string AgainLine => null;
         /// <summary>That button: what it changes for the next try.</summary>
         public virtual void OnExtra() { }
         /// <summary>AGAIN was pressed: what the next try keeps.</summary>

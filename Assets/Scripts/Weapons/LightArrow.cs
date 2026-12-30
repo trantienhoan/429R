@@ -11,7 +11,8 @@ namespace Game.Weapons
     /// bursts into sparks on the first thing it hits. It hurts what it hits like any thrown weapon (its Weapon Power
     /// times how fast it was going), so a fully drawn shot hits hardest: enemies take damage and get knocked back,
     /// pumpkins and furniture break by their own FSMs, and the hand holding the bow buzzes when it hurts something. It
-    /// never hits the bow or the player. Arrows are kept and used again (there are endless arrows), and one that hits
+    /// never hits the bow or the player. Its tip leaves about 0.9 m ahead of the string: what stands nearer than that is hit
+    /// too (2026-12-29; Sweeps). Arrows are kept and used again (there are endless arrows), and one that hits
     /// nothing goes out after Life Seconds.
     /// Tools > 429 Game > Weapons > Build Magic Bow makes the prefab (Light_Arrow).
     /// </summary>
@@ -46,10 +47,15 @@ namespace Game.Weapons
 
         private static readonly Dictionary<LightArrow, Queue<LightArrow>> pools = new();
         private static readonly Collider[] nearby = new Collider[64];
+        private static readonly RaycastHit[] ahead = new RaycastHit[32];
+        // It starts this far before the thing that stands in its way, so it meets it in its first moment of flight.
+        private const float BeforeIt = 0.03f;
 
         private LightArrow prefab;
         private Rigidbody body3d;
         private Collider[] colliders;
+        // The ball it hits with, far out ahead of its own place (the tail).
+        private SphereCollider tip;
         private MagicBow ignoredBow;
         private readonly HashSet<Collider> ignored = new();
         private float goneAt;
@@ -57,6 +63,9 @@ namespace Game.Weapons
         // It hit something this physics step: it stops at the next one (stopping it inside the hit could keep the
         // thing it hit from hearing about the hit).
         private bool stopPending;
+        // Something stood nearer than it is long as it was let go; physics steps till it's shown if it still flies then.
+        private bool near;
+        private int unseen;
         // The Fairy charge's looks: the arrow's colours (gold, turned green), the fingertip light at its tip.
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private WeaponPower weapon;
@@ -79,10 +88,14 @@ namespace Game.Weapons
         {
             pools.Clear();
             Flying.Clear();
+            NearHits = 0;
         }
 
         /// <summary>The arrows flying now (the Shooting Slimes look whether one goes into an open mouth).</summary>
         public static readonly List<LightArrow> Flying = new();
+
+        /// <summary>For the checks: shots that met something nearer than the arrow is long.</summary>
+        public static int NearHits { get; private set; }
 
         /// <summary>Raised when one hits something: the arrow, where.</summary>
         public static event System.Action<LightArrow, Vector3> HitAt;
@@ -125,7 +138,7 @@ namespace Game.Weapons
                 arrow.prefab = prefab;
             }
             arrow.Launch(from, direction, speed, bow, hand, charge, damageTimes);
-            arrow.Was = from;
+            arrow.Was = arrow.transform.position;
             Flying.Add(arrow);
             Game.Bonus.StageLog.Count("arrows");
             return arrow;
@@ -135,6 +148,7 @@ namespace Game.Weapons
         {
             body3d = GetComponent<Rigidbody>();
             colliders = GetComponentsInChildren<Collider>(true);
+            tip = GetComponentInChildren<SphereCollider>(true);
             weapon = GetComponent<WeaponPower>();
             looks = GetComponentsInChildren<Renderer>(true);
             block = new MaterialPropertyBlock();
@@ -167,17 +181,28 @@ namespace Game.Weapons
             var rotation = Quaternion.LookRotation(direction);
             transform.SetPositionAndRotation(from, rotation);
             gameObject.SetActive(true);
+            foreach (var c in colliders) c.enabled = true;
+            float back = 0f;
+            near = (bow == null || bow.NearHits) && InTheWay(from, rotation, out back);
+            if (near)
+            {
+                NearHits++;
+                from -= direction * back;
+                transform.position = from;
+            }
+            unseen = near ? 3 : 0;
             body3d.isKinematic = false;
             body3d.position = from;
             body3d.rotation = rotation;
             body3d.linearVelocity = direction * speed;
             body3d.angularVelocity = Vector3.zero;
-            foreach (var c in colliders) c.enabled = true;
-            if (body != null) body.SetActive(true);
+            // (Started further back it would be seen in the player's face for a frame: there it shows only its hit.)
+            if (body != null) body.SetActive(!near);
+            if (near && fairyLight != null) fairyLight.SetActive(false);
             if (trail != null)
             {
                 trail.Clear();
-                trail.emitting = true;
+                trail.emitting = !near;
             }
             if (sparkles != null)
             {
@@ -187,6 +212,35 @@ namespace Game.Weapons
             flying = true;
             stopPending = false;
             goneAt = Time.time + lifeSeconds;
+        }
+
+        // What it hits with is out at its tip: everything between the string and there it would start behind. The way there, looked
+        // over as it's let go: the nearest thing that would stop it. It then starts so far back that its tip is just before that,
+        // and flies: the hit is an ordinary one, once.
+        private bool InTheWay(Vector3 from, Quaternion rotation, out float back)
+        {
+            back = 0f;
+            if (tip == null) return false;
+            var forward = rotation * Vector3.forward;
+            var scale = transform.lossyScale;
+            float far = tip.center.z * scale.z, radius = tip.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+            if (far <= 0.05f) return false;
+            int mask = 0, layer = tip.gameObject.layer;
+            for (int i = 0; i < 32; i++) if (!Physics.GetIgnoreLayerCollision(layer, i)) mask |= 1 << i;
+            int count = Physics.SphereCastNonAlloc(from, radius, forward, ahead, far, mask, QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                var other = ahead[i].collider;
+                if (ahead[i].distance >= nearest || other == null || other.transform.IsChildOf(transform) || ignored.Contains(other) || Physics.GetIgnoreCollision(tip, other)) continue;
+                // It's at the string already. Behind it (a wall the player leans against): the arrow only comes out of it.
+                if (ahead[i].distance <= 0f && (!Physics.ComputePenetration(tip, from - forward * far, rotation, other, other.transform.position, other.transform.rotation, out var way, out _) ||
+                                                Vector3.Dot(way, forward) > -0.2f)) continue;
+                nearest = ahead[i].distance;
+            }
+            if (nearest > far) return false;
+            back = far - Mathf.Max(0f, nearest - BeforeIt);
+            return true;
         }
 
         // A charged arrow: green (white-hot shimmer when full) with the fingertip light riding its tip; a plain one: gold.
@@ -258,6 +312,13 @@ namespace Game.Weapons
         {
             if (stopPending) Stop();
             if (!flying) return;
+            // (What stood right in front went away in that very moment: it flies on, to be seen.)
+            if (unseen > 0 && --unseen == 0)
+            {
+                if (body != null) body.SetActive(true);
+                if (fairyLight != null) fairyLight.SetActive(Charge > 0f);
+                if (trail != null) trail.emitting = true;
+            }
             var velocity = body3d.linearVelocity;
             // A charged arrow flies straighter (fully charged: dead straight).
             float pull = gravity * (1f - Charge);

@@ -172,40 +172,46 @@ namespace Game.EditorTools
             report.Add("room " + MidnightId + ".");
         }
 
-        // Midnight Reading: a row of bookshelves with a lane behind it, the bed out in the room with a tall shelf at its side,
-        // a nook behind another shelf. The desk and the chest stay at their walls, both doors and the middle are free. (The Bedroom is 7.4 m each way; the hat
-        // table and the player's spot are at x -0.1, z -1.7 and -0.9.)
+        // Midnight Reading: the bed, the reading stool and a low chest make a triangle in the room; every tall shelf is at a wall
+        // (one beside the bed, two along the left wall, clear of the doors; owner, 2026-12-29: no shelf in the middle), a few crates
+        // at the walls. The desk stays, both doors and the middle are free. (The Bedroom is 7.4 m each way; the hat table and the
+        // player's spot are at x -0.1, z -1.7 and -0.9.)
         private static HuntSettings.Layout Midnight(List<string> report)
         {
             HuntSettings.Move To(string point, int which, float x, float y, float z, float turn) =>
                 new() { point = point, which = which, at = new Vector3(x, y, z), turn = turn };
             HuntSettings.Point No(string name, int which = 0) => new() { name = name, which = which };
+            HuntSettings.Extra Put(GameObject prefab, float x, float y, float z, float turn = 0f) => new() { prefab = prefab, at = new Vector3(x, y, z), turn = turn };
+            var bookShelf = Find("Assets/Prefabs/Lair", "Lair_Book_Shelf", report);
+            var shelf = Find("Assets/Prefabs/Lair", "Lair_Bedroom_Shelf_03", report);
+            var crate = Find("Assets/Prefabs/BedRoom", "Wood_Box", report);
             var layout = new HuntSettings.Layout
             {
                 variant = MidnightId,
                 moves = new[]
                 {
-                    To("Bedroom_Shelf_Pos ", 0, -1.55f, 0f, 0.95f, 0f), To("Lair_Glow_Jar_Pos", 0, -1.51f, 2.28f, 1.22f, 20f),
-                    To("Bedroom_Bed_Pos", 0, 1.75f, -0.02f, 1.5f, 0f), To("Bedroom_Bed_Stool_Pos", 0, 2.75f, 0f, 3.35f, 0f),
-                    To("FlipflopL_Pos", 0, 1.5f, -0.02f, 0.36f, 0f), To("FlipflopR_Pos", 0, 1.8f, -0.02f, 0.38f, 12f),
-                    To("Bedroom_Shelf_03_Pos", 0, 0.72f, 0f, 1.9f, 180f), To("Lair_Glow_Jar_Pos", 1, 0.71f, 1.8f, 2.32f, 60f),
-                    // (A hand off the wall: a wall piece rising through its corner threw it over.)
-                    To("Bedroom_Coffer_Pos", 0, -3.34f, 0f, -0.14f, 0f),
-                    To("Bedroom_Candy_Basket_Pos (3)", 0, -3.32f, 0f, -1.9f, 90f), To("Lair_Jar_Huddle_Pos", 0, -3.4f, 0f, -1.05f, 90f),
+                    To("Bedroom_Shelf_Pos ", 0, -3.35f, 0f, 0.9f, 0f), To("Bedroom_Bed_Stool_Pos", 0, 1.55f, 0f, 0.25f, 0f),
+                    To("Bedroom_Coffer_Pos", 0, -0.05f, 0f, 1.75f, 90f), To("Bedroom_Candy_Basket_Pos (3)", 0, -3.32f, 0f, -1.9f, 90f),
+                    To("Lair_Jar_Huddle_Pos", 0, -2.2f, 0f, 3.3f, 90f), To("Lair_Glow_Jar_Pos", 0, -3.31f, 2.28f, 1.17f, 20f),
+                    To("FlipflopL_Pos", 0, 1.95f, -0.02f, 1.5f, 0f), To("FlipflopR_Pos", 0, 2.25f, -0.02f, 1.52f, 12f),
                 },
                 leaveOut = new[]
                 {
-                    No("Box_5_Pos (2)"), No("Box_4_Pos (2)"), No("Box_3_Pos (4)"), No("Box_2_Pos (4)"), No("Box_1_Pos (4)"),
-                    No("Box_1_Pos (5)"), No("Box_1_Pos (6)"), No("Bedroom_Work_Table_Chair_Pos", 1),
+                    No("Box_5_Pos (2)"), No("Box_4_Pos (2)"), No("Box_3_Pos (4)"), No("Box_2_Pos (4)"), No("Box_1_Pos (4)"), No("Box_1_Pos (5)"), No("Box_1_Pos (6)"),
+                    No("Bedroom_Work_Table_Chair_Pos", 1),
                 },
                 extras = new[]
                 {
-                    new HuntSettings.Extra { prefab = Find("Assets/Prefabs/Lair", "Lair_Book_Shelf", report), at = new Vector3(-1.55f, 0f, -0.45f), turn = 0f },
-                    new HuntSettings.Extra { prefab = Find("Assets/Prefabs/Lair", "Lair_Bedroom_Shelf_03", report), at = new Vector3(2.2f, 0f, -1.15f), turn = 180f },
+                    Put(bookShelf, -3.31f, 0f, -0.55f, 180f), Put(shelf, 0.6f, 0f, 3.36f, 90f), Put(crate, -3.45f, 0f, 2.2f), Put(crate, -3.45f, 0.345f, 2.2f),
+                    Put(crate, -3.04f, 0f, 2.2f), Put(crate, -3.04f, 0.345f, 2.2f), Put(crate, -2.63f, 0f, 2.2f), Put(crate, -2.63f, 0.345f, 2.2f),
+                    Put(crate, 1.9f, 0f, -2.5f), Put(crate, 1.9f, 0.345f, -2.5f), Put(crate, 2.31f, 0f, -2.5f), Put(crate, 2.31f, 0.345f, -2.5f),
+                    Put(crate, 2.75f, 0f, -0.6f), Put(crate, 2.75f, 0.345f, -0.6f), Put(crate, 2.75f, 0f, -1.01f), Put(crate, 2.75f, 0.345f, -1.01f),
+                    Put(crate, -2.1f, 0f, -2.9f), Put(crate, -2.1f, 0.345f, -2.9f), Put(crate, -2.1f, 0f, -3.31f), Put(crate, -2.1f, 0.345f, -3.31f),
                 },
                 hides = new[]
                 {
-                    new Vector3(-2.4f, 0f, 0.95f), new Vector3(-2.4f, 0f, -0.55f), new Vector3(0.72f, 0f, 2.95f), new Vector3(1.95f, 0f, 2.95f), new Vector3(2.98f, 0f, -1.15f),
+                    new Vector3(-0.05f, 0f, 2.35f), new Vector3(3.3f, 0f, -0.8f), new Vector3(-2.75f, 0f, 2.8f), new Vector3(2.5f, 0f, -3.1f),
+                    new Vector3(1.43f, 0f, 3.3f), new Vector3(-2.6f, 0f, -3.2f), new Vector3(0f, 0f, 1.1f),
                 },
             };
             report.Add("Midnight Reading's furniture.");

@@ -21,6 +21,8 @@ namespace Game.Adventure
             public int worth;
             // The fist that did it (null: a weapon, a throw, a blast).
             public Fist fist;
+            // What was thrown or swung at it (null: a fist, a blast).
+            public GameObject thing;
             public Vector3 way;
         }
 
@@ -94,7 +96,7 @@ namespace Game.Adventure
             if (c.rigidbody == null || Fist.IsFistBall(c.rigidbody) || Fist.IsFlyingFist(c.rigidbody)) return;
             float speed = c.relativeVelocity.magnitude;
             if (speed < LeastWeapon || !HeldThings.ByPlayer(c)) return;
-            Tell(new Hit { at = c.contactCount > 0 ? c.GetContact(0).point : Middle, speed = speed, worth = 2, way = -c.relativeVelocity });
+            Tell(new Hit { at = c.contactCount > 0 ? c.GetContact(0).point : Middle, speed = speed, worth = 2, thing = c.rigidbody.gameObject, way = -c.relativeVelocity });
         }
 
         private void OnBlast(Vector3 at, float radius, bool byPlayer)

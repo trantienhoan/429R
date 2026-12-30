@@ -70,11 +70,13 @@ namespace Game.Adventure
         private Color fogColourWas, ambientWas;
         private UnityEngine.Rendering.AmbientMode modeWas;
 
-        private static readonly Vector3 ArchAt = new(1.35f, 0f, 6.4f);
+        private bool open;
+        private Vector3 ArchAt => open ? new Vector3(0f, 0f, 8.3f) : new Vector3(1.35f, 0f, 6.4f);
 
         // ------------------------------------------------------------------------------------------------ building it
 
-        public static WinterField Make(Transform place, WinterRangeSettings set, Transform head)
+        /// <summary>Open: nothing stands between the player and the middle, and the arch is further back (five in a row).</summary>
+        public static WinterField Make(Transform place, WinterRangeSettings set, Transform head, bool open = false)
         {
             var go = new GameObject("Slime Field");
             go.transform.SetParent(place, false);
@@ -82,6 +84,7 @@ namespace Game.Adventure
             field.Set = set;
             field.Dress = set.Now;
             field.Head = head;
+            field.open = open;
             // (Ready before the view comes back: made at the first break, the puffs cost a 25 ms frame.)
             EffectPool.Warm(set.puff, 5);
             EffectPool.Warm(set.popEffect, 3);
@@ -105,21 +108,7 @@ namespace Game.Adventure
             }
             foreach (var c in Set.chunks) if (c != null && c.material != null && c.meshes.Length > 0 && !debris.ContainsKey(c.stuff)) debris[c.stuff] = Shards(c);
 
-            // The two piles, one behind the other with a gap between them a slime can cut through.
-            var piles = Body("Boxes");
-            Pile(piles, new Vector3(-2.65f, 0f, 3.4f), 3, 2);
-            Pile(piles, new Vector3(-1.75f, 0f, 4.95f), 2, 1);
-            // The low wall: four sections, each of two blocks, a post at each end.
-            var wall = Body("Wall");
-            for (int i = 0; i < 4; i++)
-            {
-                float x = 1.72f + i * 0.5f;
-                var low = Piece(wall, "Block", Dress.block, new Vector3(x, 0f, 4f), new Vector3(0.48f, 0.36f, 0.42f), 4f * (i % 2 * 2 - 1), Dress.blockStuff, 1, true);
-                var high = Piece(wall, "Block", Dress.block, new Vector3(x + 0.02f, 0.36f, 4f), new Vector3(0.44f, 0.32f, 0.38f), -6f * (i % 2 * 2 - 1), Dress.blockStuff, 1, true);
-                low.above.Add(high);
-            }
-            Piece(wall, "Post", Dress.post, new Vector3(1.32f, 0f, 3.95f), new Vector3(0.2f, 1.15f, 0.2f), 200f, Dress.postStuff, 1, true);
-            Piece(wall, "Post", Dress.post, new Vector3(3.62f, 0f, 3.95f), new Vector3(0.2f, 1.15f, 0.2f), 160f, Dress.postStuff, 1, true);
+            if (!open) Cover();
             // The arch: two sections a side, the beam across them, the bell in the middle.
             var arch = Body("Arch");
             var bell = Piece(arch, "Bell", Dress.bell, ArchAt + Vector3.up * 1.5f, new Vector3(0.36f, 0.36f, 0.36f), 0f, WinterRangeSettings.Stuff.Gold, 3, false);
@@ -170,6 +159,25 @@ namespace Game.Adventure
             ball.gameObject.SetActive(false);
             if (Set.sky != null) Instantiate(Set.sky, transform);
             Physics.SyncTransforms();
+        }
+
+        private void Cover()
+        {
+            // The two piles, one behind the other with a gap between them a slime can cut through.
+            var piles = Body("Boxes");
+            Pile(piles, new Vector3(-2.65f, 0f, 3.4f), 3, 2);
+            Pile(piles, new Vector3(-1.75f, 0f, 4.95f), 2, 1);
+            // The low wall: four sections, each of two blocks, a post at each end.
+            var wall = Body("Wall");
+            for (int i = 0; i < 4; i++)
+            {
+                float x = 1.72f + i * 0.5f;
+                var low = Piece(wall, "Block", Dress.block, new Vector3(x, 0f, 4f), new Vector3(0.48f, 0.36f, 0.42f), 4f * (i % 2 * 2 - 1), Dress.blockStuff, 1, true);
+                var high = Piece(wall, "Block", Dress.block, new Vector3(x + 0.02f, 0.36f, 4f), new Vector3(0.44f, 0.32f, 0.38f), -6f * (i % 2 * 2 - 1), Dress.blockStuff, 1, true);
+                low.above.Add(high);
+            }
+            Piece(wall, "Post", Dress.post, new Vector3(1.32f, 0f, 3.95f), new Vector3(0.2f, 1.15f, 0.2f), 200f, Dress.postStuff, 1, true);
+            Piece(wall, "Post", Dress.post, new Vector3(3.62f, 0f, 3.95f), new Vector3(0.2f, 1.15f, 0.2f), 160f, Dress.postStuff, 1, true);
         }
 
         // One still body for all the boxes under it.
@@ -345,6 +353,9 @@ namespace Game.Adventure
                 system.Emit(emit, 1);
             }
         }
+
+        /// <summary>A few splinters fly off here (a hammer that's spent).</summary>
+        public void Splinter(WinterRangeSettings.Stuff stuff, Vector3 at, Vector3 way, float share) => Burst(stuff, new Bounds(at, Vector3.one * 0.18f), way, share);
 
         /// <summary>Something that isn't a piece of the field goes to pieces like one (a slime's present).</summary>
         public void Crumble(WinterRangeSettings.Stuff stuff, Bounds box)

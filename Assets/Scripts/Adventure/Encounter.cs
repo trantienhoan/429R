@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Game.Bonus;
+using Game.Saving;
 using UnityEngine;
 using UnityEngine.AI;
 using Object = UnityEngine.Object;
@@ -55,7 +56,7 @@ namespace Game.Adventure
             if (Current != null) Current.Clear(false);
             Type type = variant.kind switch
             {
-                AdventureSettings.EncounterKind.BoxMountain => typeof(BoxMountain),
+                AdventureSettings.EncounterKind.BoxMountain => WideRooms.PilesOn ? typeof(BoxHunt) : typeof(BoxMountain),
                 AdventureSettings.EncounterKind.Barrels => typeof(PopUpBarrels),
                 AdventureSettings.EncounterKind.Pillows => typeof(PillowFight),
                 AdventureSettings.EncounterKind.Imposter => typeof(TheImposter),
@@ -64,7 +65,7 @@ namespace Game.Adventure
                 AdventureSettings.EncounterKind.Uncover => typeof(UnderTheCrates),
                 AdventureSettings.EncounterKind.Cover => typeof(TakeCover),
                 AdventureSettings.EncounterKind.Return => HuntSettings.WarOn ? typeof(SnowballWar) : typeof(ReturnToSender),
-                AdventureSettings.EncounterKind.Bridge => typeof(BuildItBack),
+                AdventureSettings.EncounterKind.Bridge => WideRooms.BridgeOn ? typeof(LongBridge) : typeof(BuildItBack),
                 AdventureSettings.EncounterKind.Hunt => typeof(HideAndSeek),
                 _ => null,
             };
@@ -93,17 +94,30 @@ namespace Game.Adventure
         {
             // (The furniture comes in over a third of a second, then lands.)
             yield return new WaitForSeconds(Set.settleSeconds);
-            Say(Variant.title, Variant.goal);
+            // (No card with its name: the hat that was just taken said it. Owner, 2026-12-29: respect the player.)
+            StartCoroutine(TellIfStuck());
             yield return Play();
             if (GaveUp) yield break;
             Won = true;
             // (One he was in from the start may be broken by now: never a second pumpkin.)
             if (!pumpkinMade) MakePumpkin(OutAt());
-            if (Pumpkin != null && OutWords != null) Say(OutWords[0], OutWords[1]);
         }
 
-        /// <summary>What the card says once he is out (null: nothing).</summary>
-        protected virtual string[] OutWords => new[] { "THERE HE IS!", "He is dizzy. Break him." };
+        // A room that asks for something its look doesn't show (colours, a bridge, a shield) tells it once on a save, and
+        // only to a player who got nowhere with it. The hunts and the heads never do.
+        private IEnumerator TellIfStuck()
+        {
+            string told = "Told_Room_" + Variant.id;
+            if (string.IsNullOrEmpty(Variant.goal) || !Asks(Variant.kind) || Unlocks.Has(told)) yield break;
+            yield return new WaitForSeconds(Set.tellAfter);
+            if (Done > 0 || Won || GaveUp || Over) yield break;
+            Unlocks.Add(told);
+            Game.Leveling.UnlockCard.ShowSign(Variant.goal, 5f);
+        }
+
+        private static bool Asks(AdventureSettings.EncounterKind kind) => kind is AdventureSettings.EncounterKind.Pillows
+            or AdventureSettings.EncounterKind.Fortress or AdventureSettings.EncounterKind.Paint or AdventureSettings.EncounterKind.Uncover
+            or AdventureSettings.EncounterKind.Cover or AdventureSettings.EncounterKind.Bridge or AdventureSettings.EncounterKind.Return;
 
         /// <summary>The encounter itself; done when its goal is met.</summary>
         protected abstract IEnumerator Play();
@@ -128,7 +142,6 @@ namespace Game.Adventure
             Debug.LogWarning($"[Adventure] {Variant.id}: {why}. The pumpkin comes out by itself.");
             StepAside();
             if (!pumpkinMade) MakePumpkin(OutAt());
-            Say("HE CAME OUT!", "Break him.");
         }
 
         /// <summary>The rest of its goal is met, and only the pumpkin itself is left: broken, it's won.</summary>
@@ -185,12 +198,6 @@ namespace Game.Adventure
 
         protected float Dice(float from, float to) => from + (float)dice.NextDouble() * (to - from);
         protected int Dice(int count) => dice.Next(count);
-
-        public static void Say(string title, string line, float seconds = 2.4f)
-        {
-            var notice = FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
-            if (notice != null) notice.ShowTitleCard(Game.Themes.ThemeWords.Text(title), Game.Themes.ThemeWords.Text(line), seconds);
-        }
 
         protected void Puff(Vector3 at, float size)
         {

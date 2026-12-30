@@ -126,7 +126,7 @@ namespace Game.Adventure
             // off until the room is done.
             StaggeredSpawn.Skip = LeavesOut;
             LayOut(HuntSettings.I != null ? HuntSettings.I.LayoutOf(Now.id) : null);
-            hidden.Clear();
+            SwitchBack();
             foreach (Transform t in holder)
                 if (t.gameObject.activeSelf && LeavesOut(t.gameObject))
                 {
@@ -170,7 +170,8 @@ namespace Game.Adventure
             }
             var parent = Game.Gates.GateExit.Global("CurrentlySpawnedStuffs");
             foreach (var e in layout.extras)
-                if (e.prefab != null) Instantiate(e.prefab, e.at, Quaternion.Euler(0f, e.turn, 0f), parent != null ? parent.transform : null);
+                if (e.prefab != null && !(e.optional && Physics.CheckSphere(e.at + Vector3.up * 0.32f, 0.22f, Physics.AllLayers, QueryTriggerInteraction.Ignore)))
+                    Instantiate(e.prefab, e.at, Quaternion.Euler(e.lies ? 90f : 0f, e.turn, 0f), parent != null ? parent.transform : null);
         }
 
         private void PutBackPoints()
@@ -184,14 +185,25 @@ namespace Game.Adventure
             moved.Clear();
         }
 
-        /// <summary>The room's pumpkin broke (its state ends): the encounter pays and steps aside, the set is whole again.</summary>
+        /// <summary>The room's pumpkin broke (its state ends): the encounter pays and steps aside.</summary>
         public void PumpkinBroke(bool broken)
         {
             StaggeredSpawn.Skip = null;
             PutBackPoints();
+            if (Encounter.Current != null) Encounter.Current.StageOver(broken);
+        }
+
+        // The points the room left out are on again once its set is off, not before: switched on under a set that is on they
+        // make their furniture on the spot, and four shelves with their boxes came up in the middle of the fight (2026-12-29).
+        private void Update()
+        {
+            if (hidden.Count > 0 && (holder == null || !holder.gameObject.activeInHierarchy)) SwitchBack();
+        }
+
+        private void SwitchBack()
+        {
             foreach (var go in hidden) if (go != null) go.SetActive(true);
             hidden.Clear();
-            if (Encounter.Current != null) Encounter.Current.StageOver(broken);
         }
 
         /// <summary>The room is cleared: what an encounter left goes with it.</summary>
@@ -241,7 +253,6 @@ namespace Game.Adventure
             giantOut = true;
             giantAt = Time.time;
             bug.MakeGiant(set.giantSize, set.giantHealth);
-            Encounter.Say("THE GIANT!", "Only one. A big one.");
         }
 
         private void OnDied(EnemyHitDamage enemy)
@@ -262,8 +273,8 @@ namespace Game.Adventure
 
     /// <summary>
     /// Two hats, two rooms (docs/429-Adventure-and-Gates.md P2): the hat table comes up as ever, with two hats on it, and over
-    /// each stands what's under it: a picture, its name, what you do, what it pays and what's the catch. Lifting a hat is the
-    /// choice, as it always was; no other menu asks again. What's offered and what was taken is in the save.
+    /// each stands what's under it: a picture, its name and what it pays, no more (owner, 2026-12-29: leave the player
+    /// something to find out). Lifting a hat is the choice, as it always was; no other menu asks again. What's offered and what was taken is in the save.
     /// </summary>
     public class HatOffer : MonoBehaviour
     {
@@ -390,9 +401,6 @@ namespace Game.Adventure
             }
         }
 
-        // The catch: on a protection room in its changed form, what's different (and it's told before the hat comes off).
-        private static string Catch(AdventureSettings.Variant v) => v.defence.Length > 0 && GreenChallenge.Defends(v) ? v.defence : v.risk;
-
         private void TrialSound(Hat h) => Game.Bonus.TrialSound.Play(set.boards.openSound, h.at.position, set.boards.volume);
 
         private void Card(Hat h)
@@ -407,7 +415,7 @@ namespace Game.Adventure
             var (wraps, candies) = RoomReward.Left(v);
             float sweet = candies > 0 ? 26f : 0f;
             const float w = 300f;
-            float high = 262f + sweet;
+            float high = 190f + sweet;
             var look = set.boards;
             var card = WorldUI.CreatePanel("Hat Card " + v.id, w, high, look.scale, look.back);
             card.SetParent(transform, false);
@@ -421,10 +429,8 @@ namespace Game.Adventure
                 t.fontSizeMax = size;
             }
             Text(v.title, 104f, 38f, 30f, Color.white, true);
-            Text(v.line, 142f, 44f, 20f, new Color(0.88f, 0.92f, 1f), false);
-            Text(RoomReward.WrapsLine(wraps), 188f, 30f, 22f, look.lit, true);
-            Text(RoomReward.CandiesLine(candies), 216f, 26f, 18f, look.lit, false);
-            Text(Catch(v), 220f + sweet, 34f, 18f, new Color(1f, 0.55f, 0.45f), false);
+            Text(RoomReward.WrapsLine(wraps), 146f, 30f, 22f, look.lit, true);
+            Text(RoomReward.CandiesLine(candies), 176f, 26f, 18f, look.lit, false);
             if (v.look != null)
             {
                 var holder = new GameObject("Model Holder", typeof(RectTransform));
@@ -459,24 +465,18 @@ namespace Game.Adventure
                 if (other != h && other.at != null && h.at != null) apart = Mathf.Min(apart, Vector3.Distance(other.at.position, h.at.position));
             bool wide = picture != null && apart >= (SignWide + 12f) * look.scale, stacked = picture != null && !wide;
             float width = wide ? SignWide : SignNarrow, left = wide ? SignSide + SignPicture + 8f : SignSide, words = width - left - SignSide + (wide ? 6f : 0f);
-            var align = wide ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.Top;
 
             var name = CloverLook.Text("Name", card, v.title, true, 30f, 17f, CloverLook.Gold, wide ? TextAlignmentOptions.Left : TextAlignmentOptions.Center, false);
-            var line = CloverLook.Text("Line", card, v.line, false, 20f, 15f, CloverLook.Ivory, align);
-            float lineHigh = CloverLook.Tall(line, v.line, 20f, words);
             // (Paid once a run: not promised again after a game over sent the player back here.)
             var (wraps, candies) = RoomReward.Left(v);
-            bool pays = wraps > 0, sweet = candies > 0, risky = !string.IsNullOrEmpty(Catch(v));
-            float all = 36f + lineHigh + (pays ? 38f : 0f) + (sweet ? 28f : 0f) + (risky ? 36f : 0f);
+            bool pays = wraps > 0, sweet = candies > 0;
+            float all = 36f + (pays ? 38f : 0f) + (sweet ? 28f : 0f);
             float high = Mathf.Max(wide ? SignPicture : 0f, all + (stacked ? 100f : 0f)) + 2f * SignSide;
             float top = stacked ? SignSide + 100f : (high - all) * 0.5f;
             card.sizeDelta = new Vector2(width, high);
 
             CloverLook.Place(name, left, top, words, 34f);
             top += 36f;
-            float even = CloverLook.Even(line, v.line, 20f, words);
-            CloverLook.Place(line, wide ? left : left + (words - even) * 0.5f, top, even, lineHigh + 2f);
-            top += lineHigh;
             if (pays)
             {
                 CloverLook.IconRow(card, CloverIcon.Kind.Candy, RoomReward.WrapsLine(wraps), true, 23f, CloverLook.LeafLight, left, top + 9f, words, 28f, !wide);
@@ -489,9 +489,7 @@ namespace Game.Adventure
                     wide ? TextAlignmentOptions.Left : TextAlignmentOptions.Center, false);
                 float under = wide ? 28f * 1.3f + 9f : 0f;
                 CloverLook.Place(eat, left + under, top + 3f, words - under, 25f);
-                top += 28f;
             }
-            if (risky) CloverLook.IconRow(card, CloverIcon.Kind.Warning, Catch(v), false, 20f, CloverLook.Peach, left + (wide ? 4f : 0f), top + 8f, words, 27f, !wide);
 
             if (picture != null)
             {

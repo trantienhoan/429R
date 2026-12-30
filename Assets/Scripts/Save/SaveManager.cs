@@ -61,6 +61,9 @@ namespace Game.Saving
             // This save's own id, for as long as the slot isn't deleted: its Clover Coins are in a file of their own that
             // carries the same id (see Coin Book). Older saves: "", they get one the next time they're played.
             public string slotId = "";
+            // The Knight's armor: how the hunt for its pieces stands (see Knight Armor). The pieces themselves are in Unlocks
+            // ("Armor_Helmet"), the armor left is in the checkpoint. Older saves: version 0, theirs become the slot's own.
+            public Game.Combat.KnightArmor.Saved armor = new();
         }
 
         /// <summary>What the start menu shows about a save slot.</summary>
@@ -665,6 +668,7 @@ namespace Game.Saving
                 puzzlePlays = PicturePuzzle.Plays,
                 run = Game.Adventure.AdventureRun.ToSaveData(),
                 slotId = SlotId,
+                armor = Game.Combat.KnightArmor.ToSaveData(Checkpoints.IsDying),
             };
         }
 
@@ -776,6 +780,8 @@ namespace Game.Saving
             Game.Adventure.AdventureRun.LoadSaveData(data?.run, Checkpoints.Current);
             // Also with no save, so whatever waits for the unlocks knows they're read.
             Unlocks.LoadSaveData(data?.unlocks);
+            // The Knight's armor, now that both its pieces (Unlocks) and what's left of it (the checkpoint) are read.
+            Game.Combat.KnightArmor.Restore(data?.armor);
             PlayerBoosts.LoadSaveData(data != null ? data.healthCapBonus : 0f);
             BonusScores.LoadSaveData(data?.bonusScores);
             WhackScores.LoadSaveData(data?.whackScores);

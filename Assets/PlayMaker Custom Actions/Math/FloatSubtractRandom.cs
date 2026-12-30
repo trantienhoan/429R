@@ -52,12 +52,17 @@ namespace HutongGames.PlayMaker.Actions
                 amount = Game.Adventure.DefenceNow.Survivable(amount, ofLevel);
                 if (wholeNumbers.Value) amount = Game.Adventure.DefenceNow.WholeBlow(amount);
                 amount = UnityEngine.Mathf.Max(amount, 1f);
-                // The guard shield takes the hit first (Guard Shield). A run's Bubble (Adventure's magic candies) takes
-                // whatever got past it, whole: a hit the guard stopped never costs the Bubble. Then the Knight's armor
-                // found this run; health only what they can't (Knight Armor).
-                amount = Game.Combat.GuardShield.Absorb(amount);
-                amount = Game.Adventure.RunPowers.Take(amount);
-                amount = Game.Combat.KnightArmor.Absorb(amount);
+                // Getting up from a revive, or the Fairy is saving them: nothing counts, and nothing of theirs is used up.
+                if (Game.Combat.PlayerRevive.Unhurt) amount = 0f;
+                else
+                {
+                    // The guard shield takes the hit first (Guard Shield). A run's Bubble (Adventure's magic candies) takes
+                    // whatever got past it, whole: a hit the guard stopped never costs the Bubble. Then the Knight's armor
+                    // found this run; health only what they can't (Knight Armor).
+                    amount = Game.Combat.GuardShield.Absorb(amount);
+                    amount = Game.Adventure.RunPowers.Take(amount);
+                    amount = Game.Combat.KnightArmor.Absorb(amount);
+                }
             }
             floatVariable.Value -= amount;
             if (!storeAmount.IsNone) storeAmount.Value = amount;

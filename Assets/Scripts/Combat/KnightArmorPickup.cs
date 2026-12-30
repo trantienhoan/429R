@@ -8,8 +8,9 @@ namespace Game.Combat
     /// A found piece of the Knight's armor (Knight Armor Hider puts it where its hiding place broke): it floats and turns,
     /// glowing, in its green aura. User 2026-11-26: "make the armor act like candies, let's player can grab and eat it":
     /// grab it (its XR Grab Interactable), bring it to your mouth (the Mouth ball under the camera, tag Mouth) and it is
-    /// eaten: put on, its armor and stat for the rest of the run (Knight Armor). Let go, it falls and lies like a candy.
-    /// Gone uneaten (the room cleared away, the purple hole), it hides again in the next room. Touch Tag picks what eats
+    /// eaten: put on, for good since 2026-12-28 (Knight Armor). Let go, it falls and lies like a candy.
+    /// Gone uneaten (the room cleared away, the purple hole), it hides again in the next room. A green crystal (Mend:...)
+    /// is eaten the same way and gives armor back; at full armor it stays. Touch Tag picks what eats
     /// it: Mouth for the armor; Player (the body or hands) for her lost things. Made by Tools > 429 Game > Items > Set Up
     /// Knight Armor Hunt and Knight Armor: Rarer, Grab And Eat.
     /// </summary>
@@ -28,6 +29,9 @@ namespace Game.Combat
         private Vector3 home;
         private bool started;
         private bool taken;
+        // The save slot it came for (Knight Armor's Turn), and where it came from.
+        private int turn;
+        private string place = "";
         // Grabbed once: it no longer floats; let go, it falls.
         private bool loose;
         private XRGrabInteractable grab;
@@ -38,12 +42,18 @@ namespace Game.Combat
         /// <summary>Picked up by a hand now (for tests).</summary>
         public bool IsHeld => grab != null && grab.isSelected;
 
-        public void Set(string id) => pieceId = id;
+        /// <summary>Which piece it is, and where it came from (Knight Armor Hunt's Place Of).</summary>
+        public void Set(string id, string from = "")
+        {
+            pieceId = id;
+            place = from ?? "";
+        }
 
         private void Awake()
         {
             grab = GetComponent<XRGrabInteractable>();
             body = GetComponent<Rigidbody>();
+            turn = KnightArmor.Turn;
         }
 
         private void OnEnable()
@@ -89,7 +99,10 @@ namespace Game.Combat
             if (!taken && other.CompareTag(touchTag)) Take();
         }
 
-        /// <summary>Puts it on (eaten, touched, or a test), with its sound and a puff, and it's gone.</summary>
+        /// <summary>
+        /// Puts it on (eaten, touched, or a test), with its sound and a puff, and it's gone. Not now (the player is down, or
+        /// it's a crystal at full armor): it stays as it is.
+        /// </summary>
         public void Take()
         {
             if (taken) return;
@@ -103,10 +116,19 @@ namespace Game.Combat
                 Destroy(gameObject);
                 return;
             }
-            if (KnightArmor.Equip(pieceId) && settings != null)
+            // (Left over from another save slot: it's nobody's.)
+            bool good = turn == KnightArmor.Turn;
+            bool mends = pieceId.StartsWith(KnightArmorSettings.MendPrefix);
+            var mend = mends && settings != null ? settings.FindMend(pieceId) : null;
+            if (good && (mends ? mend != null && KnightArmor.Repair(mend.armor) : KnightArmor.Equip(pieceId, place)))
             {
                 KnightArmorHider.PlayAt(settings.EquipSound, transform.position, settings.EquipVolume);
                 if (settings.FoundPuff != null) Destroy(Instantiate(settings.FoundPuff, transform.position, Quaternion.identity), 4f);
+            }
+            else if (good && (mends ? mend != null : KnightArmor.IsMissing(pieceId)))
+            {
+                taken = false;
+                return;
             }
             Destroy(gameObject);
         }
@@ -114,7 +136,7 @@ namespace Game.Combat
         private void OnDestroy()
         {
             // Gone uneaten: it hides again (not when the game is closing: the hider may be gone first).
-            if (taken || !started || KnightArmorHider.Instance == null || !gameObject.scene.isLoaded) return;
+            if (taken || !started || turn != KnightArmor.Turn || KnightArmorHider.Instance == null || !gameObject.scene.isLoaded) return;
             KnightArmorHider.Instance.Lost(pieceId);
         }
     }

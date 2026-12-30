@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -56,6 +57,34 @@ namespace Game.Story
             if (current == null) return;
             current.target = 0f;
             current.fadeSeconds = Mathf.Max(0.01f, seconds);
+        }
+
+        /// <summary>It has the light in hand: whoever sets a light of its own now is painted over.</summary>
+        public static bool On => current != null && !current.restored;
+
+        /// <summary>
+        /// A side game takes the light over: what's left of the dark goes in these seconds, also when it was only lighting up.
+        /// True: it was there to stay (Begin it again when the player is back). Wait for Gone before a place sets its light.
+        /// </summary>
+        public static bool StepAside(float seconds)
+        {
+            if (!On) return false;
+            bool stays = current.target > 0f;
+            End(seconds);
+            return stays;
+        }
+
+        /// <summary>Till the light is as it was before it (half a second at most, then at once).</summary>
+        public static IEnumerator Gone()
+        {
+            float till = Time.unscaledTime + 0.5f;
+            while (On && Time.unscaledTime < till) yield return null;
+            if (!On) yield break;
+            var it = current;
+            it.Restore();
+            it.gameObject.SetActive(false);   // (no last LateUpdate: that would dim it again)
+            Destroy(it.gameObject);
+            current = null;
         }
 
         private StoryDarkWalkSettings settings;

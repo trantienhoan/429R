@@ -59,6 +59,13 @@ namespace Game.Combat
         public bool IsReviving { get; private set; }
 
         /// <summary>
+        /// Nothing may hurt or throw the player now: they're getting up (and for the safe seconds after), or the Fairy is
+        /// saving them. For blows that go straight to the health and don't need the switched-off Damage FSM (the giant's
+        /// fists: they used to land right through a revive; found 2026-12-29).
+        /// </summary>
+        public static bool Unhurt => (Instance != null && Instance.IsReviving) || Game.Story.FairyLastChance.IsShowing;
+
+        /// <summary>
         /// The health the next revive gives, as a share of the cap (1 = full), e.g. what the lucky coins won. Set it
         /// before Revive; it goes back to full afterwards.
         /// </summary>
@@ -72,6 +79,19 @@ namespace Game.Combat
         {
             NextHealthShare = healthShare;
             afterCoins = true;
+        }
+
+        // The Fairy got them up (Set Rescue): her share is rounded up, and nothing hurts them for this long once they're up.
+        private float rescueSafe = -1f;
+
+        /// <summary>
+        /// The Fairy's last chance: the next revive is like the one after the lucky coins, with this share of the health
+        /// (rounded up to a whole one), and this many seconds in all before anything can hurt the player once they're up.
+        /// </summary>
+        public void SetRescue(float healthShare, float safe)
+        {
+            SetCoinResult(healthShare);
+            rescueSafe = Mathf.Max(0f, safe);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -177,7 +197,10 @@ namespace Game.Combat
             }
 
             // Full health, or what the coins won (the HUD shows it, the heart cracked), up again, and the aura bursts out.
-            PlayerBoosts.HealToShare(NextHealthShare);
+            bool rescued = rescueSafe >= 0f;
+            float safe = rescued ? rescueSafe : safeSeconds;
+            rescueSafe = -1f;
+            PlayerBoosts.HealToShare(NextHealthShare, rescued);
             NextHealthShare = 1f;
             afterCoins = false;
             if (fall != null && fall.IsDown) fall.Rise(rise);
@@ -188,7 +211,7 @@ namespace Game.Combat
 
             // In case the fall didn't put the camera back (e.g. no Death Camera Fall).
             BackOnRig();
-            yield return new WaitForSeconds(safeSeconds);
+            yield return new WaitForSeconds(safe);
             SetDamage(true);
             IsReviving = false;
         }

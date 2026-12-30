@@ -116,8 +116,8 @@ namespace Clover429
         private const float RimInset = 34f;
         private const string BossQuitMessage =
             "No resting in the boss fight.\n\n" +
-            "Re-Dream: start over from the very beginning. Your candies, items and level are kept; this run's candy " +
-            "points, gloves, armor and seed pieces are not.";
+            "Re-Dream: start over from the very beginning. Your candies, items, level and armor are kept; this run's " +
+            "candy points, gloves and seed pieces are not.";
 
         private static readonly Color DeepGreen = Hex(0x073A27);
         private static readonly Color Emerald = Hex(0x0D664C);
@@ -337,22 +337,17 @@ namespace Clover429
         {
             var gear = new System.Text.StringBuilder();
             string[] pieces = { "Helmet", "Chest", "Bracers", "Boots" };
-            int found = 0;
-            foreach (var piece in pieces)
-                if (KnightArmor.Has(piece)) found++;
-            gear.Append("<b>Armor</b>  ");
-            if (found == 0) gear.Append("none found this run");
-            else
+            // "Armor 2/4   23/30 left", and the pieces' names: the missing ones faint. (The model wears only what he has.)
+            gear.Append("<b>Armor</b>  ").Append(KnightArmor.Owned).Append("/").Append(pieces.Length);
+            if (KnightArmor.MaxArmor > 0f)
+                gear.Append("   <color=#FFD34D>").Append(Mathf.CeilToInt(KnightArmor.Armor)).Append("/").Append(Mathf.CeilToInt(KnightArmor.MaxArmor)).Append(" left</color>");
+            gear.Append("\n");
+            for (int i = 0; i < pieces.Length; i++)
             {
-                bool first = true;
-                foreach (var piece in pieces)
-                {
-                    if (!KnightArmor.Has(piece)) continue;
-                    gear.Append(first ? "" : ", ").Append(piece);
-                    first = false;
-                }
+                gear.Append(i == 0 ? "" : "  ");
+                if (KnightArmor.Has(pieces[i])) gear.Append(pieces[i]);
+                else gear.Append("<alpha=#50>").Append(pieces[i]).Append("<alpha=#FF>");
             }
-            if (KnightArmor.MaxArmor > 0f) gear.Append("  (").Append(Mathf.CeilToInt(KnightArmor.Armor)).Append("/").Append(Mathf.CeilToInt(KnightArmor.MaxArmor)).Append(")");
             gear.Append("\n<b>Gloves</b>  ").Append(Gloves.Worn != null ? Gloves.Worn.title : "none");
             CloverKnight.Holding(out bool sword, out bool shield);
             gear.Append("\n<b>Holding</b>  ").Append(sword && shield ? "sword and shield" : sword ? "a sword" : shield ? "a shield" : "nothing special");
@@ -473,7 +468,7 @@ namespace Clover429
             if (canDream)
             {
                 words.Append("<b>").Append(redreamLabel.text).Append("</b>: a new run from the very beginning, now. ")
-                     .Append("Kept: your level, candies and items. ").Append(Forfeits(room));
+                     .Append("Kept: your level, candies, items and armor. ").Append(Forfeits(room));
             }
             leaveText.text = words.ToString();
         }
@@ -483,10 +478,6 @@ namespace Clover429
         {
             var lost = new List<string>();
             if (!string.IsNullOrEmpty(Checkpoints.Current)) lost.Add("your place (" + room + ")");
-            var armor = new List<string>();
-            foreach (var piece in new[] { "Helmet", "Chest", "Bracers", "Boots" })
-                if (KnightArmor.Has(piece)) armor.Add(piece);
-            if (armor.Count > 0) lost.Add("armor (" + string.Join(", ", armor) + ")");
             if (Gloves.Worn != null) lost.Add("gloves (" + Gloves.Worn.title + ")");
             int seeds = RunSeedPieces.Kept;
             if (seeds > 0) lost.Add(seeds + (seeds == 1 ? " seed piece" : " seed pieces"));

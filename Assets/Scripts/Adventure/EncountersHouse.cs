@@ -86,7 +86,7 @@ namespace Game.Adventure
         {
             public Transform barrel, head;
             public HitTarget target;
-            public float top, up, until, wait;
+            public float top, up, until, wait, tellUntil = -1f, far;
             public bool showing, hit;
         }
 
@@ -104,12 +104,14 @@ namespace Game.Adventure
             // In an arc round where the player looks, each on a free spot.
             var from = new Vector3(Mathf.Clamp(Eyes.x, -1.2f, 1.2f), 0f, Mathf.Clamp(Eyes.z, -1.2f, 1.2f));
             var ahead = Ahead;
-            int count = Mathf.Max(3, Variant.pieces);
+            wide = WideRooms.BarrelsOn;
+            var places = wide ? Places(ahead) : null;
+            int count = wide ? places.Count : Mathf.Max(3, Variant.pieces);
             for (int i = 0; i < count; i++)
             {
                 float angle = Mathf.Lerp(-100f, 100f, i / (count - 1f));
-                var at = Clear(from + Quaternion.Euler(0f, angle, 0f) * ahead * Set.barrelDistance, 0.36f, 1f);
-                if (Close(at)) continue;
+                var at = wide ? places[i] : Clear(from + Quaternion.Euler(0f, angle, 0f) * ahead * Set.barrelDistance, 0.36f, 1f);
+                if (!wide && Close(at)) continue;
                 var barrel = Look(Set.barrel, at, 1f);
                 if (barrel == null) break;
                 var box = BoundsOf(barrel);
@@ -144,7 +146,6 @@ namespace Game.Adventure
                 if (!bees && Variant.bees > 0 && Done * 2 >= Goal)
                 {
                     bees = true;
-                    Say("BEES!", "One swarm. No more.");
                     for (int i = 0; i < Variant.bees; i++)
                     {
                         var bee = Enemy(Set.bee, Quaternion.Euler(0f, i * 360f / Variant.bees, 0f) * Vector3.forward * (Half * 0.6f));
@@ -156,6 +157,69 @@ namespace Game.Adventure
             }
             yield return new WaitForSeconds(0.4f);
             StepAside();
+        }
+
+        private bool wide;
+
+        /// <summary>Their middles on the floor, and each one's own time up (tests).</summary>
+        public List<Vector3> At() { var at = new List<Vector3>(); foreach (var s in spots) at.Add(s.barrel.position); return at; }
+        public int Up { get { int n = 0; foreach (var s in spots) if (s.showing) n++; return n; } }
+
+        // Over the floor before the player, near ones and far ones by turns, none within a swing of another. The first ones stand in view.
+        private List<Vector3> Places(Vector3 ahead)
+        {
+            Physics.SyncTransforms();
+            var w = WideRooms.I;
+            bool living = Variant.room == RoomPlan.Living;
+            int count = living ? w.livingBarrels : w.storageBarrels;
+            var far = living ? w.livingFar : w.storageFar;
+            float apart = living ? w.livingApart : w.storageApart, most = Half - 0.62f;
+            var start = Feet;
+            var floor = new RoomFloor(Half, 0.28f);
+            var before = floor.From(start);
+            var made = new List<Vector3>();
+            for (int i = 0; i < count; i++)
+            {
+                var best = Vector3.zero;
+                float worth = float.MinValue;
+                // (No room that far apart: a little nearer to each other, but never within a swing.)
+                for (int pass = 0; pass < 3 && worth <= float.MinValue; pass++)
+                    for (int k = 0; k < 60; k++)
+                    {
+                        float spread = i < 3 ? 42f : pass < 2 ? 115f : 180f;
+                        float angle = Dice(-spread, spread), reach = Mathf.Lerp(far.x, far.y, i % 2 == 0 ? Dice(0f, 0.45f) : Dice(0.45f, 1f));
+                        var at = start + Quaternion.Euler(0f, angle, 0f) * ahead * reach;
+                        if (Mathf.Abs(at.x) > most || Mathf.Abs(at.z) > most || RoomFloor.Solid(at, 0.4f, 1f)) continue;
+                        float least = 99f;
+                        foreach (var other in made) least = Mathf.Min(least, (at - other).magnitude);
+                        if (least < apart * (1f - 0.1f * pass)) continue;
+                        float its = Mathf.Min(least, 3f) - Mathf.Abs(angle) * 0.004f;
+                        if (its <= worth) continue;
+                        // (Room to walk round it, and no part of the floor closed off, with the hat table say.)
+                        floor.Put(at, 0.4f);
+                        var ways = floor.From(start);
+                        bool ok = floor.Reaches(ways, at, 0.95f) && floor.Lost(before, ways, at, 0f) <= 2;
+                        foreach (var other in made) ok &= floor.Reaches(ways, other, 0.95f);
+                        floor.TakeBack();
+                        if (!ok) continue;
+                        worth = its;
+                        best = at;
+                    }
+                if (worth <= float.MinValue) continue;
+                made.Add(best);
+                floor.Put(best, 0.4f);
+                before = floor.From(start);
+            }
+            return made;
+        }
+
+        // How long a head stays up: longer on a first run, and for one that takes some steps to get at.
+        private float UpFor(Spot s)
+        {
+            if (!wide) return Variant.upSeconds;
+            var w = WideRooms.I;
+            float own = GreenChallenge.Now > 0 ? Variant.upSeconds : Mathf.Max(Variant.upSeconds, w.headSeconds);
+            return own + Mathf.Max(0f, Vector3.ProjectOnPlane(s.barrel.position - Eyes, Vector3.up).magnitude - 1.3f) / w.headWalk;
         }
 
         private bool Close(Vector3 at)
@@ -170,12 +234,35 @@ namespace Game.Adventure
             if (!s.showing)
             {
                 s.wait -= Time.deltaTime;
-                if (s.wait > 0f || up >= Mathf.Max(1, Variant.atOnce)) return;
+                if (s.tellUntil < 0f)
+                {
+                    if (s.wait > 0f || up + Telling() >= Mathf.Max(1, Variant.atOnce)) return;
+                    if (wide)
+                    {
+                        // It rattles and laughs first, longer behind the player's back.
+                        var way = Vector3.ProjectOnPlane(s.barrel.position - Eyes, Vector3.up);
+                        bool seen = Vector3.Angle(Ahead, way) < 50f;
+                        s.tellUntil = Time.time + (seen ? WideRooms.I.headTell : WideRooms.I.headTellBehind);
+                        if (!seen) Sound(Laugh(), s.barrel.position + Vector3.up * 0.6f, 1f, Random.Range(1.1f, 1.35f), 1.6f);
+                        Sound(Set.hitSound, s.barrel.position + Vector3.up * 0.4f, 0.35f, 0.7f, 1.4f);
+                        return;
+                    }
+                }
+                else if (Time.time < s.tellUntil)
+                {
+                    s.barrel.rotation = Quaternion.Euler(Mathf.Sin(Time.time * 47f) * 3.5f, 0f, Mathf.Cos(Time.time * 41f) * 3.5f);
+                    return;
+                }
+                if (s.tellUntil >= 0f)
+                {
+                    s.tellUntil = -1f;
+                    s.barrel.rotation = Quaternion.identity;
+                }
                 up++;
                 s.showing = true;
                 s.hit = false;
                 s.up = 0f;
-                s.until = Time.time + Variant.upSeconds;
+                s.until = Time.time + UpFor(s);
                 s.head.gameObject.SetActive(true);
                 var to = Vector3.ProjectOnPlane(Eyes - s.barrel.position, Vector3.up);
                 if (to.sqrMagnitude > 0.01f) s.head.rotation = Quaternion.LookRotation(to);
@@ -191,6 +278,13 @@ namespace Game.Adventure
             s.showing = false;
             s.wait = Random.Range(0.5f, 1.5f);
             s.head.gameObject.SetActive(false);
+        }
+
+        private int Telling()
+        {
+            int n = 0;
+            foreach (var s in spots) if (s.tellUntil >= 0f) n++;
+            return n;
         }
 
         private void Whacked(Spot s)
@@ -433,7 +527,6 @@ namespace Game.Adventure
             var at = look != null ? look.transform.position : spots[real];
             Sound(Set.hitSound, at, 1f);
             LaughAt(at);
-            Say("THAT WAS HIM!", "Watch where he hops.");
             ClearDecoys();
             yield return new WaitForSeconds(0.7f);
         }
@@ -528,7 +621,6 @@ namespace Game.Adventure
             Puff(at + Vector3.up * 0.3f, 1.2f);
             Sound(Set.wrongSound, at, 0.9f);
             Destroy(decoy);
-            Say("NOT HIM!", "Listen where he laughs.");
             Enemy(Set.surprise, at);
         }
 

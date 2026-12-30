@@ -44,6 +44,28 @@ namespace Game.Tower.Editor
             return $"{Tag} {(on ? "on: it's on gate 1's board for everybody" : trial ? "trial: on gate 1's board in the Editor and in test builds only" : "off: gone from gate 1's board")}.";
         }
 
+        [MenuItem(Menu + "Layout/All Around (six dunes)", false, 30)]
+        private static void AroundMenu() => Debug.Log(Layout(TowerLayout.Around));
+        [MenuItem(Menu + "Layout/From Ahead (the first greybox)", false, 31)]
+        private static void AheadMenu() => Debug.Log(Layout(TowerLayout.Front));
+
+        /// <summary>Where they come from; and the little tower on the card goes with it.</summary>
+        public static string Layout(TowerLayout layout)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return Tag + " not in Play mode.";
+            var set = AssetDatabase.LoadAssetAtPath<TowerSettings>(AssetPath);
+            if (set == null) return Tag + " no settings yet: Set Up first.";
+            var made = new StringBuilder();
+            Finish(set, made);
+            set.rules.layout = layout;
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssetIfDirty(set);
+            var report = new StringBuilder($"{Tag} {(layout == TowerLayout.Around ? "all around the tower, out of six dunes" : "from ahead, as in the first greybox")}.\n");
+            Card(set, report);
+            AssetDatabase.SaveAssets();
+            return report.ToString();
+        }
+
         [MenuItem(Menu + "Test The Rules", false, 40)]
         private static void TestMenu() => Debug.Log(TowerTests.Run() + "\n" + Board());
 
@@ -198,6 +220,7 @@ namespace Game.Tower.Editor
                 m.SetColor("_BaseColor", new Color(1f, 0.46f, 0.08f));
                 m.enableInstancing = true;
             });
+            Finish(set, report);
             EditorUtility.SetDirty(set);
 
             // Its line in gate 1's list.
@@ -230,6 +253,15 @@ namespace Game.Tower.Editor
             AssetDatabase.SaveAssets();
             report.AppendLine($"  switch: {(set.on ? "on" : set.trial ? "trial" : "off")}");
             return report.ToString();
+        }
+
+        // The painted finish of the round tower and the dunes.
+        private static void Finish(TowerSettings set, StringBuilder report)
+        {
+            if (set.finish == null) set.finish = Made("Tower_Paint_Mat", "429/Tower Paint", report, m => m.enableInstancing = true);
+            // (Against the field's dim blue light, in both themes: the painted colours look as they're painted.)
+            set.finish.SetColor("_BaseColor", new Color(1.34f, 1.29f, 1.1f));
+            EditorUtility.SetDirty(set.finish);
         }
 
         private static void Take(ref Material to, string path, StringBuilder report)
@@ -355,22 +387,32 @@ namespace Game.Tower.Editor
             Object.DestroyImmediate(go);
         }
 
-        // The little tower on its card where the other games' boards show it (Other Games): its stone, its wood, a gold clover.
+        // The little tower on its card where the other games' boards show it (Other Games): the round tower as it stands there; or
+        // the first greybox, with its legs.
         private static GameObject Card(TowerSettings set, StringBuilder report)
         {
             var r = set.rules;
             float radius = r.deckWide * 0.5f, rim = radius * 0.72f;
-            var stone = new List<CombineInstance> { new() { mesh = TowerShapes.Body(r.deckHigh, radius), transform = Matrix4x4.identity } };
-            var gaps = r.pads.Select(p => new Vector2(Mathf.Atan2(p.x, p.y) * Mathf.Rad2Deg, 9f)).ToArray();
-            stone.Add(new CombineInstance { mesh = TowerShapes.Wall(radius, gaps), transform = Matrix4x4.Translate(Vector3.up * r.deckHigh) });
+            var body = new List<CombineInstance>();
             var wood = new List<CombineInstance>();
-            foreach (var p in r.pads)
+            var deck = Matrix4x4.Translate(Vector3.up * r.High);
+            if (r.Around)
             {
-                var pad = new Vector3(p.x, 0f, p.y);
-                var turn = Matrix4x4.Rotate(Quaternion.LookRotation(pad));
-                float reach = pad.magnitude - 0.42f;
-                stone.Add(new CombineInstance { mesh = TowerShapes.Arm(rim, reach, r.deckHigh), transform = turn });
-                wood.Add(new CombineInstance { mesh = TowerShapes.Braces(rim, reach, r.deckHigh), transform = turn });
+                body.Add(new CombineInstance { mesh = TowerMasonry.Tower(r.High, radius), transform = Matrix4x4.identity });
+                wood.Add(new CombineInstance { mesh = TowerShapes.Planks(radius - 0.07f), transform = deck });
+            }
+            else
+            {
+                var pads = Enumerable.Range(0, TowerSim.Supports).Select(i => r.PadAt(i)).ToArray();
+                body.Add(new CombineInstance { mesh = TowerShapes.Body(r.deckHigh, radius), transform = Matrix4x4.identity });
+                body.Add(new CombineInstance { mesh = TowerShapes.Wall(radius, pads.Select(p => new Vector2(Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg, 9f)).ToArray()), transform = deck });
+                foreach (var pad in pads)
+                {
+                    var turn = Matrix4x4.Rotate(Quaternion.LookRotation(pad));
+                    float reach = pad.magnitude - 0.42f;
+                    body.Add(new CombineInstance { mesh = TowerShapes.Arm(rim, reach, r.deckHigh), transform = turn });
+                    wood.Add(new CombineInstance { mesh = TowerShapes.Braces(rim, reach, r.deckHigh), transform = turn });
+                }
             }
             Mesh Of(List<CombineInstance> list)
             {
@@ -378,13 +420,13 @@ namespace Game.Tower.Editor
                 m.CombineMeshes(list.ToArray(), true, true, false);
                 return m;
             }
-            var two = new[] { new CombineInstance { mesh = Of(stone), transform = Matrix4x4.identity }, new CombineInstance { mesh = Of(wood), transform = Matrix4x4.identity } };
+            var two = new List<CombineInstance> { new() { mesh = Of(body), transform = Matrix4x4.identity }, new() { mesh = Of(wood), transform = Matrix4x4.identity } };
             var whole = new Mesh();
-            whole.CombineMeshes(two, false, true, false);
+            whole.CombineMeshes(two.ToArray(), false, true, false);
             Keep(whole, "Tower_Card", report);
             var go = new GameObject("Tower_Card");
             go.AddComponent<MeshFilter>().sharedMesh = whole;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { set.stone, set.wood };
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { r.Around ? set.finish : set.stone, set.wood };
             var made = PrefabUtility.SaveAsPrefabAsset(go, CardPath);
             Object.DestroyImmediate(go);
             report.AppendLine("  made " + CardPath);

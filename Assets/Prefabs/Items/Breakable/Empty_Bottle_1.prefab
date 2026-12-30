@@ -5108,7 +5108,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8690403555129543112}
-  m_Mesh: {fileID: 4089435681493758664, guid: 721f0c7994c16b54e9a64c836cc9a41f, type: 3}
+  m_Mesh: {fileID: 2492436788383000352, guid: c5d4520813bc4ca4fae94572e0002d9e, type: 3}
 --- !u!23 &5609633583765862568
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5134,7 +5134,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: 3ce5482ca9b5f604aa520bffd542db56, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6903,6 +6903,7 @@ MonoBehaviour:
   knockBackTimes: 0
   hitSounds: []
   hitVolume: 0.9
+  bonusOnceOnGiant: 0
 --- !u!114 &6949527502445218616
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6936,6 +6937,9 @@ MonoBehaviour:
   toughness: 4
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45

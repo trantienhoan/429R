@@ -183,6 +183,7 @@ namespace Game.Adventure
         public override bool Over => started && base.Over;
         /// <summary>Really played to its end: only then it's scored and paid.</summary>
         protected bool Done => started && Round != null && Round.FightOver && Round.PlayedOut;
+        public override bool PlayedOut => Done;
         public override float ResultsAfter => 1.4f;
         public override string BestKey => KeyOf(terms.level);
         public override void OnAgain() => sameAgain = true;

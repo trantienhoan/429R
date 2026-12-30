@@ -119,7 +119,7 @@ namespace Game.EditorTools
                 v.defence = "One box comes back"; v.goalCount = 2; v.pumpkinHealth = 3; v.wave = 3; v.candies = 10; v.leaveOut = new[] { "Pumpkin_1_Pos", "Paper_Box_4_Pos", "Paper_Box_5_Pos" };
             }, "Assets/Prefabs/Items/Breakable/Paper_Box_3.prefab");
             // (Snowball War since 2026-12-28: its own numbers are in Hunt And War.)
-            Row(rooms, report, RoomPlan.Living, "return", AdventureSettings.EncounterKind.Return, HuntMenu.WarTitle, HuntMenu.WarLine, "Throw anything at them!", HuntMenu.WarRisk, 2, v =>
+            Row(rooms, report, RoomPlan.Living, "return", AdventureSettings.EncounterKind.Return, HuntMenu.WarTitle, HuntMenu.WarLine, "Throw anything at them!", HuntMenu.WarRisk, 3, v =>
             {
                 v.defence = HuntMenu.WarDefence; v.goalCount = 2; v.pumpkinHealth = 4; v.wave = 4; v.candies = 20; v.leaveOut = new[] { "Pumpkin_4_Pos" };
             }, "Assets/Prefabs/Items/The_Seed_Start.prefab");

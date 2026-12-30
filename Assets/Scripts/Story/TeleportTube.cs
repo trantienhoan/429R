@@ -86,6 +86,13 @@ namespace Game.Story
             ending = true;
         }
 
+        /// <summary>Out of sight at once (the player's view is out while they are moved); only its sound takes a moment to go.</summary>
+        public void Vanish()
+        {
+            End(0.2f);
+            GreenPath.Unseen(this);
+        }
+
         private void Awake()
         {
             if (tubeMesh != null) tubeMesh.sharedMesh = MakeMesh();

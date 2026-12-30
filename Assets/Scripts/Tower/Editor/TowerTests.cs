@@ -29,7 +29,7 @@ namespace Game.Tower.Editor
             foreach (var (name, test) in new (string, Action)[]
             {
                 ("merge", Merge), ("splash", Splash), ("cap", Cap), ("support", Supports), ("kinds", Kinds), ("fall", Fall), ("foot", Foot),
-                ("waves", Waves), ("xp", Xp), ("evolve", Evolve), ("power", Power), ("long", Long),
+                ("waves", Waves), ("xp", Xp), ("cards", Cards), ("once", Once), ("evolve", Evolve), ("power", Power), ("long", Long), ("around", Around),
             })
             {
                 if (only.Length > 0 && !only.Contains(name)) continue;
@@ -309,7 +309,7 @@ namespace Game.Tower.Editor
             float slam = sim.Time;
             Go(sim, 20f, null, () => king.doing == Doing.Tell);
             Check("then rests about 6 s", sim.Time - slam is > 4.8f and < 8f, $"{sim.Time - slam:0.0} s");
-            var eye = new Vector3(0f, 3.8f, 0f);
+            var eye = new Vector3(0f, rules.High + 1.6f, 0f);
             var crown = sim.CrownOf(king);
             var touch = sim.Line(eye, eye + (crown - eye) * 1.3f, 0.02f);
             bool stopped = sim.Strike(touch, sim.NewAttack(), 20f) && king.doing == Doing.Dizzy;
@@ -382,8 +382,27 @@ namespace Game.Tower.Editor
             Check("nobody within 3 m when the Knight lands", near >= 3f, $"{near:0.0} m");
             float landed = sim.Time;
             wrong ??= Go(sim, 6f, null, () => Saw(What.Tell) > 0);
-            Check("the first tell comes 1.5 s later at least", sim.Time - landed >= 1.5f && Saw(What.Tell) > 0, $"{sim.Time - landed:0.0} s");
+            Check($"the first tell comes {rules.orient:0.0} s later at least", sim.Time - landed >= rules.orient && Saw(What.Tell) > 0, $"{sim.Time - landed:0.0} s");
             wrong ??= Go(sim, 12f, null, () => sim.Now == Phase.Over);
+            // Whatever was on its way as it fell: nothing gets at the Knight in that moment either.
+            {
+                int early = 0;
+                var air = Sim(24, 8);
+                for (int i = 0; i < 3; i++) air.Posts[i].hp = air.Posts[i].full = 99999f;
+                for (int i = 0; i < 6; i++) air.Put(TowerKind.Flyer, i % 3, air.Posts[i % 3].pad + air.Posts[i % 3].outward * 2f + Vector3.up * 3f);
+                foreach (var kind in new[] { TowerKind.Hopper, TowerKind.Ram, TowerKind.King }) air.Put(kind, 1, air.Posts[1].pad + air.Posts[1].outward * 2.5f);
+                bool flies = false;
+                Go(air, 20f, null, () =>
+                {
+                    foreach (var bomb in air.Bombs) flies |= bomb.live;
+                    return flies;
+                });
+                for (int i = 0; i < 3; i++) air.Break(i);
+                Go(air, 1f);
+                air.Land(Vector3.zero, Vector3.forward);
+                Go(air, rules.orient - 0.05f, () => { foreach (var e in air.Events) if (e.what is What.Tell or What.KnightHurt or What.KnightBlocked or What.KnightMissed or What.BombOut) early++; });
+                Check("it falls with bombs in the air: nothing starts and nothing lands before that", flies && early == 0 && air.KnightHealth == 100f, $"{early} too early, {air.KnightHealth} HP");
+            }
             Check("and nobody else hurts: the tower's supports are gone, the Knight is the target", sim.KnightHealth < 100f && wrong == null, wrong ?? $"{sim.KnightHealth} HP, {sim.Time - landed:0.0} s after landing");
         }
 
@@ -442,9 +461,47 @@ namespace Game.Tower.Editor
             var ram = sim.Put(TowerKind.Ram, 1, new Vector3(0f, 0f, 5f));
             Go(sim, 20f, null, () => Saw(What.KnightBlocked) > 0);
             Check("a shield stops even the ram, and it's dizzy", sim.KnightHealth == 100f && ram.doing == Doing.Dizzy, $"{sim.KnightHealth}, {ram.doing}");
+            // A shield half a metre before the Knight: what comes at it from that side is on the far side of it.
+            foreach (var kind in new[] { TowerKind.Hopper, TowerKind.Ram })
+            {
+                var other = Sim();
+                for (int i = 0; i < 3; i++) other.Break(i);
+                other.Land(Vector3.zero, Vector3.forward);
+                float before = -1f;
+                other.Blocks = (from, at, _) =>
+                {
+                    before = from.z - at.z;
+                    return true;
+                };
+                other.Put(kind, 1, new Vector3(0f, 0f, 4f));
+                Go(other, 20f, null, () => Saw(What.KnightBlocked) > 0);
+                Check($"a shield is asked where the {kind} comes from, not where it lands", before > 0.8f, $"{before:0.00} m before the Knight");
+            }
             sim.Blocks = null;
             Go(sim, 20f, null, () => sim.Now == Phase.Over);
             Check("without one the ram takes 100: over", sim.KnightHealth == 0f && sim.Now == Phase.Over, sim.KnightHealth);
+
+            // Flyers, and a Knight who keeps the nearest one in sight.
+            sim = Sim();
+            for (int i = 0; i < 3; i++) sim.Break(i);
+            sim.Land(Vector3.zero, Vector3.forward);
+            for (int i = 0; i < 4; i++) sim.Put(TowerKind.Flyer, 1, new Vector3(i - 1.5f, 3f, 6f));
+            wrong = Go(sim, 10f, () =>
+            {
+                float least = 999f;
+                Vector3 look = sim.KnightLooks;
+                foreach (var s in sim.Slimes)
+                {
+                    if (!s.live) continue;
+                    var way = TowerSim.Flat(s.pos - sim.KnightAt);
+                    float off = Vector3.Angle(way, sim.KnightLooks);
+                    if (off >= least) continue;
+                    least = off;
+                    look = way.normalized;
+                }
+                sim.KnightLooks = look;
+            }, () => Saw(What.BombOut) > 0);
+            Check("looked at, a Flyer still stops and throws", wrong == null && Saw(What.BombOut) > 0, wrong ?? $"{Saw(What.Tell)} tells in 10 s");
 
             // Behind the Knight.
             sim = Sim();
@@ -487,7 +544,7 @@ namespace Game.Tower.Editor
         private static void Waves()
         {
             int xp = 0;
-            var want = new[] { (8, 8), (14, 18), (18, 18), (22, 26), (16, 23) };
+            var want = new[] { (8, 8), (13, 15), (18, 18), (22, 26), (16, 23) };
             for (int w = 1; w <= 5; w++)
             {
                 var sim = Sim(40, w * 13);
@@ -498,7 +555,27 @@ namespace Game.Tower.Editor
                 xp += sim.Xp;
                 Check($"wave {w}: {want[w - 1].Item1} come, {want[w - 1].Item2} XP", coming == want[w - 1].Item1 && sim.Xp == want[w - 1].Item2 && sim.Kills == coming && wrong == null, wrong ?? $"{coming} come, {sim.Xp} XP, {sim.Points} points, {sim.Time:0} s");
             }
-            Check("93 XP after five waves", xp == 93, xp);
+            Check("90 XP after five waves", xp == 90, xp);
+            // One Ram to learn it by, with the last group; from the second time round there are two again.
+            foreach (int w in new[] { 2, 7 })
+            {
+                var sim = Sim(40, 5);
+                for (int i = 0; i < 3; i++) sim.Posts[i].hp = sim.Posts[i].full = 99999f;
+                sim.StartWave(w);
+                int came = 0, rams = 0, firstRam = 0;
+                Fight(sim, 150f, 0.45f, until: () =>
+                {
+                    foreach (var e in sim.Events)
+                    {
+                        if (e.what != What.Came) continue;
+                        came++;
+                        if (sim.Slimes[e.index].kind != TowerKind.Ram) continue;
+                        if (rams++ == 0) firstRam = came;
+                    }
+                    return sim.Now is Phase.Break or Phase.Over;
+                });
+                Check(w == 2 ? "wave 2: one Ram, the last to come" : "wave 7: two Rams, as before", w == 2 ? rams == 1 && firstRam == 13 : rams == 2, $"{rams}, the first is number {firstRam} of {came}");
+            }
 
             // The same seed is the same wave.
             string Story(int seed)
@@ -548,14 +625,14 @@ namespace Game.Tower.Editor
                     best = s;
                 }
                 if (best == null || dice.Roll() >= hits) return;
-                var eye = sim.OnFoot ? sim.KnightAt + Vector3.up * 1.6f : new Vector3(0f, 3.8f, 0.8f);
+                var eye = sim.OnFoot ? sim.KnightAt + Vector3.up * 1.6f : new Vector3(0f, rules.High + 1.6f, rules.Around ? 0f : 0.8f);
                 var aim = best.kind == TowerKind.King ? sim.CrownOf(best) : sim.Middle(best);
                 var touch = sim.Line(eye, eye + (aim - eye) * 1.2f, 0.05f);
                 if (!touch.Any) return;
                 int attack = sim.NewAttack();
                 int lane = touch.slime != null ? touch.slime.lane : 1;
                 float damage = skillRules.full * (skills?.SharpTimes ?? 1f);
-                if (sim.Strike(touch, attack, damage) && touch.slime != null) skills?.Hit(sim, touch.at, lane, attack);
+                if (sim.Strike(touch, attack, damage) && touch.slime != null) skills?.Hit(sim, touch.at, lane, sim.Following(attack));
             }, until ?? (() => sim.Now is Phase.Break or Phase.Over));
         }
 
@@ -611,6 +688,274 @@ namespace Game.Tower.Editor
             Note("cleared, fell in, points: " + string.Join("; ", waves));
         }
 
+        // ------------------------------------------------------------------------------------------------ all around the tower
+
+        private static float Way(Vector3 at) => Mathf.Repeat(Mathf.Atan2(at.x, at.z) * Mathf.Rad2Deg, 360f);
+
+        private static void Around()
+        {
+            var was = rules;
+            rules = JsonUtility.FromJson<TowerRules>(JsonUtility.ToJson(was));
+            rules.layout = TowerLayout.Around;
+            try
+            {
+                AroundPlace();
+                AroundLeaps();
+                AroundWaves();
+                AroundBreaks();
+                Kinds();
+                Fall();
+                Foot();
+                Waves();
+                Long();
+            }
+            finally { rules = was; }
+        }
+
+        private static void AroundPlace()
+        {
+            bool pads = true, dunes = true;
+            for (int i = 0; i < 3; i++) pads &= Mathf.Abs(Mathf.DeltaAngle(Way(rules.PadAt(i)), i * 120f)) < 0.01f && Mathf.Abs(rules.PadAt(i).magnitude - rules.padOut) < 0.01f;
+            for (int d = 0; d < 6; d++) dunes &= Mathf.Abs(Mathf.Abs(Mathf.DeltaAngle(Way(rules.MouthAt(d)), d / 2 * 120f)) - rules.duneSide) < 0.01f && rules.MouthAt(d).magnitude is >= 10f and <= 12f;
+            Check("three supports 120 degrees apart, two dunes to each, 10 to 12 m out", pads && dunes && rules.Mouths == 6);
+            // From the deck's middle, sitting (eyes 0.95 m over it) and standing: over its edge onto a hopper at the support.
+            float edge = rules.deckWide * 0.5f;
+            foreach (float eye in new[] { 0.95f, 1.6f })
+                foreach (var (what, far) in new[] { ("winding up", rules.padOut), ("a ram", rules.padOut + rules.BackOf(TowerKind.Ram)) })
+                {
+                    float high = rules.middle * (what == "a ram" ? rules.ram : rules.hopper).size, over = Mathf.Lerp(rules.High + eye, high, edge / far) - rules.High;
+                    Check($"eyes {eye:0.0} m over the deck: its middle is seen over the edge, {what}", over > 0f, $"{over * 100f:0} cm over it");
+                }
+        }
+
+        // The leap at the wall: it hits at the old moment, at the wall and not in the snow; stopped or beaten on its way it never
+        // does; and nobody stays under the deck.
+        private static void AroundLeaps()
+        {
+            foreach (var kind in new[] { TowerKind.Hopper, TowerKind.Gift, TowerKind.Ram, TowerKind.King })
+            {
+                var of = rules.Of(kind);
+                (TowerSim sim, Slime s) One(int post = 1)
+                {
+                    var made = Sim();
+                    var pad = made.Posts[post].pad;
+                    var it = made.Put(kind, post * 2, pad + made.Posts[post].outward * (rules.BackOf(kind) + 0.6f));
+                    it.post = post;
+                    Go(made, 12f, null, () => it.doing == Doing.Tell);
+                    return (made, it);
+                }
+                var (sim, s) = One();
+                float told = sim.Time, hit = -1f, far = 99f, gone = 0f, wave = -1f;
+                string wrong = Go(sim, of.tell + of.leap + (kind == TowerKind.Ram ? 2f : kind == TowerKind.King ? 1.4f : 0.75f), () =>
+                {
+                    if (hit < 0f && Saw(What.SupportHurt) > 0)
+                    {
+                        hit = sim.Time - told;
+                        far = TowerSim.Flat(s.pos).magnitude;
+                    }
+                    if (hit < 0f) wave = Mathf.Max(wave, sim.WaveOf(s));
+                    if (TowerSim.Flat(s.pos).magnitude < 3f) gone += TowerSim.Step;
+                });
+                float reach = rules.wallOut + sim.Radius(kind) + 0.2f;
+                bool there = kind == TowerKind.King ? wave > 0.9f && far > 5f : far <= reach;
+                Check($"{kind}: hits {of.tell + of.leap:0.00} s after its tell began, {(kind == TowerKind.King ? "his wave" : "it")} at the wall", wrong == null && Mathf.Abs(hit - of.tell - of.leap) < 0.11f && there && Saw(What.SupportHurt) == 1,
+                    wrong ?? $"{hit:0.00} s, {far:0.00} m from the middle{(kind == TowerKind.King ? $", wave {wave:0.00}" : "")}, {sim.Posts[1].hp} HP left");
+                Check($"{kind}: and it's out from under the deck at once", gone < 0.75f && TowerSim.Flat(s.pos).magnitude > 6f, $"{gone:0.00} s within 3 m, then {TowerSim.Flat(s.pos).magnitude:0.0} m out");
+                // Beaten in the air.
+                (sim, s) = One();
+                Go(sim, 9f, null, () => s.doing == Doing.Leap && sim.Time - s.since > sim.LeapOf(s) * 0.7f);
+                for (int i = 0; i < 9 && s.live; i++) Strike(sim, s, 99f);
+                wrong = Go(sim, 1.5f);
+                Check($"{kind}: beaten on its way, no hit", !s.live && sim.Posts[1].hp == 100f && wrong == null, wrong ?? $"{sim.Posts[1].hp}");
+                // Stopped: as long as before.
+                (sim, s) = One();
+                Go(sim, 9f, null, () => s.doing == Doing.Leap);
+                if (s.shell) Strike(sim, s, 1f);
+                else Strike(sim, s, 1f, 0, true);
+                bool stopped = s.doing == Doing.Dizzy;
+                wrong = Go(sim, 0.6f);
+                Check($"{kind}: stopped as it leaps, no hit, and back out where it's seen", stopped && sim.Posts[1].hp == 100f && TowerSim.Flat(s.pos).magnitude > 5.8f && wrong == null, wrong ?? $"{s.doing}, {sim.Posts[1].hp}, {TowerSim.Flat(s.pos).magnitude:0.0} m out");
+            }
+            // The last side is lost by one's own hit: the tower comes down, and that one is just another on the ground.
+            var end = Sim();
+            var by = end.Put(TowerKind.Hopper, 0, end.Posts[0].pad + end.Posts[0].outward * 0.3f);
+            by.post = 0;
+            end.Break(1);
+            end.Break(2);
+            end.Posts[0].hp = 3f;
+            string how = Go(end, 6f, null, () => Saw(What.Fell) > 0);
+            Check("the last hit brings it down: whoever did it is on the ground, on nobody's side", how == null && Saw(What.Contact) == 1 && by.live && by.post == TowerSim.Knight && by.lift == 0f, how ?? $"{by.post}, {by.doing}, {by.lift:0.00} up");
+            // The side is lost while one is in the air at it.
+            var last = Sim();
+            var on = last.Put(TowerKind.Hopper, 2, last.Posts[1].pad + last.Posts[1].outward * 0.4f);
+            on.post = 1;
+            Go(last, 12f, null, () => on.doing == Doing.Leap && last.Time - on.since > 0.3f);
+            last.Break(1);
+            string bad = Go(last, 0.8f);
+            Check("its side breaks while it's in the air: no hit, out again, off to another", bad == null && on.post != 1 && TowerSim.Flat(on.pos).magnitude > 5.8f && last.Posts[on.post].hp == 100f, bad ?? $"{on.post}, {TowerSim.Flat(on.pos).magnitude:0.0} m out");
+        }
+
+        private static void AroundWaves()
+        {
+            for (int seed = 2; seed <= 3; seed++)
+            {
+                var sim = Sim(40, seed);
+                for (int i = 0; i < 3; i++) sim.Posts[i].hp = sim.Posts[i].full = 99999f;
+                var sides = new StringBuilder();
+                string wrong = null, bad = null;
+                float shook = -1f, warned = 0f, opened = -1f, least = 99f, safe = 99f;
+                bool turned = false;
+                int side = -1, came = 0, shakes = 0, opens = 0, shuts = 0, wound = 0, most = 0;
+                sim.StartWave(1);
+                for (int w = 1; w <= 20 && wrong == null; w++)
+                {
+                    int first = -1;
+                    var before = sim.SupportTook.Clone() as float[];
+                    float turnOpen = -99f;
+                    wrong = Go(sim, 200f, () =>
+                    {
+                        foreach (var e in sim.Events)
+                            switch (e.what)
+                            {
+                                case What.Shake:
+                                    shakes++;
+                                    shook = sim.Time;
+                                    warned = e.value;
+                                    turned = e.id == 1;
+                                    if (turned != (e.index / 2 != side)) bad ??= $"wave {w}: dune {e.index} shakes {e.value} s, the side before was {side}";
+                                    if (Mathf.Abs(e.value - (turned ? rules.turnWarn : rules.sameWarn)) > 0.01f) bad ??= $"wave {w}: warned {e.value} s";
+                                    break;
+                                case What.Open:
+                                    opens++;
+                                    opened = sim.Time;
+                                    if (sim.Time - shook < warned - 0.06f) bad ??= $"wave {w}: open after {sim.Time - shook:0.00} s of {warned}";
+                                    if (turned) turnOpen = sim.Time;
+                                    if (e.index / 2 != side && side >= 0)
+                                    {
+                                        wound += (e.index / 2 - side + 3) % 3 == 1 ? 1 : -1;
+                                        most = Mathf.Max(most, Mathf.Abs(wound));
+                                    }
+                                    side = e.index / 2;
+                                    break;
+                                case What.Shut:
+                                    shuts++;
+                                    break;
+                                case What.Came:
+                                    came++;
+                                    var s = sim.Slimes[e.index];
+                                    if (first < 0) first = s.lane / 2;
+                                    if (s.lane / 2 != first || s.post != first) bad ??= $"wave {w}: one from side {s.lane / 2} after support {s.post}, the first came from {first}";
+                                    if ((TowerSim.Flat(e.at) - rules.MouthAt(s.lane)).magnitude > 1f) bad ??= $"wave {w}: it came out {(TowerSim.Flat(e.at) - rules.MouthAt(s.lane)).magnitude:0.0} m from its dune";
+                                    break;
+                                case What.SupportHurt:
+                                    if (turnOpen > 0f) safe = Mathf.Min(safe, sim.Time - turnOpen);
+                                    turnOpen = -99f;
+                                    break;
+                            }
+                        foreach (var s in sim.Slimes) if (Walks(s)) least = Mathf.Min(least, TowerSim.Flat(s.pos).magnitude);
+                    }, () => sim.Now == Phase.Break || Beat(sim, 0.7f));
+                    if (sim.Now != Phase.Break) wrong ??= $"wave {w} isn't over";
+                    sides.Append("ABC"[Mathf.Max(0, first)]);
+                    if (sim.Now == Phase.Break) wrong ??= Go(sim, 6f, null, () => sim.Now == Phase.Wave);
+                }
+                string want = seed % 2 == 0 ? "AABBBAACCCAABBBAACCC" : "AACCCAABBBAACCCAABBB";
+                Check($"seed {seed}: two waves ahead, three to one side, then to the other", sides.ToString() == want, sides);
+                Check("a dune shakes first, 4 s from a new side and 1.5 s from the same, and all come from this wave's side", bad == null && wrong == null, bad ?? wrong ?? $"{came} came, {shakes} shook, {opens} opened, {shuts} shut");
+                Check("each that shook opens and shuts again", shakes == opens && opens == shuts);
+                Check("nothing hits sooner than 3 s after a new side opened", safe >= rules.turnSafe - 0.06f && safe < 60f, $"{safe:0.0} s");
+                Check("the way back is always the other way round: one turn of 120 degrees off at most", most == 1, most);
+                Check("nobody walks through the tower", least > 3f, $"{least:0.0} m from its middle at least");
+            }
+        }
+
+        // One shot at the one nearest to harm, every so often. Never ends the watch by itself.
+        private static float beatAt;
+
+        // (Not on its leap at the wall, nor on its way back from it.)
+        private static bool Walks(Slime s) => s.live && !s.thrown && s.doing is not (Doing.Leap or Doing.Back);
+
+        private static bool Beat(TowerSim sim, float every)
+        {
+            if (sim.Time < beatAt && beatAt < sim.Time + every + 0.1f) return false;
+            beatAt = sim.Time + every;
+            Slime best = null;
+            float least = float.MaxValue;
+            foreach (var s in sim.Slimes)
+            {
+                if (!s.live || s.pretend || s.post == TowerSim.Knight) continue;
+                float far = TowerSim.Flat(s.pos - sim.Posts[s.post].pad).magnitude + (s.doing == Doing.Free ? 4f : 0f);
+                if (far >= least) continue;
+                least = far;
+                best = s;
+            }
+            // (It lets them get as far as an attack: what they may do then is what's looked at.)
+            if (best != null && least < 3.2f) Strike(sim, best, 20f);
+            return false;
+        }
+
+        private static void AroundBreaks()
+        {
+            // This side's support goes in the middle of a wave.
+            var sim = Sim(40, 2);
+            sim.StartWave(4);
+            string wrong = Go(sim, 30f, null, () => sim.Out >= 7 && sim.Waiting > 4);
+            int foes = sim.Foes, waiting = sim.Waiting, side = sim.Side;
+            sim.Break(side);
+            int to = sim.Side;
+            bool others = true;
+            foreach (var s in sim.Slimes) if (s.live) others &= s.post == to;
+            float broke = sim.Time, least = 99f, hit = -1f, came = -1f;
+            string from = "";
+            wrong ??= Go(sim, 25f, () =>
+            {
+                foreach (var e in sim.Events)
+                {
+                    if (e.what == What.Came)
+                    {
+                        if (came < 0f) came = sim.Time - broke;
+                        from += sim.Slimes[e.index].lane / 2;
+                    }
+                    if (e.what == What.SupportHurt && hit < 0f) hit = sim.Time - broke;
+                }
+                foreach (var s in sim.Slimes) if (Walks(s)) least = Mathf.Min(least, TowerSim.Flat(s.pos).magnitude);
+            }, () => hit >= 0f && came >= 0f);
+            Check("a support breaks: whoever is out goes to the next one, nobody is lost", others && to != side && foes > 0 && wrong == null, wrong ?? $"{foes} out, {waiting} waiting, from side {side} to {to}");
+            Check("round the tower, not through it", least > 3f, $"{least:0.0} m");
+            Check("nobody new for 4 s, and then from there", came >= rules.turnWarn - 0.06f && from.Trim(to.ToString()[0]) == "", $"{came:0.0} s, sides {from}");
+            Check("and the player has time to turn", hit >= rules.turnSafe, $"the next hit after {hit:0.0} s");
+
+            // Only one stands: everything comes from there, out of both its dunes.
+            sim = Sim(40, 5);
+            sim.Posts[1].hp = sim.Posts[1].full = 99999f;
+            sim.StartWave(1);
+            sim.Break(0);
+            sim.Break(2);
+            var used = new int[6];
+            for (int w = 1; w <= 6 && wrong == null; w++)
+            {
+                wrong = Go(sim, 200f, () => { foreach (var e in sim.Events) if (e.what == What.Came) used[sim.Slimes[e.index].lane]++; }, () => sim.Now == Phase.Break || Beat(sim, 0.5f));
+                wrong ??= Go(sim, 6f, null, () => sim.Now == Phase.Wave);
+            }
+            Check("one support left: all from its two dunes", wrong == null && used[2] > 10 && used[3] > 10 && used[0] + used[1] + used[4] + used[5] == 0, wrong ?? string.Join(" ", used));
+
+            // The fall while a dune shakes: it stops, and the ground's own first ones are announced again.
+            sim = Sim(40, 2);
+            sim.StartWave(3);
+            wrong = Go(sim, 60f, null, () => sim.Out >= 3 && sim.OpensIn > 0f);
+            int total = sim.Foes + sim.Waiting + sim.Kills;
+            sim.Break(0);
+            sim.Break(1);
+            sim.Break(2);
+            bool still = sim.OpensIn == 0f;
+            wrong ??= Go(sim, 1f);
+            still &= Saw(What.Came) + Saw(What.Shake) == 0;
+            sim.Land(Vector3.zero, Vector3.forward);
+            float landed = sim.Time;
+            came = -1f;
+            wrong ??= Go(sim, 30f, () => { foreach (var e in sim.Events) if (e.what == What.Came && came < 0f) came = sim.Time - landed; }, () => came >= 0f || sim.Now == Phase.Over);
+            Check("it falls while a dune shakes: that's off, nobody is lost, and it's said again before the next come", still && total == sim.Coming && came >= rules.turnWarn - 0.06f && wrong == null, wrong ?? $"{total} of {sim.Coming}, the next after {came:0.0} s");
+        }
+
         // The straight way: Fire to five, Blast to three, the evolution, then whatever there is.
         private static void Learn(TowerSkills k, int wave)
         {
@@ -635,7 +980,7 @@ namespace Game.Tower.Editor
             for (int l = 1; l <= 7; l++) sum += k.Cost(l);
             Check("levels 2-8 cost 84", sum == 84 && k.Cost(1) == 6 && k.Cost(7) == 18, sum);
             // Fire first, then its rank whenever it's there, else Blast.
-            int[] gives = { 8, 18, 18, 26, 23 }, picks = new int[5];
+            int[] gives = { 8, 15, 18, 26, 23 }, picks = new int[5];
             k.Start(TowerElement.Fire);
             for (int w = 1; w <= 5; w++)
             {
@@ -651,8 +996,8 @@ namespace Game.Tower.Editor
                     picks[w - 1]++;
                 }
             }
-            Check("picks after waves 1-5: 1 2 1 2 1", string.Join(" ", picks) == "1 2 1 2 1", string.Join(" ", picks));
-            Check("then Fire V, Blast III, 9 XP over, one bloom: ready", k.Of(TowerElement.Fire) == 5 && k.Of(TowerElement.Blast) == 3 && k.Xp == 9 && k.Blooms == 1 && k.MayEvolve, $"{k.Of(TowerElement.Fire)} {k.Of(TowerElement.Blast)}, {k.Xp} XP, {k.Blooms} bloom");
+            Check("picks after waves 1-5: 1 1 2 2 1", string.Join(" ", picks) == "1 1 2 2 1", string.Join(" ", picks));
+            Check("then Fire V, Blast III, 6 XP over, one bloom: ready", k.Of(TowerElement.Fire) == 5 && k.Of(TowerElement.Blast) == 3 && k.Xp == 6 && k.Blooms == 1 && k.MayEvolve, $"{k.Of(TowerElement.Fire)} {k.Of(TowerElement.Blast)}, {k.Xp} XP, {k.Blooms} bloom");
 
             // Two levels at once and only two screens a break; the rest is kept.
             k = new TowerSkills(skillRules, 1);
@@ -684,6 +1029,50 @@ namespace Game.Tower.Editor
             int cards = k.Cards.Count;
             Check("three cards, with the next rank and the partner among them", cards == 3 && k.Cards.Exists(c => c.element == TowerElement.Fire && c.rank == 3) && k.Cards.Exists(c => c.element == TowerElement.Blast && c.rank == 1));
             Check("other cards once, then not until the fifth wave", k.Reroll() && !k.Reroll() && k.Cards.Count == 3 && k.Picks == 1);
+        }
+
+        // The two cards for what's left over: how much they add at most.
+        private static void Cards()
+        {
+            var k = new TowerSkills(skillRules, 3);
+            k.Start(TowerElement.Fire);
+            int guard = 0, sharp = 0, wide = 0;
+            while (guard++ < 200)
+            {
+                k.Earn(k.Cost(k.Level));
+                k.WaveCleared(1);
+                if (k.AskEvolve) k.Later();
+                if (!k.PickOpen) break;
+                k.Deal();
+                if (k.Cards.Count == 0) break;
+                int take = k.Cards.FindIndex(c => c.kind == TowerSkills.CardKind.Wide);
+                if (take < 0) take = k.Cards.FindIndex(c => c.kind == TowerSkills.CardKind.Sharp);
+                k.Take(Mathf.Max(0, take));
+                (sharp, wide) = (k.Sharp, k.Wide);
+            }
+            Check("wide five times: a splash or an air blade 25% bigger, an arrow 25 cm", wide == 5 && Mathf.Abs(k.WideTimes - 1.25f) < 0.001f && Mathf.Abs(k.WideMore - 0.25f) < 0.001f, $"{wide}: x{k.WideTimes:0.00}, {k.WideMore:0.00} m");
+            Check("sharp five times and no more", sharp == 5 && k.SharpTimes is > 1.45f and < 1.55f, $"{sharp}: x{k.SharpTimes:0.00}");
+        }
+
+        // A blade through three, a hammer among them: what one attack sets off hurts each once, and takes nothing from the attack.
+        private static void Once()
+        {
+            var sim = Sim(24, 4);
+            var a = sim.Put(TowerKind.Hopper, 1, new Vector3(0f, 0f, 7f), 500f);
+            var b = sim.Put(TowerKind.Hopper, 1, new Vector3(0.5f, 0f, 7.3f), 500f);
+            var far = sim.Put(TowerKind.Hopper, 1, new Vector3(0f, 0f, 12f), 500f);
+            var k = new TowerSkills(skillRules, 1);
+            k.SetRanks(0, 1);
+            int attack = sim.NewAttack();
+            Strike(sim, a, 20f, attack);
+            float one = 500f - a.hp;
+            k.Hit(sim, sim.Middle(a), 1, sim.Following(attack));
+            float other = 500f - b.hp;
+            Check("the blast hurts the next one, not the one that was hit, nobody far off", 500f - a.hp == one && one == 20f && other > 0f && far.hp == 500f, $"{500f - a.hp}, {other}, {500f - far.hp}");
+            Strike(sim, b, 20f, attack);
+            Check("and the blade that set it off still cuts the next one", Mathf.Abs(500f - b.hp - other - 20f) < 0.01f, 500f - b.hp);
+            Strike(sim, a, 20f, attack);
+            Check("nobody twice", 500f - a.hp == 20f, 500f - a.hp);
         }
 
         private static TowerSkills Ready(TowerElement main, int a, int b, int blooms)
@@ -801,7 +1190,7 @@ namespace Game.Tower.Editor
                     int attack = sim.NewAttack(), lane = best.lane;
                     var at = sim.Middle(best);
                     Strike(sim, best, skillRules.full, attack);
-                    skills.Hit(sim, at, lane, attack);
+                    skills.Hit(sim, at, lane, sim.Following(attack));
                 });
                 // How long the lane lasts at one hit a second.
                 var other = Lane(20f);

@@ -32,8 +32,9 @@ namespace Game.Tower
         public abstract void Close();
         /// <summary>It stops something that comes from there and would land here.</summary>
         public virtual bool Blocks(Vector3 from, Vector3 at, bool heavy) => false;
-        /// <summary>Where the leaves that say "the next one is a big one" sit.</summary>
-        public virtual Transform Held => null;
+        /// <summary>The bow, or the hand that holds a hammer or the sword: the leaves that say "the next one is a big one" sit there.</summary>
+        public virtual Transform Grip => null;
+        public virtual Transform OtherGrip => null;
 
         public static TowerWeapon Make(string id, TowerGame game)
         {
@@ -63,7 +64,7 @@ namespace Game.Tower
         private bool open;
 
         public override string Id => Bow;
-        public override Transform Held => bow != null ? bow.transform : null;
+        public override Transform Grip => bow != null ? bow.transform : null;
         /// <summary>For the checks: the bow that's there now.</summary>
         public GameObject Now => bow;
 
@@ -155,7 +156,7 @@ namespace Game.Tower
                 if (slime && !s.sparked)
                 {
                     s.sparked = true;
-                    game.Spark(t.at, lane, s.attack);
+                    game.Spark(t.at, lane, Sim.Following(s.attack));
                 }
                 s.left--;
                 from = t.at;
@@ -170,7 +171,10 @@ namespace Game.Tower
         {
             if (bow != null)
             {
-                bool held = IsHeld, off = (bow.transform.position - Spot).sqrMagnitude > 0.09f;
+                bool held = IsHeld;
+                // (Not taken yet: it goes along to the side they come from.)
+                if (hung != null && !held) bow.transform.SetPositionAndRotation(Spot, game.Way);
+                bool off = (bow.transform.position - Spot).sqrMagnitude > 0.09f;
                 if (hung != null && (held || off))
                 {
                     hung.constraints = was;
@@ -189,8 +193,10 @@ namespace Game.Tower
             if (Time.time - goneAt < 0.3f) return;
             var prefab = AdventureSettings.I.games.bow;
             if (prefab == null) return;
-            bow = Object.Instantiate(prefab, Spot, Quaternion.identity, FreePlay.Holder());
+            bow = Object.Instantiate(prefab, Spot, game.Way, FreePlay.Holder());
             goneAt = Time.time;
+            // (Go looks over the arrow's whole way itself, from the string on: here it flies as it always did.)
+            foreach (var by in bow.GetComponentsInChildren<MagicBow>()) by.NearHits = false;
             if (!bow.TryGetComponent(out Rigidbody body)) return;
             hung = body;
             was = body.constraints;

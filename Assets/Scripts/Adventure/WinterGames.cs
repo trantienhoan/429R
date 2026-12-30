@@ -31,6 +31,11 @@ namespace Game.Adventure
 
         public override bool NeedsMiddle => true;
         private bool Calm => mode == "peaceful";
+        // (In the crash lane every ball that rolls in counts, so its points have a list of their own.)
+        public string RankingKey => !Calm ? BestKey : gate != null && gate.Lane != null ? FreePlayBests.LanePoints : FreePlayBests.ValleyPoints;
+        public bool RankingFastest => !Calm;
+        public string RankingMode => Calm ? gate != null && gate.Lane != null ? "CRASH LANE" : "PEACEFUL" : gate != null && gate.Helped ? "BATTLE + HELP" : "BATTLE";
+        private string pointsLine;
 
         protected override string Start()
         {
@@ -75,8 +80,17 @@ namespace Game.Adventure
                 if (board == null && !Menus.PauseMenu.IsPaused) Ask();
                 return;
             }
-            if (gate == null || !gate.FreeDone || strokes >= 0) return;
+            RecordRack();
+        }
+
+        private void RecordRack()
+        {
+            if (!Calm || !Won || strokes >= 0) return;
             strokes = gate.Strokes;
+            int points = gate.ChainPoints;
+            int before = FreePlayBests.Most(RankingKey, points);
+            pointsLine = before == 0 ? $"{points} PTS  /  First score!" :
+                points > before ? $"{points} PTS  /  New best by {points - before}!" : $"{points} PTS  /  Best {before}";
             // (Kept as the most left of a thousand: the bests know no "fewest" beside a game's own.)
             if (gate.Lane != null)
             {
@@ -84,17 +98,18 @@ namespace Game.Adventure
                 bestSmashed = FreePlayBests.Most("crash lane 1 things in " + A.id, lane.Smashed);
                 bestChain = FreePlayBests.Most("crash lane 1 chain in " + A.id, lane.LongestChain);
             }
-            else if (Calm) bestStrokes = 1000 - FreePlayBests.Most("strokes under 1000 in " + A.id, 1000 - Mathf.Min(999, strokes));
+            else bestStrokes = 1000 - FreePlayBests.Most("strokes under 1000 in " + A.id, 1000 - Mathf.Min(999, strokes));
         }
 
         private void Ask()
         {
             var pay = CoinSettings.I;
             var best = FreePlayBests.Best(A.id);
+            var points = FreePlayBests.Best(Lane ? FreePlayBests.LanePoints : FreePlayBests.ValleyPoints);
             string last = FreePlayBests.Setting(A.id);
             board = ChoiceBoard.Open(A.title, "Punch them, or take the cue.", new[]
             {
-                new ChoiceBoard.Choice { id = "peaceful", title = "PEACEFUL", line = "Six balls. No clock, no danger.", tag = Tag(pay != null ? pay.rackPays : 0, last == "peaceful"), colour = new Color(0.16f, 0.42f, 0.16f) },
+                new ChoiceBoard.Choice { id = "peaceful", title = "PEACEFUL", line = points.HasValue ? $"Best {points} PTS. Chain all six!" : "Six balls. No clock, no danger.", tag = Tag(pay != null ? pay.rackPays : 0, last == "peaceful"), colour = new Color(0.16f, 0.42f, 0.16f) },
                 new ChoiceBoard.Choice { id = "battle", title = "BATTLE", line = best is int b ? "Best: " + FreePlayBests.Say(A, b) : "15 balls, then the black ball.", tag = Tag(pay != null ? pay.bossPays : 0, last == "battle"), colour = new Color(0.5f, 0.12f, 0.1f) },
             }.Concat(Offered ? new[] { new ChoiceBoard.Choice { id = "lane", title = LaneWords, small = true } } : new ChoiceBoard.Choice[0]).ToArray(), id =>
             {
@@ -122,6 +137,7 @@ namespace Game.Adventure
         private bool Done => gate != null && gate.FreeDone;
         private bool Won => Done && gate.FreeWon;
         public override bool Over => mode != null && (gate == null || gate.FreeDone);
+        public override bool PlayedOut => Done;
         public override bool Scored => Won && !Calm;
         public override int Score => gate != null ? Mathf.CeilToInt(gate.Clock) : 0;
         public override string BestKey => gate != null && gate.Helped ? A.id + ":helped" : A.id;
@@ -142,10 +158,15 @@ namespace Game.Adventure
             get
             {
                 if (gate == null) return "";
-                if (lane != null)
-                    return $"All six in! {lane.Smashed} of {lane.Of} things smashed.\nLongest chain: {lane.LongestChain}. " +
-                           (bestSmashed == 0 ? "" : lane.Smashed > bestSmashed || lane.LongestChain > bestChain ? "New best!" : $"Best: {bestSmashed}, chain {bestChain}.");
-                if (Calm) return $"All six in, {strokes} {(strokes == 1 ? "stroke" : "strokes")}.\n" + (bestStrokes >= 1000 ? "Your first rack here." : strokes < bestStrokes ? $"New best! Before: {bestStrokes}" : $"Best: {bestStrokes} strokes");
+                if (Calm)
+                {
+                    // The final coroutine can finish after Tick but before Results.
+                    RecordRack();
+                    if (lane != null)
+                        return $"{pointsLine}\nAll six in! {lane.Smashed} of {lane.Of} things smashed.\nLongest chain: {lane.LongestChain}. " +
+                               (bestSmashed == 0 ? "" : lane.Smashed > bestSmashed || lane.LongestChain > bestChain ? "New best!" : $"Best: {bestSmashed}, chain {bestChain}.");
+                    return $"{pointsLine}\nAll six in, {strokes} {(strokes == 1 ? "stroke" : "strokes")}.\n" + (bestStrokes >= 1000 ? "Your first rack here." : strokes < bestStrokes ? $"New best! Before: {bestStrokes}" : $"Best: {bestStrokes} strokes");
+                }
                 return (gate.FreeWon ? "All in, and the black ball too!" : "The holes met.") + $"\nBalls in: {gate.Pocketed} of {gate.balls} \u2022 {Clock(gate.Clock)}";
             }
         }
@@ -221,9 +242,11 @@ namespace Game.Adventure
 
         private bool Done => game != null && game.Over;
         public override bool Over => game == null || game.Over;
+        public override bool PlayedOut => Done;
         public override bool Scored => Done;
         public override int Score => game != null ? game.Points : 0;
         public override string BestKey => A.id + ":" + (game != null ? game.Lanes : lanes);
+        public string RankingMode => game != null && game.Lanes == 1 ? "1 LANE" : $"{(game != null ? game.Lanes : lanes)} LANES";
         public override string Extra => "OTHER LANES";
         public override void OnExtra() => sameAgain = false;
         public override void OnAgain() => sameAgain = true;

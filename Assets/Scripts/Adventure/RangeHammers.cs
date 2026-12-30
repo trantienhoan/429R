@@ -44,6 +44,8 @@ namespace Game.Adventure
             public bool smashed;
             public RangePiece last;
             public XRBaseInputInteractor hand;
+            /// <summary>It hit, and goes in a flash: since when (below 0: it doesn't).</summary>
+            public float flash = -1f;
         }
 
         private class Hand
@@ -101,6 +103,12 @@ namespace Game.Adventure
                 return n;
             }
         }
+        /// <summary>This hand, while it holds one (null: it doesn't).</summary>
+        public Transform HandWith(bool left)
+        {
+            foreach (var h in hands) if (h.left == left && h.by != null && h.grab != null && h.grab.isSelected) return h.by.transform;
+            return null;
+        }
         public int Ghosts
         {
             get
@@ -119,14 +127,20 @@ namespace Game.Adventure
         private WinterField field;
         private WinterRangeSettings set;
         private Transform rig;
-        private bool on, quietWas, resting;
+        private bool on, quietWas, resting, quick;
 
-        public static RangeHammers Make(WinterField field, XROrigin origin)
+        private float Faster => quick && set.fastThrow ? set.throwFast / Mathf.Max(1f, set.throwMost) : 1f;
+        /// <summary>How many have gone in a flash (tests).</summary>
+        public int Flashed { get; private set; }
+
+        /// <summary>Quick: the Infinity Hammer's trial (Winter Range Settings, Hammer Flash).</summary>
+        public static RangeHammers Make(WinterField field, XROrigin origin, bool quick = false)
         {
             var made = new GameObject("Hammers").AddComponent<RangeHammers>();
             made.transform.SetParent(field.transform, false);
             made.field = field;
             made.set = field.Set;
+            made.quick = quick;
             made.rig = origin.transform;
             foreach (var by in origin.GetComponentsInChildren<NearFarInteractor>(true)) made.Add(by);
             for (int i = 0; i < Mathf.Max(2, made.set.hammers - made.hands.Count); i++)
@@ -178,7 +192,7 @@ namespace Game.Adventure
             hand.grab = grab;
             held.SetActive(true);
             Park(hand);
-            hand.ghost = Look(hand.left ? "Left Hammer Outline" : "Right Hammer Outline", by.transform, set.outline).gameObject;
+            hand.ghost = Look(hand.left ? "Left Hammer Outline" : "Right Hammer Outline", by.transform, quick ? set.hammer : set.outline).gameObject;
             hand.ghost.SetActive(false);
             hands.Add(hand);
         }
@@ -254,6 +268,14 @@ namespace Game.Adventure
                 foreach (var f in flying)
                 {
                     if (!f.shown) continue;
+                    if (f.flash >= 0f)
+                    {
+                        // Up a little, then gone.
+                        float t = (Time.time - f.flash) / set.flashSeconds;
+                        f.look.localScale = Vector3.one * (t < 0.3f ? 1f + t : Mathf.Max(0.01f, 1.3f * (1f - t) / 0.7f));
+                        if (t >= 1f) Vanish(f, false);
+                        continue;
+                    }
                     if (f.on) Move(f, dt);
                     else if (!f.lies) Fall(f, dt);
                     if (!f.on && Time.time - f.since >= set.gone) Vanish(f);
@@ -379,6 +401,8 @@ namespace Game.Adventure
             var f = Free();
             f.on = f.shown = true;
             f.lies = false;
+            f.flash = -1f;
+            f.look.localScale = Vector3.one;
             f.at = at;
             f.since = Time.time;
             f.smashed = false;
@@ -412,7 +436,7 @@ namespace Game.Adventure
         // The hand's throw, a little faster if it's short and a little truer if it nearly points at a slime (a trial).
         private Vector3 Help(Vector3 at, Vector3 hand)
         {
-            var v = Vector3.ClampMagnitude(hand * set.throwTimes, set.throwMost);
+            var v = Vector3.ClampMagnitude(hand * (set.throwTimes * Faster), set.throwMost * Faster);
             float speed = v.magnitude;
             if (hand.magnitude < set.dropBelow) return v;
             if (speed < set.helpSpeed) speed = Mathf.Lerp(speed, set.helpSpeed, Mathf.InverseLerp(set.dropBelow, 2.2f, hand.magnitude));
@@ -476,7 +500,8 @@ namespace Game.Adventure
                 {
                     f.at += way * toMark;
                     Struck?.Invoke(mark, f.at, f);
-                    Spend(f, way, true);
+                    if (quick) Flash(f, way);
+                    else Spend(f, way, true);
                     return;
                 }
                 if (piece == null) break;
@@ -523,6 +548,17 @@ namespace Game.Adventure
             var flat = Vector3.ProjectOnPlane(way, Vector3.up) * Mathf.Min(f.speed.magnitude, 8f);
             f.speed = flat * -0.2f + Vector3.up * 1.6f;
             f.spin *= -0.45f;
+        }
+
+        // It hit a slime: gone at once, a few splinters where it was. The hand has the next one already.
+        private void Flash(Thrown f, Vector3 way)
+        {
+            f.on = false;
+            f.flash = Time.time;
+            f.look.position = f.at;
+            Flashed++;
+            field.Splinter(WinterRangeSettings.Stuff.Wood, f.at, Vector3.ProjectOnPlane(way, Vector3.up) * -2f, 0.6f);
+            field.Splinter(WinterRangeSettings.Stuff.Gold, f.at, Vector3.up * 2f, 0.4f);
         }
 
         // A spent one on its way down.

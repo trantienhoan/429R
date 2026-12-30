@@ -14,6 +14,8 @@ namespace Game.Tower
         private Transform holder;
 
         public override string Id => Hammer;
+        public override Transform Grip => hammers != null ? hammers.HandWith(false) : null;
+        public override Transform OtherGrip => hammers != null ? hammers.HandWith(true) : null;
         /// <summary>For the checks.</summary>
         public RangeHammers Hands => hammers;
 
@@ -54,7 +56,9 @@ namespace Game.Tower
                 m.open = s.live;
                 if (!s.live) continue;
                 var at = game.Out(Sim.Middle(s));
-                m.going = m.radius > 0f && dt > 0f && m.seen == s.id ? Vector3.Lerp(m.going, (at - m.transform.position) / dt, 0.25f) : Vector3.zero;
+                // (One in the air at the wall is somewhere else before a hammer is there: no lead.)
+                bool steady = s.doing is not (TowerSim.Doing.Leap or TowerSim.Doing.Back) && !s.thrown;
+                m.going = steady && m.radius > 0f && dt > 0f && m.seen == s.id ? Vector3.Lerp(m.going, (at - m.transform.position) / dt, 0.25f) : Vector3.zero;
                 m.seen = s.id;
                 m.radius = Sim.Radius(s.kind);
                 m.transform.position = at;
@@ -88,9 +92,15 @@ namespace Game.Tower
                 else if (b >= 0) t = new TowerSim.Touch { bomb = b, at = here };
                 else return;
             }
-            if (!Sim.Strike(t, attack, Set.hammer, heavy)) return;
+            bool slime = t.slime != null;
+            int lane = t.slime?.lane ?? 0;
+            float times = game.SharpTimes;
+            if (!Sim.Strike(t, attack, Set.hammer * times, heavy)) return;
             game.Hits++;
-            if (Set.hammerReach > 0f && Set.hammerSplash > 0f) Sim.Area(t.at, Set.hammerReach, Set.hammerSplash, Set.hammerEdge, attack);
+            // (Its own splash first, where they stand; then what the skills add, once a throw. Neither hurts the one it hit again.)
+            int after = Sim.Following(attack);
+            if (Set.hammerReach > 0f && Set.hammerSplash > 0f) Sim.Area(t.at, Set.hammerReach * game.WideTimes, Set.hammerSplash * times, Set.hammerEdge, attack);
+            if (slime) game.Spark(t.at, lane, after);
         }
 
         /// <summary>For tests: as if one had been thrown and hit there.</summary>

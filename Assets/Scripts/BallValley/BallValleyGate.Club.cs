@@ -85,6 +85,17 @@ namespace Balls
 
         /// <summary>How often the Knight went at a ball (pushing one along is one stroke).</summary>
         public int Strokes { get; private set; }
+        public int ChainPoints { get; private set; }
+        private float lastPocketTime;
+        private int pocketChain;
+        private int? pointsTarget;
+
+        private void ShowChainScore()
+        {
+            if (board == null) return;
+            string target = pointsTarget.HasValue ? $"TOP {pointsTarget.Value}" : "GOAL 750";
+            board.Title($"{ChainPoints} PTS  /  {target}");
+        }
         /// <summary>The black ball got more time than the song had left (Black At Least).</summary>
         public bool Helped => helped;
         public GameHud Board_ => board;
@@ -131,6 +142,8 @@ namespace Balls
                 LayBalls(SmashLane.Heap(lane.Seed), 0);
                 board = GameHud.Open("BALL VALLEY", "BALLS LEFT", clock: false);
                 board.Ahead();
+                pointsTarget = FreePlayBests.WinterLeader(FreePlayBests.LanePoints);
+                ShowChainScore();
                 while (Pocketed < balls)
                 {
                     board.Say(lane.Words);
@@ -148,7 +161,9 @@ namespace Balls
                 LayRack();
                 board = GameHud.Open("BALL VALLEY", "BALLS LEFT", clock: false);
                 board.Ahead();
-                board.Say("Any cave will do.");
+                pointsTarget = FreePlayBests.WinterLeader(FreePlayBests.ValleyPoints);
+                ShowChainScore();
+                board.Say("Chain shots within 4s!");
                 while (Pocketed < balls) yield return null;
                 yield return new WaitForSeconds(0.8f);
                 board.Close();
@@ -157,6 +172,8 @@ namespace Balls
             }
 
             board = GameHud.Open("BALL VALLEY", "BALLS LEFT");
+            if (FreePlayBests.WinterLeader("sport.valley", true) is int fastest)
+                board.Title($"BEST TIME   {fastest / 60}:{fastest % 60:00}");
             board.Ahead();
             board.Clock(songSeconds);
             board.Say($"{balls} balls, then the black ball.");
@@ -344,6 +361,13 @@ namespace Balls
             }
             p.gameObject.AddComponent<ClubOut>();
             Pocketed++;
+            if (Calm)
+            {
+                pocketChain = pocketChain > 0 && Time.time - lastPocketTime <= 4f ? pocketChain + 1 : 1;
+                lastPocketTime = Time.time;
+                ChainPoints += 100 + (pocketChain - 1) * 50;
+                ShowChainScore();
+            }
             rims.Remove(p);
             if (c >= 0) rings[c].Glow(0.9f, Gold);
             Gfx.Sparks(cave.mouth + cave.openingOffset + Vector3.up * 0.5f, Gold, 18, 5f, false);
@@ -352,7 +376,7 @@ namespace Balls
             StartCoroutine(SnowPuff(cave));
             if (lane != null) lane.Cheer(cave.mouth);
             int left = balls - Pocketed;
-            if (board != null) board.Say(left == 0 ? "All in!" : Calm ? "" : left == 1 ? "One more." : "");
+            if (board != null) board.Say(left == 0 ? "All in!" : Calm ? (pocketChain > 1 ? $"Chain {pocketChain}   +{100 + (pocketChain - 1) * 50}" : "+100") : left == 1 ? "One more." : "");
             Debug.Log($"[BallValley] Club: the player pocketed {p.displayName}: {Pocketed}/{balls} ({(Calm ? Strokes + " strokes" : Clock.ToString("0.0") + " s")}).", this);
         }
 

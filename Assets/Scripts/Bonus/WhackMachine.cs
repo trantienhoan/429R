@@ -10,7 +10,8 @@ namespace Game.Bonus
     /// wait on (Hammer Spots) and the scoreboard behind the far row (its texts). It rises out of the floor when the chest
     /// opens and sinks back when the round is over. Since 2026-12-04 the table is Whack_Cabinet_Fan_13 (the user's
     /// half-ring squeezed to a 90 deg fan, 13 holes in 3 rows, heads Hole_00 ... Hole_12; made by make_fan.py from
-    /// Exports/Whack/Whack_Machine.blend). The old setup menu (Tools > 429 Game > Bonus > Set Up Whack-a-Pumpkin) would
+    /// Exports/Whack/Whack_Machine.blend); since 2026-12-28 it wears the workbench look, same holes (Tools > 429 Game > Bonus >
+    /// Whack Workbench: New Look / Old Look). The old setup menu (Tools > 429 Game > Bonus > Set Up Whack-a-Pumpkin) would
     /// build the 20-hole half-ring again: don't run it.
     /// </summary>
     [DisallowMultipleComponent]
@@ -52,6 +53,14 @@ namespace Game.Bonus
 
         // The footstool (Add Stool), if made: it rises and sinks with Body.
         private Transform stoolPart;
+        private float stoolBack;
+        private UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea stoolArea;
+        private Mesh stepMesh;
+
+        private void OnDestroy()
+        {
+            if (stepMesh != null) Destroy(stepMesh);
+        }
 
         private void Awake()
         {
@@ -62,6 +71,7 @@ namespace Game.Bonus
         /// <summary>Comes up out of the floor (a little past, then settles).</summary>
         public IEnumerator Rise()
         {
+            if (stoolArea != null) stoolArea.enabled = false;
             Moving = true;
             for (float t = 0f; t < riseSeconds; t += Time.deltaTime)
             {
@@ -72,11 +82,13 @@ namespace Game.Bonus
             }
             SetHeight(0f);
             Moving = false;
+            if (stoolArea != null) stoolArea.enabled = true;
         }
 
         /// <summary>Goes back down into the floor, shaking.</summary>
         public IEnumerator Sink()
         {
+            if (stoolArea != null) stoolArea.enabled = false;
             Moving = true;
             if (standRing != null) standRing.SetActive(false);
             for (float t = 0f; t < sinkSeconds; t += Time.deltaTime)
@@ -91,7 +103,11 @@ namespace Game.Bonus
         }
 
         /// <summary>Hidden under the floor (before rising).</summary>
-        public void Hide() => SetHeight(-depth);
+        public void Hide()
+        {
+            if (stoolArea != null) stoolArea.enabled = false;
+            SetHeight(-depth);
+        }
 
         /// <summary>
         /// Lower and wider (user 2026-11-30: "the machine is too high and the pumpkin slots are too close to each
@@ -146,56 +162,32 @@ namespace Game.Bonus
         }
 
         /// <summary>
-        /// A footstool on the stand spot (user 2026-12-17: "add a stool or something for Player's to step up and can
-        /// reach better"): Model (the user's living-room stool) made Size big, in metres (wide, tall, deep), with one solid
-        /// box over it that the player walks up onto (no Rigidbody, so Stay On Ground never lets them walk through it; keep
-        /// it lower than their step) and teleports onto (Teleport layer + a teleport area like Template's). It rises and
-        /// sinks with the machine; the stand ring sits on its top. Call once, after Shape. None made: null.
+        /// One solid step in world metres, its middle this far back from the stand spot (the ring goes with it). Only its
+        /// settled top accepts teleport rays.
         /// </summary>
-        public GameObject AddStool(GameObject model, Vector3 size, UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea template)
+        public GameObject AddStool(Material finish, Vector3 size, float back, UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea template)
         {
-            if (model == null || size.x <= 0.05f || size.y <= 0.01f || size.z <= 0.05f) return null;
+            if (finish == null || stoolPart != null || size.x <= 0.05f || size.y <= 0.01f || size.z <= 0.05f) return null;
             if (body == null) body = transform;
             var stool = new GameObject("Whack_Stool");
             stool.SetActive(false);
             // On the machine itself, not in Body: Body's kinematic Rigidbody would make the stool a "small loose thing"
             // Stay On Ground walks the player through (play test 2026-12-17). It follows Body's height (Set Height).
             stool.transform.SetParent(transform, false);
-            stool.transform.localPosition = body != transform ? new Vector3(0f, body.localPosition.y, 0f) : Vector3.zero;
             stoolPart = stool.transform;
             // In metres from here on (the machine is scaled; the stool keeps its own size).
             var parentScale = transform.lossyScale;
             stool.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, Mathf.Abs(parentScale.x)),
                 1f / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)), 1f / Mathf.Max(0.0001f, Mathf.Abs(parentScale.z)));
 
-            // The look, squeezed into Size with its bottom middle on the stand spot (its own turn kept, inside a box
-            // that does the squeezing).
-            var fit = new GameObject("Look").transform;
-            fit.SetParent(stool.transform, false);
-            var look = Instantiate(model, fit, false);
-            look.name = model.name;
-            foreach (var c in look.GetComponentsInChildren<Collider>(true)) Destroy(c);
-            foreach (var r in look.GetComponentsInChildren<Rigidbody>(true)) Destroy(r);
-            bool any = false;
-            var bounds = new Bounds();
-            foreach (var mf in look.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (mf.sharedMesh == null) continue;
-                var b = mf.sharedMesh.bounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
-                    var p = fit.InverseTransformPoint(mf.transform.TransformPoint(corner));
-                    if (!any) { bounds = new Bounds(p, Vector3.zero); any = true; }
-                    else bounds.Encapsulate(p);
-                }
-            }
-            if (any && bounds.size.x > 0.001f && bounds.size.y > 0.001f && bounds.size.z > 0.001f)
-            {
-                var squeeze = new Vector3(size.x / bounds.size.x, size.y / bounds.size.y, size.z / bounds.size.z);
-                fit.localScale = squeeze;
-                fit.localPosition = new Vector3(0f, size.y * 0.5f, 0f) - Vector3.Scale(bounds.center, squeeze);
-            }
+            stoolBack = back / Mathf.Max(0.0001f, Mathf.Abs(parentScale.z));
+            stool.transform.localPosition = new Vector3(0f, body != transform ? body.localPosition.y : 0f, -stoolBack);
+
+            stepMesh = BuildStep(size);
+            stool.AddComponent<MeshFilter>().sharedMesh = stepMesh;
+            var surface = stool.AddComponent<MeshRenderer>();
+            surface.sharedMaterial = finish;
+            surface.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             // What the player stands on.
             int teleportLayer = LayerMask.NameToLayer("Teleport");
@@ -204,6 +196,10 @@ namespace Game.Bonus
             box.size = size;
             box.center = new Vector3(0f, size.y * 0.5f, 0f);
             var area = stool.AddComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>();
+            stoolArea = area;
+            area.enabled = false;
+            area.filterSelectionByHitNormal = true;
+            area.upNormalToleranceDegrees = 10f;
             area.colliders.Clear();
             area.colliders.Add(box);
             if (template != null)
@@ -219,10 +215,62 @@ namespace Game.Bonus
             if (standRing != null)
             {
                 var ring = standRing.transform;
-                var p = ring.position;
+                var p = ring.position - transform.forward * back;
                 ring.position = new Vector3(p.x, transform.position.y + size.y + 0.012f, p.z);
             }
             return stool;
+        }
+
+        // One flat-shaded mesh. The top and outermost band share the walk box's exact bounds.
+        private static Mesh BuildStep(Vector3 size)
+        {
+            var points = new System.Collections.Generic.List<Vector3>();
+            var colours = new System.Collections.Generic.List<Color32>();
+            var indices = new System.Collections.Generic.List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int rgb, float shade)
+            {
+                int i = points.Count;
+                points.Add(a); points.Add(b); points.Add(c); points.Add(d);
+                var colour = new Color32((byte)((rgb >> 16) * shade), (byte)(((rgb >> 8) & 255) * shade),
+                    (byte)((rgb & 255) * shade), 0);
+                for (int j = 0; j < 4; j++) colours.Add(colour);
+                indices.Add(i); indices.Add(i+1); indices.Add(i+2);
+                indices.Add(i); indices.Add(i+2); indices.Add(i+3);
+            }
+            // Normalised bands and flush inlays. Top faces wind upward.
+            void Band(float x, float z, float y, float w, float depth, float h, int colour)
+            {
+                var a = Vector3.Scale(size, new Vector3(x-w/2, y, z-depth/2));
+                var b = a + Vector3.forward * (depth * size.z);
+                var c = b + Vector3.right * (w * size.x);
+                var d = a + Vector3.right * (w * size.x);
+                var u = Vector3.up * (h * size.y);
+                Quad(a+u,b+u,c+u,d+u,colour,1f);
+                Quad(a,b,b+u,a+u,colour,.78f);
+                Quad(b,c,c+u,b+u,colour,.85f);
+                Quad(c,d,d+u,c+u,colour,.78f);
+                Quad(d,a,a+u,d+u,colour,.92f);
+                Quad(d,c,b,a,colour,.55f);
+            }
+            Band(0,0,0,.98f,.98f,.12f,0x233345);
+            Band(0,0,.12f,.98f,.98f,.06f,0xDE983A);
+            Band(0,0,.18f,.96f,.96f,.55f,0x087358);
+            Band(0,0,.73f,1,1,.08f,0xFFD060);
+            Band(0,0,.81f,1,1,.18f,0x653920);
+            // Oak tread with contrasting gold edge and a clear centre for the stand ring.
+            for (int j = 0; j < 5; j++)
+                Band(0,(j-2)*.19f,.99f,.945f,.182f,.01f,j%2 == 0 ? 0xD58A43 : 0xEBA455);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Band(side*.48625f,0,.99f,.0275f,1,.01f,0xFFCE63);
+                Band(0,side*.4875f,.99f,.945f,.025f,.01f,0xFFCE63);
+                Band(side*.39f,0,.18f,.065f,.99f,.55f,0xCD8835);
+            }
+            var mesh = new Mesh { name = "Whack | Clover step" };
+            mesh.SetVertices(points);
+            mesh.SetColors(colours);
+            mesh.SetTriangles(indices,0);
+            return mesh;
         }
 
         private static Transform FindPart(Transform root, string name)
@@ -236,7 +284,7 @@ namespace Game.Bonus
         {
             if (body == transform) return;
             body.localPosition = new Vector3(0f, y, 0f);
-            if (stoolPart != null) stoolPart.localPosition = new Vector3(0f, y, 0f);
+            if (stoolPart != null) stoolPart.localPosition = new Vector3(0f, y, -stoolBack);
         }
 
         public void ShowRing(bool on)

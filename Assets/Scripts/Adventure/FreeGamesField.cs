@@ -37,23 +37,27 @@ namespace Game.Adventure
         /// <summary>Slimes popped in this round, however many points each gave.</summary>
         public int Pops => pops;
         /// <summary>The whole minute, and every slime popped in it once (a bell or a hit through cover gives points, not coins).</summary>
-        public CoinClaim? Claim => begun && Over ? CoinClaim.Range(CoinKind, ValidTargets, FullRound) : null;
+        public virtual CoinClaim? Claim => begun && Over ? CoinClaim.Range(CoinKind, ValidTargets, FullRound) : null;
         protected abstract CoinGame CoinKind { get; }
         /// <summary>What medals and coins count: each life of a slime once, popped with the bow or a hammer after the start.
         /// Not practice, things, a bell by itself, a present off a head, or a fist.</summary>
         public int ValidTargets => pops;
         /// <summary>The whole minute was played (not DONE, HOME or SWITCH before the bell).</summary>
-        public bool FullRound => begun && PlayedSeconds >= Field.seconds - 0.5f;
+        public bool FullRound => begun && PlayedSeconds >= RoundSeconds - 0.5f;
+        protected virtual float RoundSeconds => Field.seconds;
+        /// <summary>Nothing stands between the player and the middle, and no fresh boxes drop in there.</summary>
+        protected virtual bool OpenField => false;
         /// <summary>Lives of slimes that could be seen in this round: the chances there were (for the playtest log).</summary>
         public int Chances { get; private set; }
         /// <summary>Presents knocked off heads in this round.</summary>
         public int BoxesOff { get; private set; }
-        public int MedalCount => FullRound ? ValidTargets : 0;
+        public virtual int MedalCount => FullRound ? ValidTargets : 0;
 
         // (Before the ring is hit there's no clock and no score; leaving then is just leaving.)
         public override bool Endless => false;
         public override bool Scored => begun;
         public override bool Over => base.Over;
+        public override bool PlayedOut => FullRound && Over;
         public override string Line => begun ? points + " POINTS\n" + Aim : "Hit the ring in the middle to start.";
         protected override string Now => begun ? points + " POINTS" : "Hit the ring to start.";
         protected string Aim => $"HITS {pops} OF {Mathf.Max(tries, pops)}";
@@ -67,7 +71,7 @@ namespace Game.Adventure
             if (Field == null) return "no " + WinterRangeSettings.ResourceName + " in Resources";
             var place = Floor(A.at, 40f, lamp: false, solid: true).transform;
             Put(A.at, 0f);
-            field = WinterField.Make(place, Field, Head);
+            field = WinterField.Make(place, Field, Head, OpenField);
             var ground = field.Dress.ground;
             if (ground != null) place.Find("Free Play Floor").GetComponent<MeshRenderer>().sharedMaterial = ground;
             foreach (Transform body in field.transform)
@@ -237,7 +241,7 @@ namespace Game.Adventure
             begunAt = Time.time;
             foreach (var r in rings) if (r.gameObject.activeSelf) Shut(r, -1f);
             foreach (var r in rings) r.backAt = -1f;
-            seconds = Field.seconds;
+            seconds = RoundSeconds;
             tries = pops = points = Chances = BoxesOff = 0;
             foreach (var s in slimes) s.Counted = false;
             Go(Board);
@@ -263,7 +267,7 @@ namespace Game.Adventure
                 r.open = true;
             }
             Look();
-            if (begun && !fresh && Time.time > begunAt + 15f && Left > 12f && field.Standing <= Field.freshPileShare && field.DropPile(Free)) fresh = true;
+            if (begun && !fresh && !OpenField && Time.time > begunAt + 15f && Left > 12f && field.Standing <= Field.freshPileShare && field.DropPile(Free)) fresh = true;
         }
 
         // Who can be seen, a few times a second; nobody for a moment: the nearest comes to the middle.
@@ -365,21 +369,158 @@ namespace Game.Adventure
         }
     }
 
-    /// <summary>The Infinity Hammer: every squeeze of an empty hand is another hammer to throw.</summary>
+    /// <summary>
+    /// The Infinity Hammer: every squeeze of an empty hand is another hammer to throw.
+    /// Five in a row (a trial, GPT 2026-12-29; Winter Range Settings, Hammer Row): the same hammers and points against five slimes
+    /// in one line, sliding from side to side together, with nothing in between. A button on its own board changes to it and
+    /// back; coming in anew it's always the field. A round of it counts for nothing. Either way one line in the log says how the
+    /// round's throws went.
+    /// </summary>
     public class FieldHammerGame : SlimeFieldGame
     {
+        private const int InRow = 5;
+        private static bool nextRow;
+
         protected override CoinGame CoinKind => CoinGame.Hammer;
         public RangeHammers Hammers { get; private set; }
+        /// <summary>This try is five in a row.</summary>
+        public bool Row { get; private set; }
+
+        private readonly RangeSlime[] row = new RangeSlime[InRow];
+        private readonly float[] backAt = new float[InRow];
+        private float slideFrom;
+        // The round's throws in the order they were thrown: when, and whether each popped a slime.
+        private readonly List<(int id, float at)> threw = new();
+        private readonly HashSet<int> hit = new(), done = new();
+        private bool told;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => nextRow = false;
+
+        protected override float RoundSeconds => Row ? Field.rowSeconds : base.RoundSeconds;
+        public override string AgainLine => Row ? $"{Field.rowSeconds:0} SECONDS" : null;
+        protected override bool OpenField => Row;
+        public override bool Scored => !Row && base.Scored;
+        public override string BestKey => Row ? A.id + ":row" : A.id;
+        public override CoinClaim? Claim => Row ? null : base.Claim;
+        public override int MedalCount => Row ? 0 : base.MedalCount;
+        public override string Line => Begun && Field.hammerRow ? base.Line + "\nBEST STREAK " + Streak(out _) : base.Line;
+
+        // (On the board beside the player, and on the results.)
+        private string Other => Field == null || (!Field.hammerRow && !Row) ? null : Row ? "THE FIELD" : "FIVE IN A ROW";
+        protected override string More => Other;
+        public override string Extra => Other;
+        public override void OnExtra() => nextRow = !Row;
+        public override void OnAgain() => nextRow = Row;
+
+        protected override void OnMore()
+        {
+            OnExtra();
+            Play.Changed();
+        }
+
+        protected override string Start()
+        {
+            Row = nextRow && Field != null && Field.hammerRow;
+            nextRow = false;
+            return base.Start();
+        }
+
+        protected override void Fill()
+        {
+            if (!Row)
+            {
+                base.Fill();
+                return;
+            }
+            slideFrom = Time.time;
+            for (int i = 0; i < InRow; i++) row[i] = Take(RangeSlime.Make(field, RangeSlime.Kind.Hopper, i, 0f, true));
+        }
+
+        protected override void Began()
+        {
+            if (!Row) base.Began();
+        }
+
+        public override void Tick()
+        {
+            if (Row && !Closed) Slide();
+            base.Tick();
+            if (Begun && Over) Tell();
+        }
+
+        public override void End()
+        {
+            Tell();
+            base.End();
+        }
+
+        // One line, one movement; a popped one's place is taken again a moment later.
+        private void Slide()
+        {
+            float x = Field.rowSlide * Mathf.Sin((Time.time - slideFrom) / Field.rowSwing * 2f * Mathf.PI);
+            for (int i = 0; i < InRow; i++)
+            {
+                var s = row[i];
+                if (s == null) continue;
+                if (s.Out) backAt[i] = Time.time + Field.rowBack;
+                else if (Time.time >= backAt[i]) s.ComeAt(new Vector3((i - (InRow - 1) * 0.5f) * Field.rowApart, 0f, Field.rowFar));
+                if (s.Out) s.Sway = Vector3.right * x;
+            }
+        }
+
+        /// <summary>The most slimes popped by throws running, in the order they were thrown (one still in the air counts for neither).</summary>
+        public int Streak(out int hits)
+        {
+            int best = 0, now = 0;
+            hits = 0;
+            foreach (var (id, _) in threw)
+            {
+                if (hit.Contains(id))
+                {
+                    hits++;
+                    best = Mathf.Max(best, ++now);
+                }
+                else if (done.Contains(id)) now = 0;
+            }
+            return best;
+        }
+
+        // For the comparison of the two after a headset test: the player's log keeps it, nothing is sent anywhere.
+        private void Tell()
+        {
+            if (told || !Begun || threw.Count == 0) return;
+            told = true;
+            var gaps = new List<float>();
+            for (int i = 1; i < threw.Count; i++) gaps.Add(threw[i].at - threw[i - 1].at);
+            gaps.Sort();
+            int streak = Streak(out int hits);
+            string between = gaps.Count == 0 ? "-" : $"{gaps[gaps.Count / 2]:0.00} s (quickest quarter {gaps[gaps.Count / 4]:0.00})";
+            Debug.Log($"[Infinity Hammer] {(Row ? "five in a row" : "the field")}, {PlayedSeconds:0} s: {threw.Count} throws ({threw.Count / Mathf.Max(1f, PlayedSeconds) * 60f:0} a minute), " +
+                      $"{hits} hits, longest streak {streak}, between two throws {between}, {points} points.");
+        }
 
         protected override string Arm()
         {
-            Hammers = RangeHammers.Make(field, Play.Origin);
+            Hammers = RangeHammers.Make(field, Play.Origin, field.Set.hammerFlash);
             Hammers.Struck = (m, at, f) =>
             {
+                // (A slime behind the present on its head still stands, but it was hit.)
+                if (Begun && m.slime != null) hit.Add(f.attack);
+                done.Add(f.attack);
                 if (Struck(m, at, f.smashed) && m.slime != null) HitBuzz.Buzz(f.hand, 3f);
             };
-            Hammers.Wasted = f => Missed(f.at);
-            Hammers.Threw = f => { if (Begun) tries++; };
+            Hammers.Wasted = f =>
+            {
+                done.Add(f.attack);
+                Missed(f.at);
+            };
+            Hammers.Threw = f =>
+            {
+                if (!Begun) return;
+                tries++;
+                threw.Add((f.attack, Time.time));
+            };
             return null;
         }
 

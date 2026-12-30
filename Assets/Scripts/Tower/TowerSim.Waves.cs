@@ -74,6 +74,7 @@ namespace Game.Tower
             Wave = Mathf.Max(1, wave);
             orders.Clear();
             nextOrder = 0;
+            if (Rules.Around) SideFor(Wave);
             Plan(Wave);
             Begin();
         }
@@ -88,7 +89,7 @@ namespace Game.Tower
             planGroup = 0;
             planAt = 0f;
             for (int i = 0; i < count; i += ofGroup)
-                Group(lane >= 0 ? lane : planGroup % 3, -1, (kind, Mathf.Min(ofGroup, count - i)));
+                Group(lane >= 0 ? lane : Rules.Around ? Side * 2 + planGroup % 2 : planGroup % 3, -1, (kind, Mathf.Min(ofGroup, count - i)));
             Begin();
         }
 
@@ -98,6 +99,7 @@ namespace Game.Tower
             shift = 0f;
             cameAt = -99f;
             betweenWaves = false;
+            cuedGroup = -1;
             Now = Phase.Wave;
             Tell(What.WaveOn, Wave, Vector3.zero, orders.Count);
         }
@@ -116,6 +118,7 @@ namespace Game.Tower
             for (int i = 0; i < Bombs.Length; i++) Bombs[i].live = false;
             orders.Clear();
             nextOrder = 0;
+            Quiet();
         }
 
         private void PretendsLeave()
@@ -135,10 +138,12 @@ namespace Game.Tower
             planGroup = 0;
             planAt = 0f;
             int block = (wave - 1) / 5, i = (wave - 1) % 5;
-            int lane = waveDice.Of(3);
-            int Next() => lane = (lane + 1 + waveDice.Of(2)) % 3;
+            // (All around: the two dunes of this wave's side, in turn.)
+            int lane = Rules.Around ? Side * 2 + waveDice.Of(2) : waveDice.Of(3);
+            int Other() => Rules.Around ? lane ^ 1 : (lane + 1 + waveDice.Of(2)) % 3;
+            int Next() => lane = Other();
             // A group comes down one lane; later ones may split over two.
-            int Split() => wave >= 4 && waveDice.Roll() < 0.5f ? (lane + 1 + waveDice.Of(2)) % 3 : -1;
+            int Split() => wave >= 4 && waveDice.Roll() < 0.5f ? Other() : -1;
             const TowerKind H = TowerKind.Hopper, R = TowerKind.Ram, F = TowerKind.Flyer, K = TowerKind.King;
             switch (i)
             {
@@ -148,7 +153,9 @@ namespace Game.Tower
                     break;
                 case 1:
                     Group(lane, -1, (H, 4));
-                    Group(Next(), Split(), (H, 4), (R, 1));
+                    // (The very first Ram is the only one of the second wave, with its last group: it's there to be learnt.)
+                    if (wave == 2) Group(Next(), Split(), (H, 4));
+                    else Group(Next(), Split(), (H, 4), (R, 1));
                     Group(Next(), Split(), (H, 4), (R, 1));
                     break;
                 case 2:
@@ -222,8 +229,14 @@ namespace Game.Tower
             if (Now != Phase.Wave || nextOrder >= orders.Count) return;
             var o = orders[nextOrder];
             float at = waveAt + o.at - shift;
+            // (All around their dune says so first.)
+            if (Rules.Around)
+            {
+                if (!Cued(o, at)) return;
+                at = waveAt + o.at - shift;
+            }
             // A quick player doesn't wait for the clock.
-            if (Time < at && (nextOrder == 0 || orders[nextOrder - 1].group != o.group) && Foes <= Rules.early)
+            else if (Time < at && (nextOrder == 0 || orders[nextOrder - 1].group != o.group) && Foes <= Rules.early)
             {
                 shift += at - Time;
                 at = Time;
@@ -233,6 +246,7 @@ namespace Game.Tower
             if (s == null) return;
             fates[o.id] = Fate.Out;
             nextOrder++;
+            if (Rules.Around) CameOut(o);
             cameAt = Time;
             cameSinceMerge++;
         }
@@ -240,12 +254,18 @@ namespace Game.Tower
         // Where it comes in: its lane's gate; on foot never one right by the Knight.
         private Vector3 Mouth(int lane)
         {
+            if (Rules.Around)
+            {
+                // Out of its dune, on the tower's side of it.
+                var way = -MouthAt(lane).normalized;
+                return MouthAt(lane) + way * 0.55f + Vector3.Cross(Vector3.up, way) * crowdDice.Between(-0.5f, 0.5f);
+            }
             if (OnFoot && Flat(MouthAt(lane) - KnightAt).magnitude < 5.5f)
                 for (int i = 0; i < 3; i++) if (Flat(MouthAt(i) - KnightAt).sqrMagnitude > Flat(MouthAt(lane) - KnightAt).sqrMagnitude) lane = i;
             return MouthAt(lane) + new Vector3(crowdDice.Between(-0.7f, 0.7f), 0f, crowdDice.Between(-0.3f, 0.3f));
         }
 
-        public Vector3 MouthAt(int lane) => new(Rules.mouths[lane].x, 0f, Rules.mouths[lane].y);
+        public Vector3 MouthAt(int lane) => Rules.MouthAt(lane);
 
         private void WaveEnd()
         {

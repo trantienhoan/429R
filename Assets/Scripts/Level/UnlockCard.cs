@@ -102,6 +102,37 @@ namespace Game.Leveling
             return card;
         }
 
+        /// <summary>
+        /// A small sign with a few words and nothing under them (a new power's name): in the game's own board look, out in
+        /// front like the cards, gone after these seconds or at a hit.
+        /// </summary>
+        public static UnlockCard ShowSign(string words, float seconds, float distance = 1.25f)
+        {
+            if (string.IsNullOrEmpty(words) || Camera.main == null) return null;
+            words = Game.Themes.ThemeWords.Text(words);
+            const float high = 74f, scale = 0.0011f;
+            float wide = Mathf.Clamp(90f + words.Length * 15f, 220f, 560f);
+            bool clover = Clover429.CloverLook.On;
+            var panel = WorldUI.CreatePanel("Unlock Sign", wide, high, scale, clover ? Color.clear : new Color(0.1f, 0.06f, 0.18f, 0.85f));
+            if (clover)
+            {
+                Clover429.CloverLook.Panel(panel, false, 20f);
+                Clover429.CloverLook.Place(Clover429.CloverLook.Text("Name", panel, words, true, 31f, 15f, Clover429.CloverLook.Gold, wrap: false), 22f, 12f, wide - 44f, 50f);
+            }
+            else
+            {
+                var name = WorldUI.CreateText("Name", panel, words, 30f, FontStyles.Bold, TextAlignmentOptions.Center, Color.white, null);
+                WorldUI.Place(name, 14f, 12f, wide - 28f, 50f);
+                name.enableAutoSizing = true;
+                name.fontSizeMin = 13f;
+                name.fontSizeMax = 30f;
+            }
+            var card = panel.gameObject.AddComponent<UnlockCard>();
+            card.baseScale = panel.localScale;
+            card.Begin(seconds, distance);
+            return card;
+        }
+
         // The copy's text where the panel has this one (found by its path under the panel).
         private void Set(Transform original, Transform copy, TMP_Text text, string value)
         {

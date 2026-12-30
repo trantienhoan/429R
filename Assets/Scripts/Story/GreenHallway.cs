@@ -191,6 +191,14 @@ namespace Game.Story
             if (floorBox != null) FallEdge.RemoveSafeWalk(floorBox);
         }
 
+        /// <summary>Out of sight at once, with its dust and its lamps (the player's view is out while they are moved).</summary>
+        public void Vanish()
+        {
+            Leave(0f);
+            alpha = 0f;
+            GreenPath.Unseen(this);
+        }
+
         private void Build(float metres)
         {
             length = Mathf.Max(1f, metres);

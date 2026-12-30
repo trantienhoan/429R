@@ -10,7 +10,7 @@ namespace Game.Saving
     /// special chest, plus the Extra Revive level-up bonus; Player Revive does the getting up). Each revive left is a
     /// lucky coin flipped when the player goes down (Revive Coins): a clover gets them up and uses one up, all skulls
     /// and the game is over: back to the last checkpoint with all revives again (user, 2026-12-22), without what a run
-    /// carries (candy points, gloves, armor); level, EXP, items and the seed pieces stay. With no checkpoint yet (the
+    /// carries (candy points, gloves); level, EXP, items, the Knight's armor (whole again) and the seed pieces stay. With no checkpoint yet (the
     /// start rooftop, a gate) it's the start again, a new run. A run starts at the very start and ends when the player
     /// beats the game or picks "Re-Dream" in the pause menu's Quit box. Reaching a checkpoint
     /// saves the game at once (the Save Manager, with the small "Saved" sign). Starting the game in a save slot goes on
@@ -41,9 +41,12 @@ namespace Game.Saving
             public string gloves = "";
             public string glovesOffered = "";
             public string glovesLastRun = "";
-            // The Knight's armor found this run (Knight Armor: "Helmet,Boots"; "" = none) and the armor left (-1: all).
+            // Her lost things found this run (Knight Armor: "Keepsake:0"; "" = none) and the armor left (0: broken, -1: all).
+            // Saves from before 2026-12-28 have the run's armor pieces in here ("Helmet,Boots"): they became the slot's own.
             public string armor = "";
             public float armorLeft = -1f;
+            // The Fairy's last chance in this run's boss fight (Last Chance): 0 not asked yet, 1 she came, 2 she didn't.
+            public int lastChance;
         }
 
         /// <summary>Raised when anything here changes, so the save is written.</summary>
@@ -129,6 +132,22 @@ namespace Game.Saving
         public static float RestHealth { get; private set; } = -1f;
 
         /// <summary>
+        /// The Fairy's last chance in this run's boss fight (owner, 2026-12-29; Game.Story.FairyLastChance): asked once, and
+        /// kept with the run, so nothing asks again in the same fight. A new run, or reaching the boss, starts it over.
+        /// </summary>
+        public static LastChance FairyChance { get; private set; }
+
+        public enum LastChance { Unused = 0, Came = 1, Missed = 2 }
+
+        /// <summary>The Fairy's one chance of this boss fight is used up: she came, or she didn't. Before anyone can see it.</summary>
+        public static void SpendLastChance(bool came)
+        {
+            if (FairyChance != LastChance.Unused) return;
+            FairyChance = came ? LastChance.Came : LastChance.Missed;
+            Changed?.Invoke();
+        }
+
+        /// <summary>
         /// The player is down and the revive coins are still in the air. Until they land the save says the game is over
         /// (what a game over leaves: Game Over Checkpoint), so quitting during the flip can't dodge it; a clover takes
         /// that back (StopDying), a game over makes it real (GameOver).
@@ -144,6 +163,7 @@ namespace Game.Saving
             LevelRevives = 0;
             RestHealth = -1f;
             IsDying = false;
+            FairyChance = LastChance.Unused;
             gameOver = false;
             Changed = null;
             Reached = null;
@@ -172,6 +192,7 @@ namespace Game.Saving
         {
             if (string.IsNullOrEmpty(checkpoint) || checkpoint == Current) return;
             Current = checkpoint;
+            if (AtBoss) FairyChance = LastChance.Unused;
             // The seed pieces a game over brings back here (the boss's goes back to the rooftop: that one's are kept).
             if (!AtBoss) RunSeedPieces.Keep();
             Changed?.Invoke();
@@ -242,7 +263,8 @@ namespace Game.Saving
             finally { SaveManager.LetSavesGo(false); }
         }
 
-        // All revives again and nothing a run carries (candy points, gloves, armor), from this checkpoint ("" = the start).
+        // All revives again and nothing a run carries (candy points, gloves), from this checkpoint ("" = the start). The
+        // Knight's armor is the slot's own: it stays on, and is whole again.
         private static void StartOver(string checkpoint)
         {
             Current = checkpoint ?? "";
@@ -250,6 +272,7 @@ namespace Game.Saving
             RevivesLeft = RevivesPerRun;
             RestHealth = -1f;
             IsDying = false;
+            FairyChance = LastChance.Unused;
             Game.Combat.Gloves.NewRun();
             Game.Combat.KnightArmor.NewRun();
             Changed?.Invoke();
@@ -392,6 +415,7 @@ namespace Game.Saving
                 glovesLastRun = Game.Combat.Gloves.LastRunId,
                 armor = Game.Combat.KnightArmor.SaveIds,
                 armorLeft = Game.Combat.KnightArmor.Armor,
+                lastChance = (int)FairyChance,
             };
         }
 
@@ -406,13 +430,14 @@ namespace Game.Saving
             Current = saved != null && saved.checkpoint != null ? saved.checkpoint : "";
             RevivesLeft = saved != null && saved.revivesLeft >= 0 ? Mathf.Min(saved.revivesLeft, RevivesPerRun) : RevivesPerRun;
             RestHealth = saved != null && saved.restHealth > 0f ? saved.restHealth : -1f;
+            FairyChance = saved != null && saved.lastChance > 0 && saved.lastChance < 3 ? (LastChance)saved.lastChance : LastChance.Unused;
             IsDying = false;
             gameOver = false;
             RunSeedPieces.Forget();
             // The run's gloves (none in older saves).
             Game.Combat.Gloves.Load(saved?.gloves, saved?.glovesOffered, saved?.glovesLastRun);
-            // The Knight's armor found this run (none in older saves).
-            Game.Combat.KnightArmor.Load(saved?.armor, saved != null ? saved.armorLeft : -1f);
+            // The Knight's armor: only noted here, as its pieces are in the Unlocks, which are read later (Save Manager).
+            Game.Combat.KnightArmor.Stage(saved?.armor, saved != null ? saved.armorLeft : -1f, AtBoss);
             // Left during the boss fight: this game is a new run (Re-Dream), from the very start, all revives, no gloves.
             if (AtBoss)
             {
@@ -420,8 +445,8 @@ namespace Game.Saving
                 Current = "";
                 RevivesLeft = RevivesPerRun;
                 RestHealth = -1f;
+                FairyChance = LastChance.Unused;
                 Game.Combat.Gloves.NewRun();
-                Game.Combat.KnightArmor.NewRun();
             }
             IsLoaded = true;
         }
@@ -434,10 +459,11 @@ namespace Game.Saving
             RestHealth = -1f;
             RevivesLeft = RevivesPerRun;
             IsDying = false;
+            FairyChance = LastChance.Unused;
             gameOver = false;
             RunSeedPieces.Forget();
             Game.Combat.Gloves.Forget();
-            Game.Combat.KnightArmor.NewRun();
+            Game.Combat.KnightArmor.Forget();
         }
     }
 }

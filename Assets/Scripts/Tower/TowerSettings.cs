@@ -39,7 +39,7 @@ namespace Game.Tower
         public bool on;
         [Tooltip("On it in the Editor and in test builds only.")]
         public bool trial = true;
-        [Tooltip("The skills (bow only for now): a starting element, cards between waves, the Dragon's Breath. Off: the plain tower.")]
+        [Tooltip("The skills, for every weapon: a starting element, cards between waves, the Dragon's Breath. Off: the plain tower.")]
         public bool skills = true;
 
         [Header("The rules")]
@@ -67,6 +67,8 @@ namespace Game.Tower
         [Tooltip("What an air blade takes from each it goes through, a big one (trigger held) too; the sword itself; a bash.")]
         [Min(1f)] public float blade = 10f;
         [Min(1f)] public float bladeBig = 20f, bash = 20f;
+        [Tooltip("How far an air blade goes (metres): to those before a support, 7-8 m from the player's eyes, and not to the dunes.")]
+        [Min(1f)] public float bladeFar = 9f;
         [Min(0.1f)] public float bashReach = 1.5f;
         [Tooltip("The shield stops what comes this near it (metres), from this many degrees off its face.")]
         [Min(0.05f)] public float shieldNear = 0.5f;
@@ -83,6 +85,8 @@ namespace Game.Tower
         [Tooltip("Shadows of the slimes: PC, Quest.")]
         public bool shadowsPc = true, shadowsQuest;
         public Material stone, top, wood, clover, flat, fire;
+        [Tooltip("The round tower's, the dunes' and the king's wave's: their colours are painted on the meshes (429/Tower Paint).")]
+        public Material finish;
         [Tooltip("The bud of the Bloom, and the leaves on the weapon that say the next hit is a big one.")]
         public Color cloverGood = new(0.25f, 0.95f, 0.35f), cloverHurt = new(1f, 0.72f, 0.15f), cloverGone = new(0.16f, 0.14f, 0.16f);
 

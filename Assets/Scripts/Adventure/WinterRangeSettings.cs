@@ -130,6 +130,26 @@ namespace Game.Adventure
         public AudioClip throwSound;
         [Range(0f, 1f)] public float throwVolume = 0.35f;
 
+        [Header("The Infinity Hammer, a trial (user 2026-12-28: \"this is how I want the throwing hammer game be like\")")]
+        [Tooltip("The next hammer waits whole in the empty hand, and one that hit a slime goes at once in a flash and splinters. " +
+                 "One that missed still lies in the snow as long as above. Only the Infinity Hammer; the Last Tower's stay as they are. Off: as before.")]
+        public bool hammerFlash = true;
+        [Range(0.05f, 0.5f)] public float flashSeconds = 0.12f;
+        [Tooltip("Faster throws (trial): up to this many metres a second, all throws in the same measure. Off: as above.")]
+        public bool fastThrow;
+        [Min(1f)] public float throwFast = 19f;
+        [Tooltip("Five in a row (trial, GPT 2026-12-29): a button on the Infinity Hammer's own board plays a round against five slimes " +
+                 "in one line that slides from side to side. Its score counts for nothing: no best, no medal, no coins. Off: no button.")]
+        public bool hammerRow = true;
+        [Min(10f)] public float rowSeconds = 45f;
+        [Tooltip("Metres to the line, from one slime to the next, and how far the line slides to either side; seconds there and back.")]
+        [Min(2f)] public float rowFar = 6f;
+        [Min(0.5f)] public float rowApart = 1.5f;
+        [Min(0f)] public float rowSlide = 0.55f;
+        [Min(0.5f)] public float rowSwing = 4f;
+        [Tooltip("The next one stands in a popped one's place this long after (seconds).")]
+        [Min(0f)] public float rowBack = 0.8f;
+
         [Header("Knight's Arsenal (2026-12-27): the sword and the shield it lends out")]
         [Tooltip("The legendary ones: the game takes their time limit and their wear away, only on its own copies.")]
         public GameObject arsenalSword;

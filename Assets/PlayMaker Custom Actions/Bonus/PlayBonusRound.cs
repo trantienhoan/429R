@@ -26,12 +26,6 @@ namespace HutongGames.PlayMaker.Actions
         [Tooltip("Sent when the round is over or wasn't earned. Empty: the state just finishes (FINISHED).")]
         public FsmEvent finishEvent;
 
-        // The card when a round starts (user pick A1, 2026-12-15: "Tell the player"): the Level Up Notice's unlock card, no
-        // pause.
-        private const string StartTitle = "BONUS ROUND!";
-        private const string StartBody = "You beat every bug before you took the seed.";
-        private const float StartSeconds = 3f;
-
         // The round's component (a Bonus Round or a Paint Bees Round: see IBonusGame).
         private Component running;
 
@@ -62,13 +56,14 @@ namespace HutongGames.PlayMaker.Actions
             }
             if (offer != null)
             {
-                asking = new Game.Adventure.BonusOffer(offer, () => { asking = null; Play(byPlay); }, () => { asking = null; Done(); });
+                asking = new Game.Adventure.BonusOffer(offer, () => { asking = null; Play(); }, () => { asking = null; Done(); });
                 return;
             }
-            Play(byPlay);
+            Play();
         }
 
-        private void Play(bool byPlay)
+        // (No card as it starts: the player just picked it. Owner, 2026-12-29.)
+        private void Play()
         {
             stage.Value.SetActive(true);
             var at = stage.Value.transform.position;
@@ -78,11 +73,6 @@ namespace HutongGames.PlayMaker.Actions
             // A special stage (Types 1 and 2): level-0 stats until the round goes (user, 2026-11-10). Added here, not on
             // the prefabs, so their setup menus can't drop it; OnExit's Destroy gives the stats back.
             if (running != null) running.gameObject.AddComponent<Game.Leveling.SpecialStageStats>();
-            if (running != null)
-            {
-                var notice = Object.FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
-                if (notice != null) notice.ShowTitleCard(StartTitle, byPlay ? StartBody : "", StartSeconds);
-            }
         }
 
         public override void OnUpdate()

@@ -76,9 +76,18 @@ The guard is a script that takes out one bug every 1.6 s within 3 m of the tree.
 
 Numbers: `Assets/Resources/Hunt And War.asset` > Bigger > `gatesTwo`, `gatesThree`. To go back: 12, 40, 75, 110 and 10, 32, 58, 84.
 
-## 4. The seven other hide-and-seek rooms: built, switched off
+## 4. The seven other hide-and-seek rooms: built, on since 29 December
 
-They wait for your yes. The plan says you play Midnight Reading in the headset before any other room comes, so **the switch is off and a normal run never meets them**.
+You switched them on in chat on 29 December 2026 ("Turn them on"), before the headset test of Midnight Reading. **They come up in normal runs now, and in every build made from here on.**
+
+Checked again that day, in the Editor, because the rooms had changed the evening before:
+
+- All seven played through at Christmas on a first run: he hides out of sight, is found twice, the room pays once, the bugs come. Four of them (Moving Day, Pillow Fort, Dinner Party, Crooked Castle) also on the hardest level, with three finds. No errors.
+- 2,400 runs drawn on paper, 600 for each level: no rule broken, never the same room game twice in a row in the same room. About **one of the seven comes up in each run**.
+- Frame time in the Editor 7.2 to 9.9 ms (Book Lanes the most). Two older rooms in the same session: 7.7 and 8.0 ms.
+- Later that day: Book Lanes, the Reading Nook and Twin Forts on the hardest level too, and four rooms with the Halloween look (below). Not checked: Moving Day, Pillow Fort and Dinner Party with the Halloween look, and the headset.
+
+The table and the list under it are from 28 December.
 
 | Room (one play each) | Bugs | From the win to the last bug | Hiding places with a way to them |
 |---|---:|---:|---:|
@@ -96,8 +105,32 @@ They wait for your yes. The plan says you play Midnight Reading in the headset b
 
 What changed from the first measurements: [the end of the measured note](../plan/game/429-Room-Layouts-Measured.md).
 
-**Try one without switching them on:** press Play, start a run, then `Tools > 429 Game > Adventure > Hunt And War > Next (Play Mode)` and pick the room.
+**Try one at once:** press Play, start a run, then `Tools > 429 Game > Adventure > Hunt And War > Next (Play Mode)` and pick the room.
 
-**Switch them on for good:** `Tools > 429 Game > Adventure > Hunt And War > On or Off: The Seven Other Hide And Seek Rooms`.
+**Switch them off again:** `Tools > 429 Game > Adventure > Hunt And War > On or Off: The Seven Other Hide And Seek Rooms`.
+
+### Twin Forts and Crooked Castle, furnished anew (29 December)
+
+GPT's review, part 2: both looked alike and gave no reason to visit the edges.
+
+- **Twin Forts, a siege:** a low couch on the left wall with a pillow and a book to throw, two barrels and a crate opposite, crates and boxes in the corners behind you. New places to hide: behind the couch's arm and behind the barrels. The middle stays open.
+- **Crooked Castle, a toppled banquet:** the table stands askew on the right with two chairs out of place and a bottle, a low chest with books faces it. A crate in the near corner and two books on the floor lead to the blocks. New places to hide: beside the chest and behind the chairs.
+- Small things are left out when their place is taken. Boxes are ordinary boxes, no snow on the table.
+
+| | Twin Forts | Crooked Castle |
+|---|---|---|
+| Places to hide | 7 | 8 |
+| Out of sight at the start, from 1.0 m and 1.6 m | 7 of 7 | 7 of 8 (the one on your side can be seen; he never starts there) |
+| Floor you can stand on, and reach | 2,366 squares, 2,364 | 2,356 squares, 2,346 |
+| First run and hardest level | played, he is found 2 and 3 times | the same |
+| All walls knocked over | he stops getting away and can be broken, no way is shut | the same |
+| Frame time in the Editor, hardest level | 7.3 ms | 7.5 ms |
+
+- **Book Lanes and the Reading Nook on the hardest level:** played through, no errors. All places out of sight, but for two in the Nook on your own side.
+- When the walls are down there is often nowhere left to hide. Then the sign says so and the last find begins. That is on purpose.
+- **Halloween, with the real pumpkin look** (29 December, the whole project switched over for the test and put back byte for byte): both rooms played through, Book Lanes and the Reading Nook looked at. Same places out of sight, plain crates where presents stand at Christmas, no snow.
+- He was sent to each of the 15 places three times, and picked up ten times in Twin Forts: he always lands where he should and stays there.
+- **Not tested:** the headset, and how the search feels.
+- The Playroom is 11.3 m wide, not 9 m as the first drawings say.
 
 One thing seen on the way, not from this work: in the plain Storage the wardrobe with the Bus Boong tips over by itself.

@@ -8,7 +8,8 @@ namespace Game.Bonus
     /// One pumpkin head in a hole of the whack-a-pumpkin machine (Special Stage Type 4, see WhackRound). It hides in the
     /// hole until the round pops it up as a kind (normal, gold, rainbow, clock or skull: one Look each), stays up a while,
     /// then goes back down. A mallet (WhackHammer) striking it while it's up, quickly enough (Min Whack Speed) and not
-    /// upward, whacks it: it squashes and drops at once (Whacked). Gone down without a whack: Went Down. Hands and
+    /// upward, whacks it: it counts at once (Whacked), its look is pressed flat for a blink and then bursts (Burst; a skull
+    /// bursts right away). Gone down without a whack: Went Down. Hands and
     /// anything else do nothing. Its hit zone is a trigger, on only while it's up.
     /// The gold head spins all the time it's up; the clock (time) head shows the seconds it gives, "+2s" (user, 2026-11-23).
     /// </summary>
@@ -35,9 +36,11 @@ namespace Game.Bonus
         [SerializeField] private float riseSeconds = 0.12f;
         [Min(0.01f)]
         [SerializeField] private float sinkSeconds = 0.16f;
-        [Tooltip("A whack: the head squashes this long, then drops back in this fast (seconds).")]
-        [Min(0.01f)]
-        [SerializeField] private float squashSeconds = 0.07f;
+        [Tooltip("A whack: the head is pressed flat this long before it bursts, for a soft and for a hard blow (seconds).")]
+        [SerializeField] private Vector2 squashFor = new(0.065f, 0.045f);
+        [Tooltip("Pressed flat: this much of its width and of its height.")]
+        [SerializeField] private Vector2 squashTo = new(1.15f, 0.65f);
+        [Tooltip("Burst, it drops back in this fast, unseen (seconds).")]
         [Min(0.01f)]
         [SerializeField] private float dropSeconds = 0.08f;
 
@@ -58,6 +61,18 @@ namespace Game.Bonus
 
         /// <summary>Gone back down without a whack (or pulled down by the round: see Hide).</summary>
         public event Action<WhackHead> WentDown;
+
+        /// <summary>Whacked and pressed flat: now it bursts (its look still shows; see Break).</summary>
+        public event Action<WhackHead> Burst;
+
+        /// <summary>How hard the whack was, for the look and the sound only: 0 at 0.8 m/s, 1 from 3 m/s on.</summary>
+        public float Strength { get; private set; }
+
+        /// <summary>How flat it's pressed now (1: not at all).</summary>
+        public float Flat => body != null && bodyScale.y > 0.0001f ? body.localScale.y / bodyScale.y : 1f;
+
+        /// <summary>Which way along the table the mallet was going (no longer than 1).</summary>
+        public Vector3 Push { get; private set; }
 
         /// <summary>The kind it popped up as.</summary>
         public Kind Current { get; private set; }
@@ -97,8 +112,8 @@ namespace Game.Bonus
         public Transform Body => body;
 
         /// <summary>
-        /// Just whacked and broken into pieces (see WhackPieces): its look goes at once, instead of squashing. It still
-        /// drops back into its hole, unseen, before it can pop again.
+        /// Bursting into pieces (see WhackPieces): its look goes. It still drops back into its hole, unseen, before it can
+        /// pop again.
         /// </summary>
         public void Break()
         {
@@ -186,9 +201,13 @@ namespace Game.Bonus
                     break;
                 case State.Squashed:
                 {
-                    float k = Mathf.Clamp01(t / squashSeconds);
-                    if (body != null) body.localScale = Vector3.Scale(bodyScale, new Vector3(1f + 0.35f * k, 1f - 0.5f * k, 1f + 0.35f * k));
-                    if (k >= 1f) StartSinking(true);
+                    float k = Mathf.Clamp01(t / Mathf.Max(0.01f, Mathf.Lerp(squashFor.x, squashFor.y, Strength)));
+                    float now = 1f - (1f - k) * (1f - k);
+                    float wide = Mathf.Lerp(1f, squashTo.x, now);
+                    if (body != null && !burst) body.localScale = Vector3.Scale(bodyScale, new Vector3(wide, Mathf.Lerp(1f, squashTo.y, now), wide));
+                    if (k < 1f) break;
+                    BurstNow();
+                    StartSinking(true);
                     break;
                 }
                 case State.Sinking:
@@ -257,7 +276,21 @@ namespace Game.Bonus
             if (hitZone != null) hitZone.enabled = false;
             state = State.Squashed;
             since = Time.time;
+            burst = false;
+            Strength = Mathf.InverseLerp(0.8f, 3f, v.magnitude);
+            Push = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(v, Vector3.up) / 3f, 1f);
             Whacked?.Invoke(this, hammer);
+            // (Iron doesn't give.)
+            if (Current == Kind.Skull) BurstNow();
+        }
+
+        private bool burst;
+
+        private void BurstNow()
+        {
+            if (burst) return;
+            burst = true;
+            Burst?.Invoke(this);
         }
 
         private void Place(float y)

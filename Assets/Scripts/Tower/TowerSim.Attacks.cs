@@ -64,8 +64,11 @@ namespace Game.Tower
         {
             s.doing = Doing.Tell;
             s.since = Time;
-            s.until = Time + tell;
             s.next = Time + Mathf.Max(of.every, tell + of.leap + 0.2f);
+            s.sure = Time + tell;
+            // (The way to the wall is longer than a leap on the spot: it's off sooner, and there at the same moment.)
+            tell = Mathf.Max(0.1f, tell + of.leap - LeapOf(s));
+            s.until = Time + tell;
             s.from = Flat(s.pos);
             if (of.heavy) heavyAt = Time;
             if (s.post == Knight)
@@ -80,9 +83,13 @@ namespace Game.Tower
             else
             {
                 var p = Posts[s.post];
-                // At the support itself, a little to its own side.
+                // At the support itself, a little to its own side. All around: the tower's wall under that side (the king comes
+                // down before it, and his wave does the rest).
                 var side = Vector3.Cross(Vector3.up, p.outward);
-                s.to = p.pad - p.outward * 0.4f + side * (Vector3.Dot(s.pos - p.pad, side) * 0.6f);
+                float off = Vector3.Dot(s.pos - p.pad, side);
+                if (!Rules.Around) s.to = p.pad - p.outward * 0.4f + side * (off * 0.6f);
+                else if (s.kind == TowerKind.King) s.to = Flat(s.pos) - p.outward * 0.7f;
+                else s.to = p.outward * (Rules.wallOut + Radius(s.kind) * 0.85f + (s.kind == TowerKind.Ram ? 0.12f : 0f)) + side * Mathf.Clamp(off * 0.45f, -0.3f, 0.3f);
                 s.facing = Flat(s.to - s.pos).normalized;
             }
             Tell(What.Tell, s, tell);
@@ -92,8 +99,57 @@ namespace Game.Tower
         {
             s.doing = Doing.Leap;
             s.since = Time;
-            s.until = Time + Rules.Of(s.kind).leap;
+            s.until = Time + LeapOf(s);
             s.from = s.kind == TowerKind.Flyer ? s.pos : Flat(s.pos);
+        }
+
+        /// <summary>It goes for the tower's wall, from where it winds up.</summary>
+        public bool AtWall(Slime s) => Rules.Around && s.post != Knight && s.kind != TowerKind.Flyer;
+
+        /// <summary>Seconds from the end of its tell to its hit.</summary>
+        public float LeapOf(Slime s) => AtWall(s) ? Rules.Of(s.kind).wall : Rules.Of(s.kind).leap;
+
+        /// <summary>The king's wave on its way from where he came down (0) to the wall (1). Under 0: there's none.</summary>
+        public float WaveOf(Slime s)
+        {
+            if (s.kind != TowerKind.King || s.doing != Doing.Leap || !AtWall(s)) return -1f;
+            float t = (Time - s.since) / LeapOf(s);
+            return t < KingJump ? -1f : Mathf.Clamp01((t - KingJump) / (1f - KingJump));
+        }
+
+        // The first part of his attack is his jump.
+        private const float KingJump = 0.45f;
+
+        // How high on the wall it hits it.
+        private static float WallHigh(TowerKind kind) => kind == TowerKind.Ram ? 0f : kind == TowerKind.Stack ? 0.7f : 1f;
+
+        // At the wall. True: this moment it hits.
+        private bool LeapAtWall(Slime s, float t)
+        {
+            if (s.kind == TowerKind.King)
+            {
+                float u = Mathf.Clamp01(t / KingJump);
+                s.pos = Vector3.Lerp(s.from, s.to, u);
+                s.lift = 4f * u * (1f - u) * 1.2f;
+                return t >= 1f;
+            }
+            float high = WallHigh(s.kind);
+            // (The ram gathers speed; the others fly.)
+            float go = s.kind == TowerKind.Ram ? t * (0.55f + 0.45f * t) : t;
+            s.pos = Vector3.Lerp(s.from, s.to, go);
+            s.lift = s.kind == TowerKind.Ram ? 0.1f * Mathf.Abs(Mathf.Sin(t * 9f)) * (1f - t) : 4f * t * (1f - t) * 0.95f + high * t;
+            return t >= 1f;
+        }
+
+        // Off the wall again, in one bounce, to where it leapt from.
+        private void Bounced(Slime s)
+        {
+            float t = Due(s.until) ? 1f : Mathf.Clamp01((Time - s.since) / Mathf.Max(0.05f, s.until - s.since)), go = 1f - (1f - t) * (1f - t), high = WallHigh(s.kind);
+            s.pos = Vector3.Lerp(s.to, s.from, go);
+            s.lift = high * (1f - t) + 4f * t * (1f - t) * (s.kind == TowerKind.Ram ? 0.12f : 0.7f);
+            if (t < 1f) return;
+            s.lift = 0f;
+            Free(s);
         }
 
         private void Leaping(Slime s)
@@ -104,7 +160,27 @@ namespace Game.Tower
                 Drop(s);
                 return;
             }
-            float t = Due(s.until) ? 1f : Mathf.Clamp01((Time - s.since) / of.leap);
+            float t = Due(s.until) ? 1f : Mathf.Clamp01((Time - s.since) / LeapOf(s));
+            if (AtWall(s))
+            {
+                if (!LeapAtWall(s, t)) return;
+                if (Posts[s.post].Stands)
+                {
+                    Tell(What.Contact, s);
+                    HurtSupport(s.post, HurtOf(s.kind));
+                }
+                // (The last one may just have gone: it's in the fall's hands now. Or this one broke: it's off to another.)
+                if (!s.live || s.doing != Doing.Leap || !AtWall(s)) return;
+                if (s.kind == TowerKind.King)
+                {
+                    Free(s);
+                    return;
+                }
+                s.doing = Doing.Back;
+                s.since = Time;
+                s.until = Time + (s.kind == TowerKind.Ram ? 0.65f : s.kind == TowerKind.Stack ? 0.55f : 0.36f);
+                return;
+            }
             var before = s.pos;
             s.pos = Vector3.Lerp(s.from, s.to, t);
             float high = s.kind == TowerKind.King ? 1.3f : s.kind == TowerKind.Stack ? 0.7f : s.kind == TowerKind.Ram ? 0.12f : 0.4f;
@@ -123,11 +199,13 @@ namespace Game.Tower
             else if (lands && Posts[s.post].Stands)
             {
                 Tell(What.Contact, s);
-                HurtSupport(s.post, s.kind == TowerKind.Stack ? Rules.hopper.hurts * Mathf.Clamp(Rules.stackTimes, 1f, 3f) : of.hurts);
+                HurtSupport(s.post, HurtOf(s.kind));
             }
             // (The last support may just have gone: it's in the fall's hands now.)
             if (lands && s.live && s.doing == Doing.Leap) Free(s);
         }
+
+        private float HurtOf(TowerKind kind) => kind == TowerKind.Stack ? Rules.hopper.hurts * Mathf.Clamp(Rules.stackTimes, 1f, 3f) : Rules.Of(kind).hurts;
 
         // How far from where it lands it still hits.
         private float Reach(TowerKind kind) => kind == TowerKind.King ? 1.6f : kind == TowerKind.Stack ? 0.9f : Radius(kind) + Rules.body + 0.15f;
@@ -145,7 +223,8 @@ namespace Game.Tower
         // A leap reached the Knight.
         private void Meet(Slime s, TowerRules.Slime of)
         {
-            var from = Middle(s);
+            // (Where it comes from, not where it lands: that's at the Knight's feet, behind any shield.)
+            var from = Flat(s.from) + Vector3.up * MiddleOf(s.kind);
             bool blocked = Blocks != null && Blocks(from, KnightAt, of.heavy);
             // Back off it, dizzy when it met a shield.
             var away = Flat(s.pos - KnightAt);
@@ -198,12 +277,13 @@ namespace Game.Tower
         private void Reroute(int post)
         {
             for (int i = 0; i < Bombs.Length; i++) if (Bombs[i].live && !Bombs[i].atKnight && Bombs[i].post == post) Bombs[i].live = false;
+            if (Rules.Around) SideGone(post);
             foreach (var s in Slimes)
             {
                 if (!s.live || s.pretend || s.post != post) continue;
                 LeavePlace(s);
                 s.post = Choose(s);
-                if (s.doing is Doing.Tell or Doing.Leap) Stun(s, 0.3f + crowdDice.Roll() * 0.4f);
+                if (s.doing is Doing.Tell or Doing.Leap or Doing.Back) Stun(s, 0.3f + crowdDice.Roll() * 0.4f);
             }
         }
 
@@ -213,13 +293,15 @@ namespace Game.Tower
             if (Now == Phase.Falling || OnFoot) return;
             Now = Phase.Falling;
             FellInWave = Wave;
+            Quiet();
             for (int i = 0; i < Bombs.Length; i++) Bombs[i].live = false;
             for (int g = 0; g < groups.Length; g++) if (groups[g].live) Scatter(g);
             foreach (var s in Slimes)
             {
                 if (!s.live) continue;
                 LeavePlace(s);
-                if (s.doing is Doing.Tell or Doing.Leap) Free(s);
+                if (s.doing is Doing.Tell or Doing.Leap or Doing.Back) Free(s);
+                s.thrown = false;
                 s.post = Knight;
                 s.lift = s.kind == TowerKind.Flyer ? s.lift : 0f;
             }
@@ -253,6 +335,8 @@ namespace Game.Tower
         private void Stun(Slime s, float seconds)
         {
             bool was = s.doing is Doing.Tell or Doing.Leap;
+            // (Nobody lies about under the deck, where they can't be seen: back out it goes.)
+            s.thrown |= s.doing is Doing.Leap or Doing.Back && Rules.Around && !OnFoot && s.kind is not (TowerKind.Flyer or TowerKind.King);
             s.doing = Doing.Dizzy;
             s.since = Time;
             s.until = Mathf.Max(s.until, Time + seconds);
@@ -274,15 +358,19 @@ namespace Game.Tower
             else
             {
                 var p = Posts[s.post];
-                at = p.pad + p.outward * Rules.anchorOut + Vector3.Cross(Vector3.up, p.outward) * (s.index % 2 == 0 ? 0.6f : -0.6f) + Vector3.up * s.high;
+                at = p.pad + p.outward * Rules.AnchorOut + Vector3.Cross(Vector3.up, p.outward) * (s.index % 2 == 0 ? 0.6f : -0.6f) + Vector3.up * s.high;
             }
             s.goal = at;
-            var to = at - s.pos;
+            // (Never over the player's head: round the tower, or round the Knight.)
+            var by = Past(s, at);
+            bool detour = by != at;
+            if (detour) by.y = at.y;
+            var to = by - s.pos;
             float far = to.magnitude, go = Rules.flyer.speed * Step;
             if (far > 0.02f) s.pos += to * Mathf.Min(1f, go / far);
             s.lift = Mathf.Sin((Time - s.hopAt) * 3.4f) * Rules.flyer.hop;
             s.facing = Turn(s.facing, far > 0.8f ? Flat(to).normalized : Ahead(s));
-            if (far > 0.35f || !Due(s.next)) return;
+            if (detour || far > 0.35f || !Due(s.next)) return;
             if (s.post == Knight)
             {
                 if (!Due(orientUntil)) return;
@@ -292,7 +380,7 @@ namespace Game.Tower
             }
             else if (!Posts[s.post].Stands) return;
             Start(s, Rules.flyer, Rules.flyer.tell);
-            s.to = s.post == Knight ? Flat(KnightAt) + Vector3.up * 1f : Rail != null ? Rail[s.post] : Posts[s.post].pad - Posts[s.post].outward * 0.6f + Vector3.up * 0.9f;
+            s.to = s.post == Knight ? Flat(KnightAt) + Vector3.up * 1f : Rail != null ? Rail[s.post] : Rules.Around ? Posts[s.post].outward * (Rules.wallOut + 0.1f) + Vector3.up * (Rules.High * 0.6f) : Posts[s.post].pad - Posts[s.post].outward * 0.6f + Vector3.up * 0.9f;
         }
 
         // Its tell is over: the bomb is on its way, a thing of its own that can be shot or blocked.

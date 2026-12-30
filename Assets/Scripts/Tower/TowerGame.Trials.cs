@@ -23,7 +23,7 @@ namespace Game.Tower
             Sim.StartWave(wave);
         }
 
-        /// <summary>Support 0, 1, 2 (left, middle, right) breaks.</summary>
+        /// <summary>Support 0, 1, 2 (left, middle, right; all around: ahead, right, left) breaks.</summary>
         public void TryBreak(int post)
         {
             if (Closed || Sim.OnFoot) return;
@@ -43,7 +43,7 @@ namespace Game.Tower
             if (Closed || Place.Falling) return;
             Test();
             Sim.Clean();
-            Sim.StartTest(TowerKind.Hopper, count, 6, lane);
+            Sim.StartTest(TowerKind.Hopper, count, Around ? 50 : 6, lane);
         }
 
         /// <summary>Five side by side with 20, 14, 9, 6 and 1 health: one with 50 comes of them.</summary>
@@ -65,7 +65,7 @@ namespace Game.Tower
         {
             if (Closed || Skills == null)
             {
-                Debug.Log("[Last Tower] The skills are the bow's: pick the bow first.");
+                Debug.Log("[Last Tower] No skills now: they are off, or the round is over.");
                 return;
             }
             Tainted = true;
@@ -99,13 +99,14 @@ namespace Game.Tower
         {
             if (Sim == null) return "no tower";
             string posts = string.Join(", ", System.Array.ConvertAll(Sim.Posts, p => p.hp.ToString("0")));
-            string s = $"{Loadout}, wave {Sim.Wave} ({Sim.Now}), out {Sim.Out} of {Sim.Most}, waiting {Sim.Waiting}, supports {posts}, points {Sim.Points}, merges {Sim.Merges}, rescues {Sim.Rescues}, wrong: {Sim.Wrong() ?? "nothing"}";
+            string s = $"{Loadout}, wave {Sim.Wave} ({Sim.Now}), out {Sim.Out} of {Sim.Most}, waiting {Sim.Waiting}, side {Sim.Side}, supports {posts}, points {Sim.Points}, merges {Sim.Merges}, rescues {Sim.Rescues}, wrong: {Sim.Wrong() ?? "nothing"}";
             foreach (var x in Sim.Slimes)
             {
                 if (!x.live || x.count < 2) continue;
                 s += $"\n  a stack in lane {x.lane}: {x.hp:0.#} of {x.full:0.#} health, {x.count} slimes in it ({string.Join(", ", System.Array.ConvertAll(x.ids, i => i.ToString()), 0, x.count)})";
             }
-            if (Skills != null) s += $"\n  level {Skills.Level}, {Skills.Xp} XP, Fire {Skills.FireNow}, Blast {Skills.BlastNow}, Blooms {Skills.Blooms}, breath {Skills.HasBreath}";
+            if (Skills != null) s += $"\n  level {Skills.Level}, {Skills.Xp} XP, Fire {Skills.FireNow}, Blast {Skills.BlastNow}, Blooms {Skills.Blooms}, breath {Skills.HasBreath}, set off {Sparks}";
+            if (Weapon is TowerArsenal a) s += $"\n  the shield stopped {a.Stopped}, bashes {a.Bashes}, {a.Released} of them into a lane";
             return s;
         }
     }

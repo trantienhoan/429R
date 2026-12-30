@@ -1,18 +1,26 @@
 # 429R plans • start here
 
+Read [429 game direction](game/429-Game-Direction.md) before designing or changing gameplay, art, audio or UI. Keep it current when the owner changes direction. Use the story reference for canon.
+
 Open the brief for the current task. These are references, not a queue of work to execute. Confirm current local changes, the owner's latest decisions and the live project before using earlier instructions. Read [CLAUDE.md](../CLAUDE.md) and the [current story](../docs/429-Story.md).
 
 ## Art and gameplay
 
 **Art files over 100 MB are not in this repository** (GitHub refuses them). Since 2026-12-28 they are in `C:/Github_Repository/429R_Big_Art/`, in the same folders as before: the Showdown and Jade-Knight Blender files, `Knight-Study/Knight.blend` and two zip files. Save new files of that size there too.
 
+[Playtest of 29 December 2026](game/429-Playtest-2026-12-29-for-GPT.md) · The owner's newest wishes, and [GPT's plan](game/429-Playtest-2026-12-29-Action-Plan.md) for them with its [art sheet](art/429-Whack-and-Rooftop.png) · Built that night, headset test left: **[progress](../docs/429-playtest-12-29-progress.md)** and [summary for GPT](game/429-Playtest-2026-12-29-Built-for-GPT.md)
+
+[Evening playtest of 28 December 2026](game/429-Playtest-2026-12-28-Evening-for-GPT.md) · The owner's 12 wishes, and [GPT's plan](game/429-Evening-Playtest-Action-Plan.md) for them · Built that night, headset test left: **[progress](../docs/429-evening-playtest-progress.md)** · The bow is Codex's: [handoff and findings](game/429-Bow-Grip-Handoff.md) · Then [GPT's review of the build](game/429-Evening-Build-Review-2026-12-29.md), built on 29 December, headset test left
+
+[Power gloves](art/429-Power-Gloves.md) and [Dreamland opens after all three gates](game/429-Dreamland-Unlock.md) · Both built 2026-12-29, headset test left · [Summary for GPT](game/429-Gloves-and-Dreamland-for-GPT.md) and [GPT's review](game/429-Gloves-and-Dreamland-Review.md), built the same evening
+
 [Final plan: hide and seek first](game/429-Hunt-Plan-Final.md) · Built in the night of 2026-12-28, headset test left: **[morning report](game/429-Morning-Report.md)** and [short note for GPT](game/429-Overnight-2026-12-28-for-GPT.md) · Step 5 is only [measured](game/429-Room-Layouts-Measured.md) · From the [playtest of 28 December 2026](game/429-Playtest-2026-12-28-for-GPT.md) and [GPT's brief](game/429-Hunt-and-Balance.md) with [eight room layouts](game/429-Hunt-Layouts.html)
 
-[After the overnight pass: GPT's review](game/429-After-Overnight-Review.md) · In the game since 2026-12-28, headset test left: its Hard boxing rule ([progress](../docs/429-hard-boxing-progress.md)), the new skull on the spiders, the cockroach and the bees ([README](../Tools/Art/Spider_Skull/README.md)), and the rest of it: [Expert boxing, fewer boxing candies, the rooftop measured, seven more hide-and-seek rooms](../docs/429-review-rest-progress.md) (the rooms are built, but switched off until Midnight Reading has been played)
+[After the overnight pass: GPT's review](game/429-After-Overnight-Review.md) · In the game since 2026-12-28, headset test left: its Hard boxing rule ([progress](../docs/429-hard-boxing-progress.md)), the new skull on the spiders, the cockroach and the bees ([README](../Tools/Art/Spider_Skull/README.md)), and the rest of it: [Expert boxing, fewer boxing candies, the rooftop measured, seven more hide-and-seek rooms](../docs/429-review-rest-progress.md) (the rooms are on since 2026-12-29)
 
 [The Last Garden](game/429-Last-Garden-Direction.md) • the owner's direction for the rooftop and the last boss · Its first three parts and the enemies' first two surprises are in the game since 2026-12-28, headset test left: [progress](../docs/429-last-garden-progress.md)
 
-[The Last Tower](game/429-Gate1-Last-Tower.md) and its [skills and hordes](game/429-Tower-Skills-and-Hordes.md) • a new game for Gate 1 · Written and in the project since 2026-12-28, switched **off**, tests not finished: **[continue here](../docs/429-last-tower-progress.md)**
+[The Last Tower](game/429-Gate1-Last-Tower.md) and its [skills and hordes](game/429-Tower-Skills-and-Hordes.md) • a new game for Gate 1 · Built 2026-12-28, slimes from all sides, bot-tested in the Editor, on **Trial** (Editor and test builds only), not in a headset: **[where it stands](../docs/429-last-tower-progress.md)** and [summary for GPT](game/429-Last-Tower-for-GPT.md)
 
 [Gate 2 pressure and Gate 3 smash](game/429-Gate2-Pressure-and-Gate3-Smash.md) · Built as two trials on 2026-12-28, both **off** until the headset comparison: the Expert Brawler with a metal bucket, and a crash lane in Ball Valley: [progress](../docs/429-gate2-gate3-trials-progress.md)
 

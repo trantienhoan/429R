@@ -20,6 +20,7 @@ namespace Game.Tower
         // The least crowded support that stands, a little rather the near one.
         private int Choose(Slime s)
         {
+            if (Rules.Around) return ItsSide(s);
             int best = 0;
             float least = float.MaxValue;
             for (int i = 0; i < Supports; i++)
@@ -55,7 +56,7 @@ namespace Game.Tower
                 return;
             }
             int n = place - front;
-            float reach = post == Knight ? Rules.ring : 1.5f, half = post == Knight ? 58f : 32f;
+            float reach = post == Knight ? Rules.ring : 1.5f, half = post == Knight ? 58f : Rules.Around ? 52f : 32f;
             for (row = 0; ; row++, reach += 0.8f)
             {
                 int seats = Mathf.FloorToInt(2f * half * Mathf.Deg2Rad * reach / 0.78f) + 1;
@@ -74,15 +75,19 @@ namespace Game.Tower
         }
 
         private Vector3 ringWay = Vector3.forward;
+        // A little more than the Flyers' places are off the middle.
+        private const float LooksAside = 32f;
 
         // Four times a second: free places go to the nearest of those further back.
         private void Places()
         {
             if (OnFoot)
             {
-                // They gather where the Knight looks, but not at the speed of a turning head.
+                // They gather where the Knight looks, but not at the speed of a turning head. And a look at one that's off to the side
+                // moves nobody: or that one would always slide on, out of the look, and a Flyer would never stop to attack.
                 var looks = Flat(KnightLooks);
-                if (looks.sqrMagnitude > 0.01f) ringWay = Turn(ringWay, looks.normalized, 40f * Step);
+                float aside = looks.sqrMagnitude > 0.01f ? Vector3.Angle(ringWay, looks) - LooksAside : 0f;
+                if (aside > 0f) ringWay = Turn(ringWay, looks.normalized, Mathf.Min(aside, 40f * Step));
             }
             if (!Due(placesAt)) return;
             placesAt = Time + 0.25f;
@@ -133,7 +138,15 @@ namespace Game.Tower
             {
                 case Doing.Dizzy:
                     Fall(s);
-                    if (Due(s.until)) Free(s);
+                    if (s.thrown)
+                    {
+                        s.pos = Vector3.MoveTowards(s.pos, s.from, 11f * Step);
+                        s.thrown = Flat(s.pos - s.from).sqrMagnitude > 0.01f;
+                    }
+                    if (Due(s.until) && !s.thrown) Free(s);
+                    return;
+                case Doing.Back:
+                    Bounced(s);
                     return;
                 case Doing.Tell:
                     Fall(s);
@@ -152,7 +165,7 @@ namespace Game.Tower
                 return;
             }
             s.goal = Goal(s);
-            bool there = Go(s, s.goal, Rules.Of(s.kind).speed * (OnFoot ? 1.15f : 1f));
+            bool there = Go(s, Past(s, s.goal), Rules.Of(s.kind).speed * (OnFoot ? 1.15f : 1f));
             if (there) s.facing = Turn(s.facing, Ahead(s));
             TryAttack(s, there);
             Look(s, there);
@@ -169,7 +182,7 @@ namespace Game.Tower
             if (s.place >= 0)
             {
                 Seat(s.post, s.place, out int row, out var at);
-                if (row < 0) at += Posts[s.post].outward * Rules.Of(s.kind).back;
+                if (row < 0) at += Posts[s.post].outward * Rules.BackOf(s.kind);
                 return at;
             }
             if (s.post == Knight) return Flat(KnightAt) + Flat(s.pos - KnightAt).normalized * (Rules.ring + 1.5f);
@@ -226,6 +239,11 @@ namespace Game.Tower
 
         private void Keep(Slime s)
         {
+            if (Rules.Around)
+            {
+                KeepRound(s);
+                return;
+            }
             float back = OnFoot ? -7f : Rules.field.y;
             s.pos.x = Mathf.Clamp(s.pos.x, -Rules.field.x, Rules.field.x);
             s.pos.z = Mathf.Clamp(s.pos.z, back, Rules.field.z);
@@ -243,10 +261,13 @@ namespace Game.Tower
             if (Flat(s.goal - s.pos).sqrMagnitude < 0.3f || Time > s.stillAt + 9f)
             {
                 s.goal = new Vector3(crowdDice.Between(-4.5f, 4.5f), 0f, crowdDice.Between(6f, 10.5f));
+                if (Rules.Around) s.goal.z = 6f + (s.goal.z - 6f) * 0.6f;
                 s.stillAt = Time;
             }
             Go(s, s.goal, Rules.Of(s.kind).speed);
         }
+
+        private static bool Stays(Slime s) => s.doing is Doing.Tell or Doing.Leap or Doing.Back || s.thrown;
 
         // Nobody stands inside another: both give way, the smaller more; one that leaps or tells doesn't.
         private void Apart()
@@ -266,7 +287,7 @@ namespace Game.Tower
                     if (far >= least * least) continue;
                     far = Mathf.Sqrt(far);
                     d = far > 0.001f ? d / far : new Vector3(Mathf.Cos(i * 2.4f + j), 0f, Mathf.Sin(i * 2.4f + j));
-                    bool aStays = a.doing is Doing.Tell or Doing.Leap, bStays = b.doing is Doing.Tell or Doing.Leap;
+                    bool aStays = Stays(a), bStays = Stays(b);
                     if (aStays && bStays) continue;
                     float ma = Radius(a.kind), mb = Radius(b.kind);
                     float share = aStays ? 0f : bStays ? 1f : mb * mb / (ma * ma + mb * mb);
@@ -309,7 +330,9 @@ namespace Game.Tower
             if (s.stuck == 1) return;
             if (!OnFoot) s.post = Choose(s);
             // (Out of the crowd's way: a step along its own lane.)
-            if (s.stuck >= 3) s.pos = Vector3.MoveTowards(s.pos, new Vector3(Rules.mouths[s.lane].x, 0f, Rules.mouths[s.lane].y), 1f);
+            if (s.stuck >= 3 && Rules.Around) s.pos += Flat(s.pos).normalized;
+            else if (s.stuck >= 3) s.pos = Vector3.MoveTowards(s.pos, MouthAt(s.lane), 1f);
+            Keep(s);
             Tell(What.Rescued, s, s.stuck);
         }
     }

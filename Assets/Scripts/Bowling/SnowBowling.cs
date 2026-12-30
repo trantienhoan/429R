@@ -106,6 +106,7 @@ namespace Game.Bowling
         private BowlingStage stage;
         private BowlingBallSupply supply;
         private GameHud hud;
+        private int? scoreTarget;
         private Transform parts;
         private readonly List<SnowRack> racks = new();
         private readonly List<Roll> rolls = new();
@@ -254,6 +255,7 @@ namespace Game.Bowling
             }
             hud.At(Middle + Facing * 4f + Vector3.up * 1.95f);
             goal = Goal(1);
+            scoreTarget = FreePlayBests.WinterLeader("sport.bowling:" + Lanes);
             Show("ROUND 1", Hints[0]);
             Decorate();
             supply.StopAndClear();
@@ -370,13 +372,16 @@ namespace Game.Bowling
 
         private void Show(string title, string line)
         {
-            hud.Title(title);
+            hud.Title(title + ScoreText());
             hud.Clock(set.seconds[Mathf.Max(0, Round - 1)], false);
             hud.Say(line);
             Tally();
         }
 
         private void Tally() => hud.Count(Mathf.Min(cleared, goal) + " / " + goal);
+
+        private string ScoreText() => $"   {Points} PTS" + (scoreTarget.HasValue ? $" / TOP {scoreTarget.Value}" : "");
+        private void ShowPoints() => hud.Title($"ROUND {Round}" + ScoreText());
 
         // ------------------------------------------------------------------------------------------------ what the racks say
 
@@ -389,7 +394,9 @@ namespace Game.Bowling
 
         internal void PinDown()
         {
-            if (open) Points++;
+            if (!open) return;
+            Points++;
+            ShowPoints();
         }
 
         internal void RackCleared(SnowRack rack, bool strike)
@@ -399,6 +406,7 @@ namespace Game.Bowling
             cleared++;
             Racks++;
             Points += strike ? 10 : 5;
+            ShowPoints();
             if (strike) Strikes++;
             else Spares++;
             stage.StrikeSound(true, strike ? 1f : 0.7f);

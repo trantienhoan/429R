@@ -1,9 +1,9 @@
 # The other seven room layouts, measured, then built
 
-**Built on 28 December 2026 and switched off.** Step 5 of [the final plan](429-Hunt-Plan-Final.md) says you play Midnight Reading in the headset before any other room comes in, so they wait for that. What stands in the game now, and how it was tested: [progress, part 4](../../docs/429-review-rest-progress.md).
+**Built on 28 December 2026, on since 29 December** (the owner: "Turn them on"). Step 5 of [the final plan](429-Hunt-Plan-Final.md) wanted Midnight Reading played in the headset first; the owner decided not to wait. What stands in the game now, and how it was tested: [progress, part 4](../../docs/429-review-rest-progress.md).
 
 - **Turn them on or off:** Tools > 429 Game > Adventure > Hunt And War > On or Off: The Seven Other Hide And Seek Rooms (not in Play).
-- **Try one while they are off:** press Play, start a run, then Hunt And War > Next (Play Mode), and pick it by name. It comes as the next room of that kind.
+- **Try one at once:** press Play, start a run, then Hunt And War > Next (Play Mode), and pick it by name. It comes as the next room of that kind.
 
 The rest of this page is the measuring from the night before. Some pieces moved a little when they were built; the numbers in the game are in `Assets/Resources/Hunt And War.asset` > Layouts.
 
@@ -83,6 +83,15 @@ Metres from the middle of the room (x to the right, z ahead), as Midnight Readin
 - **Moving Day**: the desk in the middle is gone, a second stack of crates takes its place.
 - **Crooked Castle and Twin Forts**: block walls 1.2 m high and a row of blocks on the toy pile.
 
+## New furniture in the two Playroom rooms, 29 December 2026
+
+From [GPT's review](429-Evening-Build-Review-2026-12-29.md). Block walls as drawn, everything round them is new. What stands where: `Assets/Resources/Hunt And War.asset`, made by `HuntRooms.cs`. Results: [progress, part 4](../../docs/429-review-rest-progress.md).
+
+**Correction:** the Playroom is 11.3 m wide from wall to wall, not 9 m. The drawings above stay inside it.
+
+- **Twin Forts:** couch (-4.72, 2.55), barrels (4.15, 2.60) and (4.55, 2.07), crate (4.72, 1.45), corner crates at (-4.95, -4.10) and (4.82, -3.85). New hides (-4.85, 3.92) and (4.80, 3.20).
+- **Crooked Castle:** table (4.40, 2.45), chairs (3.55, 3.45) and (4.12, 3.72), chest (-4.45, 2.75), books (-3.50, -2.70) and (-2.90, -1.20), crates (-4.30, -4.00) and (4.80, -3.75). New hides (-4.75, 3.75) and (4.15, 4.45).
+
 ## What changed again when they were built
 
 - **Hiding places on the near side too.** Behind a wall of furniture every other place can be seen, so he had nowhere to run once you stood beside him. Moving Day, Pillow Fort, Reading Nook and Crooked Castle got one to three places on your side. He uses one only while it hides him from where you are.
@@ -90,3 +99,20 @@ Metres from the middle of the room (x to the right, z ahead), as Midnight Readin
 - **Crooked Castle:** the right wall stands along the room, 1.45 m from the player instead of 0.95 m, as the review asked.
 - **Reading Nook:** the two shelves on the left stand close together. A gap of 10 cm let you see him.
 - **Moving Day:** two of the room's own wardrobes stand out in the middle of it, with crates and barrels beside them, instead of crates only.
+
+## Shelves to the walls, 30 December 2026
+
+From [GPT's plan](429-Playtest-2026-12-29-Action-Plan.md), after the owner found shelves in the middle of a room weird. **The numbers above are the old ones for six of the layouts** (Moving Day, Book Lanes, Midnight Reading, Pillow Fort, Reading Nook, Dinner Party). Now the tall pieces stand along the walls and only low ones in between. What counts is in `Assets/Resources/Hunt And War.asset`, made by `HuntRooms.cs`.
+
+| Layout | Hiding places |
+|---|---:|
+| Storage / Book Lanes | 7 |
+| Storage / Moving Day | 6 |
+| Bedroom / Pillow Fort | 7 |
+| Bedroom / Midnight Reading | 7 |
+| Living Room / Reading Nook | 6 |
+| Living Room / Dinner Party | 8 |
+| Playroom / Twin Forts | 7 |
+| Playroom / Crooked Castle | 8 |
+
+Every place can be reached on foot in all eight. Results: [progress, parts 2 and 3](../../docs/429-playtest-12-29-progress.md).

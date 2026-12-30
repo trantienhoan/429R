@@ -157,6 +157,9 @@ namespace Game.Story
                  "floor and clear of anything solid; the middle when no such spot is found. 0 = always the middle.")]
         [Min(0f)]
         [SerializeField] private float landingSpread = 2f;
+        [Tooltip("Path, hallway and tube are gone and the wall is whole by the time they see the next room (user 2026-12-28). Off: " +
+                 "as before, they fade there (After Jump, Light Back).")]
+        [SerializeField] private bool cleanLanding = true;
         [Tooltip("Seconds the tube keeps running round them at the middle before it sinks away.")]
         [Min(0f)]
         [SerializeField] private float afterJump = 0.7f;
@@ -255,6 +258,7 @@ namespace Game.Story
         public Color JumpColour => jumpColour;
         public float JumpFade => jumpFade;
         public float LandingSpread => landingSpread;
+        public bool CleanLanding => cleanLanding;
         public float AfterJump => afterJump;
         public float LightBack => lightBack;
         public float PoofSize => poofSize;

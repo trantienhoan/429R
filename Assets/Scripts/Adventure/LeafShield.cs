@@ -7,8 +7,8 @@ using UnityEngine;
 namespace Game.Adventure
 {
     /// <summary>
-    /// The tree's leaf shield (The Last Garden, 2026-12-28): as the rooftop's tree bends over the Knight, light runs up from its
-    /// roots and opens into a big see-through clover over them. A ripple runs over it where the first giant's fist comes down,
+    /// The tree's leaf shield (The Last Garden, 2026-12-28): as the rooftop tree bends, light runs up from its
+    /// roots and opens into a translucent canopy across the roof. A ripple runs over it where the first giant's fist comes down,
     /// it gives a little, and when the tree really takes the blow (Giant Smash says so) it cracks and breaks outward with the
     /// tree. Only a picture and two sounds: who is saved, the giants, the tree's health and the fruits are Giant Smash's and
     /// Last Gift's own. The Knight's view never moves. A tree that falls before the blow takes the light with it: it fades,
@@ -19,8 +19,8 @@ namespace Game.Adventure
         public enum Step { Waiting, Opening, Up, Hit, Broken, Fading }
 
         private const int Leaves = 4, Across = 16, Along = 7;
-        // How far it comes down from straight up, and half of a leaf's width (degrees): a gap stays between two leaves.
-        private const float Down = 80f, Half = 42.5f;
+        // Four continuous quarters. The outer scallops are beyond the covered radius.
+        private const float Half = 45f;
         private const float OpenSeconds = 0.9f, CrackSeconds = 0.14f, BrokenSeconds = 1.25f, FadeSeconds = 0.45f, Longest = 14f;
 
         private static readonly int OpenId = Shader.PropertyToID("_Open"), FadeId = Shader.PropertyToID("_Fade"),
@@ -43,8 +43,8 @@ namespace Game.Adventure
         private Vector4 hit = new(0f, 1f, 0f, -1f);
         private readonly List<Transform> palms = new();
         private readonly List<float> heights = new();
-        private Vector3 drift;
-        private float eyes, since, hitAt = -1f, brokenAt = -1f, give, giveSpeed;
+        private float radius;
+        private float since, hitAt = -1f, brokenAt = -1f, give, giveSpeed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Current = null;
@@ -69,7 +69,15 @@ namespace Game.Adventure
         private void Make()
         {
             since = Time.time;
-            mesh = Clover(set.shieldSize);
+            // Capture the standing crown once, before TreeEcho tilts it. Never follow the headset.
+            var foot = tree.position;
+            float apex = foot.y + 3.1f + set.shieldSize;
+            foreach (var skin in tree.GetComponentsInChildren<SkinnedMeshRenderer>())
+                if (skin.enabled && skin.sharedMesh != null && Game.Story.SeedTreeLeaves.LeafSubmesh(skin) >= 0)
+                    apex = Mathf.Max(apex, skin.bounds.max.y + 0.5f);
+            transform.position = new Vector3(foot.x, apex - set.shieldSize, foot.z);
+            radius = RoofRadius(foot);
+            mesh = Clover(radius, set.shieldSize);
             gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             look = gameObject.AddComponent<MeshRenderer>();
             paint = new Material(set.shieldPaint);
@@ -78,26 +86,36 @@ namespace Game.Adventure
             look.receiveShadows = false;
             look.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             look.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-            var head = Head();
-            eyes = head.y;
-            transform.position = head;
             Paint();
             GiantSmash.TreeSaved += OnSaved;
         }
 
-        private static Vector3 Head() => Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+        private static float RoofRadius(Vector3 foot)
+        {
+            // The long south arm is asymmetric. Include the furthest corner of every floor
+            // slab in world metres, excluding fall triggers, walls and the scenery.
+            float reach = 8f;
+            var roof = Game.Gates.GateExit.Global("Rooftop_Base");
+            if (roof != null)
+                foreach (var slab in roof.GetComponentsInChildren<BoxCollider>(true))
+                {
+                    if (slab.isTrigger || slab.name is not ("North" or "South" or "East" or "West")) continue;
+                    for (int x = -1; x <= 1; x += 2)
+                        for (int z = -1; z <= 1; z += 2)
+                        {
+                            var corner = slab.center + new Vector3(x * slab.size.x, 0f, z * slab.size.z) * 0.5f;
+                            var delta = slab.transform.TransformPoint(corner) - foot;
+                            delta.y = 0f;
+                            reach = Mathf.Max(reach, delta.magnitude);
+                        }
+                }
+            return reach * 1.04f;
+        }
 
-        /// <summary>The tree bends over the Knight: the light runs up and the clover opens over them.</summary>
         public void Raise()
         {
             if (Now != Step.Waiting) return;
             Now = Step.Opening;
-            // A gap between two leaves in front of them, a rib down each side.
-            var ahead = Camera.main != null ? Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up) : Vector3.forward;
-            if (ahead.sqrMagnitude < 0.001f) ahead = Vector3.forward;
-            var head = Head();
-            eyes = head.y;
-            transform.SetPositionAndRotation(head, Quaternion.LookRotation(ahead.normalized));
             FindPalms();
             StartCoroutine(Opening());
         }
@@ -107,7 +125,7 @@ namespace Game.Adventure
             var protect = ProtectSettings.I;
             var band = protect != null ? protect.band : null;
             StartCoroutine(Light(band));
-            yield return new WaitForSeconds(set.shieldRun * 0.8f);
+            yield return new WaitForSeconds(set.shieldRun);
             if (Now != Step.Opening) yield break;
             Game.Bonus.TrialSound.Play(set.shieldSound, transform.position + Vector3.up, 0.45f, 1.1f, 0f, 8f);
             for (float t = 0f; t < 1f && Now is Step.Opening or Step.Hit; t += Time.deltaTime / OpenSeconds)
@@ -119,7 +137,7 @@ namespace Game.Adventure
             if (Now == Step.Opening) Now = Step.Up;
         }
 
-        // Three lines of light from the roots, up the side of the trunk the Knight sees and over to the clover's middle, where
+        // Three lines of light from the roots, round the trunk to the crown, where
         // they stay: it hangs from the tree.
         private IEnumerator Light(Material band)
         {
@@ -163,8 +181,7 @@ namespace Game.Adventure
         private Vector3 Way(float s, int side)
         {
             const float turn = 0.66f;
-            var to = Vector3.ProjectOnPlane(transform.position - tree.position, Vector3.up);
-            to = to.sqrMagnitude > 0.01f ? to.normalized : Vector3.forward;
+            var to = Quaternion.AngleAxis(side * 120f, Vector3.up) * Vector3.forward;
             Vector3 Up(float up)
             {
                 float at = up * (Bark.Length - 1);
@@ -198,10 +215,22 @@ namespace Game.Adventure
                 float down = (heights[i] - at.y) / dt;
                 heights[i] = at.y;
                 if (Now is not (Step.Opening or Step.Up) || Open < 0.3f || down < 2f) continue;
-                if ((at - transform.position).magnitude > set.shieldSize + set.shieldReach) continue;
+                var relative = at - transform.position;
+                float distance = new Vector2(relative.x, relative.z).magnitude;
+                if (distance > radius || relative.y < 0f || relative.y > Surface(relative).y + set.shieldReach) continue;
                 Struck(at - transform.position);
             }
         }
+
+        private Vector3 Surface(Vector3 offset)
+        {
+            offset.y = 0f;
+            offset = Vector3.ClampMagnitude(offset, radius);
+            offset.y = HeightAt(offset.magnitude / radius, set.shieldSize);
+            return offset;
+        }
+
+        private static float HeightAt(float t, float rise) => rise * (1f - 0.74f * t * t);
 
         private void Struck(Vector3 from)
         {
@@ -209,10 +238,10 @@ namespace Game.Adventure
             Now = Step.Hit;
             Hits++;
             hitAt = Time.time;
-            from.y = Mathf.Max(from.y, from.magnitude * 0.35f);
+            from = Surface(from);
             hit = transform.InverseTransformDirection(from.normalized);
             giveSpeed = -1.6f;
-            Game.Bonus.TrialSound.Play(set.shieldHitSound, transform.position + from.normalized * set.shieldSize, 0.6f, 0.75f, 0f, 8f);
+            Game.Bonus.TrialSound.Play(set.shieldHitSound, transform.position + from, 0.6f, 0.75f, 0f, 8f);
         }
 
         // The tree takes the blow for the Knight and breaks: so does this, a moment after its cracks open.
@@ -259,13 +288,6 @@ namespace Game.Adventure
             }
             if (Now is Step.Opening or Step.Up or Step.Hit)
             {
-                // Over the Knight wherever they walk, softly after them; never turned, never with every nod.
-                var head = Head();
-                var want = new Vector3(head.x, eyes, head.z);
-                var off = want - transform.position;
-                const float free = 0.2f;
-                want = off.magnitude > free ? want - off.normalized * free : transform.position;
-                transform.position = Vector3.SmoothDamp(transform.position, want, ref drift, 0.3f, 4f, dt);
                 Fists(dt);
             }
             giveSpeed += (-give * 160f - giveSpeed * 11f) * dt;
@@ -298,7 +320,7 @@ namespace Game.Adventure
 
         /// <summary>A clover on a dome of this size, open below: four leaves like hearts, each in small pieces that share no corner,
         /// so that the shader can throw every piece on its own.</summary>
-        public static Mesh Clover(float size)
+        public static Mesh Clover(float size, float rise = 2.1f)
         {
             var places = new List<Vector3>();
             var uv0 = new List<Vector4>();
@@ -314,7 +336,7 @@ namespace Game.Adventure
                     float v = -1f + 2f * i / Across, t = (float)j / Along;
                     bool inside = j > 0 && j < Along;
                     if (inside && i > 0 && i < Across && i != Across / 2) v += (Chance(leaf, i, j) - 0.5f) * 1.3f / Across;
-                    if (inside) t += (Chance(leaf + 7, i, j) - 0.5f) * 0.75f / Along;
+                    if (inside && i > 0 && i < Across) t += (Chance(leaf + 7, i, j) - 0.5f) * 0.75f / Along;
                     return (v, t);
                 }
                 for (int i = 0; i < Across; i++)
@@ -338,13 +360,14 @@ namespace Game.Adventure
                     for (int k = 0; k < 3; k++)
                     {
                         var (v, t) = k == 0 ? a : k == 1 ? b : c;
-                        float side = Mathf.Abs(v), end = Down * Outline(side), down = end * t * Mathf.Deg2Rad, round = (middle + Half * v) * Mathf.Deg2Rad;
-                        var p = new Vector3(Mathf.Sin(down) * Mathf.Sin(round), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Cos(round)) * size;
+                        float side = Mathf.Abs(v), extent = size * Outline(side), distance = extent * t;
+                        float round = (middle + Half * v) * Mathf.Deg2Rad;
+                        var p = new Vector3(distance * Mathf.Sin(round), HeightAt(distance / size, rise), distance * Mathf.Cos(round));
                         sum += p;
-                        float wide = size * Mathf.Sin(down) * Half * Mathf.Deg2Rad;
+                        float wide = distance * Half * Mathf.Deg2Rad;
                         corners.Add(places.Count);
                         places.Add(p);
-                        uv0.Add(new Vector4(v, t * Outline(side), side * wide, Mathf.Min((1f - t) * end * Mathf.Deg2Rad * size, (1f - side) * wide)));
+                        uv0.Add(new Vector4(v, t, side * wide, Mathf.Min(extent - distance, (1f - side) * wide)));
                         uv1.Add(new Vector4(k == 0 ? 1f : 0f, k == 1 ? 1f : 0f, chance, leaf / (float)Leaves));
                     }
                     for (int k = 0; k < 3; k++) uv2.Add(sum / 3f);
@@ -362,8 +385,8 @@ namespace Game.Adventure
             return made;
         }
 
-        // A heart: how far out it goes, from its middle (0) to its side (1). A notch in the middle, round shoulders.
-        private static float Outline(float v) => Mathf.Lerp(0.8f, 1f, Mathf.Sin(Mathf.Clamp01(v / 0.45f) * Mathf.PI * 0.5f)) * Mathf.Sqrt(Mathf.Clamp01(1f - Mathf.Pow(Mathf.Max(0f, (v - 0.45f) / 0.58f), 2.2f)));
+        // A notch down each rib and two rounded lobes, with shared radial seams.
+        private static float Outline(float v) => 1f + 0.10f * Mathf.Sin(v * Mathf.PI);
 
         private static float Chance(int a, int b, int c)
         {

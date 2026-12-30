@@ -455,7 +455,7 @@ namespace Game.Adventure
             var choices = new List<ChoiceBoard.Choice>();
             foreach (var p in three)
                 choices.Add(new ChoiceBoard.Choice { id = p.id, title = p.title, line = p.line, tag = shared ? "" : "UNTIL THIS RUN ENDS", model = p.model, colour = p.colour, sign = PowerSigns.Of(p.id) });
-            board = ChoiceBoard.Open("PICK A MAGIC CANDY", shared ? "Both hands \u2022 Until this run ends" : "Both hands get it.", choices, Picked);
+            board = ChoiceBoard.Open("Pick a candy", shared ? "Both hands \u2022 Until this run ends" : "Both hands get it.", choices, Picked);
         }
 
         private bool Picked(string id)
@@ -464,11 +464,9 @@ namespace Game.Adventure
             {
                 AdventureRun.AddPower(id);
                 AdventureRun.SaveNow();
-                var p = AdventureSettings.I.powers.Find(id);
                 var at = Camera.main != null ? Camera.main.transform.position : Vector3.up;
                 TrialSound.Play(AdventureSettings.I.powers.takenSound, at, 0.8f);
                 RunPowers.ShowOnHands(id);
-                if (p != null) Encounter.Say(p.title, p.line);
             }
             board = null;
             Over = true;

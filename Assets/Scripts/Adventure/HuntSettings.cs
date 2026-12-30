@@ -46,23 +46,40 @@ namespace Game.Adventure
             [Tooltip("Times he has to be found: a first run, and after a win.")]
             [Range(1, 5)] public int finds = 2;
             [Range(1, 5)] public int findsAfterWin = 3;
-            [Tooltip("Found, he laughs this long before he's gone.")]
-            [Range(0.1f, 2f)] public float laughSeconds = 0.55f;
-            [Tooltip("He stays where he hides till the player is this near (metres).")]
-            [Min(0.3f)] public float fleeWithin = 1.3f;
-            [Tooltip("Just moved: he stays put this long, however near.")]
-            [Min(0f)] public float calmSeconds = 2.5f;
+            [Tooltip("How clever he is: a first run, then Defence I, II, III (GPT's plan of 2026-12-29).")]
+            public Wits[] wits =
+            {
+                new() { notice = 2.2f, hear = 2.5f, away = 1.1f, sneaks = 1, speed = 1.4f, firstClue = 22f, secondClue = 36f },
+                new() { notice = 3f, hear = 3.5f, away = 0.8f, sneaks = 1, speed = 1.7f, firstClue = 28f, secondClue = 42f },
+                new() { notice = 3.5f, hear = 4f, away = 0.65f, sneaks = 2, speed = 1.9f, firstClue = 32f, secondClue = 46f },
+                new() { notice = 4f, hear = 4.5f, away = 0.55f, sneaks = 2, speed = 2.1f, firstClue = 35f, secondClue = 50f },
+            };
+            [Tooltip("Found: nothing counts for this long (one hit, one find), then off he goes; a new hit on the way is a find again.")]
+            [Range(0.1f, 2f)] public float safeSeconds = 0.3f;
+            [Tooltip("What the player sees, side to side (degrees): out of it, or behind something, he may slip away.")]
+            [Range(60f, 180f)] public float viewAngle = 110f;
+            [Tooltip("At least this long between two times he slips away by himself.")]
+            [Min(1f)] public float restSeconds = 6f;
             [Tooltip("Never to a place nearer to the player than this.")]
             [Min(0.5f)] public float leastFar = 1.9f;
-            [Tooltip("Seconds since he was last found: he laughs, he peeks out, he moves nearer.")]
-            [Min(1f)] public float laughAt = 8f, peekAt = 16f, nearerAt = 25f;
+            [Tooltip("Not found for this long: he comes out where he can be seen, and stays there.")]
+            [Min(10f)] public float comeOutAt = 60f;
             [Min(0f)] public float peekJump = 3.4f;
+            [Tooltip("Upward speed of his hops: slipping away, and running for it.")]
+            [Min(0.5f)] public float sneakUp = 1.5f, runUp = 2.2f;
             [Tooltip("Little things where he isn't, to throw (the last one lies on its back).")]
             public GameObject[] surprises = Array.Empty<GameObject>();
             [Min(0.05f)] public float surpriseSize = 0.17f;
             [Tooltip("Halloween: the carved heads he changes between (all of one size, on the pumpkins' own material). At Christmas his face is drawn.")]
             public Mesh[] carved = Array.Empty<Mesh>();
         }
+
+        /// <summary>
+        /// Notice, hear: he's on his guard with the player this near, or something of the room smashed this near (metres). Away: not
+        /// looked at for this long, he slips off. Sneaks: so many times till he's found again. Speed: his fastest (metres a second).
+        /// Clues: seconds since the last find (something stirs beside him or he peeks; he laughs and peeks longer).
+        /// </summary>
+        [Serializable] public class Wits { public float notice, hear, away; public int sneaks; public float speed, firstClue, secondClue; }
 
         /// <summary>A room's furniture set another way: its own spawn points moved, some left out, a few pieces more.</summary>
         [Serializable]
@@ -95,7 +112,8 @@ namespace Game.Adventure
 
         [Serializable] public class Point { public string name; public int which; }
         [Serializable] public class Move { public string point; public int which; public Vector3 at; public float turn; }
-        [Serializable] public class Extra { public GameObject prefab; public Vector3 at; public float turn; }
+        /// <summary>Lies: on its back (a book). Optional: clutter, left out when something (or the player) is at its place.</summary>
+        [Serializable] public class Extra { public GameObject prefab; public Vector3 at; public float turn; public bool lies, optional; }
 
         [Serializable]
         public class Boxing

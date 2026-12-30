@@ -37,8 +37,8 @@ namespace Game.Tower
         [Min(0)] public int levelMore = 2;
         [Range(1, 4)] public int picksPerBreak = 2;
         [Min(1)] public int bloomEvery = 5;
-        [Tooltip("Sharp arrows: x the direct damage, each a little less than the one before. Wide arrows: metres more to hit with.")]
-        [Min(0f)] public float sharp = 0.15f, sharpLess = 0.8f, wide = 0.05f;
+        [Tooltip("Sharp arrows: x the direct damage, each a little less than the one before. Wide arrows: metres more to hit with. The hammer's splash and the sword's air blades: x wider.")]
+        [Min(0f)] public float sharp = 0.15f, sharpLess = 0.8f, wide = 0.05f, wideTimes = 0.05f;
         [Min(0)] public int perksMost = 5;
     }
 
@@ -275,12 +275,14 @@ namespace Game.Tower
         }
 
         public float WideMore => Wide * Rules.wide;
+        /// <summary>The same card for a hammer's splash and an air blade: x their size.</summary>
+        public float WideTimes => 1f + Wide * Rules.wideTimes;
 
         // ------------------------------------------------------------------------------------------------ a hit
 
         /// <summary>
-        /// One attack (an arrow, a throw, a slash) hit its first slime: what the skills add. The blast is the same attack, so the
-        /// one that was hit isn't hurt twice.
+        /// One attack (an arrow, a throw, a slash) hit its first slime: what the skills add. Attack: the number for that (Tower Sim's
+        /// Following), so the one that was hit isn't hurt twice.
         /// </summary>
         public bool Hit(TowerSim sim, Vector3 at, int lane, int attack)
         {

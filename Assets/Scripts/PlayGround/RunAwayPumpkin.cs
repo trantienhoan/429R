@@ -49,7 +49,7 @@ namespace Game.PlayGround
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody))]
-    public class RunAwayPumpkin : MonoBehaviour
+    public partial class RunAwayPumpkin : MonoBehaviour
     {
         public enum Mood { Waiting, Watching, Fleeing, Tired, Held, Done }
 
@@ -367,12 +367,6 @@ namespace Game.PlayGround
         public bool KeepingUpright => upright;
         public bool TurnedAway => turnedAway;
 
-        /// <summary>
-        /// Hide and seek (Adventure's Hide And Seek): it stays where it hides till the player is this near (metres along the
-        /// floor), seen or not. 0 or less: its own Flee Range, as ever.
-        /// </summary>
-        public float FleeOnlyWithin { get; set; }
-
         /// <summary>Its health from here on is whole: no bruises yet, and this isn't a hit.</summary>
         public void HurtFrom(float full)
         {
@@ -532,7 +526,7 @@ namespace Game.PlayGround
             switch (mood)
             {
                 case Mood.Watching:
-                    if (Time.time < calmUntil) break;
+                    if (Led || Time.time < calmUntil) break;
                     if (distance <= (blending ? BlendFleeRange : range))
                     {
                         if (staminaLeft >= Mathf.Max(1f, stamina * 0.1f)) StartFleeing(head);
@@ -551,6 +545,11 @@ namespace Game.PlayGround
                             hasTarget = false;
                         }
                         else if (GettingNowhere()) nextPath = 0f;
+                        break;
+                    }
+                    if (Led)
+                    {
+                        OnItsWay();
                         break;
                     }
                     staminaLeft -= staminaUsePerSecond * Time.deltaTime;
@@ -619,13 +618,19 @@ namespace Game.PlayGround
                 voice.Stop();
                 laughingUntil = 0f;
             }
-            if (!hidden || mood != Mood.Watching || stillFor < 0.5f)
+            // (Hide and seek: only when it's told to, Laugh Aloud.)
+            if (Led || !hidden || mood != Mood.Watching || stillFor < 0.5f)
             {
                 hiddenFor = 0f;
                 return;
             }
             hiddenFor += Time.deltaTime;
             if (hiddenFor < laughAfter || Time.time < nextLaugh) return;
+            LaughOnce();
+        }
+
+        private void LaughOnce()
+        {
             // A different one from last time, as its FSM did.
             int pick = Random.Range(0, laughs.Count);
             if (laughs.Count > 1 && laughs[pick] == lastLaugh) pick = (pick + 1) % laughs.Count;
@@ -697,7 +702,11 @@ namespace Game.PlayGround
 
         private void FixedUpdate()
         {
-            if (mood == Mood.Fleeing && !body.isKinematic && Time.time >= nextHop && Grounded())
+            if (LedRunning)
+            {
+                if (!body.isKinematic && Time.time >= nextHop && Grounded()) LedHop();
+            }
+            else if (mood == Mood.Fleeing && !body.isKinematic && Time.time >= nextHop && Grounded())
             {
                 KeepUpright(true);
                 // The last hops in among the pumpkins are short, so it lands right beside them.
@@ -715,6 +724,12 @@ namespace Game.PlayGround
 
         private void StartFleeing(Transform head)
         {
+            // (Hide and seek: whoever leads it is told, and finds it another way.)
+            if (Led && !comingBack)
+            {
+                StopRun(Way.Stuck);
+                return;
+            }
             mood = Mood.Fleeing;
             KeepUpright(true);
             TurnBack();
@@ -739,7 +754,6 @@ namespace Game.PlayGround
         private float FleeRangeNow(Transform head)
         {
             if (head == null) return fleeRange;
-            if (FleeOnlyWithin > 0f) return FleeOnlyWithin;
             if (Time.time >= seenCheckAt)
             {
                 seenCheckAt = Time.time + 0.2f;
@@ -751,7 +765,7 @@ namespace Game.PlayGround
 
         // The bounce of a hop: on its own Audio Source (added the first time, set like the pumpkin's own sound so it
         // sits in the same mixer group), at a slightly different pitch each hop.
-        private void Bounce()
+        private void Bounce(float loud = 1f)
         {
             if (hopSound == null || hopVolume <= 0f) return;
             if (hopVoice == null)
@@ -774,7 +788,7 @@ namespace Game.PlayGround
                 }
             }
             hopVoice.pitch = Random.Range(hopPitch.x, hopPitch.y);
-            hopVoice.PlayOneShot(hopSound, hopVolume);
+            hopVoice.PlayOneShot(hopSound, hopVolume * loud);
         }
 
         // Running, but it hasn't got anywhere since the last look (hopping against a wall or into a corner).
@@ -832,6 +846,11 @@ namespace Game.PlayGround
                     if (!body.isKinematic) body.angularVelocity = Vector3.zero;
                     return;
                 }
+            }
+            if (LedRunning && ledSneaks)
+            {
+                FaceItsWay();
+                return;
             }
             if (mood == Mood.Fleeing && spinWhileRunning > 0f)
             {
@@ -891,6 +910,7 @@ namespace Game.PlayGround
             // The floor and big props (some have a Rigidbody) aren't hits: landing on them is just landing.
             if (other.bounds.size.magnitude > 3f) return;
             var otherBody = collision.rigidbody;
+            StruckBy = otherBody;
             bool thrownOrSwung = (otherBody != null && !otherBody.isKinematic) || other.CompareTag("Weapon");
             if (!thrownOrSwung) return;
 

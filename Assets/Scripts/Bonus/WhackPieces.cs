@@ -18,7 +18,7 @@ namespace Game.Bonus
         // The most pieces about at once (a gold frenzy breaks a few heads a second); more re-use the oldest.
         private const int MaxPieces = 48;
         // A piece shrinks away over its last this many seconds.
-        private const float ShrinkSeconds = 0.3f;
+        private const float ShrinkSeconds = 0.15f;
         // A piece this far under where it was made is gone (it fell through a hole or off the machine).
         private const float LostDrop = 2f;
 
@@ -100,17 +100,19 @@ namespace Game.Bonus
         /// <summary>
         /// Breaks a head: Model's pieces (a broken model prefab) where Look shows, sized to it and turned like Facing,
         /// flying out at Speed (m/s, from .. to) and gone after Seconds (from .. to). Material: what the pieces are made of
-        /// (the look's own), or null for the model's own. Rainbow: each piece gets a colour of its own.
+        /// (the look's own), or null for the model's own. Rainbow: each piece gets a colour of its own. Push: which way the
+        /// blow went (they lean that way). Flat: how much
+        /// of its height the look still has. They fly out and sideways, low: never up into the player's eyes.
         /// </summary>
         public bool Break(GameObject model, GameObject look, Quaternion facing, Material material, bool rainbow,
-                          Vector2 speed, Vector2 seconds)
+                          Vector2 speed, Vector2 seconds, Vector3 push = default, float flat = 1f)
         {
             var m = ModelOf(model);
             if (m == null || m.cells.Count == 0 || !LookBounds(look, out var where)) return false;
             // Matched by height: a head turned round (they face the stand spot; the gold one spins) has a wider world box
             // than it is, up to 1.4 times, but the same height. (The broken models stand upright, like the heads.)
             float tall = m.bounds.size.y;
-            float wanted = where.size.y;
+            float wanted = where.size.y / Mathf.Max(0.1f, flat);
             if (tall < 0.0001f || wanted < 0.0001f) return false;
             float k = wanted / tall;
             var middle = where.center;
@@ -145,15 +147,16 @@ namespace Game.Bonus
                 // (Again each time: switching a collider off and on may forget it.)
                 foreach (var c in ignored) if (c != null) Physics.IgnoreCollision(piece.box, c, true);
 
-                // Out from the head's middle (more sideways and up than down: the mallet came from above), spinning.
+                // Out from the head's middle, along the table (the mallet came from above), spinning.
                 var centre = go.transform.TransformPoint(b.center);
                 var away = centre - middle;
-                away.y = Mathf.Max(away.y, 0f) + 0.35f * away.magnitude;
-                if (away.sqrMagnitude < 0.000001f) away = Random.onUnitSphere + Vector3.up;
+                away.y = 0f;
+                if (away.sqrMagnitude < 0.0001f) away = Quaternion.Euler(0f, Random.value * 360f, 0f) * Vector3.forward;
+                away = away.normalized + push * 0.6f;
                 var body = piece.body;
                 body.position = go.transform.position;
                 body.rotation = go.transform.rotation;
-                body.linearVelocity = away.normalized * Random.Range(speed.x, speed.y) + Vector3.up * Random.Range(0.4f, 1.0f);
+                body.linearVelocity = away.normalized * Random.Range(speed.x, speed.y) + Vector3.up * Random.Range(0.5f, 1.4f);
                 body.angularVelocity = Random.insideUnitSphere * 14f;
                 piece.born = now;
                 piece.life = Mathf.Max(ShrinkSeconds, Random.Range(seconds.x, seconds.y));

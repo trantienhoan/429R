@@ -37,10 +37,10 @@ namespace Game.Tower
             return n;
         }
 
-        // Which lane one is in: whom it's after, or on foot the third of the field it's in.
+        // Which lane one is in: whom it's after (all around the dune it came from), or on foot the third of the field it's in.
         private int LaneOf(Slime s)
         {
-            if (s.post != Knight) return s.post;
+            if (s.post != Knight) return Rules.Around ? s.lane : s.post;
             float x = Vector3.Dot(Flat(s.pos - KnightAt), Vector3.Cross(Vector3.up, ringWay));
             return x < -1.2f ? 0 : x > 1.2f ? 2 : 1;
         }
@@ -119,7 +119,7 @@ namespace Game.Tower
         {
             int n = 0;
             foreach (var s in Slimes)
-                if (May(s) && LaneOf(s) == LaneOf(middle) && Flat(s.pos - middle.pos).sqrMagnitude <= Rules.mergeWithin * Rules.mergeWithin) near[n++] = s;
+                if (May(s) && s.post == middle.post && LaneOf(s) == LaneOf(middle) && Flat(s.pos - middle.pos).sqrMagnitude <= Rules.mergeWithin * Rules.mergeWithin) near[n++] = s;
             return n;
         }
 
@@ -165,7 +165,8 @@ namespace Game.Tower
 
         private bool Room(Vector3 at)
         {
-            if (Mathf.Abs(at.x) > Rules.field.x || at.z > Rules.field.z || at.z < (OnFoot ? -7f : Rules.field.y)) return false;
+            if (Rules.Around ? Flat(at).magnitude > Rules.fieldRound || !OnFoot && Flat(at).magnitude < Drum
+                : Mathf.Abs(at.x) > Rules.field.x || at.z > Rules.field.z || at.z < (OnFoot ? -7f : Rules.field.y)) return false;
             if (OnFoot && Flat(at - KnightAt).magnitude < Rules.clear) return false;
             foreach (var s in Slimes)
                 if (s.live && s.kind is TowerKind.King or TowerKind.Stack or TowerKind.Ram &&

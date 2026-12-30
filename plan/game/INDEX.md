@@ -1,14 +1,25 @@
 # Gameplay, story, tests and progress
 
+- [Playtest of 29 December 2026, findings for GPT](429-Playtest-2026-12-29-for-GPT.md) and [GPT's plan](429-Playtest-2026-12-29-Action-Plan.md) · **Newest. Built that night, headset test left: [progress](../../docs/429-playtest-12-29-progress.md)** · [Summary of the build for GPT](429-Playtest-2026-12-29-Built-for-GPT.md) · Fewer boards, a head that really hides, shelves, Whack, the Fairy at the boss, the rooftop candle
+- [New gloves and the way into Dreamland, for GPT, 29 December 2026](429-Gloves-and-Dreamland-for-GPT.md) · Results, what came up · [GPT's review of it](429-Gloves-and-Dreamland-Review.md), built the same evening, headset test left
+- [Bow grip and arrow already changed. Headset QA only](429-Bow-Grip-Handoff.md)
+
+- [GPT's review of the evening build, 29 December 2026](429-Evening-Build-Review-2026-12-29.md) · Built the same day, headset test left: [armor](../../docs/429-permanent-armor-progress.md), [two rooms](../../docs/429-review-rest-progress.md), [hammer](../../docs/429-evening-playtest-progress.md), [bow](429-Bow-Grip-Handoff.md) · Its throw without letting go and its giant hammer wait for the headset
+- [What was built from it, for GPT, 29 December 2026](429-Evening-Build-2026-12-29-for-GPT.md) · Results, where it left the plan, what GPT should decide next
+- [Evening playtest action plan](429-Evening-Playtest-Action-Plan.md) · Built 2026-12-28, headset test left: [progress](../../docs/429-evening-playtest-progress.md)
+
+Read [429 game direction](429-Game-Direction.md) before designing or changing gameplay, art, audio or UI. Keep it current when the owner changes direction. Use the story reference for canon.
+
+- [Evening playtest of 28 December 2026, findings for GPT](429-Playtest-2026-12-28-Evening-for-GPT.md) · The 12 wishes the plan above is built from: rooms, green path, permanent armor, old looks, Whack-a-Snowman, bow and hammer
 - [Playtest of 28 December 2026, findings for GPT](429-Playtest-2026-12-28-for-GPT.md) · Report only
 - [The night of 28 December 2026, short note for GPT](429-Overnight-2026-12-28-for-GPT.md) · What was built, what is open, what GPT can prepare
 - [Morning report of 28 December 2026](429-Morning-Report.md) · What the night built, what was measured, what to test
-- [Final plan: hide and seek first](429-Hunt-Plan-Final.md) · Built in the night of 2026-12-28, headset test left · Its other seven room layouts are [measured, not built](429-Room-Layouts-Measured.md) · Built on [GPT's brief](429-Hunt-and-Balance.md) and its [eight layouts](429-Hunt-Layouts.html)
+- [Final plan: hide and seek first](429-Hunt-Plan-Final.md) · Built in the night of 2026-12-28, headset test left · Its other seven room layouts are [built, and on since 2026-12-29](429-Room-Layouts-Measured.md) · Built on [GPT's brief](429-Hunt-and-Balance.md) and its [eight layouts](429-Hunt-Layouts.html)
 
 - [Knight's Arsenal – the game itself](429-Knights-Arsenal-Game.md) · In the game since 2026-12-27, headset test left: [progress](../../docs/429-arsenal-and-grips-progress.md) · [Results and questions for GPT](429-Knights-Arsenal-for-GPT.md) · [First balance pass](429-Arsenal-Balance-Pass-1.md), built 2026-12-27: [what came of it, and slimes from every side and the sky](429-Arsenal-Balance-Pass-1-Results.md)
 - [Knight's Arsenal – Gate 1 unlock and legendary weapon grips](429-Arsenal-and-Grips.md) · Grips in the game and the unlock built since 2026-12-27; headset test left: [progress](../../docs/429-arsenal-and-grips-progress.md)
 - [Knight's Endurance – permanent walking speed from the Back Road](429-Knight-Endurance.md) · In the game since 2026-12-27, headset test left: [progress](../../docs/429-knight-endurance-progress.md)
-- [The Last Tower](429-Gate1-Last-Tower.md) and [its skills and hordes](429-Tower-Skills-and-Hordes.md) · Written 2026-12-28, switched off, tests not finished: [continue here](../../docs/429-last-tower-progress.md)
+- [The Last Tower](429-Gate1-Last-Tower.md) and [its skills and hordes](429-Tower-Skills-and-Hordes.md) · Built 2026-12-28, bot-tested in the Editor, on Trial, not in a headset: [where it stands](../../docs/429-last-tower-progress.md) · [Summary and questions for GPT](429-Last-Tower-for-GPT.md) · [First headset pass](429-Last-Tower-First-Headset.md), its three changes built 2026-12-28
 - [Gate 2 pressure and Gate 3 smash](429-Gate2-Pressure-and-Gate3-Smash.md) · Two trials built 2026-12-28, both off until the headset comparison: [progress](../../docs/429-gate2-gate3-trials-progress.md)
 - [Defence I–III rebalance after a victory](429-Defence-Rebalance.md) — enemy stats, tactics, room rewards and boss phases
 
@@ -29,6 +40,7 @@
 - [429-clover-progress.md](429-clover-progress.md)
 - [429-Cockroach-Upgrade.md](429-Cockroach-Upgrade.md)
 - [429-Dreamland.md](429-Dreamland.md)
+- [Dreamland unlock after playing all three gates](429-Dreamland-Unlock.md) · Built 2026-12-29, headset test left
 - [429-Endless-Runner.md](429-Endless-Runner.md)
 - [429-Face-Workshop.md](429-Face-Workshop.md)
 - [429-Fight-On.md](429-Fight-On.md)

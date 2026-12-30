@@ -83,12 +83,11 @@ namespace Game.Adventure
             while (GateExit.Running || Dark() || BoxDown()) yield return null;
             Count();
             Stand();
-            // Behind the player, or far off: a card says where to go.
+            // Behind the player, or far off: a small sign says where to go.
             var eyes = Camera.main != null ? Camera.main.transform : transform;
             var to = Vector3.ProjectOnPlane(transform.position - eyes.position, Vector3.up);
-            var card = FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
-            if (card != null && (to.magnitude > 2.6f || Vector3.Angle(Vector3.ProjectOnPlane(eyes.forward, Vector3.up), to) > 50f))
-                card.ShowTitleCard("THE LAST SEED", "It waits by the tree's soil. Take your time.", 3.5f);
+            if (to.magnitude > 2.6f || Vector3.Angle(Vector3.ProjectOnPlane(eyes.forward, Vector3.up), to) > 50f)
+                Game.Leveling.UnlockCard.ShowSign("By the tree", 2.5f);
             yield return Rise();
             Ask();
         }
@@ -226,18 +225,18 @@ namespace Game.Adventure
             {
                 new()
                 {
-                    id = PlantId, title = "PLANT THE SEED", line = "The tree grows. Guard it, then the boss comes.",
+                    id = PlantId, title = "PLANT", line = "Guard the tree. Then the boss comes.",
                     model = set.seedLook, colour = new Color(0.13f, 0.36f, 0.16f),
                 },
             };
             // The run's one heal, if the Bedroom didn't take it: it stays on the board (dimmed once used), so the plant card
             // never moves under the hand.
             if (RestBoard.CanHeal()) RestBoard.AddHeal(choices);
-            board = ChoiceBoard.Open("THE LAST SEED", Line(), choices, Picked, anchor);
+            board = ChoiceBoard.Open("Plant the seed", Line(), choices, Picked, anchor);
             Ready = true;
         }
 
-        private string Line() => $"{Pieces} seed pieces - Tree HP {Health} ({Percent}%)\nPlant to start the defense.";
+        private string Line() => $"{Pieces} seed pieces - Tree HP {Health} ({Percent}%)";
 
         private bool Picked(string id)
         {

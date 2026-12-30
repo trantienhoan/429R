@@ -25,6 +25,17 @@ namespace Game.Tower
         /// <summary>A number for one attack of the player's.</summary>
         public int NewAttack() => ++lastAttack;
 
+        /// <summary>
+        /// A number for what an attack sets off (the skills): the ones it has hit by now aren't hurt by that as well. Everyone else is,
+        /// and the attack itself goes on through them.
+        /// </summary>
+        public int Following(int attack)
+        {
+            int own = NewAttack();
+            if (attack != 0) foreach (var s in Slimes) if (s.live && Knows(s, attack)) Learn(s, own);
+            return own;
+        }
+
         /// <summary>The first thing this thick line meets now (the slimes where they're drawn). Not the ones this attack hit already.</summary>
         public Touch Line(Vector3 a, Vector3 b, float thick, int attack = 0)
         {
@@ -104,8 +115,8 @@ namespace Game.Tower
                     TowerKind.King or TowerKind.Stack => touch.weak,
                     _ => true,
                 };
-                // (A big one that already leaps is on its way.)
-                if (stops && !(s.doing == Doing.Leap && Rules.Of(s.kind).heavy)) Stun(s, Rules.Of(s.kind).dizzy);
+                // (A big one that's as good as there is on its way.)
+                if (stops && !(s.doing == Doing.Leap && Rules.Of(s.kind).heavy && Due(s.sure))) Stun(s, Rules.Of(s.kind).dizzy);
             }
             else if (!Rules.Of(s.kind).heavy && s.doing != Doing.Huddle) Stun(s, 0.25f);
             return true;

@@ -3359,6 +3359,9 @@ namespace Game.Enemies
             {
                 if (state == State.Appear) return;
                 if (health.Value / startHealth > callBelowHealth && !(callWhenFleeing && fled)) return;
+                // (User 2026-12-28: "when the mini boss comes back ... don't summon more minions, that skill should only work 1
+                // time a room": no cry and no rally either.)
+                if (!Game.Adventure.WideRooms.TakeCall()) return;
                 called = true;
                 minionsLeft = Random.Range(minionCount.x, Mathf.Max(minionCount.x, minionCount.y) + 1);
                 // As many as there's room for in the game (or a share of it).
@@ -5562,7 +5565,6 @@ namespace Game.Enemies
             // It counts at once (the answer doesn't matter: it comes back anyway).
             EnemyLimit.TryTakeSlot();
             settings.PlayRebirth(at, Size());
-            settings.ShowCard(false);
         }
 
         // Killed too fast (user, 2026-11-20: "when kill it too fast, the health of miniboss never drop to 0, it stops at 1,
@@ -5584,7 +5586,6 @@ namespace Game.Enemies
             if (health != null) health.Value = startHealth;
             BecomeChaos();
             settings.PlayRebirth(transform.position, Size());
-            settings.ShowCard(true);
             return true;
         }
 

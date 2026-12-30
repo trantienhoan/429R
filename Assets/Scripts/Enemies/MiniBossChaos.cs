@@ -48,17 +48,6 @@ namespace Game.Enemies
         [SerializeField] private GameObject rebirthEffect;
         [Min(0.1f)]
         [SerializeField] private float rebirthEffectSize = 2f;
-        [Header("The card as it comes back (no pause, a hit breaks it)")]
-        [Tooltip("The title when the player beat it without being hurt. Empty: no card.")]
-        [SerializeField] private string cleanTitle = "CLEAN KILL!";
-        [Tooltip("The title when it was beaten too fast (Fast Kill; it may have hurt the player). Empty: no card.")]
-        [SerializeField] private string fastTitle = "TOO FAST!";
-        [TextArea(2, 4)]
-        [Tooltip("The words under it. {exp} is Exp Times.")]
-        [SerializeField] private string cardText = "<size=220%>IT'S BACK...\nx{exp} EXP</size>";
-        [Tooltip("Seconds the card stays.")]
-        [Min(1f)]
-        [SerializeField] private float cardSeconds = 4f;
         [Tooltip("The mini boss prefabs that can come back: each comes back as a copy of its own prefab.")]
         [SerializeField] private GameObject[] bosses = System.Array.Empty<GameObject>();
 
@@ -106,20 +95,6 @@ namespace Game.Enemies
                 if (boss != null && boss.name == name) return boss;
             }
             return null;
-        }
-
-        /// <summary>
-        /// Tells the player a mini boss is back as its chaos version: beaten clean, or too fast. Nothing when three cards
-        /// are up already (a swarm's bosses falling together).
-        /// </summary>
-        public void ShowCard(bool tooFast)
-        {
-            string title = tooFast ? fastTitle : cleanTitle;
-            if (string.IsNullOrEmpty(title) || !Game.Leveling.UnlockCard.HasRoom) return;
-            var notice = FindAnyObjectByType<Game.Leveling.LevelUpNotice>();
-            if (notice == null) return;
-            string exp = expTimes.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            notice.ShowTitleCard(title, (cardText ?? "").Replace("{exp}", exp), cardSeconds);
         }
 
         /// <summary>The puff where a chaos one comes back, sized for a mini boss of this Size (its scale).</summary>

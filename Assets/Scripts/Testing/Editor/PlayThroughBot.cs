@@ -1185,6 +1185,16 @@ namespace Game.EditorTools.Testing
                     else if (WalkTo(box.BodyCenter, ReachOf(box), dt, "dig")) { Punch(box); Did("dug at " + Clean(box.name)); }
                     return true;
                 }
+                if (enc is Game.Adventure.BoxHunt hunt)
+                {
+                    // (It looks behind the piles, the nearest first, till he's found.)
+                    Game.Adventure.BoxHunt.Pile to = null;
+                    foreach (var p in hunt.Piles) if (!p.visited && (to == null || Flat(p.at - Head()) < Flat(to.at - Head()))) to = p;
+                    if (to == null) to = hunt.His;
+                    if (to == null) return false;
+                    if (WalkTo(to.at + to.into * 0.9f, 0.4f, dt, "look behind a pile")) { hunt.LookBehind(to); Did("looked behind a pile"); }
+                    return true;
+                }
                 // Protect The Green: it stands in the shot's way, lifts the boxes off (a punch does), mends the bridge.
                 if (enc is Game.Adventure.GreenEncounter green) green.TouchIt = green.Misses % 2 == 1;
                 if (enc is Game.Adventure.TakeCover cover)
@@ -1200,7 +1210,7 @@ namespace Game.EditorTools.Testing
                     if (WalkTo(on.transform.position, ReachOf(lid), dt, "free the shoot")) { Punch(lid); Did("dug at " + Clean(on.name)); }
                     return true;
                 }
-                if (enc is Game.Adventure.BuildItBack bridge)
+                if (enc is Game.Adventure.IMendBridge bridge)
                 {
                     var block = bridge.NextBlock;
                     if (block == null || Time.time < nextPunch) return block != null;

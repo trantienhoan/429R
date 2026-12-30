@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e58a9e7b828b75144b6e5206f5644542, type: 3}
+  m_Name: Wide Rooms
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Adventure.WideRooms
+  on: 1
+  oneCallARoom: 1
+  piles: 1
+  pileCount: {x: 4, y: 5}
+  pileBarrel: {fileID: 1208854846314404247, guid: df1a9cc03fd21ae43ad98386bf369db0,
+    type: 3}
+  pileBoxScale: 1.35
+  pileGap: 1.2
+  pileFromPlayer: 0.95
+  pileLaughEvery: 4
+  pileShakeAfter: 12
+  pileShakeEvery: 5
+  pileSeeWithin: 2.8
+  barrels: 1
+  storageBarrels: 7
+  storageFar: {x: 1.5, y: 3}
+  storageApart: 1.35
+  livingBarrels: 9
+  livingFar: {x: 1.5, y: 3.5}
+  livingApart: 1.6
+  headSeconds: 3
+  headWalk: 1.7
+  headTell: 0.3
+  headTellBehind: 0.95
+  bridge: 1
+  bridgeLengths:
+  - 5
+  - 4.4
+  - 3.8
+  - 3.2
+  bridgeRefill: 0.8
+  forts: 1
+  fortFar: {x: 2, y: 3.6}
+  fortTurn: {x: -30, y: 32}
+  towerHits: 2
+  paint: 1
+  slimeFar: {x: 3.3, y: 1.05}
+  slimeSeconds:
+  - 13
+  - 11
+  - 9.5
+  - 8
+  cover: 1
+  coverAhead: 1.15
+  coverStep: 2.4
+  coverWarn: 2.4
+  crates: 1
+  crateFar: {x: 1.2, y: 1.9, z: 3}
+  crateTurn: {x: -22, y: 62, z: -58}
+  ballSize: 0.19
+  ballRefill: 0.9

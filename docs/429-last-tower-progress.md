@@ -1,66 +1,79 @@
-# The Last Tower (Gate 1): where it stands, and what is left for tonight
+# The Last Tower (Gate 1): where it stands
 
-28 December 2026, stopped at 17:20 because the owner had to go. Briefs: [The Last Tower](../plan/game/429-Gate1-Last-Tower.md) and [Skills and hordes](../plan/game/429-Tower-Skills-and-Hordes.md) (the second one's numbers count).
+28 December 2026, evening. Briefs: [The Last Tower](../plan/game/429-Gate1-Last-Tower.md), [Skills and hordes](../plan/game/429-Tower-Skills-and-Hordes.md) (its numbers count) and [the look](../plan/art/429-Last-Tower.md).
 
-**In one line:** the whole game is written and in the project, and it is switched **off**. The bow, the fall and the retry are tested. The hammer, the Arsenal, the enemies and the skills have each run once without an error, but are not finished testing. Nobody has worn a headset for any of it.
+**In one line:** finished and tested by a bot in the Unity Editor, slimes from all sides now, and switched to **Trial**: it's on Gate 1's board in the Editor and in test builds only. Nobody has worn a headset for any of it.
 
-Everything below was done by a script in the Unity Editor. A script can't say how it feels.
+## Trying it
 
-## Start here tonight
+1. Play, start a run, go to Gate 1: the wide card under the others. (Or, in Play, once you can walk: **Tools > 429 Game > Last Tower > Play It Now**.)
+2. Take the weapon, shoot the ring. That starts wave 1.
+3. Off, Trial, On: **Tools > 429 Game > Last Tower** (not in Play). Back to slimes from ahead only: **Layout > From Ahead**.
 
-Say to Claude: **"Go on with The Last Tower, docs/429-last-tower-progress.md."** Then it does these steps, in this order:
+In Play the same menu has `Start Wave`, `Break`, `Crowd`, `Skills` and `What's Going On`. After any of these the round says TEST: NOTHING COUNTS.
 
-| # | Step | Done when |
+## New this evening: all around the tower
+
+- **An open deck:** flat oak planks in a gold rim, nothing on it stands up. Its three sides, 120 degrees apart, each have a green shield in the deck with a live clover on it.
+- **Six dunes,** two to each side. Before slimes come, a dune shakes, a slit opens with eyes in it, then its cap lifts. From a new side that takes 4 s, from the same side 1.5 s.
+- **One side at a time:** two waves ahead, three to one side, three to the other, and so on. Never two sides at once, never a turn of more than 120 degrees.
+- **Which way to turn:** a gold arrow at the edge of the view and a light that runs along the deck's rim. The game never turns the player.
+- **The boards** show only while nobody comes. CASH OUT between two waves stops at once; while a dune shakes it stops after that wave.
+- No more HALF! and BROKEN! words (the owner's rule: no effect words).
+- The Arsenal's air blade goes 9 m in the tower. At its own 6 m it fell short of the slimes at the supports. The Arsenal's own game still has 6 m.
+- At Halloween the dunes are heaps of earth.
+
+## Later this evening: one round tower, soft dunes
+
+The owner's correction: **one uninterrupted round tower, no legs.** Built after [the look](../plan/art/429-Last-Tower.md).
+
+- **The tower:** 2.9 m high (it was 2.2), six rows of blue-grey stones, one row of six warm windows, jade flags, corbels, an oak edge with gold studs. The big clover and the three shields lie flat in the deck. Snow on its foot at Christmas only.
+- **The three sides** keep their own 100 health. At half, a split runs across the side's shield. At nothing, the shield goes dark and the wall under it cracks. The deck stays whole and nothing shakes.
+- **Slimes jump at the wall.** They wind up 6.8 m out, where you see them sitting too, jump, hit the stones (a gold ring flashes there) and bounce back. The Ram runs, the King lands and sends a ridge of snow. The hit still comes at the same moment as before. Stop or beat one on its way, and there is no hit.
+- **The dunes** are soft heaps of snow now. They stir, crack, open a slit with two pairs of golden eyes, lift, and settle. The powder is white. At Halloween: earth, moss and a violet hollow, the same movement.
+- **Triangles:** tower 2,936 (the look allows 3,000), a dune 486 (500). Nothing on or under the tower can be bumped into; only the deck carries you.
+- Back to slimes from ahead: `Layout > From Ahead` still has the first greybox with its three legs.
+
+## Tested in the Editor
+
+| What | Result |
+|---|---|
+| Rules | 171 good, 0 bad |
+| Coins, Arsenal | 202 good, 55 good, 0 bad |
+| Archery, Hammer, Arsenal game | Gold, 9 coins each, full round, nothing left behind |
+| Sitting (eyes 0.95 m), new tower | 84 of 105 arrows hit; standing 73 of 96. Four waves, all three sides stayed at 100 |
+| First hit after a new side | at least 5 s after its dune opened |
+| Cash-out | after wave 4: 2 + 3 coins; after wave 1: none, and the board says why |
+| Leaving in the middle | no coins, no record, light and save as before |
+| Cost of the new tower and dunes | 0 to 0.2 ms a frame (PC, no headset). 40 slimes cost no more than 5 |
+| Halloween | tower, dunes and the King's wave seen, then back |
+| After the fall, and a second round | rubble gone, nothing left to bump into, all leaves back |
+
+**The same bot with each weapon** (a shot every 1.2 s, 60% aimed well, whole rounds):
+
+| Weapon | Before, legs and 2.2 m | Now, round and 2.9 m |
 |---|---|---|
-| 1 | **The old Gate 1 games again.** Run `boards;bow;hammer` with `-tbTests` and compare with `runs/base/`. This comes first: 13 old files got small changes, and the old games have **not** been played since | Archery and Hammer still give 170 points, 12 hits, gold, 9 coins each; the boards are the same with the switch off; Arsenal tests 55 good; coin tests good (one more line than the 192 of before, now 9 first wins) |
-| 2 | **The light that gets darker.** In my test the games got darker one after the other (light 0.30, 0.21, 0.11, 0.05, 0.03). Only the one started with AGAIN had 0.62 | The cause is found and it's clear if the old games have it too, see "Open questions" |
-| 3 | **Sitting.** Only 6 of 28 arrows hit from sitting height (0.95 m), against 8 of 8 standing | The bow is in the test hand and all three supports can be hit, sitting and standing |
-| 4 | **A whole round with each weapon,** by the bot, till the tower falls and to the end on foot: `play,bow,1`, and the same for the hammer and the Arsenal | A round from wave 1 to the end, no errors |
-| 5 | **Coins, cash-out, records, leaving in the middle:** `cash;leave;tboards` | 2 coins after wave 3, once; no coins for leaving; TOP 3 kept for each weapon |
-| 6 | **What it costs:** `cost` | Milliseconds with 0, 24 and 40 slimes, next to the gate's own slimes |
-| 7 | **Halloween, and new pictures:** `halloween;kinds,halloween;christmas` | Both looks seen; afterwards `git status` shows nothing new |
-| 8 | **The smaller open points** below | |
-| 9 | Switch to **Trial**, a short part in the [playtest checklist](429-playtest-checklist.md), one line in [the story file](429-Story.md) (a side game, no lore), test files out, compile check | The task is finished |
+| Bow | 13 waves, fell in wave 12 (one round) | 15 and 15 waves, fell in 14 and 15 |
+| Hammer | 3 waves, fell in wave 4 | 3 waves, fell in wave 4 |
+| Arsenal, shield not used | 3 waves, fell in wave 4 (one round) | 2 waves twice, fell in wave 3 |
 
-The tests for steps 1, 5, 6 and 7 are written and only have to be run and looked at. Steps 2, 3 and 4 need a small addition to the test first: the light printed in the old games too, the bow held in the test hand, and whole rounds for the hammer and the Arsenal.
+- The Arsenal lost about one wave: a slime that jumps at the wall is out of the blade's way for a moment. A lower deck (2.4 m) and a longer blade (10.8 m) were both tried, two rounds each, and changed nothing (2 waves again), so both stay as they were.
 
-## Trying it yourself before that
+**Three faults found and fixed on the way:**
 
-1. Open the project. Not in Play: **Tools > 429 Game > Last Tower > Trial**.
-2. Press Play, start a run, and wait till you can walk.
-3. **Tools > 429 Game > Last Tower > Play It Now**. (Or go to Gate 1: it's the wide card under the others.)
-4. Shoot the ring. That starts wave 1.
-5. Back again: **Tools > 429 Game > Last Tower > Off**.
+- When a slime's own hit brought the tower down, the round could hang there.
+- On foot, Flyers slid along with your look: watch one, and it never stopped to attack. Now it does.
+- **The Arsenal's shield never stopped a leap on foot.** The game asked where the slime lands, at the Knight's feet, behind the shield. Now it asks where it comes from. Checked in Play: 25 seconds behind the shield, 12 attacks stopped, no health lost. Before, the Knight died behind it.
 
-More in the same menu, in Play: `Start Wave`, `Break` (left, middle, right, all), `Crowd` (100 slimes, a merge to 50 health), `Skills` (Fire 5 + Blast 3, give a Bloom, Dragon's Breath now), and `What's Going On`, which writes health, merges and lanes to the Console. After any of these the round says TEST: NOTHING COUNTS.
+Bots that only play the rules, slimes from all sides:
 
-I left it on **Off** and not on Trial, so that a test build made before tonight doesn't show a game that is only half checked.
-
-## What is built
-
-| Stage of the brief | Written | Checked |
+| Bot | Without skills | With skills |
 |---|---|---|
-| Before: today's Gate 1 games measured | yes | yes, before the tower came in |
-| 1. Bow, Hoppers, three supports, the fall, 100 health on foot, defeat, again | yes | yes, standing. Sitting is open |
-| 2. Infinity Hammer; Knight's Arsenal only when it is unlocked | yes | first run each; no full round yet |
-| 3. One crowd for all slimes, merging | yes | rules: 89 tests good. In the game: one merge to exactly 50.00 health |
-| 4. Rams, Flyers, Gifts, King, waves, score, records, coins, both looks | yes | waves 2 to 5 seen at Christmas; records, coins and Halloween not |
-| 5. Fire, Blast, Dragon's Breath, level cards | yes | damage measured, 5+2 refused, 5+3 taken; cards seen |
-| Lightning, Frost, the other Ultimates | no | the brief says to wait until you have felt the first one |
+| quick | all 30 waves | not tried |
+| steady | tower falls in wave 8 or 9 | all 30 waves |
+| slow | falls in wave 4 | 17 to 22 waves |
 
-## Measured in Unity
-
-**The bow and the fall** (standing, 1.6 m)
-- Wave 1: 8 slimes. The first wind-up came 6.3 s after the start. 8 arrows, 8 hits, 255 points.
-- The fall: dark after 1.60 s, then 2.20 m down in one fully dark frame, over after 2.11 s. No side step (0.000 m), the view's own position in the room unchanged (0.000 m). The same slimes with the same health afterwards.
-- On foot, standing still: hit after 2.53 s (100 > 50) and after 3.43 s (50 > 0). In the rule tests it was 8.9 s; it depends on who is near when it falls.
-- Your real health stayed 120, and no "hurt" was sent to the campaign.
-
-**The hammer.** A direct hit beat a Hopper (20). The ones 1.57 m and 2.90 m away got nothing, as they should (the splash is 0.8 m). Wave 2: 28 thrown, 19 hit.
-
-**The Arsenal.** Not on offer without the two Bronze medals, even when asked for; on offer with them. One cut across three slimes took 10 from each. A Flyer's bomb took 8 from a support after 2.6 s. The shield stops what comes from its front, not from the side, not 1 m beside it, and not a big hit with the small shield.
-
-**The crowd.** 20 + 14 + 9 + 6 + 1 became one stack of 50.00 health after 0.56 s. With 100 waiting, at most 24 were out in 26 s (40 are allowed on PC), and all were drawn in one go.
+So with skills, a steady player isn't stopped by wave 30 yet. That is for the owner to judge.
 
 **The skills.** The same six arrows into the same 20 slimes:
 
@@ -72,57 +85,62 @@ I left it on **Off** and not on Trial, so that a test build made before tonight 
 | Fire 5 + Blast 3 | 1,634 |
 | the same with Dragon's Breath | 4,192 (2.6 times as much; the brief wants 2 to 3) |
 
-**Rules alone, without Unity** (`offline/build.py`): 89 good, 0 bad. Bots that only play the rules:
+**The light that got darker** is fixed. The dark walk at the start place dimmed the light of whatever game came after it, in the old games too. Now it steps aside while a game is on (`StoryDarkWalk.cs`).
 
-| Bot | Without skills | With skills |
+## Last thing on 28 December: GPT's three changes
+
+From [First headset pass](../plan/game/429-Last-Tower-First-Headset.md), all three built. Editor only, nobody has felt them yet.
+
+1. **Fire, Blast and the Dragon's Breath for every weapon.** Same XP, cards and rewards as the bow.
+   - One throw, one swing or one push sets them off once, on the first slime it hits. Bombs, splash, blocks and empty pushes set off nothing. Both hands count together.
+   - **Shield:** what it stops charges it, and a green leaf lights up behind it. The next push sends a wave down the side the attack came from.
+   - **Cards:** HEAVY HAMMERS and BIG SPLASH, SHARP SWORD and WIDE BLADES. Splash and blade grow 5% a card, 25% at most. The bow keeps its 5 cm.
+   - The three small leaves of the Dragon's Breath sit at the wrist for hammer and sword, one set at each hammer.
+2. **One Ram in wave 2,** the last to come. Wave 7 and later are as before. Wave 2 has 13 slimes now.
+3. **On foot nobody attacks for 2.5 s** (it was 1.5), also when bombs were in the air as the tower fell.
+
+**The same bot again** (a shot every 1.2 s, 60% aimed well, whole rounds):
+
+| Weapon | Skills off | Skills on |
 |---|---|---|
-| quick | all 30 waves | not tried |
-| steady | tower falls in wave 7 to 9 | all 30 waves |
-| slow | falls in wave 3 or 4 | gets 10 to 20 waves |
+| Bow | not tried again | 15 waves (15 before) |
+| Hammer | 3 | 20 and 21, stopped by the clock, not beaten |
+| Arsenal, shield not used | 2 | 7 and 8 |
+| Arsenal with the shield | not tried | 16; the shield stopped 16 attacks, 12 pushes |
 
-So with skills, a steady player isn't stopped by wave 30 yet. That is a fact for you to judge, I changed nothing.
+- Each weapon now reaches the first King, and has the Dragon's Breath after wave 5.
+- With skills off nothing changed, so it is the skills that help, not the easier wave 2.
+- **The hammer's number flatters it:** the bot drops the hammer right on the slime. A person has to throw it.
+- **Change 3 hardly shows.** With 8 slimes around you the first hit came after 3.8 and 4.2 s, before 3.8 and 3.9 s: they need that long to walk up anyway. Without a grown weapon it is over after about 5 s, far from GPT's 15 to 40 s. With one it lasted 14 s and more, except once: the Arsenal without its shield was hit after 4 s.
+- Checks: rules 182 good, coins 202, Arsenal 55, 0 bad.
 
-**Before the tower came in** (17:00, `runs/base/`): Archery and Hammer 170 points, 12 hits, gold, 9 coins each; Arsenal tests 55 good, coin tests 192 good; board with the Arsenal locked `Archery, Hammer`, unlocked `Archery, Hammer, Arsenal`.
+## Still open
 
-## Open questions
-
-1. **The light.** In one test five games in a row had the light 0.30, 0.21, 0.11, 0.05 and 0.03. Only the one started with AGAIN had 0.62, which is the gate's own Christmas light (`christmasLight` in `Winter Range Settings.asset`). So something writes over the gate's light. My guess is the dark walk at the place where the test starts (`StoryDarkWalk.cs` or `GreenPathDarkness.cs` dims the light and takes the dimmed value for the normal one). The old Hammer picture also looks darker than the old Archery picture, so it may be older than the tower. Not proven. Check: print the light over three rounds of `range.bow` alone, and once from a place without the dark walk.
-2. **Sitting.** The arrows to the left and right supports stopped after 1 to 3 hundredths of a second, beside the resting gloves and the hanging bow. The test shoots without holding the bow, so I think it is only the test. Not proven.
-3. **One mark in the save.** After the Arsenal round the save had one line more: the tip `Tip.guard-up` counts as seen. Nothing else changed, and the game's own check found no difference. Check if today's Knight's Arsenal does the same.
-4. **Merging is rare in normal rounds,** because the limit of 24 or 40 slimes is hardly ever reached. In 26 s with 100 waiting, only 24 of 40 were out. Look at how fast they are let in.
-5. **The picture of all five kinds side by side** was taken too early, they were still growing. Take it again.
-6. **The Knight's Arsenal in the test** never fought a whole wave.
+1. **The headset:** turning, the arrow, the height, the fall, how hard it is. See the [playtest checklist](429-playtest-checklist.md).
+2. **The hammer may be too strong now,** and the sword without the shield is still the weakest (7 and 8 waves). Only real throws can tell.
+3. **On foot two hits end it** (100 health, 50 a hit). Fall early, with a weapon that hasn't grown, and it is over in about 5 seconds, even with the longer pause.
+4. **Merging is rare in normal rounds:** the limit of 40 slimes is hardly ever reached.
+5. On the deck the Arsenal's shield stops only the Flyers' bombs: the slimes hit the wall below it.
+6. **Two empty fists at the face stop everything on foot, for as long as you like.** In the Adventure that guard breaks; here nothing wears it down. Left as it is for now.
+7. Lightning, Frost and the other Ultimates wait until the owner has felt the first one (the brief says so).
+8. The optional repair bolt of the brief is left out.
 
 ## Good to know
 
-- **The TOP 3 of Gate 3 doesn't exist here.** The brief says to copy it, but there is no such thing in this copy of the project or its history. It may be on your other PC. The tower has a small one of its own (`TowerRecords.cs`), for each weapon.
-- **The left and right supports stand a little further out** than in the brief: (-2.9, 4), (0, 4.9), (2.9, 4) metres. Closer in, the deck's edge hides them when you sit.
-- **Coins:** 2, 5, 9 and 14 for waves 3, 5, 10 and 15, only the highest. The first win pays 3 more, as in every game, so first wins are 27 in all now (24 before).
-- **The three clovers lie by your feet** inside the wall, so they don't hide the supports, not when sitting either. For the shield, the bombs still come to the top of the wall.
+- **Coins:** 2, 5, 9 and 14 for waves 3, 5, 10 and 15, only the highest. The first win pays 3 more, as in every game.
+- **TOP 3** is kept for each weapon (`TowerRecords.cs`).
+- The Arsenal is offered only with its two Bronze medals.
 
 ## For whoever goes on
 
-**Where things are.** In the project: `Assets/Scripts/Tower/` (21 files, plus `Editor/LastTowerMenu.cs` and `Editor/TowerTests.cs`), `Assets/Shader/TowerSlime.shader`, `Assets/Models/Tower/`, `Assets/Resources/Last Tower.asset`, and 14 lines `range.tower` in `Assets/Resources/Adventure Settings.asset`. Outside it: `C:/Users/Admin/Documents/429R_claude_backups/2026-12-28/tower/` with
+**In the project:** `Assets/Scripts/Tower/` (`TowerSim.Sides.cs` = which side is next, `TowerDunes.cs` = dunes, arrow and rim light, `TowerMasonry.cs` = the round tower's shapes, `TowerDrifts.cs` = the dunes' and the King's ridge, `TowerPainter.cs` = colours painted on the corners, `TowerPowder.cs` = white powder), `Assets/Shader/TowerPaint.shader`, `Editor/LastTowerMenu.cs`, `Editor/TowerTests.cs`, `Assets/Shader/TowerSlime.shader`, `Assets/Models/Tower/`, `Assets/Resources/Last Tower.asset` (`layout`, `aroundHigh`, `padOut`, `aroundBack`, `wall` for each slime, `duneOut`, `turnWarn`, `sameWarn`, `turnSafe`, `bladeFar`), and the `range.tower` lines in `Assets/Resources/Adventure Settings.asset`.
 
-- `new/`: the same code. **Change it here first,** the run script copies it in.
-- `go.sh <name> "<steps>" [-tbTests] [-tbRules] [-tbSetup] [-tbLimit 300]`: compile check, waits for its turn with Unity, copies in the tower and the test files, runs Unity hidden, puts back `EditorStartupPrefs.asset`, frees the lock. Start it in the background. Results in `runs/<name>/`: `tower.txt`, pictures, `save_before.json`, `save_after.json`.
-- Steps, with `;` between them: `boards`, `bow`, `hammer` (the old games); `grey`, `play,<weapon>,<seed>,<degrees off>,<seconds between shots>,<most seconds>`, `hammer1`, `arsenal1`, `kinds,<look>`, `cost`, `skills`, `cash`, `leave`, `tboards`, `halloween`, `christmas`.
-- `play` shoots arrows only. For the hammer use the throwing in `Hammers1`, for the Arsenal the cut in `Arsenal1`, in `bench/ClaudeTowerBench.Tower.cs`.
-- `offline/check.py both`: compile check with the test files. `offline/check_nobench.py both`: without them, as the project is now. `offline/build.py`: the 89 rule tests in 1 second.
-- `hooks/hooks.py`: the changes in the 13 old files; `hooks/originals/`: those files as they were before.
-- `uninstall_bench.sh`: takes the test files out of the project again. **Always at the end.**
+**The skills on each weapon:** `TowerGame.Spark` is called once an attack, by `TowerWeapon.cs` (bow), `TowerHammers.cs` and `TowerArsenal.cs`; `TowerSim.Following` gives it its own number, so the slime that was hit isn't hurt twice. Numbers: `orient`, `skillRules.wideTimes` in `Last Tower.asset`.
 
-**The 13 old files with small changes:** in `Assets/Scripts/Adventure/`: `AdventureSettings.cs` (new kind `LastTower` = 27, at the end), `GateGamesList.cs`, `WinterRangeSettings.cs`, `GatePicker.cs`, `ChoiceBoard.cs` (a wide card), `RangeSlime.cs`, `RangeHammers.cs`, `FieldArsenalGame.cs`, `Editor/ArsenalTests.cs`; in `Assets/Scripts/Coins/`: `CoinClaim.cs`, `CoinSettings.cs`, `Editor/CoinTests.cs`; and `Assets/Scripts/Combat/DamageVignette.cs`.
+**Tests, outside the project:** `C:/Users/ADMIN/Documents/429R_claude_backups/2026-12-28/tower/bench/`: `play.sh`, `f.sh "tower bow 2|took|begin|tbot 0.6 1 100 4 3|tend leave" 85`, `stop.sh`; commands in `GreenTower.cs` and `GreenGate.cs`. `tests.cs` runs the rules in 1 second. No test files are in the project.
 
-**Traps found today**
-- A board ignores its keys for the first moment. A test has to try again until it takes.
-- `csc_check.py` ends with "exit 1, 0 errors" until Unity has opened the project once more: Unity's file list still names the test files that are gone. `check_nobench.py` gives the real answer: 0 errors in both parts at 17:20.
-- `git status` also shows new `Range_Present_*` prefabs, `WinterRangeMenu.cs` and `Winter Range Settings.asset`. They came in while I was working and are not the tower's. Leave them.
-- The other session's test file `ClaudeFreeBench.cs` was in `Assets/Scripts/Testing/` at 17:15. It is not the tower's either.
+**Small changes in older files:** in `Assets/Scripts/Adventure/`: `AdventureSettings.cs` (kind `LastTower` = 27), `GateGamesList.cs`, `WinterRangeSettings.cs`, `GatePicker.cs`, `ChoiceBoard.cs`, `RangeSlime.cs`, `RangeHammers.cs`, `FieldArsenalGame.cs`, `Editor/ArsenalTests.cs`; in `Assets/Scripts/Coins/`: `CoinClaim.cs`, `CoinSettings.cs`, `Editor/CoinTests.cs`; and `Assets/Scripts/Combat/DamageVignette.cs`.
 
-**How it was left:** switch Off, the tower's test files out of the project, no Unity of mine running, the lock file empty, nothing committed.
+**Trap:** a board ignores its keys for the first moment. A test has to try again until it takes.
 
-## Switching it off, or taking it out
-
-- **Off:** Tools > 429 Game > Last Tower > Off. The game is gone from the board; nothing else notices.
-- **Out completely:** delete `Assets/Scripts/Tower/`, `Assets/Models/Tower/`, `Assets/Shader/TowerSlime.shader`, `Assets/Resources/Last Tower.asset` and the `range.tower` lines, and take the small changes in the 13 files back. Compare with `hooks/originals/` and don't just copy those over: other work may have gone into the same files since.
+**Out completely:** delete `Assets/Scripts/Tower/`, `Assets/Models/Tower/`, `Assets/Shader/TowerSlime.shader`, `Assets/Resources/Last Tower.asset` and the `range.tower` lines, and take the small changes above back.

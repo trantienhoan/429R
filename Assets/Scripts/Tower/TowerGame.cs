@@ -29,6 +29,8 @@ namespace Game.Tower
         public TowerSkills Skills { get; private set; }
         public TowerPlace Place { get; private set; }
         public TowerCrowd Crowd { get; private set; }
+        /// <summary>The dunes they come out of, all around the tower (or null: they come from ahead).</summary>
+        public TowerDunes Dunes { get; private set; }
         public TowerWeapon Weapon { get; private set; }
         public WinterField Field { get; private set; }
         public string Loadout { get; private set; }
@@ -40,6 +42,8 @@ namespace Game.Tower
         /// <summary>A test command was used: it isn't scored and pays nothing.</summary>
         public bool Tainted { get; private set; }
         public int Shots { get; set; }
+        /// <summary>Hits that set off the skills: one an attack at most.</summary>
+        public int Sparks { get; private set; }
         public int Hits { get; set; }
         /// <summary>Its place among the three best, once it's over (0: none).</summary>
         public int Rank { get; private set; }
@@ -62,6 +66,8 @@ namespace Game.Tower
         public override bool Endless => false;
         public override int Score => Sim?.Points ?? 0;
         public override bool Scored => Begun && !Tainted;
+        // (Cashed out too: that's only between two waves, with at least one cleared.)
+        public override bool PlayedOut => Begun && !Tainted && Over;
         public override string BestKey => A.id + ":" + Loadout;
         public override float ResultsAfter => 1.4f;
         public override string Extra => TowerLoadout.Legal().Count > 1 ? "SWITCH WEAPON" : null;
@@ -105,8 +111,9 @@ namespace Game.Tower
             Sim = new TowerSim(set.rules, Application.isMobilePlatform ? set.rules.mostQuest : set.rules.mostPc, seed);
             Sim.Blocks = (from, at, heavy) => Weapon != null && Weapon.Blocks(Out(from), Out(at), heavy) || Sim.OnFoot && GuardShield.Up;
             Place = TowerPlace.Make(place, Field, Play.Origin, set);
-            Crowd = TowerCrowd.Make(place, Field, Sim, set);
-            Put(A.at + new Vector3(0f, set.rules.deckHigh, set.start), 0f);
+            Crowd = TowerCrowd.Make(place, Field, Sim, set, Place);
+            if (Around) Dunes = TowerDunes.Make(place, Field, Place, Head, set);
+            Put(A.at + new Vector3(0f, set.rules.High, StartsAt), 0f);
             Arm();
             Ring();
             OpenHud();
@@ -128,8 +135,11 @@ namespace Game.Tower
                 foreach (Transform tree in body)
                 {
                     var at = tree.position - origin;
-                    foreach (var m in set.rules.mouths)
+                    for (int i = 0; i < set.rules.Mouths; i++)
+                    {
+                        var m = new Vector2(set.rules.MouthAt(i).x, set.rules.MouthAt(i).z);
                         if (Between(new Vector2(at.x, at.z), m * 0.3f, m * 1.12f) < 1.9f) tree.gameObject.SetActive(false);
+                    }
                 }
             }
 
@@ -140,12 +150,12 @@ namespace Game.Tower
             }
         }
 
-        // The weapon that's picked now, and its skills (the bow's, for now).
+        // The weapon that's picked now, and its skills: the same for each, and none left from the one before.
         private void Arm()
         {
             Weapon?.Close();
             Weapon = TowerWeapon.Make(Loadout, this);
-            Skills = set.skills && Loadout == TowerWeapon.Bow ? new TowerSkills(set.skillRules, seed) : null;
+            Skills = set.skills ? new TowerSkills(set.skillRules, seed) : null;
             Skills?.Start(TowerLoadout.Element);
             Sim.Rail = Loadout == TowerWeapon.Arsenal ? Enumerable.Range(0, TowerSim.Supports).Select(Place.RailAt).ToArray() : null;
             if (settled) Weapon.Open();
@@ -171,6 +181,7 @@ namespace Game.Tower
             if (ring != null) ring.SetActive(false);
             CloseSide();
             Shots = Hits = 0;
+            calm = true;
             Sim.StartWave(1);
         }
 
@@ -179,18 +190,24 @@ namespace Game.Tower
         /// <summary>From the world into the rules' metres, and back.</summary>
         public Vector3 In(Vector3 world) => world - origin;
         public Vector3 Out(Vector3 at) => at + origin;
-        /// <summary>A place near where the player starts, on the deck or on the ground: x to the right, y over the floor, z ahead.</summary>
-        public Vector3 Floor(Vector3 near) => origin + new Vector3(near.x, near.y + (Place != null && Place.Down ? 0f : set.rules.deckHigh), near.z + set.start);
+        /// <summary>A place near where the player starts, on the deck or on the ground: x to the right, y over the floor, z ahead (all around: towards the side they come from).</summary>
+        public Vector3 Floor(Vector3 near) => origin + Vector3.up * (near.y + (Place != null && Place.Down ? 0f : set.rules.High)) + Way * new Vector3(near.x, 0f, near.z + StartsAt);
+        /// <summary>The side they come from: what hangs ready for the hands goes along to it.</summary>
+        public Quaternion Way { get; private set; } = Quaternion.identity;
+        private bool Around => set.rules.Around;
+        private float StartsAt => Around ? 0f : set.start;
         public float SharpTimes => Skills?.SharpTimes ?? 1f;
         public float WideMore => Skills?.WideMore ?? 0f;
+        public float WideTimes => Skills?.WideTimes ?? 1f;
         public Transform Eyes => Head;
         public Unity.XR.CoreUtils.XROrigin Origin => Play.Origin;
 
-        /// <summary>The first slime an attack hit: what the skills add to it.</summary>
-        public void Spark(Vector3 at, int lane, int attack)
+        /// <summary>The first slime an attack hit: what the skills add to it. After: the number for that (Tower Sim's Following).</summary>
+        public void Spark(Vector3 at, int lane, int after)
         {
             if (Skills == null) return;
-            Skills.Hit(Sim, at, lane, attack);
+            Sparks++;
+            Skills.Hit(Sim, at, lane, after);
             Leaves();
         }
 
@@ -203,6 +220,8 @@ namespace Game.Tower
             if (dt <= 0f || Menus.PauseMenu.IsPaused) return;
             Sim.KnightAt = TowerSim.Flat(In(Head.position));
             Sim.KnightLooks = TowerSim.Flat(Head.forward);
+            // (An arc round the player, never through them.)
+            if (Around) Way = Quaternion.RotateTowards(Way, Quaternion.Euler(0f, TowerRules.Bearing(Sim.Side), 0f), 110f * dt);
             if (settled && !Place.Falling) Weapon.Tick(dt);
             if (Sim.Now == Phase.Practice) Dummies();
             Sim.Carry(dt);
@@ -219,15 +238,19 @@ namespace Game.Tower
             if (Over) Finish();
         }
 
-        private static readonly Color Gold = new(1f, 0.85f, 0.3f), Red = new(1f, 0.42f, 0.36f);
+        private static readonly Color Gold = new(1f, 0.85f, 0.3f);
         private int sum, xpWas;
         private Vector3 sumAt;
 
         private void On(in TowerSim.Event e)
         {
             Crowd.React(e);
+            if (Dunes != null) Dunes.React(e);
             switch (e.what)
             {
+                case What.Open:
+                    calm = false;
+                    break;
                 case What.Died:
                     if (e.value > 0f)
                     {
@@ -236,7 +259,11 @@ namespace Game.Tower
                     }
                     break;
                 case What.Tell:
-                    if (!Sim.OnFoot && Sim.Slimes[e.index].post < TowerSim.Supports) Place.Warn(Sim.Slimes[e.index].post, e.value);
+                    // (Up to the hit itself.)
+                    if (!Sim.OnFoot && Sim.Slimes[e.index].post < TowerSim.Supports) Place.Warn(Sim.Slimes[e.index].post, e.value + (Around ? Sim.LeapOf(Sim.Slimes[e.index]) : 0f));
+                    break;
+                case What.Contact:
+                    if (Around && !Sim.OnFoot) Place.Struck(e.at);
                     break;
                 case What.SupportHurt:
                     Place.Hurt(e.index, Sim.Posts[e.index].hp / Sim.Posts[e.index].full);
@@ -244,13 +271,11 @@ namespace Game.Tower
                     break;
                 case What.SupportCracked:
                     Chips(e.index, true);
-                    Pop(Place.transform.TransformPoint(Place.CloverAt(e.index)) + Vector3.up * 0.35f, "HALF!", Gold, 1f);
                     break;
                 case What.SupportBroke:
                     Place.Broke(e.index);
                     Chips(e.index, true);
-                    Field.Puff(Place.FootOf(e.index), 3f);
-                    if (Sim.Standing > 0) Pop(Place.transform.TransformPoint(Place.CloverAt(e.index)) + Vector3.up * 0.35f, "BROKEN!", Red, 1.4f);
+                    if (!Around) Field.Puff(Place.FootOf(e.index), 3f);
                     break;
                 case What.Fell:
                     Fall();
@@ -266,6 +291,7 @@ namespace Game.Tower
                     if (Begun) Say(Sim.Wave % 5 == 0 ? $"WAVE {Sim.Wave}: THE KING!" : $"WAVE {Sim.Wave}");
                     break;
                 case What.WaveOff:
+                    calm = true;
                     Say($"WAVE {Sim.Wave} CLEARED  +{(int)e.value}");
                     Sound(Field.Set.bellSound, Head.position + Head.forward * 2f, 0.6f);
                     if (Skills != null && Skills.WaveCleared(Sim.Wave)) Bloomed();
@@ -277,6 +303,14 @@ namespace Game.Tower
         private void Chips(int post, bool big)
         {
             var at = Place.FootOf(post);
+            if (Around)
+            {
+                // (Under their feet: a knock and a cloud of snow at the wall, no smoke up through the deck.)
+                var out_ = Sim.Posts[post].outward;
+                Place.Powder.Blow(at, out_ * 1.6f, big ? 1.8f : 1f, big ? 14 : 5, big ? 0.42f : 0.26f);
+                Field.Sound(One(Field.Set.Of(WinterRangeSettings.Stuff.Wood)?.sounds), at, big ? 0.9f : 0.55f, big ? 0.75f : 0.95f);
+                return;
+            }
             Field.Crumble(WinterRangeSettings.Stuff.Wood, new Bounds(at, Vector3.one * (big ? 0.8f : 0.35f)));
             if (big) Field.Puff(at + Vector3.up * 0.3f, 1.6f);
         }
@@ -295,6 +329,7 @@ namespace Game.Tower
         private void Fall()
         {
             CloseSide();
+            calm = false;
             Sound(One(Field.Set.Of(WinterRangeSettings.Stuff.Wood)?.sounds), Head.position + Vector3.down * 1.5f, 1f);
             Say("THE TOWER FALLS!");
             Place.Fall(() =>

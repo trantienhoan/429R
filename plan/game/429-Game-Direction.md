@@ -1,0 +1,70 @@
+# 429 | What makes this game ours
+
+28 December 2026 · Internal design guide for Four Twenty Knight · Quest and PC VR
+
+**Be the little Knight who never gives up. Follow the laugh, make a glorious mess, and protect the Green.**
+
+Imagine hearing a giggle behind a bed. You grab a pillow, find a snow head peeking out, and throw. It bolts. A barrel sprouts legs. You grab the nearest book and suddenly you're fighting for your life. Later, the tree you kept alive takes a giant's blow for you. That is the range of feelings we want in 429.
+
+That scene illustrates the direction. Individual features have their own implementation status. [The story reference](../../docs/429-Story.md) owns canon. This guide records what we want play to feel like. Check the current project and dated test reports for what works today.
+
+## Five principles to keep when the game grows
+
+1. **Curiosity starts the fight.** Let players hear the trouble, look around and decide when to act. Reward a good guess with a quick find. Give a lost player a better clue. A timer or a target sitting in the doorway can ruin the hunt.
+2. **Hands are the main attraction.** If it looks reachable, give it a believable response. A book can become ammunition, a pillow can catch a blow, a box can hide a surprise. Stable architecture can react with sound or a wobble. Keep the useful things easy to grab, throw and recover.
+3. **Make protection visible.** Show what is threatened, let the Knight intervene, then let the world answer. A shoot straightening after a save teaches more than another tip board. A missed save can cost a bonus while leaving a way to fight on.
+4. **Be funny until it gets dangerous.** A grinning enemy should make someone smile. Its wind-up should make them move. Give every dangerous action a readable tell, a counter and a short recovery. Let a well-aimed hit interrupt it.
+5. **Make growth feel physical.** An upgraded slash travels farther, lightning leaps across a crowd, a charged shield clears space. Keep the weapon recognisable in the hand. A player should notice an upgrade even with the numbers hidden.
+
+## Adventure has a rhythm
+
+**Listen → search → disturb something → fight → enjoy the reward → choose to push on.** Leave space for quiet and mischief. Bring in heroic music as danger arrives, let it fall away when the room is safe, and give the boss room to laugh before the music peaks. Keep one music owner in control.
+
+- Keep the compact route through Storage, Bedroom, Living Room and Playroom, with the rooftop, Green Paths, planting, defence and finale framing the journey. Preserve shortcuts and the secret early victory. Add variety inside the route before adding another mandatory stop.
+- Change furniture, hiding places and enemy behaviour so a familiar room invites a fresh search. The laughing head must stay reachable. A spawn mistake or an off-screen break must never solve the hunt. Let players touch, smash, snack and explore without constant prompts.
+- Let the scenery carry part of the story. Keep the centre snow fruit for the final beat of growth, after the branches open. In the proposed [Last Garden](429-Last-Garden-Direction.md), a saved tree shields the Knight, prevents the sky launch and leaves bonus fruit in the boss arena. A lost tree means facing the blow and losing that bonus. The fight continues either way.
+- Offer healing and natural pauses. Avoid repeated rest questions. On a run-ending defeat, return to the opening rooftop and respect completed tutorials. Preserve valid revives. After victory the Fairy stays free on that save. The Knight returns to protect what was saved. Raise pressure through combinations and tactics. Keep strong builds rewarding and bosses able to answer them.
+
+## Give each optional game its own reason to return
+
+The gates are independent playgrounds. Keep them optional and reward them with Clover Coins where applicable. Reserve seed pieces for Adventure. Protect save-slot boundaries and separate personal records by meaningful rules. Keep the hidden Back Road out of trailers, store copy, public screenshots and tips.
+
+**Dreamland is the quiet surprise for trying all three** (owner, 29 December 2026, [brief](429-Dreamland-Unlock.md)). One finished round at each gate opens it for good on that save, won or lost. Nothing hints at it before. It asks for no medals and pays nothing.
+
+| Place | What the player came for | Design test |
+|---|---|---|
+| Gate 1 · Archery, Infinity Hammer, Knight's Arsenal | Master a favourite weapon on a playful slime field | Does the bow reward aim, the hammer reward rhythm and the sword and shield reward timing? Keep Arsenal behind wins in both base games. |
+| Gate 1 · The Last Tower, on Trial | Build outrageous power and survive one more wave | Can I see a crowd approaching, choose which support to save, then keep fighting on foot when it falls? |
+| Gate 2 · Boxing Arena and Fight Club | Choose a hard physical fight | Arena builds through rivals to a boss. Fight Club gives one opponent three minutes and counts KOs. Expert should pressure, defend, counter and withstand an aggressive player. |
+| Gate 3 · Ball Valley and Snow Bowling | Move fast, crash into things and laugh | Can the first collision be fun before I understand scoring? Reward chains and show a personal best to chase. |
+
+### The Tower shows how to expand without losing focus
+
+Use slimes only for this mode. Keep bugs in Adventure. Reuse one family of bouncy shapes with distinct jobs. A Hopper swarms, a Ram compresses before charging, a Flyer threatens from above. Under crowd pressure, wounded Hoppers can merge into a Jelly Stack with exactly their remaining health and reward identities. Keep the crowned Slime King distinct.
+
+The player still aims and acts. A few elements grow visibly, then compatible pairs evolve into something spectacular. Keep those powers within the attempt. Preserve the danger of losing the tower without forcing the camera to fall. The [tower brief](429-Gate1-Last-Tower.md) and [skills and hordes brief](429-Tower-Skills-and-Hordes.md) hold the proposed recipes, wave counts and prototype budgets. Tune them through play.
+
+## How it should look and feel in the headset
+
+- Chunky low-poly silhouettes, clean colours, soft gradients, bright expressive eyes and the Knight's jade, gold and clover details. Use the wrapped candies and witch hats as style references. Everyday pumpkins and Christmas snow share one identity. Check the shape at three metres in a dark room and against bright snow.
+- Give boards a common Knight style, a clear action and a visible result. Show where a reward went. Keep cues legible through shape, sound and motion as well as colour.
+- Respect tracked head and hand positions, seated reach and comfortable swings. Keep the viewpoint stable. Preserve a clean sightline through big effects. Make danger audible from outside the player's view.
+- Spend performance on what the player can feel. Share meshes and materials, pool frequent effects and simplify distant movement. Every visible combat target should be hittable. Lower cosmetic cost before sacrificing hit accuracy or attack cues. Profile busy moments on Quest and PC VR separately.
+
+## Before adding another feature
+
+Ask **what will the player actually do with their hands, what changes because they did it, and why would they want to do it again?** Name the mode and the feeling it serves. If the best part fits an existing room, enemy or weapon, try it there first.
+
+Prototype one memorable interaction. Watch a fresh player without coaching. Can they find the target, explain what hit them and recognise the reward? Watch a returning player too. Did they try something different? Record where they laughed, got lost, tired out or wanted another round. Label Editor checks and headset observations separately.
+
+## Keep this note useful
+
+Update this page when an owner decision changes the direction. Add the date, reason and affected brief. Keep exact stats and task lists in their own plans. Update the story reference separately for confirmed lore changes. If an old plan conflicts with a newer decision, flag the conflict and correct the affected plan before building. Never mark a proposal as shipped from this page alone.
+
+**29 December 2026, evening** · Owner, after a playtest ([findings](429-Playtest-2026-12-29-for-GPT.md), [built that night](../../docs/429-playtest-12-29-progress.md), headset test left): respect the player. Far fewer boards, never one that says what the player can see, and leave things to discover. The laughing head must really want to hide and be harder to find. No tall shelves in the middle of a room. Whack-a-Snowman needs contact, a bomb that reads as a bomb (no coal) and a smaller stool. The fights and the last boss's challenge are right. After the first victory the Fairy will often save a Knight about to fall in the last boss fight.
+
+**28 December 2026, night** · Owner: the Knight's armor pieces are permanent items of the save slot. Dying and new runs keep them; their armor is whole again in a new Adventure ([brief](../../docs/429-Permanent-Armor.md)).
+
+**28 December 2026, evening** · Owner: in Ball Valley a ball that can't move by itself has no eyes (Peaceful and the crash lane; the balls of Battle keep theirs). The Last Tower is built with slimes from all sides and is on Trial.
+
+**28 December 2026** · Consolidated the owner's Adventure, gate, VR and art direction. The Last Tower now uses slimes to fit Gate 1 and support dense crowds. Actual device savings still need measurement.

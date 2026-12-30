@@ -71,6 +71,8 @@ namespace Game.Tower
         {
             public int id;
             public float squash, speed, flash, lift, born, phase, wings;
+            /// <summary>Squeezed flat under the dune's lip, till its first hop.</summary>
+            public bool pressed;
         }
 
         private class Mark
@@ -101,6 +103,9 @@ namespace Game.Tower
         private readonly List<Mark> rings = new(), strips = new(), blasts = new(), patches = new();
         private readonly List<Transform> bombs = new();
         private readonly List<Box> boxes = new();
+        private readonly List<MeshRenderer> waves = new();
+        private TowerPlace tower;
+        private float dustAt;
         private readonly float[] breathFrom = new float[3];
         private readonly TowerSim.Breath[] breathWas = new TowerSim.Breath[3];
         private readonly float[] patchFrom = new float[6], patchUntil = new float[6];
@@ -114,7 +119,7 @@ namespace Game.Tower
         public int Calls { get; private set; }
         public int Bodies { get; private set; }
 
-        public static TowerCrowd Make(Transform place, WinterField field, TowerSim sim, TowerSettings set)
+        public static TowerCrowd Make(Transform place, WinterField field, TowerSim sim, TowerSettings set, TowerPlace tower)
         {
             var go = new GameObject("Tower Crowd");
             go.transform.SetParent(place, false);
@@ -123,6 +128,7 @@ namespace Game.Tower
             c.sim = sim;
             c.field = field;
             c.place = place;
+            c.tower = tower;
             c.block = new MaterialPropertyBlock();
             c.shows = new Show[sim.Most];
             bool shadows = Application.isMobilePlatform ? set.shadowsQuest : set.shadowsPc;
@@ -135,7 +141,7 @@ namespace Game.Tower
             c.flames = new Batch(TowerShapes.Flame, set.fire, 160, false, true);
             c.all = new[] { c.body, c.ram, c.flyer, c.left, c.right, c.flames };
             c.moving = new[] { c.rings, c.strips, c.blasts };
-            c.bounds = new Bounds(place.position + new Vector3(0f, 2f, 7f), new Vector3(34f, 14f, 34f));
+            c.bounds = new Bounds(place.position + new Vector3(0f, 2f, set.rules.Around ? 0f : 7f), new Vector3(34f, 14f, 34f));
             for (int i = 0; i < 4; i++) c.strips.Add(c.Flat("Ram's Way", TowerShapes.Strip));
             for (int i = 0; i < 6; i++) c.rings.Add(c.Flat("Landing Ring", TowerShapes.Ring(0.16f)));
             for (int i = 0; i < 6; i++) c.blasts.Add(c.Flat("Blast Ring", TowerShapes.Ring(0.3f)));
@@ -151,6 +157,12 @@ namespace Game.Tower
                 c.bombs.Add(b);
             }
             for (int i = 0; i < 8; i++) c.boxes.Add(c.Present(i));
+            for (int i = 0; i < 2 && set.rules.Around; i++)
+            {
+                var w = TowerShapes.Show("King's Wave", go.transform, TowerDrifts.Ridge(tower.Dark), set.finish);
+                w.enabled = false;
+                c.waves.Add(w);
+            }
             return c;
         }
 
@@ -186,6 +198,7 @@ namespace Game.Tower
             {
                 case What.Came:
                     Fresh(e.index, e.id);
+                    shows[e.index].pressed = set.rules.Around && e.kind != TowerKind.Flyer;
                     break;
                 case What.Hurt:
                     Kick(e.index, 3.2f, 1f);
@@ -275,7 +288,7 @@ namespace Game.Tower
             var use = ranLine ? strips : rings;
             var m = Free(use);
             m.from = Time.time;
-            m.until = Time.time + e.value + sim.Rules.Of(e.kind).leap;
+            m.until = Time.time + e.value + sim.LeapOf(s);
             m.colour = big ? new Color(1.6f, 0.22f, 0.12f) : new Color(1.6f, 0.75f, 0.12f);
             m.grows = false;
             var to = ranLine || !sim.OnFoot ? Aim(s) : s.to;
@@ -412,6 +425,7 @@ namespace Game.Tower
             hopFrame = 0;
             foreach (var s in sim.Slimes) if (s.live) One(s, dt);
             Bodies = body.count + ram.count + flyer.count;
+            Waves();
             Bombs();
             Marks();
             Fires();
@@ -468,8 +482,19 @@ namespace Game.Tower
                 }
                 case Doing.Leap:
                     look = Attack;
+                    // (The king has come down: flat, while his wave runs.)
+                    if (sim.WaveOf(s) >= 0f)
+                    {
+                        flat += 0.22f;
+                        break;
+                    }
                     flat -= 0.18f;
                     lean = s.kind is TowerKind.King or TowerKind.Stack ? 20f : 28f;
+                    break;
+                case Doing.Back:
+                    // (Off the wall, pleased with itself.)
+                    look = Laugh;
+                    lean = -22f * (1f - Mathf.Clamp01(since / Mathf.Max(0.05f, s.until - s.since)));
                     break;
                 case Doing.Dizzy:
                     look = Dizzy;
@@ -484,6 +509,17 @@ namespace Game.Tower
                     else if (Mathf.Repeat(Time.time * 0.31f + v.phase, 1f) < 0.05f) look = Blink;
                     else if (s.place >= sim.Rules.perSupport) look = Laugh;
                     break;
+            }
+            // Out from under the snow it comes flat, and is itself again with its first hop.
+            if (v.pressed)
+            {
+                look = Calm;
+                flat += 0.38f;
+                if (lift > 0.03f || Time.time > v.born + 0.7f)
+                {
+                    v.pressed = false;
+                    v.speed -= 3.2f;
+                }
             }
             // It comes up out of the ground at its gate.
             float grown = Mathf.Clamp01((Time.time - v.born) * 3.2f);
@@ -542,6 +578,34 @@ namespace Game.Tower
                 var off = turn * new Vector3(h.x * wide, h.y * high * (1f + own * 0.4f), h.z * wide) * size;
                 float face = look == Calm && Mathf.Repeat(Time.time * 0.37f + i * 0.21f + v.phase, 1f) < 0.09f ? Blink : look;
                 body.Add(Matrix4x4.TRS(at + off, turn * Quaternion.Euler(0f, (i % 2 * 2 - 1) * (6f + i * 3f), h.x * -14f), new Vector3(broad, tall, broad) * (size * h.w)), Color.Lerp(colour, set.paint.hopper, i % 3 * 0.4f), face, mark);
+            }
+        }
+
+        // The king's wave: a ridge of snow from where he came down to the tower's wall. It's there when the rules' hit is; he falls
+        // or he's stopped, and it falls down too.
+        private void Waves()
+        {
+            int n = 0;
+            foreach (var s in sim.Slimes)
+            {
+                if (n >= waves.Count) break;
+                float t = s.live ? sim.WaveOf(s) : -1f;
+                if (t < 0f) continue;
+                var w = waves[n++].transform;
+                Vector3 outward = sim.Posts[s.post].outward, from = TowerSim.Flat(s.pos) - outward * 0.9f, end = outward * (sim.Rules.wallOut + 0.45f);
+                float high = Mathf.Lerp(0.55f, 1.25f, Mathf.Clamp01(t * 1.6f));
+                w.localPosition = Vector3.Lerp(from, end, t);
+                w.localRotation = Quaternion.LookRotation(outward);
+                w.localScale = new Vector3(1f + 0.2f * t, high * (1f + 0.07f * Mathf.Sin(Time.time * 31f)), 1f);
+                if (Time.time < dustAt) continue;
+                dustAt = Time.time + 0.045f;
+                tower.Powder.Blow(w.position + Vector3.up * (0.4f * high), place.TransformDirection(-outward) * 2.2f + Vector3.up * 1.1f, 1.1f, 2, 0.3f, 0.5f);
+            }
+            for (int i = 0; i < waves.Count; i++)
+            {
+                bool on = i < n;
+                if (waves[i].enabled && !on) tower.Powder.Blow(waves[i].transform.position + Vector3.up * 0.4f, Vector3.up * 1.2f, 1.6f, 9, 0.45f);
+                waves[i].enabled = on;
             }
         }
 

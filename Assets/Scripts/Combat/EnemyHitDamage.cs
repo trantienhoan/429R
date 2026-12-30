@@ -509,6 +509,8 @@ namespace Game.Combat
             if (inHand != null && !otherHand) (lastFull, lastFullAt) = (inHand, Time.time);
             if (byPlayer && hit.Damage > 0f) NoteHurtByPlayer();
             if (byPlayer) MaybeSpare(wasAlive);
+            // (Not a weapon's wear: the player hit the thing itself. One they swing keeps the wear rules.)
+            if (byPlayer && (!InPlayersHands || Fist.IsFistBall(collision.rigidbody))) Game.Leveling.WeaponWear.RealHit(this);
             LastHurtFromAbove = byPlayer && FromAbove(collision);
             WaitOut(hitter);
             bool killed = wasAlive && health.Value <= 0f;
@@ -771,6 +773,7 @@ namespace Game.Combat
                 health.Value -= amount;
                 if (byPlayer && amount > 0f) NoteHurtByPlayer();
                 if (byPlayer) MaybeSpare(wasAlive);
+                if (byPlayer && !InPlayersHands) Game.Leveling.WeaponWear.RealHit(this);
                 Send(hitEvent);
                 BlinkRed(hit);
                 if (health.Value <= 0f)

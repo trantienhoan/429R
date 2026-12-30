@@ -5,7 +5,7 @@ namespace Game.Tower
 {
     /// <summary>
     /// The few simple meshes of the tower, made once in code: stones, the deck, braces, the clover, rings on the ground. Stone and
-    /// wood lie on them by the metre, so every block has the same grain.
+    /// wood lie on them by the metre, so every block has the same grain. (The round tower is in Tower Masonry, the dunes in Tower Drifts.)
     /// </summary>
     public static class TowerShapes
     {
@@ -15,14 +15,19 @@ namespace Game.Tower
             private readonly List<Vector3> at = new(), up = new();
             private readonly List<Vector2> uv = new();
             private readonly List<int> tri = new();
+            /// <summary>Where the next parts go: they're made as if it were here, and put there.</summary>
+            public Matrix4x4 place = Matrix4x4.identity;
 
             public void Side(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float tile, Vector2 off = default)
             {
+                (a, b, c, d) = (place.MultiplyPoint3x4(a), place.MultiplyPoint3x4(b), place.MultiplyPoint3x4(c), place.MultiplyPoint3x4(d));
                 var n = Vector3.Cross(b - a, d - a).normalized;
                 int k = at.Count;
                 // (By the metre, along the side's own two ways.)
                 var x = (b - a).normalized;
                 var y = Vector3.Cross(n, x);
+                // (On a wall always level: stones never stand on their ends.)
+                if (Mathf.Abs(n.y) < 0.7f && Mathf.Abs(x.y) > Mathf.Abs(y.y)) (x, y) = (y, -x);
                 foreach (var p in new[] { a, b, c, d })
                 {
                     at.Add(p);
@@ -80,13 +85,15 @@ namespace Game.Tower
 
             public void Three(Vector3 a, Vector3 b, Vector3 c)
             {
+                (a, b, c) = (place.MultiplyPoint3x4(a), place.MultiplyPoint3x4(b), place.MultiplyPoint3x4(c));
                 var n = Vector3.Cross(b - a, c - a).normalized;
                 int k = at.Count;
                 foreach (var p in new[] { a, b, c })
                 {
                     at.Add(p);
                     up.Add(n);
-                    uv.Add(new Vector2(p.x, p.z));
+                    // (Its picture from the side it looks to: never drawn out on a steep one.)
+                    uv.Add(Mathf.Abs(n.y) >= 0.55f ? new Vector2(p.x, p.z) : Mathf.Abs(n.x) > Mathf.Abs(n.z) ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y));
                 }
                 tri.AddRange(new[] { k, k + 1, k + 2 });
             }
@@ -129,7 +136,8 @@ namespace Game.Tower
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => made.Clear();
 
-        private static Mesh Once(string name, System.Func<Mesh> make)
+        /// <summary>Made the first time it's asked for.</summary>
+        internal static Mesh Once(string name, System.Func<Mesh> make)
         {
             if (made.TryGetValue(name, out var m) && m != null) return m;
             return made[name] = make();
@@ -184,7 +192,7 @@ namespace Game.Tower
         });
 
         /// <summary>A support's stones, along +Z: a foot in front, a step, the arm up to the deck. From the deck's rim out to Reach.</summary>
-        public static Mesh Arm(float rim, float reach, float high) => Once("Tower Arm", () =>
+        public static Mesh Arm(float rim, float reach, float high) => Once($"Tower Arm {reach:0.00}", () =>
         {
             var m = new Maker();
             float foot = reach - 0.32f;
@@ -201,7 +209,7 @@ namespace Game.Tower
         });
 
         /// <summary>Its two wooden braces, from the foot up to the deck.</summary>
-        public static Mesh Braces(float rim, float reach, float high) => Once("Tower Braces", () =>
+        public static Mesh Braces(float rim, float reach, float high) => Once($"Tower Braces {reach:0.00}", () =>
         {
             var m = new Maker();
             foreach (float side in new[] { -0.29f, 0.29f })
@@ -348,6 +356,65 @@ namespace Game.Tower
             m.triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6 };
             m.RecalculateBounds();
             return m;
+        });
+
+        // ------------------------------------------------------------------------------------------------ the open deck
+
+        /// <summary>The deck's planks, cut round, flush with each other: a hair of dark between them (what lies under them).</summary>
+        public static Mesh Planks(float radius) => Once("Tower Planks", () =>
+        {
+            var m = new Maker();
+            const int planks = 10, sides = 24;
+            float wide = radius * 2f / planks;
+            // How far the round deck (24 sides) goes at this x.
+            float Reach(float x)
+            {
+                float a = Mathf.Asin(Mathf.Clamp(Mathf.Abs(x) / radius, 0f, 1f)) / (2f * Mathf.PI) * sides;
+                int i = Mathf.Min(sides / 4 - 1, Mathf.FloorToInt(a));
+                float a0 = i * 2f * Mathf.PI / sides, a1 = (i + 1) * 2f * Mathf.PI / sides;
+                float t = Mathf.Clamp01((Mathf.Abs(x) - Mathf.Sin(a0) * radius) / ((Mathf.Sin(a1) - Mathf.Sin(a0)) * radius));
+                return Mathf.Lerp(Mathf.Cos(a0), Mathf.Cos(a1), t) * radius;
+            }
+            for (int i = 0; i < planks; i++)
+            {
+                float x0 = -radius + i * wide + 0.004f, x1 = x0 + wide - 0.008f;
+                // (In three parts each: the round edge stays round.)
+                for (int k = 0; k < 3; k++)
+                {
+                    float l = Mathf.Lerp(x0, x1, k / 3f), r = Mathf.Lerp(x0, x1, (k + 1) / 3f);
+                    m.Side(new Vector3(l, 0f, -Reach(l)), new Vector3(l, 0f, Reach(l)), new Vector3(r, 0f, Reach(r)), new Vector3(r, 0f, -Reach(r)), 1.2f, new Vector2(i * 0.37f, i * 0.21f));
+                }
+            }
+            return m.Made("Tower Planks");
+        });
+
+        // ------------------------------------------------------------------------------------------------ the signs
+
+        /// <summary>A bit of a ring on the deck, this many degrees long, its middle at +Z.</summary>
+        public static Mesh Arc(float radius, float wide, float degrees) => Once($"Tower Arc {degrees:0}", () =>
+        {
+            var m = new Maker();
+            const int n = 6;
+            for (int i = 0; i < n; i++)
+            {
+                float a = (i / (float)n - 0.5f) * degrees * Mathf.Deg2Rad, b = ((i + 1) / (float)n - 0.5f) * degrees * Mathf.Deg2Rad;
+                Vector3 P(float angle, float r) => new(Mathf.Sin(angle) * r, 0f, Mathf.Cos(angle) * r);
+                m.Side(P(a, radius - wide), P(a, radius), P(b, radius), P(b, radius - wide), 1f);
+            }
+            return m.Made("Tower Arc");
+        });
+
+        /// <summary>Two arrow heads one after the other, pointing to +X, seen from -Z; one unit high.</summary>
+        public static Mesh Chevron => Once("Tower Chevron", () =>
+        {
+            var m = new Maker();
+            foreach (float x in new[] { -0.36f, 0.1f })
+            {
+                Vector3 P(float px, float py) => new(x + px, py, 0f);
+                m.Side(P(-0.1f, 0.5f), P(0.12f, 0.5f), P(0.42f, 0f), P(0.2f, 0f), 1f);
+                m.Side(P(0.2f, 0f), P(0.42f, 0f), P(0.12f, -0.5f), P(-0.1f, -0.5f), 1f);
+            }
+            return m.Made("Tower Chevron");
         });
 
         /// <summary>One stone, a metre each way.</summary>

@@ -235,6 +235,26 @@ namespace Game.Story
             fadeSpeed = 1f / Mathf.Max(0.02f, seconds);
         }
 
+        /// <summary>
+        /// Out of sight at once, its sparkles and lights too (the player's view is out while they are moved): nothing of it is
+        /// left in the next room.
+        /// </summary>
+        public void Vanish()
+        {
+            Leave(0f);
+            alpha = 0f;
+            zoneShow = 0f;
+            Unseen(this);
+        }
+
+        /// <summary>Everything under this stops, and isn't drawn any more: its looks, its particles, its lights.</summary>
+        public static void Unseen(Component root)
+        {
+            foreach (var p in root.GetComponentsInChildren<ParticleSystem>(true)) p.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            foreach (var l in root.GetComponentsInChildren<Light>(true)) l.enabled = false;
+        }
+
         /// <summary>How far (metres, along the floor) a point is from the drawn path.</summary>
         public float DistanceOff(Vector3 p)
         {

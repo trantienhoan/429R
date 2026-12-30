@@ -97,6 +97,21 @@ namespace Game.Adventure
             Sound(P.growSound, Shoot.Heart, 0.6f);
         }
 
+        /// <summary>The shoot and its pillar go (it comes up somewhere else).</summary>
+        protected void Uproot()
+        {
+            if (Shoot != null)
+            {
+                GreenPuff(Shoot.Heart, 0.5f);
+                Shoot.Sink();
+                Shoot = null;
+            }
+            if (stand == null) return;
+            Puff(stand.position + Vector3.up * 0.25f, 0.6f);
+            Destroy(stand.gameObject);
+            stand = null;
+        }
+
         /// <summary>The Green answers: it stands, turns to the Knight and opens a leaf.</summary>
         protected void Answer(Vector3 at)
         {
@@ -207,7 +222,8 @@ namespace Game.Adventure
         protected override IEnumerator Protect()
         {
             Goal = HuntSettings.By(b => b.coverShots, Mathf.Max(1, Variant.goalCount));
-            var at = Clear(Feet + Ahead * P.coverAhead, 0.25f);
+            bool wide = WideRooms.CoverOn;
+            var at = Clear(Feet + Ahead * (wide ? WideRooms.I.coverAhead : P.coverAhead), 0.25f);
             Plant(at);
             yield return new WaitForSeconds(0.7f);
             PickSides();
@@ -223,14 +239,77 @@ namespace Game.Adventure
                 yield return null;
             }
             yield return new WaitForSeconds(0.4f);
+            // (Two places: over there for the second half.)
+            int first = wide ? Mathf.Max(1, Goal / 2) : Goal;
             while (Done < Goal)
             {
                 Pillows_();
+                if (!Moved && Done >= first)
+                {
+                    yield return Move(at);
+                    continue;
+                }
                 yield return One();
             }
             // The last one goes back where it came from.
             yield return Back();
             Shoot.Point(OutAt());
+        }
+
+        /// <summary>The shoot is in its second place, and where that is (tests).</summary>
+        public bool Moved { get; private set; }
+        public Vector3 Stands => Shoot != null ? Shoot.transform.position : Vector3.zero;
+
+        // It goes down here, a green light runs over the floor, and it comes up again some steps away. The shots wait till the
+        // player had time to come along, and to see where they'll come from.
+        private IEnumerator Move(Vector3 was)
+        {
+            Moved = true;
+            var w = WideRooms.I;
+            var to_ = was;
+            float best = float.MinValue;
+            var look = Ahead;
+            for (int i = 0; i < 12; i++)
+            {
+                var way = Quaternion.Euler(0f, i * 30f, 0f) * look;
+                var spot = was + way * w.coverStep;
+                float most = Half - 0.9f;
+                if (Mathf.Abs(spot.x) > most || Mathf.Abs(spot.z) > most || !Free(spot, 0.3f, 1f)) continue;
+                // (In view, and with room on both sides for the shots.)
+                float worth = Vector3.Dot(way, look) - 0.25f * Mathf.Max(Mathf.Abs(spot.x), Mathf.Abs(spot.z)) + Dice(0f, 0.2f);
+                if (worth <= best) continue;
+                best = worth;
+                to_ = spot;
+            }
+            // (No room: it stays where it is.)
+            if (best <= float.MinValue) yield break;
+            Shoot.Point(to_);
+            Sound(P.tapSound, Shoot.Heart, 0.8f);
+            yield return new WaitForSeconds(0.9f);
+            for (float t = 0f, puff = 0f; t < 1f; t += Time.deltaTime / 0.9f)
+            {
+                if (t >= puff)
+                {
+                    puff += 0.2f;
+                    GreenPuff(Vector3.Lerp(was, to_, t) + Vector3.up * 0.25f, 0.3f);
+                }
+                yield return null;
+            }
+            Uproot();
+            Plant(to_);
+            Shoot.Raise();
+            PickSides();
+            side = 0;
+            // Seen from there: the shadow gathers where the next one will come from, so there's time to step in.
+            ShadowPuff(from, 0.8f);
+            Sound(Laugh(), from, 0.8f);
+            float seen = 0f, until = Time.time + 8f, least = Time.time + w.coverWarn;
+            while ((seen < 0.8f || Time.time < least) && Time.time < until)
+            {
+                Pillows_();
+                seen = Sees(Shoot.Heart, 45f) && Vector3.ProjectOnPlane(Shoot.transform.position - Eyes, Vector3.up).magnitude < 1.9f ? seen + Time.deltaTime : 0f;
+                yield return null;
+            }
         }
 
         // Where the shots come from: the clearest ways to the shoot, one on each hand; the first is the clearer one.

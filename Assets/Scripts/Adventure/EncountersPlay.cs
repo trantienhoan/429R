@@ -14,6 +14,7 @@ namespace Game.Adventure
     {
         private class Support
         {
+            public Fort fort;
             public Transform block;
             public HitTarget target;
             public Renderer[] looks;
@@ -24,19 +25,32 @@ namespace Game.Adventure
             public readonly List<Transform> wall = new();
         }
 
+        // One of them: the only one as it was, or the low fort and the tower (Wide Rooms).
+        private class Fort
+        {
+            public Vector3 middle;
+            public float kingHigh;
+            public bool down;
+            public readonly List<Transform> roof = new(), rest = new();
+        }
+
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private readonly List<Support> supports = new();
-        private readonly List<Transform> roof = new();
+        private readonly List<Fort> forts = new();
+        private readonly List<ThrowRack> racks = new();
+        private Fort his;
         private Transform king;
-        private Vector3 middle;
-        private float kingHigh;
         private MaterialPropertyBlock block;
-        private bool built;
+        private bool built, hopping;
 
         public int SupportsLeft => supports.Count;
+        /// <summary>For tests: where the forts stand, and how high the glowing blocks are.</summary>
+        public List<Vector3> Forts() => forts.ConvertAll(f => f.middle);
+        public List<float> Heights() => supports.ConvertAll(s => s.home.y);
+        public IReadOnlyList<ThrowRack> Racks => racks;
 
-        protected override Vector3 OutAt() => middle;
+        protected override Vector3 OutAt() => his != null ? his.middle : base.OutAt();
 
         protected override IEnumerator Play()
         {
@@ -44,55 +58,36 @@ namespace Game.Adventure
             float s = Set.blockScale;
             // The blocks are half a metre thick and one and a half long, times the scale.
             float thick = 0.5f * s, length = 1.5f * s, half = length * 0.5f + thick * 0.5f;
-            middle = Clear(new Vector3(0f, 0f, 1f), half + 0.4f, 1.4f);
-            Goal = Mathf.Clamp(HuntSettings.By(b => b.supports, Variant.goalCount), 2, 5);
-            // (A fifth one stands in the middle, behind the walls.)
-            int count = Mathf.Min(Goal, 4);
-            var corners = count == 2 ? new[] { new Vector2(-1f, 0f), new Vector2(1f, 0f) }
-                : count == 3 ? new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(0f, 1f) }
-                : new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) };
-            if (Goal == 5) corners = new[] { corners[0], corners[1], corners[2], corners[3], Vector2.zero };
-            var upright = Quaternion.Euler(90f, 0f, 0f);
-            foreach (var c in corners)
+            int want = Mathf.Clamp(HuntSettings.By(b => b.supports, Variant.goalCount), 2, 5);
+            bool two = WideRooms.FortsOn;
+            Vector3 feet = Feet, look = Ahead;
+            if (two)
             {
-                var at = middle + new Vector3(c.x * half, 0f, c.y * half);
-                var look = Block(at + Vector3.up * (length * 0.5f), upright, s);
-                if (look == null)
-                {
-                    GiveUp("no blocks to build with");
-                    yield break;
-                }
-                var one = new Support { block = look, left = Mathf.Max(1, Set.supportHits), home = look.position, looks = look.GetComponentsInChildren<Renderer>() };
-                one.target = HitTarget.Make(look.gameObject, hit => Struck(one, hit));
-                supports.Add(one);
-                Puff(at + Vector3.up * 0.3f, 0.8f);
-                StartCoroutine(Grow(look, 0.3f));
-                yield return new WaitForSeconds(0.12f);
+                Physics.SyncTransforms();
+                var w = WideRooms.I;
+                // (The low one's weak blocks stand on the floor behind its walls; the tower's are up high, over a wall.)
+                forts.Add(new Fort { middle = Clear(feet + Quaternion.Euler(0f, w.fortTurn.x, 0f) * look * w.fortFar.x, half + 0.35f, 1.4f) });
+                yield return Low(forts[0], Mathf.Clamp(want - 1, 3, 4), s);
+                if (GaveUp) yield break;
+                Physics.SyncTransforms();
+                forts.Add(new Fort { middle = Clear(feet + Quaternion.Euler(0f, w.fortTurn.y, 0f) * look * w.fortFar.y, 0.95f, 1.9f) });
+                yield return Tower(forts[1], want > 4 ? 3 : 2, s * 0.85f, feet);
+                if (GaveUp) yield break;
+                var ball = HuntSettings.I != null ? HuntSettings.I.war.ball : null;
+                float high = Mathf.Max(0.55f, Eyes.y - 0.6f);
+                var beside = Vector3.Cross(Vector3.up, look);
+                foreach (var at in new[] { feet + look * 0.42f + beside * 0.5f, feet + look * 0.42f - beside * 0.5f, Vector3.Lerp(forts[1].middle, feet, 0.55f) + beside * 0.5f })
+                    if (ThrowRack.Make(Things, ball, new Vector3(at.x, high, at.z), w.ballSize, w.ballRefill, Set.puff) is { } rack) racks.Add(rack);
             }
-            // The walls between them: two blocks high, each leaning on the support before it.
-            for (int i = 0; i < count && count > 2; i++)
+            else
             {
-                Vector3 a = supports[i].home, b = supports[(i + 1) % count].home;
-                var along = Vector3.ProjectOnPlane(b - a, Vector3.up);
-                var turn = Quaternion.LookRotation(along);
-                var mid = (a + b) * 0.5f;
-                for (int row = 0; row < 2; row++)
-                {
-                    var wall = Block(new Vector3(mid.x, thick * (row + 0.5f), mid.z), turn, s);
-                    supports[i].wall.Add(wall);
-                    StartCoroutine(Grow(wall, 0.3f));
-                }
-                yield return new WaitForSeconds(0.08f);
+                forts.Add(new Fort { middle = Clear(new Vector3(0f, 0f, 1f), half + 0.4f, 1.4f) });
+                yield return Low(forts[0], want, s);
+                if (GaveUp) yield break;
             }
-            // The roof, and him on it.
-            for (int i = -1; i <= 1; i++)
-            {
-                var plank = Block(middle + new Vector3(i * thick * 1.02f, length + thick * 0.5f, 0f), Quaternion.identity, s * 1.15f);
-                roof.Add(plank);
-                StartCoroutine(Grow(plank, 0.3f));
-            }
-            kingHigh = length + thick * 1.05f;
-            var him = Look(Set.PumpkinOf(Variant.room), middle + Vector3.up * kingHigh, Set.pumpkinScale);
+            Goal = supports.Count;
+            his = forts[0];
+            var him = Look(Set.PumpkinOf(Variant.room), his.middle + Vector3.up * his.kingHigh, Set.pumpkinScale);
             if (him != null)
             {
                 king = him.transform;
@@ -100,14 +95,24 @@ namespace Game.Adventure
             }
             float next = Time.time + 0.5f;
             built = true;
-            while (Done < Goal)
+            while (forts.Exists(f => !f.down))
             {
                 foreach (var one in supports) Mark(one);
-                if (king != null)
+                foreach (var f in forts)
+                    if (!f.down && !supports.Exists(one => one.fort == f))
+                    {
+                        f.down = true;
+                        // He hops over to the one that still stands; with the last one he falls.
+                        var other = f == his ? forts.Find(o => !o.down) : null;
+                        if (other != null) StartCoroutine(Hop(other));
+                        if (other == null && f == his) yield return Fall(f, king);
+                        else StartCoroutine(Fall(f, null));
+                    }
+                if (king != null && !hopping && !his.down)
                 {
                     var to = Vector3.ProjectOnPlane(Eyes - king.position, Vector3.up);
                     if (to.sqrMagnitude > 0.01f) king.rotation = Quaternion.Slerp(king.rotation, Quaternion.LookRotation(to), 4f * Time.deltaTime);
-                    king.position = middle + Vector3.up * (kingHigh + Mathf.Abs(Mathf.Sin(Time.time * 5f)) * 0.06f);
+                    king.position = his.middle + Vector3.up * (his.kingHigh + Mathf.Abs(Mathf.Sin(Time.time * 5f)) * 0.06f);
                     if (Time.time >= next)
                     {
                         next = Time.time + Set.laughEvery;
@@ -116,7 +121,124 @@ namespace Game.Adventure
                 }
                 yield return null;
             }
-            yield return Fall();
+            Sound(Set.breakSound, his.middle, 1f, 0.8f);
+            StepAside();
+        }
+
+        // Pillars at its corners glow, with walls two blocks high between them, and he stands on the roof.
+        private IEnumerator Low(Fort fort, int goal, float s)
+        {
+            float thick = 0.5f * s, length = 1.5f * s, half = length * 0.5f + thick * 0.5f;
+            var middle = fort.middle;
+            // (A fifth one stands in the middle, behind the walls.)
+            int count = Mathf.Min(goal, 4);
+            var corners = count == 2 ? new[] { new Vector2(-1f, 0f), new Vector2(1f, 0f) }
+                : count == 3 ? new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(0f, 1f) }
+                : new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) };
+            if (goal == 5) corners = new[] { corners[0], corners[1], corners[2], corners[3], Vector2.zero };
+            var upright = Quaternion.Euler(90f, 0f, 0f);
+            var its = new List<Support>();
+            foreach (var c in corners)
+            {
+                var at = middle + new Vector3(c.x * half, 0f, c.y * half);
+                var one = Glowing(fort, at + Vector3.up * (length * 0.5f), upright, s, Mathf.Max(1, Set.supportHits));
+                if (one == null) yield break;
+                its.Add(one);
+                Puff(at + Vector3.up * 0.3f, 0.8f);
+                yield return new WaitForSeconds(0.12f);
+            }
+            // The walls between them: two blocks high, each leaning on the support before it.
+            for (int i = 0; i < count && count > 2; i++)
+            {
+                Vector3 a = its[i].home, b = its[(i + 1) % count].home;
+                var along = Vector3.ProjectOnPlane(b - a, Vector3.up);
+                var turn = Quaternion.LookRotation(along);
+                var mid = (a + b) * 0.5f;
+                for (int row = 0; row < 2; row++)
+                {
+                    var wall = Block(new Vector3(mid.x, thick * (row + 0.5f), mid.z), turn, s);
+                    its[i].wall.Add(wall);
+                    StartCoroutine(Grow(wall, 0.3f));
+                }
+                yield return new WaitForSeconds(0.08f);
+            }
+            Roof(fort, length, s);
+        }
+
+        // Two (or three) legs, each a plain block with a glowing one on it, and a wall before it: over that one throws.
+        private IEnumerator Tower(Fort fort, int legs, float s, Vector3 from)
+        {
+            float thick = 0.5f * s, length = 1.5f * s;
+            var upright = Quaternion.Euler(90f, 0f, 0f);
+            var to = Vector3.ProjectOnPlane(from - fort.middle, Vector3.up);
+            to = to.sqrMagnitude > 0.01f ? to.normalized : Vector3.back;
+            var side = Vector3.Cross(Vector3.up, to);
+            for (int i = 0; i < legs; i++)
+            {
+                var at = fort.middle + side * ((i - (legs - 1) * 0.5f) * (legs == 2 ? length * 0.75f : length * 0.5f)) - (legs == 3 && i == 1 ? to * thick : Vector3.zero);
+                var foot = Block(at + Vector3.up * (length * 0.5f), upright, s);
+                if (foot != null)
+                {
+                    fort.rest.Add(foot);
+                    StartCoroutine(Grow(foot, 0.3f));
+                }
+                if (Glowing(fort, at + Vector3.up * (length * 1.5f), upright, s, WideRooms.I.towerHits) == null) yield break;
+                Puff(at + Vector3.up * 0.4f, 0.8f);
+                yield return new WaitForSeconds(0.12f);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                var wall = Block(fort.middle + to * (thick * 1.9f) + side * ((i - 0.5f) * length * 1.02f) + Vector3.up * (thick * 0.5f), Quaternion.LookRotation(side), s);
+                if (wall == null) continue;
+                fort.rest.Add(wall);
+                StartCoroutine(Grow(wall, 0.3f));
+            }
+            Roof(fort, length * 2f, s);
+        }
+
+        private void Roof(Fort fort, float at, float s)
+        {
+            float thick = 0.5f * s;
+            for (int i = -1; i <= 1; i++)
+            {
+                var plank = Block(fort.middle + new Vector3(i * thick * 1.02f, at + thick * 0.5f, 0f), Quaternion.identity, s * 1.15f);
+                fort.roof.Add(plank);
+                StartCoroutine(Grow(plank, 0.3f));
+            }
+            fort.kingHigh = at + thick * 1.05f;
+        }
+
+        private Support Glowing(Fort fort, Vector3 at, Quaternion turn, float s, int hits)
+        {
+            var look = Block(at, turn, s);
+            if (look == null)
+            {
+                GiveUp("no blocks to build with");
+                return null;
+            }
+            var one = new Support { fort = fort, block = look, left = hits, home = look.position, looks = look.GetComponentsInChildren<Renderer>() };
+            one.target = HitTarget.Make(look.gameObject, hit => Struck(one, hit));
+            supports.Add(one);
+            StartCoroutine(Grow(look, 0.3f));
+            return one;
+        }
+
+        // From one roof to the other, in a bow, laughing.
+        private IEnumerator Hop(Fort to)
+        {
+            hopping = true;
+            his = to;
+            if (king != null) Sound(Laugh(), king.position, 1f, 1.1f);
+            var from = king != null ? king.position : to.middle;
+            for (float t = 0f; t < 1f && king != null; t += Time.deltaTime / 0.8f)
+            {
+                var end = to.middle + Vector3.up * to.kingHigh;
+                king.position = Vector3.Lerp(from, end, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.7f);
+                king.Rotate(0f, 360f * Time.deltaTime, 0f, Space.World);
+                yield return null;
+            }
+            if (king != null) Puff(king.position, 0.5f);
+            hopping = false;
         }
 
         private Transform Block(Vector3 at, Quaternion turn, float scale)
@@ -160,8 +282,8 @@ namespace Game.Adventure
             Done++;
             Sound(Set.breakSound, one.home, 1f, 0.9f + 0.1f * Done);
             one.target.enabled = false;
-            StartCoroutine(Topple(one.block, one.home - middle));
-            foreach (var w in one.wall) if (w != null) StartCoroutine(Topple(w, w.position - middle));
+            StartCoroutine(Topple(one.block, one.home - one.fort.middle));
+            foreach (var w in one.wall) if (w != null) StartCoroutine(Topple(w, w.position - one.fort.middle));
         }
 
         // Tips over outwards, and is gone in a puff where it lands (no loose blocks to climb over).
@@ -186,30 +308,34 @@ namespace Game.Adventure
             Destroy(t.gameObject);
         }
 
-        private IEnumerator Fall()
+        // Its roof comes down, and he with it.
+        private IEnumerator Fall(Fort fort, Transform with)
         {
             float speed = 0f;
             float y = 0f;
-            while (kingHigh + y > 0.05f)
+            foreach (var r in fort.rest) if (r != null) StartCoroutine(Topple(r, r.position - fort.middle));
+            fort.rest.Clear();
+            while (fort.kingHigh + y > 0.05f)
             {
                 speed += 9.8f * Time.deltaTime;
                 float step = speed * Time.deltaTime;
                 y -= step;
-                foreach (var p in roof)
+                foreach (var p in fort.roof)
                     if (p != null)
                     {
                         p.position += Vector3.down * step;
                         p.Rotate(20f * Time.deltaTime, 0f, 30f * Time.deltaTime, Space.World);
                     }
-                if (king != null)
+                if (with != null)
                 {
-                    king.position += Vector3.down * step;
-                    king.Rotate(0f, 0f, 200f * Time.deltaTime, Space.Self);
+                    with.position += Vector3.down * step;
+                    with.Rotate(0f, 0f, 200f * Time.deltaTime, Space.Self);
                 }
                 yield return null;
             }
-            Sound(Set.breakSound, middle, 1f, 0.8f);
-            StepAside();
+            foreach (var p in fort.roof) Gone(p);
+            fort.roof.Clear();
+            if (with == null) Sound(Set.breakSound, fort.middle, 1f, 0.9f);
         }
 
         protected override void StepAside()
@@ -220,8 +346,15 @@ namespace Game.Adventure
                 foreach (var w in one.wall) Gone(w);
             }
             supports.Clear();
-            foreach (var p in roof) Gone(p);
-            roof.Clear();
+            foreach (var f in forts)
+            {
+                foreach (var p in f.roof) Gone(p);
+                foreach (var p in f.rest) Gone(p);
+                f.roof.Clear();
+                f.rest.Clear();
+            }
+            foreach (var rack in racks) if (rack != null) rack.Close();
+            racks.Clear();
             Gone(king);
             king = null;
         }
@@ -245,7 +378,7 @@ namespace Game.Adventure
             public GameObject go;
             public Game.Enemies.FlyingSlime slime;
             public int colour;
-            public float angle, distance, high, phase, bornAt;
+            public float angle, distance, high, phase, bornAt, comes;
             public Vector3 push;
         }
 
@@ -254,6 +387,7 @@ namespace Game.Adventure
         private readonly List<One> live = new();
         private readonly Dictionary<PaintHands.Hand, PaintBucket> dippedIn = new();
         private readonly List<int> colours = new();
+        private readonly List<ThrowRack> racks = new();
         private PaintHands hands;
         private Vector3 middle, front;
         private int made;
@@ -309,6 +443,15 @@ namespace Game.Adventure
                 buckets.Add(b);
                 Puff(new Vector3(at.x, 0.1f, at.z), 0.7f);
                 Sound(Set.dipSound, at, 0.6f);
+                // A ball of its paint hangs beside it, to throw at one that's still far off.
+                if (WideRooms.PaintOn && HuntSettings.I != null)
+                {
+                    float round = angle + (angle < 0f ? -34f : 34f);
+                    var beside = middle + Quaternion.Euler(0f, round, 0f) * front * (Set.bucketDistance + 0.05f);
+                    var rack = ThrowRack.Make(Things, HuntSettings.I.war.ball, new Vector3(beside.x, Mathf.Max(0.6f, Eyes.y - 0.55f), beside.z), WideRooms.I.ballSize, WideRooms.I.ballRefill,
+                        Set.puff, Set.paints[colours[i]], colours[i]);
+                    if (rack != null) racks.Add(rack);
+                }
                 yield return new WaitForSeconds(0.15f);
             }
             yield return new WaitForSeconds(0.6f);
@@ -367,6 +510,15 @@ namespace Game.Adventure
                 colour = colour, angle = angle, distance = Random.Range(0.72f, 0.95f), high = Random.Range(-0.42f, -0.12f), phase = Random.value * 10f, bornAt = Time.time,
             };
             var from = middle + Quaternion.Euler(0f, angle, 0f) * front * Mathf.Min(3f, Half - 0.5f) + Vector3.up * (Eyes.y + o.high);
+            if (WideRooms.PaintOn)
+            {
+                // From well out of reach, slowly in: time for a throw first.
+                var w = WideRooms.I;
+                o.distance = w.slimeFar.y + Random.Range(-0.08f, 0.08f);
+                o.comes = Mathf.Max(1f, WideRooms.ByLevel(w.slimeSeconds, 12f));
+                o.high = Random.Range(-0.4f, -0.05f);
+                from = Inside(Feet + Quaternion.Euler(0f, angle, 0f) * front * (w.slimeFar.x + 0.4f)) + Vector3.up * (Eyes.y + o.high);
+            }
             o.go = Instantiate(Set.slime, from, Quaternion.identity, Things);
             // Its Paint Bees brain stays home: here it only hovers.
             if (o.go.TryGetComponent(out PaintBee bee)) { bee.enabled = false; Destroy(bee); }
@@ -395,13 +547,26 @@ namespace Game.Adventure
             if (o.go == null) return;
             var t = o.go.transform;
             // (It follows a player who walks, at arm's length, round the way they faced at the start.)
-            var home = Feet + Quaternion.Euler(0f, o.angle + Mathf.Sin(Time.time * 0.7f + o.phase) * 9f, 0f) * front * o.distance
+            float far = o.distance;
+            if (o.comes > 0f) far = Mathf.Lerp(Mathf.Max(far, WideRooms.I.slimeFar.x), far, Mathf.Clamp01((Time.time - o.bornAt - 1f) / o.comes));
+            var home = Inside(Feet + Quaternion.Euler(0f, o.angle + Mathf.Sin(Time.time * 0.7f + o.phase) * (o.comes > 0f ? 5f : 9f), 0f) * front * far)
                        + Vector3.up * (Eyes.y + o.high + Mathf.Sin(Time.time * 2.1f + o.phase) * 0.06f);
             o.push = Vector3.MoveTowards(o.push, Vector3.zero, 1.2f * Time.deltaTime);
             t.position = Vector3.Lerp(t.position, home + o.push, 1f - Mathf.Exp(-3.2f * Time.deltaTime));
             var to = Vector3.ProjectOnPlane(Eyes - t.position, Vector3.up);
             if (to.sqrMagnitude > 0.001f) t.rotation = Quaternion.LookRotation(to);
         }
+
+        // Within the walls.
+        private Vector3 Inside(Vector3 at)
+        {
+            float most = Half - 0.45f;
+            return new Vector3(Mathf.Clamp(at.x, -most, most), at.y, Mathf.Clamp(at.z, -most, most));
+        }
+
+        /// <summary>How far off each of them is now (tests).</summary>
+        public List<float> Far() => live.FindAll(o => o.go != null).ConvertAll(o => Vector3.ProjectOnPlane(o.go.transform.position - Eyes, Vector3.up).magnitude);
+        public IReadOnlyList<ThrowRack> Racks => racks;
 
         private void Struck(One o, HitTarget.Hit hit)
         {
@@ -416,6 +581,7 @@ namespace Game.Adventure
             }
             live.Remove(o);
             Done++;
+            foreach (var rack in racks) if (rack != null) rack.Spend(hit.thing);
             if (o.go.TryGetComponent(out HitTarget target)) target.enabled = false;
             foreach (var c in o.go.GetComponents<Collider>()) c.enabled = false;
             Sound(Set.popSound, hit.at, 0.8f, 0.95f + 0.3f * Done / Goal);
@@ -427,9 +593,10 @@ namespace Game.Adventure
             else Destroy(o.go);
         }
 
-        // The fist's paint; a held weapon's or a throw's: the nearer hand's.
+        // The fist's paint; a paint ball's own; a held weapon's or another throw's: the nearer hand's.
         private int ColourOf(HitTarget.Hit hit)
         {
+            foreach (var rack in racks) if (rack != null && rack.Gave(hit.thing)) return rack.Mark;
             PaintHands.Hand best = null;
             float least = 9f;
             foreach (var h in hands.Hands)
@@ -446,6 +613,8 @@ namespace Game.Adventure
         {
             foreach (var b in buckets) if (b != null) b.Sink(0.5f);
             buckets.Clear();
+            foreach (var rack in racks) if (rack != null) rack.Close();
+            racks.Clear();
             foreach (var t in stands)
             {
                 if (t == null) continue;

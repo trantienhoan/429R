@@ -47,8 +47,9 @@ test needs `Settings > Availability > Everyone` first; Play in the Editor with t
 
 ## Play it
 - Start a run; on the start rooftop a pumpkin sleeps under a glowing moon at (-3.7, 0, -12.4), behind the start. Touch the moon (hand or ray).
-  It is there from the moment the rooftop is idle until the run starts, in all three stories. The free Fairy's board also has a
-  Dreamland card.
+  Since 2026-12-29 it's there only for a save that has finished a round at each of the three gates (won or lost; see "The way in is
+  earned" below). Then it comes 1.5 s after the rooftop goes quiet and stays until the run starts, in all three stories. The free
+  Fairy's board also has a Dreamland card.
 - Home: the arch's moon behind the arrival spot, or the pause menu's **Return to Rooftop**.
 - `Tools > 429 Game > Dreamland`: Build Or Refresh (adds only what's missing), Rebuild Every Station, Settings, Check References;
   in Play mode Go To Dreamland, Preview Whale, Reset Toys, Force Catch; Remove Dreamland.
@@ -56,7 +57,7 @@ test needs `Settings > Availability > Everyone` first; Play in the Editor with t
 ## Where to tune
 | What | Where |
 |---|---|
-| On / Editor only / off, entrance spot, fades, caps (24 props, 6 friends, 3 rockets), paints, haptics (off), quiet effects, the Fairy's card | `Resources/Dreamland/Dreamland Settings` |
+| On / Editor only / off, **Require All Gates** (on), entrance spot, fades, caps (24 props, 6 friends, 3 rockets), paints, haptics (off), quiet effects, the Fairy's card | `Resources/Dreamland/Dreamland Settings` |
 | Dishes | `Resources/Dreamland/Dream Recipes` |
 | Catches and their weights | `Resources/Dreamland/Dream Catches` |
 | Everything else (rod, pitching machine, trampoline, race, friends, whale, skies) | the component on its station in `Dreamland_Island.prefab` |
@@ -108,6 +109,17 @@ Phases 2, 4, 5 and 7's chain and load test: all pass. What was left red, and why
   back). The scripted bat never hit a bottle with a pitched ball, so that one combination is unproven.
 - Phase 6: one check on a chest in a nest: the test's own forced grip had taken it out. The slime's nest held for the whole run.
 
+## The way in is earned (2026-12-29, owner's brief `plan/game/429-Dreamland-Unlock.md`)
+- **Rule:** one round played to its own end in gate 1, 2 and 3, any order, over any number of runs. A loss counts. Leaving, DONE before the
+  minute is over, and a picker don't.
+- **Where:** `FreeGame.PlayedOut` (each of the eight games says when its round really ended), `FreePlay.Flow` (credits it at once),
+  `FreePlayBests.FinishGate / GatesDone` (kept per slot in `FreePlay.json`, entry "gates played to the end", bits 1, 2, 4),
+  `DreamSession.Locked` (the one question for the sleeper, the card, the moon and going in).
+- **Why not the main save:** it's held shut while a gate's game runs. `FreePlay.json` is written at once and goes with the slot when that is deleted.
+- **Old slots:** looked through once, by their gate records. The last game played there counts, even if it was stopped early.
+- **Open for everybody again:** switch off Require All Gates in `Dreamland Settings`. What was played is kept.
+- Editor-tested on the throwaway save, results in the brief. Not in a headset.
+
 ## Still open
 1. **Headset pass** (nothing below is proven): both eyes, scale, comfort of the trampoline and slingshot, reach when seated (the marshmallow
    sticks and the torch stand lowest, 0.44 m), the flick cast's strength (`DreamRod` > Flick Speed 4.2), the crank with real hands, recentre.
@@ -123,5 +135,5 @@ Phases 2, 4, 5 and 7's chain and load test: all pass. What was left red, and why
   snore, reel, whale). Put a better file over the same name in `Assets/Dreamland/Sounds`.
 
 ## Undo
-`Tools > 429 Game > Dreamland > Remove Dreamland` takes the built parts away; or set Availability to Off. No save field exists for it, so
-nothing has to be cleaned from saves.
+`Tools > 429 Game > Dreamland > Remove Dreamland` takes the built parts away; or set Availability to Off. The main save has no field for it. `FreePlay.json`
+keeps one small entry a slot (the gates played), which does no harm without Dreamland.
