@@ -60,13 +60,20 @@ namespace HutongGames.PlayMaker.Actions
 
         public override void OnEnter()
         {
-            float amount = RandomAmount.Roll(min.Value, max.Value, wholeNumbers.Value);
+            float amount = RandomAmount.Roll(min.Value, max.Value, wholeNumbers.Value), sweeter = 1f;
             // Added after FSMs already used this action, so it can be missing (unticked) in them.
             if (candyHealBonus != null && candyHealBonus.Value && amount > 0f)
+            {
                 amount = CandyHeal.Scale(amount, wholeNumbers.Value);
-            float start = floatVariable.Value;
+                sweeter = Game.Adventure.RunPowers.HealTimes;
+            }
+            float start = floatVariable.Value, plain = amount, cap = maxValue.IsNone ? float.MaxValue : maxValue.Value;
             if (reducedAbove != null && !reducedAbove.IsNone && amount > 0f)
+            {
+                cap = Mathf.Min(cap, reducedAbove.Value);
                 amount = CandyHeal.AboveCap(start, amount, reducedAbove.Value, aboveShare != null ? aboveShare.Value : 1f, wholeNumbers.Value);
+            }
+            amount = CandyHeal.Sweeter(start, plain, amount, sweeter, cap, wholeNumbers.Value);
             float result = start + amount;
             if (!maxValue.IsNone) result = Mathf.Min(result, maxValue.Value);
 
@@ -84,10 +91,24 @@ namespace HutongGames.PlayMaker.Actions
     {
         public static float Scale(float amount, bool wholeNumbers)
         {
-            amount *= Game.Leveling.PlayerLevel.CandyHealScale * Game.Leveling.PlayerBuffs.HealScale * Game.Adventure.RunPowers.HealTimes;
+            amount *= Game.Leveling.PlayerLevel.CandyHealScale * Game.Leveling.PlayerBuffs.HealScale;
             // Rounded up or down at random by how far it is to the next whole number, so even +5% counts: a 4 at +5%
             // (4.2) heals 5 one time in five.
             return wholeNumbers ? Mathf.Floor(amount + Random.value) : amount;
+        }
+
+        /// <summary>
+        /// With Sweet Heart (Run Powers) a candy heals Times as much, up to max health; above it, it's worth what it always was
+        /// (GPT's brief of 2026-12-30). Amount: the candy's heal without it; Healed: what that adds here (Above Cap).
+        /// </summary>
+        public static float Sweeter(float start, float amount, float healed, float times, float cap, bool wholeNumbers)
+        {
+            if (times <= 1f || amount <= 0f) return healed;
+            float more = amount * times;
+            if (wholeNumbers) more = Mathf.Floor(more + Random.value);
+            float given = Mathf.Max(healed, Mathf.Min(more, Mathf.Max(0f, cap - start)));
+            Game.Adventure.RunPowers.Spare(more - given, cap);
+            return given;
         }
 
         /// <summary>

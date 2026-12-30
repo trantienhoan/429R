@@ -29,6 +29,7 @@ namespace Game.EditorTools
     /// - New_Snowman_Boss_Head.asset: the same without anything that isn't on his Head bone, for his first form (user: "show
     ///   only the head"); Snow Boss Body swaps the two.
     /// - What he bursts into (New_Snow_Boss_Break, and Pumpkin_BOSS_Drop's pieces): the new snowball's pieces, violet inside.
+    /// - The opening's has a bottom ball a little bigger, so he stands on the ground there (33b Opening Snowman On The Ground).
     /// </summary>
     public static class ThemeNewSnowmanBossMenu
     {
@@ -112,6 +113,8 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
             report.AppendLine($"  {rows} rows, note '{Note}' (theme now {ThemeMenu.Current}); the pack has {pack.swaps.Count} rows. {mesh.triangles.Length / 3} triangles + {faces[0].triangles.Length / 3} of face, " +
                               $"was {AssetDatabase.LoadAssetAtPath<Mesh>(OldMesh).triangles.Length / 3}.");
+            // The opening's own: his bottom ball on the ground there.
+            report.AppendLine(ThemeOpeningSnowmanMenu.Build());
             return Log(report.ToString());
         }
 

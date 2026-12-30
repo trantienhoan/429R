@@ -1,0 +1,175 @@
+INFINITY HAMMER: what is left after leaving. Counted over the whole scene, hidden objects too.
+hammers = in-hand copies, outlines = their ghost outlines, thrown = the reused thrown ones, sets = the script that owns them.
+Cases: both / one = held while leaving; air = one held, one flying; again = restart; over = the round ends first; next = straight to another game.
+
+=== BEFORE
+before anything: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+1 range.hammer#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+2 range.hammer#air: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 1, flying 1, thrown now 1
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+3 range.tower#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+before anything: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+1 range.hammer#again: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 2 (seen 0) outlines 2 thrown 20 sets 1; holding --, gloves home 0.0/0.0 mm, fists on False/False, quiet True; now Playing
+   again, squeezed anew: held 2 given 2; hammers 2 (seen 4) outlines 2 thrown 20 sets 1
+   out for good: hammers 0 (seen 0) outlines 0 thrown 0 sets 0
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+2 range.hammer#next: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now Playing
+   out for good: hammers 0 (seen 0) outlines 0 thrown 0 sets 0
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+3 range.tower#air: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 1, flying 1, thrown now 1
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+4 range.tower#again: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 2 (seen 0) outlines 2 thrown 20 sets 1; holding --, gloves home 0.0/0.0 mm, fists on False/False, quiet True; now Playing
+   again, squeezed anew: held 2 given 2; hammers 2 (seen 4) outlines 2 thrown 20 sets 1
+   out for good: hammers 0 (seen 0) outlines 0 thrown 0 sets 0
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+before anything: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+1 range.tower#over: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   round over, still there: hammers 2 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+2 range.hammer#over: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   round over, still there: hammers 2 (seen 0) outlines 2 thrown 20 sets 1; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+
+=== AFTER, range
+before anything: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+1 range.hammer#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+2 range.hammer#one: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 1 given 1
+   leaving with held 1, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+3 range.hammer#air: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 1, flying 1, thrown now 1
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+4 range.hammer#over: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   round over, still there: hammers 2 (seen 0) outlines 2 thrown 20 sets 1; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+5 range.hammer#again: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 2 (seen 0) outlines 2 thrown 20 sets 1; holding --, gloves home 0.0/0.0 mm, fists on False/False, quiet True; now Playing
+   again, squeezed anew: held 2 given 2; hammers 2 (seen 4) outlines 2 thrown 20 sets 1
+   out for good: hammers 0 (seen 0) outlines 0 thrown 0 sets 0
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+
+=== AFTER, tower
+before anything: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+1 range.tower#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+2 range.tower#one: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 1 given 1
+   leaving with held 1, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+3 range.tower#air: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 1, flying 1, thrown now 1
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+4 range.tower#over: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   round over, still there: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+5 range.tower#again: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 2 (seen 0) outlines 2 thrown 20 sets 1; holding --, gloves home 0.0/0.0 mm, fists on False/False, quiet True; now Playing
+   again, squeezed anew: held 2 given 2; hammers 2 (seen 4) outlines 2 thrown 20 sets 1
+   out for good: hammers 0 (seen 0) outlines 0 thrown 0 sets 0
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+
+=== AFTER, range: three in a row, then the next game
+before anything: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+1 range.hammer#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+2 range.hammer#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+3 range.hammer#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+4 range.hammer#next: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now Playing
+   out for good: hammers 0 (seen 0) outlines 0 thrown 0 sets 0
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+
+=== AFTER, tower: three in a row (line 4, "next", was pressed in the middle of a round; no button does that, so the game waited on its choice board)
+before anything: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+1 range.tower#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+2 range.tower#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+3 range.tower#both: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False; now -
+   grips open: hammers 0 (seen 0) outlines 0 thrown 0 sets 0; holding --, gloves home 0.0/0.0 mm, fists on True/True, quiet False
+4 range.tower#next: in: hammers 2 (seen 0) outlines 2 thrown 20 sets 1
+   squeezed: held 2 given 2
+   leaving with held 2, flying 0, thrown now 0
+   out, grip still held: hammers 2 (seen 4) outlines 2 thrown 20 sets 1; holding RL, gloves home 84.4/84.4 mm, fists on False/False, quiet True; now Playing
+
+=== AFTER, tower: round over, results, other game
+tower, both held: hammers 2 outlines 2 thrown 20 fists False/False quiet True
+   results: hammers 0 outlines 0 thrown 0 fists True/True quiet False
+   the pick board open True: hammers 0 outlines 0 thrown 0 fists True/True quiet False
+   next game range.bow: hammers 0 outlines 0 thrown 0 fists True/True quiet False
+   home: hammers 0 outlines 0 thrown 0 fists True/True quiet False

@@ -232,6 +232,7 @@ GameObject:
   - component: {fileID: 3991966568878862572}
   - component: {fileID: 9127762408819454023}
   - component: {fileID: 6417217773428796678}
+  - component: {fileID: 4290301220260003}
   - component: {fileID: 3061643019901991867}
   - component: {fileID: 5224337126351512636}
   - component: {fileID: 4707014645881756386}
@@ -1604,6 +1605,18 @@ MonoBehaviour:
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
+--- !u!114 &4290301220260003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4337052619155732277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05dc0c20cd2c0cc4d8f22bd73d35ca46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.SteadyHandOver
 --- !u!82 &3061643019901991867
 AudioSource:
   m_ObjectHideFlags: 0

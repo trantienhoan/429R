@@ -135,7 +135,17 @@ namespace Game.Saving
         /// The Fairy's last chance in this run's boss fight (owner, 2026-12-29; Game.Story.FairyLastChance): asked once, and
         /// kept with the run, so nothing asks again in the same fight. A new run, or reaching the boss, starts it over.
         /// </summary>
-        public static LastChance FairyChance { get; private set; }
+        public static LastChance FairyChance
+        {
+            get => fairyChance;
+            private set
+            {
+                fairyChance = value;
+                // Another fight (or none): what she left behind in the last one is gone too.
+                if (value == LastChance.Unused) Game.Story.FairyBoost.Drop();
+            }
+        }
+        private static LastChance fairyChance;
 
         public enum LastChance { Unused = 0, Came = 1, Missed = 2 }
 
@@ -180,6 +190,7 @@ namespace Game.Saving
         /// </summary>
         public static void ForgetLoaded()
         {
+            Game.Story.FairyBoost.Drop();
             IsLoaded = false;
             HasResumed = false;
         }
@@ -307,7 +318,7 @@ namespace Game.Saving
         /// The player died with no revive left (Try Revive's game over): back to the last checkpoint, or the start when
         /// there's none (Game Over Checkpoint; user, 2026-12-22), with all revives again but without what the run carried.
         /// Saved at once, so quitting during the game over (Get a Rest, closing the game) can't dodge it; Go To Checkpoint
-        /// after dying then goes there. It costs half the Wraps (Wrap Loss), in the same save, and only once: asked again
+        /// after dying then goes there. It costs every unspent Wrap (Wrap Loss), in the same save, and only once: asked again
         /// before Go To Checkpoint went there, it takes nothing.
         /// </summary>
         public static void GameOver()
@@ -321,6 +332,8 @@ namespace Game.Saving
                     Game.Adventure.WrapPay.PayOwed("game over");
                     gameOver = true;
                     WrapLoss.Charge("game over");
+                    // (What couldn't be paid went down with the run: it never fills the next one's pocket.)
+                    Game.Adventure.AdventureRun.ForgetOwed("game over");
                 }
                 StartOver(GameOverCheckpoint);
             }
@@ -426,6 +439,8 @@ namespace Game.Saving
         /// </summary>
         public static void LoadSaveData(SavedCheckpoint saved)
         {
+            // Another save slot, or this one read again: nothing of a fight goes along.
+            Game.Story.FairyBoost.Drop();
             ExtraRevives = saved != null ? Mathf.Max(0, saved.extraRevives) : 0;
             Current = saved != null && saved.checkpoint != null ? saved.checkpoint : "";
             RevivesLeft = saved != null && saved.revivesLeft >= 0 ? Mathf.Min(saved.revivesLeft, RevivesPerRun) : RevivesPerRun;

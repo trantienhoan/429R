@@ -432,6 +432,7 @@ namespace Game.Rooms
             }
             // The armor piece it held (if any) pops out too.
             Game.Combat.KnightArmorHider.Instance?.SecretPumpkinBroke(this, pumpkinAt + Vector3.up * 1.2f);
+            Game.Adventure.CandyFinds.Instance?.SecretFound(pumpkinAt);
             if (pumpkin != null) Destroy(pumpkin);
         }
 

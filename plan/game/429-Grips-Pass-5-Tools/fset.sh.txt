@@ -1,0 +1,6 @@
+# fset.sh prefab n height how sec cap reps out [every]
+S=C:/Users/Admin/AppData/Local/Temp/claude/s/671178944448/scratchpad
+cat > $S/fsetx.cs <<E2
+UnityEditor.SessionState.SetString("FZ_P", "Assets/Prefabs/$1.prefab"); UnityEditor.SessionState.SetInt("FZ_N", $2); UnityEditor.SessionState.SetFloat("FZ_H", $3f); UnityEditor.SessionState.SetString("FZ_HOW", "$4"); UnityEditor.SessionState.SetFloat("FZ_SEC", $5f); UnityEditor.SessionState.SetInt("FZ_CAP", $6); UnityEditor.SessionState.SetInt("FZ_REP", $7); UnityEditor.SessionState.SetString("FZ_OUT", "$S/$8"); UnityEditor.SessionState.SetFloat("FZ_EVERY", ${9:-1}f); return "ok";
+E2
+bash $S/x.sh $S/fsetx.cs 8 >/dev/null; bash $S/runw.sh fz.cs 22; cut -c1-150 $S/$8

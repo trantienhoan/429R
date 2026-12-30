@@ -8,6 +8,20 @@ Open the brief for the current task. These are references, not a queue of work t
 
 **Art files over 100 MB are not in this repository** (GitHub refuses them). Since 2026-12-28 they are in `C:/Github_Repository/429R_Big_Art/`, in the same folders as before: the Showdown and Jade-Knight Blender files, `Knight-Study/Knight.blend` and two zip files. Save new files of that size there too.
 
+[Fifth pass: the freeze, the metal chair, the shield proposal and a PC VR build](game/429-Grips-Pass-5.md) · GPT's fifth plan of 30 December 2026 · Done the same day, headset test left: **[results for GPT to review](game/429-Grips-Pass-5-for-GPT.md)**, the [shield proposal](game/429-Legendary-Shield-Charge-Proposal.md) and the owner's [headset checklist](game/429-Pass-5-Headset-Checklist.md)
+
+[The giant snowman's ice attacks](game/429-Snowman-Ice-Attacks.md) · GPT's brief of 30 December 2026, handed over by the owner · **Milestones A and B built, on in the Editor and in Development builds; the rest behind its own switches, off: [report for GPT](game/429-Snowman-Ice-Attacks-for-GPT.md)**
+
+[Armor by walking over it, Wraps and Magic Candies](game/429-Armor-Wraps-and-Magic-Candies.md) and [the Knight's cup and candle set](game/Cup-and-Candles/429-Cup-and-Candles.md) · GPT's briefs of 30 December 2026 · Built the same day, headset test left: **[armor, Wraps and candies](game/429-Armor-Wraps-and-Magic-Candies-for-GPT.md)** (candy ranks and more places for them are off) and **[cup and candles](game/Cup-and-Candles/429-Cup-and-Candles-for-GPT.md)** (the new behavior is off)
+
+[Fourth grip pass: everything comes into the hand, and the shield's bash measured](game/429-Grips-Pass-4.md) · GPT's fourth plan of 30 December 2026 · Built the same day, headset test left: **[results for GPT to review](game/429-Grips-Pass-4-for-GPT.md)** and [all the numbers](game/429-Grips-Pass-4-delta.tsv)
+
+[Third grip pass: the weapon stays steady when hands change](game/429-Grips-Pass-3.md) · GPT's third plan of 30 December 2026 · Built the same day, headset test left: **[results for GPT to review](game/429-Grips-Pass-3-for-GPT.md)** and [all the numbers](game/429-Grips-Pass-3-delta.tsv)
+
+[Second grip and Fairy pass](game/429-Grips-Fairy-Pass-2.md) · GPT's second plan of 30 December 2026 · Built the same day, headset test left: **[results for GPT to review](game/429-Grips-Fairy-Pass-2-for-GPT.md)** and the [list of what changed](game/429-Grips-Fairy-Pass-2-delta.tsv)
+
+[Opening snowman, Fairy's help and weapon grips](game/429-Claude-Intro-Fairy-Grips-2026-12-30.md) · The first pass · GPT's plan of 30 December 2026 · Built the same day, headset test left: **[results for GPT to review](game/429-Intro-Fairy-Grips-for-GPT.md)** and the [list of everything that can be grabbed](game/429-grips.tsv)
+
 [Playtest of 29 December 2026](game/429-Playtest-2026-12-29-for-GPT.md) · The owner's newest wishes, and [GPT's plan](game/429-Playtest-2026-12-29-Action-Plan.md) for them with its [art sheet](art/429-Whack-and-Rooftop.png) · Built that night, headset test left: **[progress](../docs/429-playtest-12-29-progress.md)** and [summary for GPT](game/429-Playtest-2026-12-29-Built-for-GPT.md)
 
 [Evening playtest of 28 December 2026](game/429-Playtest-2026-12-28-Evening-for-GPT.md) · The owner's 12 wishes, and [GPT's plan](game/429-Evening-Playtest-Action-Plan.md) for them · Built that night, headset test left: **[progress](../docs/429-evening-playtest-progress.md)** · The bow is Codex's: [handoff and findings](game/429-Bow-Grip-Handoff.md) · Then [GPT's review of the build](game/429-Evening-Build-Review-2026-12-29.md), built on 29 December, headset test left

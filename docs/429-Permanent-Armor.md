@@ -6,7 +6,7 @@ Claude Code, implement and test this change in the current Unity project. Follow
 
 Once a player equips a piece in Adventure, that save slot owns it permanently. It appears on the Knight and grants its stat even at zero durability. It can never drop for that slot again. Damage spends a shared armor pool before health. A genuine new Adventure refills the pool. A revive, room transition, ordinary reload or slot switch preserves the remaining amount. Reset Progress or deletion clears ownership for that slot. Keep the existing death destination at the first tutorial rooftop and respect completed tutorial flags.
 
-Keep the current grab-and-bring-to-mouth interaction. A grab by itself is reversible. Use the successful equip as the single point of ownership. A missed piece can reappear. Practice, Free Play, demo previews, UI models and test spawns outside an authorized Adventure must never grant persistent gear, consume its durability or advance protection against bad luck. Preserve existing equalized special-stage rules.
+**Since 30 December 2026 the four pieces go on by walking over them** (or by bringing them to the chest), not by eating them: the owner's brief `plan/game/429-Armor-Wraps-and-Magic-Candies.md`, part 1. Repair crystals are still eaten. Before that: keep the current grab-and-bring-to-mouth interaction. A grab by itself is reversible. Use the successful equip as the single point of ownership. A missed piece can reappear. Practice, Free Play, demo previews, UI models and test spawns outside an authorized Adventure must never grant persistent gear, consume its durability or advance protection against bad luck. Preserve existing equalized special-stage rules.
 
 ## 1. Balance and stat calculation
 

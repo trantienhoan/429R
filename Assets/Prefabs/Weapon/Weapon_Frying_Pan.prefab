@@ -232,6 +232,8 @@ GameObject:
   - component: {fileID: 3991966568878862572}
   - component: {fileID: 9127762408819454023}
   - component: {fileID: 6417217773428796678}
+  - component: {fileID: 4290301220260002}
+  - component: {fileID: 4290301220260003}
   - component: {fileID: 3061643019901991867}
   - component: {fileID: 5224337126351512636}
   - component: {fileID: 4707014645881756386}
@@ -1553,7 +1555,7 @@ MonoBehaviour:
   m_UseDynamicAttach: 0
   m_MatchAttachPosition: 1
   m_MatchAttachRotation: 1
-  m_SnapToColliderVolume: 1
+  m_SnapToColliderVolume: 0
   m_ReinitializeDynamicAttachEverySingleGrab: 1
   m_AttachEaseInTime: 0.15
   m_MovementType: 0
@@ -1603,6 +1605,40 @@ MonoBehaviour:
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
+--- !u!114 &4290301220260002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4337052619155732277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64534160a459e444f977f6f4d640d49b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.HandOnHandle
+  palm: {x: 0, y: 0.02, z: -0.077}
+  thumbSide: {x: 0, y: 1, z: 0}
+  closed: 0.7
+  seconds: 0.12
+  reach: 0.25
+  onlySeen: 1
+  handle: {x: 0, y: 0.12, z: 0}
+  handleOf: {fileID: 0}
+  across: 0
+  slide: 0.06
+--- !u!114 &4290301220260003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4337052619155732277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05dc0c20cd2c0cc4d8f22bd73d35ca46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.SteadyHandOver
 --- !u!82 &3061643019901991867
 AudioSource:
   m_ObjectHideFlags: 0
@@ -1735,6 +1771,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 54fac89927f7abb49aed32ea51436d23, type: 3}
   - {fileID: 8300000, guid: 423ec03b8e688e04db8d55b7f3119fef, type: 3}
   hitVolume: 0.9
+  bonusOnceOnGiant: 0
 --- !u!114 &3480408339557966089
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1774,6 +1811,9 @@ MonoBehaviour:
   toughness: 4
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45

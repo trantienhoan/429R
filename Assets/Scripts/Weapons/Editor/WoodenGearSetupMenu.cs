@@ -76,6 +76,9 @@ namespace Game.EditorTools
         {
             var notes = new List<string>();
             var items = new List<ItemDefinition>();
+            // (Their new shapes, "46 New Wooden Sword And Shield", step aside and come back at the end.)
+            bool newLook = ThemeNewWoodenGearMenu.IsOn;
+            if (newLook) ThemeNewWoodenGearMenu.Off();
             foreach (var s in Specs)
             {
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(s.name)) == null)
@@ -93,6 +96,7 @@ namespace Game.EditorTools
             SetWoodDrops(true, notes);
             InventorySetupMenu.EnsureAssets();
             AssetDatabase.SaveAssets();
+            if (newLook) notes.Add(ThemeNewWoodenGearMenu.Build());
             Debug.Log(Tag + " " + string.Join(" | ", notes));
         }
 
@@ -238,6 +242,7 @@ namespace Game.EditorTools
                     grip = $"grip {ShieldGripBehind} m behind ({(back > 0 ? "+X" : "-X")}), face {face.size.y:0.00} x {face.size.z:0.00} m";
                 }
                 attach.localScale = Vector3.one;
+                GripInTheFistMenu.IntoTheFist(root.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>());
 
                 var smoke = root.transform.Find("Smoke_Blast");
                 if (smoke != null) smoke.localPosition = smokeAt;

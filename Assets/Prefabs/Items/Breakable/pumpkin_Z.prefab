@@ -110,7 +110,7 @@ MonoBehaviour:
           tooltip: 
           showInInspector: 0
           networkSync: 0
-          value: {fileID: 3812803906610463009, guid: 2a37199919266af4b8f6c284e0343b63,
+          value: {fileID: 1129236460060672140, guid: a5c1f0b7d2e94c3f8b6d4e2a9c7f1530,
             type: 3}
         - useVariable: 1
           name: CurrentlySpawnedStuffs
@@ -1297,7 +1297,7 @@ MonoBehaviour:
         - ownerOption: 1
           gameObject:
             useVariable: 1
-            name: randomSpider
+            name: randomPumpkin
             tooltip: 
             showInInspector: 0
             networkSync: 0
@@ -1305,7 +1305,7 @@ MonoBehaviour:
         - ownerOption: 1
           gameObject:
             useVariable: 1
-            name: randomSpider
+            name: randomPumpkin
             tooltip: 
             showInInspector: 0
             networkSync: 0
@@ -1313,7 +1313,7 @@ MonoBehaviour:
         - ownerOption: 1
           gameObject:
             useVariable: 1
-            name: randomSpider
+            name: randomPumpkin
             tooltip: 
             showInInspector: 0
             networkSync: 0
@@ -1701,7 +1701,7 @@ MonoBehaviour:
   m_StartingSingleGrabTransformers: []
   m_StartingMultipleGrabTransformers: []
   m_AddDefaultGrabTransformers: 1
-  m_FarAttachMode: 0
+  m_FarAttachMode: 1
   m_LimitLinearVelocity: 0
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10

@@ -188,6 +188,7 @@ namespace Game.Adventure
             grab.farAttachMode = UnityEngine.XR.Interaction.Toolkit.Attachment.InteractableFarAttachMode.Near;
             grab.selectExited.AddListener(args => LetGo(hand, args.isCanceled));
             Look("Look", held.transform, set.hammer);
+            if (set.handOnHammer) Game.Weapons.HandOnHandle.ShowOn(held, Vector3.zero, new Vector3(0f, 1f, 1f).normalized, 0.7f);
             hand.held = held;
             hand.grab = grab;
             held.SetActive(true);
@@ -233,6 +234,8 @@ namespace Game.Adventure
             Shut();
             foreach (var f in flying) f.on = f.shown = false;
             foreach (var h in hands) if (h.ghost != null) Destroy(h.ghost);
+            // (Taken once, they aren't under this any more: they'd stay behind, unseen, till the gate is left.)
+            foreach (var h in hands) if (h.held != null) Destroy(h.held);
         }
 
         private void OnDisable() => Shut();

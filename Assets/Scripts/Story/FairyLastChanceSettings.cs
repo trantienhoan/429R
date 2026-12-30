@@ -11,13 +11,17 @@ namespace Game.Story
         [Tooltip("Off: she never comes; a death with no coin left is a game over, as before.")]
         public bool on = true;
         [Tooltip("How often she comes, the one time a boss fight asks.")]
-        [Range(0f, 1f)] public float chance = 0.75f;
+        [Range(0f, 1f)] public float chance = 0.85f;
         [Tooltip("The health she gives back, as a share of the player's most (rounded up).")]
-        [Range(0.05f, 1f)] public float healthShare = 0.5f;
+        [Range(0.05f, 1f)] public float healthShare = 0.85f;
         [Tooltip("Seconds before anything can hurt the player again, once they're up.")]
         [Min(0f)] public float safeSeconds = 2f;
         [Tooltip("Seconds the giant reels where it stands.")]
         [Min(0f)] public float recoilSeconds = 1f;
+        [Tooltip("The player's attacks do this many times the damage once they're up (Fairy Boost). 1 = no boost.")]
+        [Range(1f, 3f)] public float boostTimes = 1.35f;
+        [Tooltip("Seconds that lasts, from the moment they have control again (the safe seconds are part of it).")]
+        [Min(0f)] public float boostSeconds = 7f;
 
         [Header("Her coming (real seconds and metres)")]
         [Min(0.2f)] public float showSeconds = 1f;

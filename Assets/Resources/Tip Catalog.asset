@@ -712,9 +712,9 @@ MonoBehaviour:
     archived: 0
   - id: spend-wraps
     title: Spend Wraps
-    detail: Spend Wraps on weapons in the Candy Shop.
+    detail: Spend your Wraps before you fall.
     otherDetail: 
-    pauseLine: Spend Wraps on weapons in the Candy Shop.
+    pauseLine: Spend your Wraps before you fall.
     onBoard: 0
     detailAtOnce: 0
     icon: 1
@@ -737,6 +737,21 @@ MonoBehaviour:
     kind: 3
     when: 0
     until: 3
+    theme: 0
+    browseOnly: 0
+    archived: 0
+  - id: walk-armor
+    title: Found armor?
+    detail: Walk over armor to equip it forever.
+    otherDetail: 
+    pauseLine: Walk over armor to equip it forever.
+    onBoard: 1
+    detailAtOnce: 0
+    icon: 0
+    button: 0
+    kind: 2
+    when: 0
+    until: 1
     theme: 0
     browseOnly: 0
     archived: 0

@@ -211,6 +211,8 @@ namespace Game.Combat
 
             // In case the fall didn't put the camera back (e.g. no Death Camera Fall).
             BackOnRig();
+            // The player has their view and hands back: the Fairy's strength starts now, not after the safe seconds.
+            if (rescued) Game.Story.FairyBoost.Current?.OnFairyControlReturned(Time.time);
             yield return new WaitForSeconds(safe);
             SetDamage(true);
             IsReviving = false;

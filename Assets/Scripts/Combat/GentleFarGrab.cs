@@ -252,7 +252,8 @@ namespace Game.Combat
             var mine = g.grab.GetAttachTransform(g.hand);
             var theirs = g.hand.GetAttachTransform(g.grab);
             if (mine == null || theirs == null) return true;
-            var handPoint = theirs.parent != null ? theirs.parent.position : theirs.position;
+            // (The legendary pair sits deeper in the hand than that: Hand On Handle.)
+            var handPoint = (theirs.parent != null ? theirs.parent.position : theirs.position) + Game.Weapons.HandOnHandle.PalmFor(g.grab, theirs.rotation);
             handMotion.TryGetValue(g.hand, out var motion);
             var handVelocity = motion != null && motion.known ? motion.velocity : Vector3.zero;
             var handSpin = motion != null && motion.known ? motion.spin : Vector3.zero;
@@ -289,7 +290,7 @@ namespace Game.Combat
             var mine = g.grab.GetAttachTransform(g.hand);
             var theirs = g.hand.GetAttachTransform(g.grab);
             if (mine == null || theirs == null) return true;
-            var handPoint = theirs.parent != null ? theirs.parent.position : theirs.position;
+            var handPoint = (theirs.parent != null ? theirs.parent.position : theirs.position) + Game.Weapons.HandOnHandle.PalmFor(g.grab, theirs.rotation);
             return (mine.position - handPoint).sqrMagnitude <= inHandDistance * inHandDistance;
         }
 

@@ -55,14 +55,16 @@ Keep variant.candies as the serialized Wrap amount. Use one editable tier table 
 
 ## 5. Keep Wraps through revives
 
+**Changed on 30 December 2026 (the owner's brief `plan/game/429-Armor-Wraps-and-Magic-Candies.md`, part 2): a game over takes every Wrap that wasn't spent, not half.** Everything else here stays: a revive, a victory, quitting while alive, practice and the gates cost nothing, and the loss is settled once.
+
 | Outcome | Balance retained |
 | --- | ---: |
 | Successful coin or direct revive | 100% |
-| Confirmed ordinary game over | 50%, rounded up for the player |
+| Confirmed ordinary game over | 0% (until 30 December 2026: 50%, rounded up for the player) |
 | Adventure victory, normal quit, resume or new run without defeat | 100% |
 | Back Road no-loss catch, Practice and Free Play | 100% |
 
-Use integer loss = balance / 2, so 15 retains 8, 1 retains 1 and 0 remains 0. Treat the rounding choice as an explicit tuning decision. Show a short game-over summary such as **7 Wraps lost · 8 kept**. Do not add an extra stop.
+Since 30 December 2026: loss = balance, and the game over says **Lost 15 Wraps** (nothing at 0). Before: integer loss = balance / 2, so 15 retained 8, and the summary said **7 Wraps lost · 8 kept**. Do not add an extra stop.
 
 - Inspect the PlayerDeath FSM in Assets/Scenes/2 Game Scene.unity, Assets/PlayMaker Custom Actions/Inventory/InventoryRemoveAll.cs, Player/ReviveActions.cs, Assets/Scripts/Save/Checkpoints.cs, SaveManager.cs and Combat/DeathWithoutLoss.cs. Remove or bypass only the early Wrap wipe on this death path. Preserve other RemoveAll uses, inventory entries, revives, checkpoints, stats and current death destination. Check whether the FSM consumes storeRemoved and whether editor setup regenerates the action.
 - Resolve the loss exactly once on confirmed ordinary defeat, before the final game-over save. Use PlayerInventory.TakeAway for the lost amount. Never count it as a shop purchase or inflate lifetime collections. Do not charge from a generic death event, StartOver, StopDying, slot change, victory or checkpoint reload. DeathWithoutLoss.End runs before dispatching its game-over event, so preserve the outcome explicitly through that route.

@@ -1,0 +1,15 @@
+Armor by walking over it. Editor, 30 December 2026.
+Time (UTC) | line
+
+10:44:30 | 1 standing 1.2 m away 1.5 s: there, owned False (0/4, armor 0/0)
+10:44:30 | 2 a hand sweeps through it, head 1.2 m away: there, owned False (0/4, armor 0/0)
+10:44:30 | 3 a wall between, head 0.4 m away: there, owned False (0/4, armor 0/0)
+10:44:30 | 4 the wall is gone, same spot: gone, owned True (1/4, armor 10/10) after 0.01 s
+10:44:30 | 5 one 2.4 m up (a high shelf): there, owned False (1/4, armor 10/10)
+10:44:30 |   lies 0.14 m high; 6 fallen on the floor, head 2 m away: there, owned False (1/4, armor 10/10)
+10:44:30 | 7 walked to it at 1.4 m/s: gone, owned True (2/4, armor 30/30) at 0.44 m
+10:44:30 | 8 crossed at 7 m/s, 0.2 m beside it: gone, owned True (3/4, armor 40/40)
+10:44:30 | 9 in the hand (True), 0.7 m in front of the body: there, owned False (3/4, armor 40/40)
+10:44:30 | 10 brought to the body: gone, owned True (4/4, armor 50/50); the hand holds something False
+10:44:30 | 11 one that's owned already, right where the player stands: gone, owned True (4/4, armor 50/50) after 0.62 s
+10:44:30 | stats: toughness 1 health 1 fist 1 move 2

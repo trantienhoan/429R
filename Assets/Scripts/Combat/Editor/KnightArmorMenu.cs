@@ -19,14 +19,17 @@ namespace Game.Combat.EditorTools
     /// - a Knight Armor Chest on the 5 seed piece chests (Treasure_Chest_and_Seed_*).
     /// Prefabs and assets only: nothing in the scene (the Knight Armor Hider makes itself in Play).
     ///
-    /// Tools > 429 Game > Items > Knight Armor: Rarer, Grab And Eat (user 2026-11-26: "spawn too many ... make them
+    /// Tools > 429 Game > Items > Knight Armor: Rarer, With Its Grab (user 2026-11-26: "spawn too many ... make them
     /// really rare", "Armor thing should have green aura like the sword and shield", "make the armor act like candies,
     /// let's player can grab and eat it", the sword and shield back once fixed, "even rarer than the rest of armor";
     /// her flowers out). Re-runnable; sets:
     /// - Knight Armor Settings: Room Chance 0.08, Weapon Room Chance 0.03, Chest Chance 0.1, the legendary sword and
     ///   shield as the weapons, no keepsakes;
-    /// - the 4 pickups: no touch bubble; a box round the model, a candy's grab (velocity tracking, held where grabbed),
-    ///   eaten at the Mouth; the legendary sword's green aura (GrowthParticles) at their size.
+    /// - the 4 pickups: no touch bubble; a box round the model, a candy's grab (velocity tracking, held where grabbed), put
+    ///   on by walking over them (Walk Over, since 2026-12-30: plan/game/429-Armor-Wraps-and-Magic-Candies.md); the legendary
+    ///   sword's green aura (GrowthParticles) at their size.
+    /// Knight Armor: Walk Over It / Eat It (Before): only that switch, on the 4 pickups. The mending crystals and her lost
+    /// things never have it.
     ///
     /// Tools > 429 Game > Items > Set Up Permanent Armor (owner 2026-12-28: "I want them to be permanent items",
     /// docs/429-Permanent-Armor.md). Re-runnable: the permanent numbers, the chances of every source and the bad-luck rules,
@@ -75,7 +78,7 @@ namespace Game.Combat.EditorTools
         }
 
         [MenuItem("Tools/429 Game/Items/Set Up Knight Armor Hunt", true)]
-        [MenuItem("Tools/429 Game/Items/Knight Armor: Rarer, Grab And Eat", true)]
+        [MenuItem("Tools/429 Game/Items/Knight Armor: Rarer, With Its Grab", true)]
         [MenuItem("Tools/429 Game/Items/Set Up Permanent Armor", true)]
         [MenuItem("Tools/429 Game/Items/Armor Numbers: Permanent (10, 20, 10, 10)", true)]
         [MenuItem("Tools/429 Game/Items/Armor Numbers: Old (15, 25, 15, 15)", true)]
@@ -111,8 +114,8 @@ namespace Game.Combat.EditorTools
         private const string AuraSource = Items + "Pie_Knight_Sword_Legendary.prefab";
         private const string AuraName = "GrowthParticles";
 
-        [MenuItem("Tools/429 Game/Items/Knight Armor: Rarer, Grab And Eat")]
-        public static void RarerGrabAndEat()
+        [MenuItem("Tools/429 Game/Items/Knight Armor: Rarer, With Its Grab")]
+        public static void RarerWithGrab()
         {
             var done = new List<string>();
             var settings = AssetDatabase.LoadAssetAtPath<KnightArmorSettings>(SettingsPath);
@@ -153,7 +156,7 @@ namespace Game.Combat.EditorTools
                 var root = PrefabUtility.LoadPrefabContents(path);
                 try
                 {
-                    done.Add(root.name + ": " + MakeEdible(root, piece.size));
+                    done.Add(root.name + ": " + MakeEdible(root, piece.size, true));
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                 }
                 finally
@@ -162,7 +165,44 @@ namespace Game.Combat.EditorTools
                 }
             }
             AssetDatabase.SaveAssets();
-            Debug.Log($"{Tag} Rarer, grab and eat: {string.Join("; ", done)}. Prefabs and assets only: no scene change.");
+            Debug.Log($"{Tag} Rarer, with its grab: {string.Join("; ", done)}. Prefabs and assets only: no scene change.");
+        }
+
+        // ---------------------------------------------------------------------------------- walk over it (2026-12-30)
+        private const string WalkMenu = "Tools/429 Game/Items/Knight Armor: Walk Over It", EatMenu = "Tools/429 Game/Items/Knight Armor: Eat It (Before)";
+
+        [MenuItem(WalkMenu)] public static void WalkOverIt() => SetWalkOver(true);
+        [MenuItem(EatMenu)] public static void EatIt() => SetWalkOver(false);
+        [MenuItem(WalkMenu, true)] private static bool WalkCan() { Menu.SetChecked(WalkMenu, IsWalkOver() == true); return CanRun(); }
+        [MenuItem(EatMenu, true)] private static bool EatCan() { Menu.SetChecked(EatMenu, IsWalkOver() == false); return CanRun(); }
+
+        /// <summary>All 4 pieces are put on by walking over them (true), none is (false), or some are (null).</summary>
+        public static bool? IsWalkOver()
+        {
+            int on = 0, all = 0;
+            foreach (var piece in Pieces)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Knight_Armor_{piece.id}.prefab");
+                if (prefab == null || !prefab.TryGetComponent(out KnightArmorPickup pickup)) continue;
+                all++;
+                if (new SerializedObject(pickup).FindProperty("walkOver").boolValue) on++;
+            }
+            return on == all ? true : on == 0 ? false : null;
+        }
+
+        private static void SetWalkOver(bool on)
+        {
+            var done = new List<string>();
+            foreach (var piece in Pieces)
+            {
+                string path = $"{PickupFolder}/Knight_Armor_{piece.id}.prefab";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null || !prefab.TryGetComponent(out KnightArmorPickup pickup)) { done.Add("no " + path); continue; }
+                var so = new SerializedObject(pickup);
+                so.FindProperty("walkOver").boolValue = on;
+                if (so.ApplyModifiedPropertiesWithoutUndo()) { PrefabUtility.SavePrefabAsset(prefab); done.Add(piece.id); }
+            }
+            Debug.Log($"{Tag} Armor pieces are {(on ? "put on by walking over them" : "eaten at the mouth, as before")}. Changed: {(done.Count > 0 ? string.Join(", ", done) : "nothing")}.");
         }
 
         // ---------------------------------------------------------------------------------- permanent armor (2026-12-28)
@@ -283,7 +323,7 @@ namespace Game.Combat.EditorTools
                 var so = new SerializedObject(root.AddComponent<KnightArmorPickup>());
                 so.FindProperty("pieceId").stringValue = KnightArmorSettings.MendPrefix + id;
                 so.ApplyModifiedPropertiesWithoutUndo();
-                MakeEdible(root, size);
+                MakeEdible(root, size, false);
                 return PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { Object.DestroyImmediate(root); }
@@ -349,9 +389,9 @@ namespace Game.Combat.EditorTools
             for (int i = 0; i < values.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
         }
 
-        // Like a candy: grabbed with a hand (held where it was grabbed, comes to the hand from afar), eaten at the mouth.
-        // Floats (kinematic) until it is first grabbed; the pickup lets it fall after. And the green aura. Re-runnable.
-        private static string MakeEdible(GameObject root, float size)
+        // Like a candy: grabbed with a hand (held where it was grabbed, comes to the hand from afar). An armor piece is put on by
+        // walking over it, anything else is eaten at the mouth. Floats (kinematic) until it is first grabbed; the pickup lets it fall after. And the green aura. Re-runnable.
+        private static string MakeEdible(GameObject root, float size, bool piece)
         {
             var notes = new List<string>();
             // The old touch bubble goes: a bubble this big would be eaten a hand's width from the mouth.
@@ -405,8 +445,9 @@ namespace Game.Combat.EditorTools
             {
                 var p = new SerializedObject(pickup);
                 p.FindProperty("touchTag").stringValue = MouthTag;
+                p.FindProperty("walkOver").boolValue = piece;
                 p.ApplyModifiedPropertiesWithoutUndo();
-                notes.Add("eaten at the mouth");
+                notes.Add(piece ? "put on by walking over it" : "eaten at the mouth");
             }
 
             // The green aura of the legendary sword, made over each run of the menu.
@@ -523,8 +564,8 @@ namespace Game.Combat.EditorTools
             var so = new SerializedObject(pickup);
             so.FindProperty("pieceId").stringValue = id;
             so.ApplyModifiedPropertiesWithoutUndo();
-            // Grabbed and eaten like a candy, in the green aura (2026-11-26).
-            MakeEdible(root, size);
+            // Grabbed like a candy, put on by walking over it, in the green aura.
+            MakeEdible(root, size, true);
 
             var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);

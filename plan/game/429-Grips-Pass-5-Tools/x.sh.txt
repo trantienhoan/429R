@@ -1,0 +1,1 @@
+timeout ${2:-45} /c/Users/Admin/AppData/Local/Programs/Python/Python314/python.exe -I C:/Users/Admin/AppData/Local/Temp/claude/s/671178944448/scratchpad/mcpx.py "$1" 2>&1 | tail -60

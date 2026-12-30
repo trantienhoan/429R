@@ -41,6 +41,7 @@ namespace Game.Adventure
 
         /// <summary>For tests: what happened so far.</summary>
         public int Melted { get; private set; }
+        public int MeltedByCandle { get; private set; }
         public int Caught { get; private set; }
         public int Waterings { get; private set; }
         public int Splashed { get; private set; }
@@ -200,8 +201,16 @@ namespace Game.Adventure
                 {
                     if (Near(t.last, next, b.heat) > set.heat || !Room || !Useful) continue;
                     thrown.RemoveAt(i);
-                    Melt(t.grab.gameObject, b);
+                    Melt(t.grab.gameObject, b.heat, b.at.position);
+                    t.grab = null;
                     break;
+                }
+                // A lit candle nobody holds does it too (Cup And Candles > Candles Melt Snowballs; off unless switched on).
+                if (t.grab != null && Game.Rooms.CupAndCandles.CandlesMelt && Room && Useful && Game.Weapons.Lighter.LitOnTheWay(t.last, next, Game.Rooms.CupAndCandles.I.meltNear) is { } candle)
+                {
+                    thrown.RemoveAt(i);
+                    Melt(t.grab.gameObject, candle.FlamePoint, candle.transform.position);
+                    MeltedByCandle++;
                 }
                 t.last = now;
             }
@@ -216,15 +225,15 @@ namespace Game.Adventure
 
         private bool Room { get { drops.RemoveAll(d => d == null || d.Now == WaterDrop.Step.Gone); return drops.Count < set.most; } }
 
-        private void Melt(GameObject ball, Bowl bowl)
+        private void Melt(GameObject ball, Vector3 heat, Vector3 waitsBy)
         {
             var at = ball.transform.position;
             Melted++;
             warmth = 1f;
             ball.SetActive(false);
             Destroy(ball);
-            Steam(bowl.heat);
-            drops.Add(WaterDrop.Make(this, Vector3.Lerp(at, bowl.heat, 0.5f), WaitsAt(bowl.at.position)));
+            Steam(heat);
+            drops.Add(WaterDrop.Make(this, Vector3.Lerp(at, heat, 0.5f), WaitsAt(waitsBy)));
         }
 
         private void Steam(Vector3 at)

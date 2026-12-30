@@ -123,6 +123,7 @@ namespace Game.Adventure
             if (set.powers.on && set.powers.list.Length > 0)
             {
                 RunPowers.Begin(gameObject);
+                CandyFinds.Begin(gameObject);
                 Candy(1, "Pumpkin_5", "Green Path Arrive - Storage");
                 Candy(2, "3 - LivingRoom", "Demo?", set.offers.on ? "Bonus Left BR" : "CP LivingRoom");
                 Candy(3, "Pumpkin_7", "Bonus Round LR");
@@ -221,6 +222,7 @@ namespace Game.Adventure
 
         private static void Won(string room, bool fought)
         {
+            if (fought) CandyFinds.RoomDone(room);
             if (RoomSets.Instance != null) RoomSets.Instance.RoomWon(room, fought);
         }
 

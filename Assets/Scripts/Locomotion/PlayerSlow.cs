@@ -12,8 +12,9 @@ namespace Game.Locomotion
     /// eases back to normal over the last half second. With several slows at once the strongest counts, until the
     /// latest one ends. Getting hurt slows too (Hurt, from the Hurt Slow on the XR Origin): the slowest of the two
     /// counts. Turning and teleporting aren't slowed, but a slow that says so (being webbed, Player Web) stops
-    /// teleporting until it ends: the teleport ray still shows, it just can't land anywhere. Added to the XR Origin by
-    /// Apply or Hurt when first needed.
+    /// teleporting until it ends: the teleport ray still shows, it just can't land anywhere. Frost (the giant snowman's
+    /// ice) is a third slow with a time of its own: it neither makes a web last longer nor stops teleporting, and the
+    /// slowest of the three counts. Added to the XR Origin by Apply, Hurt or Frost when first needed.
     /// </summary>
     [DisallowMultipleComponent]
     public class PlayerSlow : MonoBehaviour
@@ -32,6 +33,9 @@ namespace Game.Locomotion
         private float hurtUntil;
         private float hurtHold;
 
+        // Frost: its share, when it's over and how long its end takes, and no new one before Frost Guard is over.
+        private float frostShare = 1f, frostUntil, frostEase, frostGuardUntil;
+
         // No teleporting until then (being webbed): the teleport layers taken off each teleport ray, to give back.
         private float noTeleportUntil;
         private readonly Dictionary<XRRayInteractor, int> takenTeleport = new();
@@ -39,7 +43,7 @@ namespace Game.Locomotion
         private const int TeleportLayerBit = 1 << 31;
 
         /// <summary>True while the player is slowed.</summary>
-        public bool IsSlowed => speedShare < 1f || hurting;
+        public bool IsSlowed => speedShare < 1f || hurting || frostShare < 1f;
 
         /// <summary>True while the player can't teleport (being webbed, Player Web).</summary>
         public bool TeleportBlocked => takenTeleport.Count > 0;
@@ -67,7 +71,7 @@ namespace Game.Locomotion
         }
 
         /// <summary>The share of their walking speed the player has right now (1 = not slowed).</summary>
-        public float CurrentShare => IsSlowed ? Mathf.Min(WebShare(), HurtShare()) : 1f;
+        public float CurrentShare => IsSlowed ? Mathf.Min(WebShare(), Mathf.Min(HurtShare(), FrostShare())) : 1f;
 
         /// <summary>The provider's walking speed without the slow.</summary>
         public float NormalSpeed(ContinuousMoveProvider provider)
@@ -130,6 +134,63 @@ namespace Game.Locomotion
             slow.until = 0f;
             slow.noTeleportUntil = 0f;
             slow.enabled = true;
+        }
+
+        /// <summary>
+        /// Frost: slows the player to <paramref name="share"/> of their walking speed for <paramref name="seconds"/> seconds,
+        /// the last <paramref name="ease"/> of them easing back. Nothing else gets longer by it, teleporting stays. While one
+        /// is on, or for <paramref name="guard"/> seconds after it, another does nothing (false).
+        /// </summary>
+        public static bool Frost(float share, float seconds, float ease, float guard)
+        {
+            var slow = share < 1f ? Find(seconds) : null;
+            if (slow == null || Time.time < slow.frostGuardUntil) return false;
+            slow.TakeNormalSpeeds();
+            slow.frostShare = Mathf.Clamp01(share);
+            slow.frostUntil = Time.time + seconds;
+            slow.frostEase = Mathf.Clamp(ease, 0f, seconds);
+            slow.frostGuardUntil = slow.frostUntil + Mathf.Max(0f, guard);
+            slow.enabled = true;
+            slow.SetSpeeds(slow.CurrentShare);
+            return true;
+        }
+
+        /// <summary>Ends the frost (its fight is over, or the player went down); a web or a hurt slow stays as it is.</summary>
+        public static void EndFrost()
+        {
+            if (player == null) return;
+            player.frostGuardUntil = 0f;
+            // Update puts the speed back.
+            if (player.frostShare < 1f) player.frostUntil = 0f;
+        }
+
+        /// <summary>Seconds of frost left (0: none).</summary>
+        public static float FrostSecondsLeft => player != null && player.frostShare < 1f ? Mathf.Max(0f, player.frostUntil - Time.time) : 0f;
+
+        /// <summary>
+        /// The share of their full speed the player will have had, on the whole, over the next Seconds, as their slows now end
+        /// (1: none), e.g. to see how far they can walk before something reaches them.
+        /// </summary>
+        public static float ShareOver(float seconds)
+        {
+            if (player == null || !player.IsSlowed || seconds <= 0f) return player != null ? player.CurrentShare : 1f;
+            const int parts = 8;
+            float all = 0f;
+            for (int i = 0; i < parts; i++)
+            {
+                float at = Time.time + seconds * (i + 0.5f) / parts;
+                all += Mathf.Min(player.WebShare(at), Mathf.Min(player.HurtShare(at), player.FrostShare(at)));
+            }
+            return all / parts;
+        }
+
+        /// <summary>How fast the player walks without any slow (0: no way to walk).</summary>
+        public static float FullSpeed(ContinuousMoveProvider[] walks)
+        {
+            float most = 0f;
+            foreach (var walk in walks)
+                if (walk != null && walk.isActiveAndEnabled) most = Mathf.Max(most, player != null ? player.NormalSpeed(walk) : walk.moveSpeed);
+            return most;
         }
 
         private static PlayerSlow Find(float seconds)
@@ -200,27 +261,42 @@ namespace Game.Locomotion
         }
 
         // The web-style slow's share right now; eases back over its last half second.
-        private float WebShare()
+        private float WebShare() => WebShare(Time.time);
+
+        private float WebShare(float at)
         {
             if (speedShare >= 1f) return 1f;
-            float left = until - Time.time;
+            float left = until - at;
             if (left <= 0f) return 1f;
             return left < EaseBack ? Mathf.Lerp(1f, speedShare, left / EaseBack) : speedShare;
         }
 
         // The hurt slow's share right now: its slowest for the hold part, then a smooth ease back to 1.
-        private float HurtShare()
+        private float HurtShare() => HurtShare(Time.time);
+
+        private float HurtShare(float at)
         {
-            if (!hurting || Time.time >= hurtUntil) return 1f;
-            float u = Mathf.InverseLerp(hurtFrom, hurtUntil, Time.time);
+            if (!hurting || at >= hurtUntil) return 1f;
+            float u = Mathf.InverseLerp(hurtFrom, hurtUntil, at);
             if (u <= hurtHold) return hurtPeak;
             float s = Mathf.Clamp01((u - hurtHold) / Mathf.Max(0.0001f, 1f - hurtHold));
             return Mathf.Lerp(hurtPeak, 1f, s * s * (3f - 2f * s));
         }
 
+        private float FrostShare() => FrostShare(Time.time);
+
+        private float FrostShare(float at)
+        {
+            if (frostShare >= 1f) return 1f;
+            float left = frostUntil - at;
+            if (left <= 0f) return 1f;
+            return left < frostEase ? Mathf.Lerp(1f, frostShare, left / frostEase) : frostShare;
+        }
+
         private void Update()
         {
             bool wasSlowed = IsSlowed;
+            if (frostShare < 1f && Time.time >= frostUntil) frostShare = 1f;
             if (speedShare < 1f && until - Time.time <= 0f) speedShare = 1f;
             if (hurting && Time.time >= hurtUntil) hurting = false;
             if (TeleportBlocked && Time.time >= noTeleportUntil) GiveTeleportBack();
@@ -231,7 +307,7 @@ namespace Game.Locomotion
                 if (!TeleportBlocked) enabled = false;
                 return;
             }
-            SetSpeeds(Mathf.Min(WebShare(), HurtShare()));
+            SetSpeeds(CurrentShare);
         }
 
         private void OnDisable()
@@ -240,6 +316,7 @@ namespace Game.Locomotion
             GiveTeleportBack();
             if (!IsSlowed) return;
             speedShare = 1f;
+            frostShare = 1f;
             hurting = false;
             SetSpeeds(1f);
         }

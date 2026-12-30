@@ -1,0 +1,3 @@
+# runw.sh <script> <max polls>: starts it and waits until it says DONE
+S=C:/Users/Admin/AppData/Local/Temp/claude/s/671178944448/scratchpad
+bash $S/x.sh $S/$1 10 >/dev/null; sleep ${3:-3}; for i in $(seq 1 $2); do sleep 3; r=$(bash $S/x.sh $S/hlog.cs 8); case "$r" in *DONE*) echo "$r"; exit 0;; esac; done; echo "NOT DONE: $r"

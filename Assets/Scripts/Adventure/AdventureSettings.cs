@@ -38,6 +38,7 @@ namespace Game.Adventure
         public Rooms rooms = new();
         public Rewards rewards = new();
         public Powers powers = new();
+        public Finds finds = new();
         public SpiderBarrels spiderBarrels = new();
 
         [Header("The look of the choice boards")]
@@ -682,6 +683,11 @@ namespace Game.Adventure
             [Tooltip("What stands on its card and over the hands (only looks).")]
             public GameObject model;
             public Color colour = new(0.16f, 0.2f, 0.32f, 1f);
+            [Tooltip("With Ranks on: how often one run can take it. 1: once, as before.")]
+            [Range(1, 3)] public int mostRank = 3;
+            [Tooltip("The card's line for taking it a second and a third time: what that gives, and what it is now.")]
+            public string line2;
+            public string line3;
         }
 
         [Serializable]
@@ -697,11 +703,11 @@ namespace Game.Adventure
             public AudioClip takenSound;
 
             [Header("Chain: a hit jumps to one bug near it")]
-            [Min(0.5f)] public float chainReach = 3f;
-            [Tooltip("Health the second bug loses.")]
-            [Min(1f)] public float chainDamage = 1f;
+            [Min(0.5f)] public float chainReach = 3.5f;
+            [Tooltip("Of what the hit took off the first bug, in percent, rounded up (GPT's brief of 2026-12-30). 0: always 1, as before.")]
+            [Range(0, 100)] public int chainPercent = 33;
             [Tooltip("Seconds between two jumps.")]
-            [Min(0.1f)] public float chainRest = 0.7f;
+            [Min(0.1f)] public float chainRest = 0.5f;
             public Material chainLine;
             public GameObject chainSpark;
             public AudioClip chainSound;
@@ -709,34 +715,115 @@ namespace Game.Adventure
             [Header("Freeze: quick hits on one bug (never a boss)")]
             [Min(2)] public int freezeHits = 3;
             [Min(0.2f)] public float freezeWithin = 1.6f;
-            [Min(0.1f)] public float freezeSeconds = 1.4f;
+            [Min(0.1f)] public float freezeSeconds = 1.8f;
             [Min(0f)] public float freezeRest = 5f;
             public GameObject freezePuff;
             public AudioClip freezeSound;
 
             [Header("Push: ordinary bugs fly further")]
-            [Min(1f)] public float pushTimes = 1.8f;
+            [Min(1f)] public float pushTimes = 2.2f;
             [Tooltip("Never further than this (metres).")]
-            [Min(0.5f)] public float pushMost = 3f;
+            [Min(0.5f)] public float pushMost = 4f;
 
             [Header("Bubble: one hit does nothing, then it grows back")]
-            [Min(3f)] public float bubbleRest = 25f;
+            [Min(3f)] public float bubbleRest = 20f;
             public GameObject bubblePop;
             public AudioClip bubbleSound;
 
             [Header("Magnet: loose candies fly to the mouth")]
-            [Min(0.5f)] public float magnetReach = 2.2f;
-            [Min(0.5f)] public float magnetSpeed = 3f;
+            [Min(0.5f)] public float magnetReach = 3.5f;
+            [Min(0.5f)] public float magnetSpeed = 5f;
             [Min(1)] public int magnetMost = 6;
 
             [Header("Heal: candies heal more")]
-            [Min(1f)] public float healTimes = 1.5f;
+            [Min(1f)] public float healTimes = 1.75f;
+
+            [Header("Ranks: the same candy a second and a third time (a trial, off)")]
+            [Tooltip("On: a candy the run has already can come again, stronger. Off: each once, as before; ranks a run has already sleep.")]
+            public bool ranks;
+            [Tooltip("Chain, rank 2 and 3: percent of the hit...")]
+            [Range(0, 100)] public int chainPercent2 = 45;
+            [Range(0, 100)] public int chainPercent3 = 60;
+            [Tooltip("... and how many different bugs.")]
+            [Range(1, 3)] public int chainBugs2 = 2;
+            [Range(1, 3)] public int chainBugs3 = 3;
+            [Tooltip("Freeze, rank 2: this many quick hits are enough.")]
+            [Min(1)] public int freezeHits2 = 2;
+            [Tooltip("Freeze, rank 3: the next hit on a frozen bug breaks the ice and does this much more, in percent. Once a freeze.")]
+            [Range(0, 200)] public int icePercent = 50;
+            [Tooltip("Push, rank 2: the first bug a shoved one runs into takes this much of the hit, in percent. Once a shove.")]
+            [Range(0, 100)] public int bumpPercent = 33;
+            [Tooltip("Push, rank 3: so does every other bug this near (metres).")]
+            [Min(0f)] public float bumpReach = 1.2f;
+            [Tooltip("Bubble, rank 2: seconds until it's back.")]
+            [Min(3f)] public float bubbleRest2 = 15f;
+            [Tooltip("Bubble, rank 3: when it pops, small bugs this near fly back (metres), this far.")]
+            [Min(0f)] public float popReach = 2.5f;
+            [Min(0f)] public float popFar = 1.5f;
+            [Tooltip("Magnet, rank 2: its reach (metres).")]
+            [Min(0.5f)] public float magnetReach2 = 5f;
+            [Tooltip("Magnet, rank 3: every so many seconds it pulls from this far, what no wall stands before. Never more than Magnet Most.")]
+            [Min(3f)] public float pulseEvery = 20f;
+            [Min(0.5f)] public float pulseReach = 10f;
+            [Tooltip("Heal, rank 2: candies heal this many times as much.")]
+            [Min(1f)] public float healTimes2 = 2f;
+            [Tooltip("Heal, rank 3: healing that finds no room is a small shield, up to this share of max health, for so many seconds after the last candy.")]
+            [Range(0f, 0.5f)] public float sweetShare = 0.1f;
+            [Min(1f)] public float sweetSeconds = 30f;
 
             public Power Find(string id)
             {
                 foreach (var p in list) if (p != null && p.id == id) return p;
                 return null;
             }
+        }
+
+        /// <summary>Magic candies from more places than the three boards (Candy Finds; GPT's brief of 2026-12-30): a trial.</summary>
+        [Serializable]
+        public class Finds
+        {
+            [Tooltip("The switch. Off: only the three boards after rooms 1 to 3, as before.")]
+            public bool on;
+            [Header("What may give one (each by itself)")]
+            public bool bugs = true;
+            public bool fatOnes = true;
+            public bool barrels = true;
+            public bool thief = true;
+            public bool miniBoss = true;
+            public bool secretRoom = true;
+            public bool tree = true;
+            [Header("How often")]
+            [Range(0f, 1f)] public float bugChance = 0.02f;
+            [Range(0f, 1f)] public float fatChance = 0.15f;
+            [Range(0f, 1f)] public float barrelChance = 0.05f;
+            [Range(0f, 1f)] public float secretChance = 0.5f;
+            [Tooltip("Never more in a run than this, the three boards and ranks counted in.")]
+            [Min(3)] public int mostARun = 10;
+            [Tooltip("Bugs, fat ones and barrels together: one a room, and this many a run.")]
+            [Min(0)] public int dropsARun = 2;
+            [Tooltip("After this many fights without a new one the next bug beaten gives one for sure. 0: never.")]
+            [Min(0)] public int dryRooms = 2;
+            [Header("How it's given")]
+            [Tooltip("How high a found one floats (metres).")]
+            [Range(0.1f, 1.5f)] public float height = 0.55f;
+            [Tooltip("An earned board comes once no bug has been about for this long (seconds).")]
+            [Min(0.5f)] public float quietSeconds = 1.5f;
+            [Header("The Candy Thief")]
+            [Min(1f)] public float thiefHealth = 1.5f;
+            [Min(3f)] public float thiefSeconds = 10f;
+            [Tooltip("The candy on its back (metres).")]
+            [Range(0.1f, 0.5f)] public float thiefCandy = 0.24f;
+
+            public bool Has(FindFrom from) => from switch
+            {
+                FindFrom.Bug => bugs, FindFrom.Fat => fatOnes, FindFrom.Barrel => barrels, FindFrom.Thief => thief,
+                FindFrom.MiniBoss => miniBoss, FindFrom.Secret => secretRoom, _ => tree,
+            };
+
+            public float ChanceOf(FindFrom from) => from switch
+            {
+                FindFrom.Bug => bugChance, FindFrom.Fat => fatChance, FindFrom.Barrel => barrelChance, FindFrom.Secret => secretChance, _ => 1f,
+            };
         }
 
         [Serializable]

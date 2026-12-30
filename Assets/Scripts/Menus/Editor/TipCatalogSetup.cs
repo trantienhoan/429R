@@ -91,7 +91,8 @@ namespace Game.EditorTools
             Card("still-buzzing", "Still buzzing", "A fallen bee can still walk and sting.", "A fallen bee can still walk and sting.", TipWhen.FallenBee, Kind.New, Until.ShownOnce, Warn),
             Card("snowball-return", "Snowball return", "Grab a snowball and throw it at the giant.", "Grab a snowball and throw it at the giant.", TipWhen.BossNear, Kind.New, Until.Learned, theme: Theme.Christmas),
             Card("your-prize", "Your prize", "Eat the candies floating beside the chest.", "Eat the candies floating beside the chest.", TipWhen.RewardCandies, Kind.New, Until.Learned, Candy),
-            Card("spend-wraps", "Spend Wraps", "Spend Wraps on weapons in the Candy Shop.", "Spend Wraps on weapons in the Candy Shop.", TipWhen.ShopReady, Kind.Basic, Until.Learned, Candy, onBoard: false),
+            Card("spend-wraps", "Spend Wraps", "Spend your Wraps before you fall.", "Spend your Wraps before you fall.", TipWhen.ShopReady, Kind.Basic, Until.Learned, Candy, onBoard: false),
+            Card("walk-armor", "Found armor?", "Walk over armor to equip it forever.", "Walk over armor to equip it forever.", TipWhen.Always, Kind.Basic, Until.ShownOnce, Crest),
             Card("fist-note", "Fists", "Grip and Trigger make a fist with an empty hand.", "Grip and Trigger make a fist with an empty hand.", TipWhen.Always, Kind.Flavor, Until.NeverStops, Crest, onBoard: false),
         };
 
@@ -113,7 +114,7 @@ namespace Game.EditorTools
             (new[] { "Hold Y on your left controller to see your inventory." }, "Hold Y to see what you kept."),
             (new[] { "Hold B on your right controller to open the Candy Shop." }, "Hold B to spend Wraps in the Candy Shop."),
             (new[] { "Every candy you eat heals you and candy's wrap is kept in your inventory.", "Every candy you eat heals you and is kept in your inventory." }, "Eat candy to heal and earn Wraps."),
-            (new[] { "Trade your candy wrap for weapons in the Candy Shop.", "Trade your candy for weapons in the Candy Shop." }, "Spend Wraps on weapons in the Candy Shop."),
+            (new[] { "Trade your candy wrap for weapons in the Candy Shop.", "Trade your candy for weapons in the Candy Shop.", "Spend Wraps on weapons in the Candy Shop." }, "Spend your Wraps before you fall."),
             (new[] { "Press the menu button any time to pause." }, "Lower both fists after your shield breaks. Raise them to guard again."),
         };
 

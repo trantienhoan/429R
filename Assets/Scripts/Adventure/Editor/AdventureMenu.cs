@@ -445,12 +445,130 @@ namespace Game.EditorTools
             Fill(ref w.freezeSound, Sfx + "Clear,_resonant_bell_2.wav", report);
             Fill(ref w.bubblePop, "Assets/Prefabs/Effects/Smoke/Smoke_Flash_Circle_Puff.prefab", report);
             Fill(ref w.bubbleSound, Sfx + "bubble_pop_1.wav", report);
-            Power_(w, report, RunPowers.Chain, "CHAIN ZAP", "Spark hits one nearby bug.", new Color(0.4f, 0.29f, 0.03f));
+            Power_(w, report, RunPowers.Chain, "CHAIN ZAP", "A bug nearby takes 33% of each hit.", new Color(0.4f, 0.29f, 0.03f));
             Power_(w, report, RunPowers.Freeze, "DEEP FREEZE", "Hit a bug 3 times quickly to freeze it.", new Color(0.07f, 0.32f, 0.58f));
             Power_(w, report, RunPowers.Push, "BIG SHOVE", "Knock small bugs farther away.", new Color(0.56f, 0.2f, 0.05f));
-            Power_(w, report, RunPowers.Bubble, "BUBBLE", "Blocks a hit. Recharges in 25s.", new Color(0.03f, 0.38f, 0.34f));
+            Power_(w, report, RunPowers.Bubble, "BUBBLE", "Blocks a hit. Recharges in 20s.", new Color(0.03f, 0.38f, 0.34f));
             Power_(w, report, RunPowers.Magnet, "CANDY MAGNET", "Pull nearby sweets to you.", new Color(0.38f, 0.14f, 0.52f));
-            Power_(w, report, RunPowers.Heal, "SWEET HEART", "Candy heals 50% more.", new Color(0.58f, 0.1f, 0.28f));
+            Power_(w, report, RunPowers.Heal, "SWEET HEART", "Candy heals 75% more.", new Color(0.58f, 0.1f, 0.28f));
+        }
+
+        // ------------------------------------------------------------------------------------------------ the magic candies' numbers
+
+        private const string Candies = Root + "Magic Candy Numbers/";
+
+        // GPT's brief of 30 December 2026 (plan/game/429-Armor-Wraps-and-Magic-Candies.md, 3), and what they were till then.
+        [MenuItem(Candies + "New (30 December)", false, 60)] private static void CandyNew() => Debug.Log(CandyNumbers(true));
+        [MenuItem(Candies + "Before", false, 61)] private static void CandyOld() => Debug.Log(CandyNumbers(false));
+        [MenuItem(Candies + "New (30 December)", true)] private static bool CandyNewCan() { Menu.SetChecked(Candies + "New (30 December)", CandiesAreNew()); return !EditorApplication.isPlayingOrWillChangePlaymode; }
+        [MenuItem(Candies + "Before", true)] private static bool CandyOldCan() { Menu.SetChecked(Candies + "Before", !CandiesAreNew()); return !EditorApplication.isPlayingOrWillChangePlaymode; }
+
+        public static bool CandiesAreNew() => AdventureSettings.I.powers.chainPercent > 0;
+
+        /// <summary>The six magic candies' numbers, and the lines that say them (a line changed by hand stays).</summary>
+        public static string CandyNumbers(bool now)
+        {
+            var set = AdventureSettings.I;
+            var w = set.powers;
+            (w.chainPercent, w.chainReach, w.chainRest) = now ? (33, 3.5f, 0.5f) : (0, 3f, 0.7f);
+            w.freezeSeconds = now ? 1.8f : 1.4f;
+            (w.pushTimes, w.pushMost) = now ? (2.2f, 4f) : (1.8f, 3f);
+            w.bubbleRest = now ? 20f : 25f;
+            (w.magnetReach, w.magnetSpeed) = now ? (3.5f, 5f) : (2.2f, 3f);
+            w.healTimes = now ? 1.75f : 1.5f;
+            var kept = new StringBuilder();
+            void Line(string id, string old, string fresh)
+            {
+                var p = w.Find(id);
+                if (p == null) return;
+                if (p.line == old || p.line == fresh) p.line = now ? fresh : old;
+                else kept.Append($" {p.title} keeps its own line: \"{p.line}\".");
+            }
+            Line(RunPowers.Chain, "Spark hits one nearby bug.", "A bug nearby takes 33% of each hit.");
+            Line(RunPowers.Bubble, "Blocks a hit. Recharges in 25s.", "Blocks a hit. Recharges in 20s.");
+            Line(RunPowers.Heal, "Candy heals 50% more.", "Candy heals 75% more.");
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssetIfDirty(set);
+            return $"[Adventure] Magic candies: {(now ? "the numbers of 30 December" : "as they were before 30 December")}.{kept}";
+        }
+
+        // ------------------------------------------------------------------------------------------------ ranks and finds (trials, off)
+
+        private const string Ranks = Root + "Magic Candy Ranks (Trial)/", Finds = Root + "Magic Candy Finds (Trial)/";
+
+        private static bool NotPlaying => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        [MenuItem(Ranks + "Off (Each Candy Once)", false, 62)] private static void RanksOff() => Debug.Log(CandyRanks(1));
+        [MenuItem(Ranks + "Up To Rank 2", false, 63)] private static void RanksTwo() => Debug.Log(CandyRanks(2));
+        [MenuItem(Ranks + "Up To Rank 3", false, 64)] private static void RanksThree() => Debug.Log(CandyRanks(3));
+        [MenuItem(Ranks + "Off (Each Candy Once)", true)] private static bool RanksOffCan() { Menu.SetChecked(Ranks + "Off (Each Candy Once)", RanksNow() == 1); return NotPlaying; }
+        [MenuItem(Ranks + "Up To Rank 2", true)] private static bool RanksTwoCan() { Menu.SetChecked(Ranks + "Up To Rank 2", RanksNow() == 2); return NotPlaying; }
+        [MenuItem(Ranks + "Up To Rank 3", true)] private static bool RanksThreeCan() { Menu.SetChecked(Ranks + "Up To Rank 3", RanksNow() == 3); return NotPlaying; }
+
+        // (0: not the same for all six, set by hand.)
+        private static int RanksNow()
+        {
+            var w = AdventureSettings.I.powers;
+            if (!w.ranks) return 1;
+            int most = w.list.Length > 0 ? w.list[0].mostRank : 1;
+            return System.Array.TrueForAll(w.list, p => p.mostRank == most) ? most : 0;
+        }
+
+        /// <summary>How often one run can take the same magic candy: 1 (as before), 2 or 3. The cards' lines are filled in where there are none.</summary>
+        public static string CandyRanks(int most)
+        {
+            var set = AdventureSettings.I;
+            set.powers.ranks = most > 1;
+            void Lines(string id, string two, string three)
+            {
+                var p = set.powers.Find(id);
+                if (p == null) return;
+                if (most > 1) p.mostRank = most;
+                if (string.IsNullOrEmpty(p.line2)) p.line2 = two;
+                if (string.IsNullOrEmpty(p.line3)) p.line3 = three;
+            }
+            Lines(RunPowers.Chain, "45% to 2 bugs. Now 33% to 1.", "60% to 3 bugs. Now 45% to 2.");
+            Lines(RunPowers.Freeze, "2 quick hits freeze a bug. Now 3.", "Your next hit breaks the ice: 50% more.");
+            Lines(RunPowers.Push, "A shoved bug hurts the one it hits.", "It hurts all the bugs around, too.");
+            Lines(RunPowers.Bubble, "Recharges in 15s. Now 20s.", "It pops: small bugs fly back.");
+            Lines(RunPowers.Magnet, "Pulls from 5m. Now 3.5m.", "Now and then it pulls from the whole room.");
+            Lines(RunPowers.Heal, "Candy heals double. Now 75% more.", "Too much healing makes a small shield.");
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssetIfDirty(set);
+            return most > 1 ? $"[Adventure] Magic candies can be taken again, up to rank {most}." : "[Adventure] Each magic candy once a run, as before.";
+        }
+
+        [MenuItem(Finds + "On", false, 66)] private static void FindsOn() => Debug.Log(CandyFindsOn(true));
+        [MenuItem(Finds + "Off (Only The Three Boards)", false, 67)] private static void FindsOff() => Debug.Log(CandyFindsOn(false));
+        [MenuItem(Finds + "On", true)] private static bool FindsOnCan() { Menu.SetChecked(Finds + "On", AdventureSettings.I.finds.on); return NotPlaying; }
+        [MenuItem(Finds + "Off (Only The Three Boards)", true)] private static bool FindsOffCan() { Menu.SetChecked(Finds + "Off (Only The Three Boards)", !AdventureSettings.I.finds.on); return NotPlaying; }
+
+        /// <summary>Magic candies from bugs, the thief, the first mini boss, the secret room and the tree, or only the three boards.</summary>
+        public static string CandyFindsOn(bool on)
+        {
+            var set = AdventureSettings.I;
+            set.finds.on = on;
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssetIfDirty(set);
+            return on ? "[Adventure] Magic candies from more places. (With each candy once a run there are only six to have: Magic Candy Ranks.)"
+                : "[Adventure] Magic candies only from the three boards, as before.";
+        }
+
+        [MenuItem(Finds + "Simulate 200 Runs A Defence Level", false, 78)] private static void FindsSimulate() => Debug.Log(SimulateFinds(200, null));
+
+        /// <summary>The live rules and rooms, played out without the game, as if both trials were on.</summary>
+        public static string SimulateFinds(int runs, StringBuilder rows)
+        {
+            var set = AdventureSettings.I;
+            var (ranks, on) = (set.powers.ranks, set.finds.on);
+            var report = new StringBuilder("[Adventure] Magic candy finds, simulated:\n");
+            try
+            {
+                set.powers.ranks = set.finds.on = true;
+                for (int level = 0; level <= 3; level++) report.Append(CandyFinds.Simulate(set.finds, runs, level, CandyFinds.Player.Good, rows));
+            }
+            finally { (set.powers.ranks, set.finds.on) = (ranks, on); }
+            return report.ToString();
         }
 
         // One variant: added when its id isn't there yet; one that is keeps its words and numbers.

@@ -200,14 +200,17 @@ namespace Game.Weapons
 
         private void OnEnable()
         {
+            grab.selectEntered.AddListener(OnBowTaken);
             grab.selectExited.AddListener(OnBowLetGo);
             if (stringGrab == null) return;
+            stringGrab.enabled = grab.isSelected;
             stringGrab.selectEntered.AddListener(OnStringTaken);
             stringGrab.selectExited.AddListener(OnStringLetGo);
         }
 
         private void OnDisable()
         {
+            grab.selectEntered.RemoveListener(OnBowTaken);
             grab.selectExited.RemoveListener(OnBowLetGo);
             if (stringGrab != null)
             {
@@ -303,14 +306,22 @@ namespace Game.Weapons
             Tint(0f);
         }
 
+        // Nobody holds the bow: its string can't be taken either, so a hand near the string finds the bow (12-30: 15-22 cm
+        // behind the bow a squeeze took nothing).
+        private void OnBowTaken(SelectEnterEventArgs args)
+        {
+            if (stringGrab != null) stringGrab.enabled = true;
+        }
+
         // The bow was let go: the string can't stay drawn.
         private void OnBowLetGo(SelectExitEventArgs args)
         {
-            if (grab.isSelected || stringGrab == null || !stringGrab.isSelected) return;
+            if (grab.isSelected || stringGrab == null) return;
             var manager = stringGrab.interactionManager;
-            if (manager == null) return;
-            for (int i = stringGrab.interactorsSelecting.Count - 1; i >= 0; i--)
-                manager.SelectCancel(stringGrab.interactorsSelecting[i], stringGrab);
+            if (stringGrab.isSelected && manager != null)
+                for (int i = stringGrab.interactorsSelecting.Count - 1; i >= 0; i--)
+                    manager.SelectCancel(stringGrab.interactorsSelecting[i], stringGrab);
+            stringGrab.enabled = false;
         }
 
         private void Shoot(float drawn, float charged)

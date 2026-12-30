@@ -1,28 +1,38 @@
-# Next time: where we stopped (2026-12-28, K: PC: THE LAST TOWER written but OFF and half tested; two trials at gates 2 and 3 OFF; nothing of today in a headset yet)
+# Next time: where we stopped (2026-12-30, K: PC: everything up to your playtest of 29 December is built; next is the headset)
 
-## START HERE (written 2026-12-28, 17:30, K: PC)
+## START HERE (written 2026-12-30, K: PC)
 
-Everything since the commit of 07:24 this morning is only in the project folder on the K: PC, **not committed yet**: the other PC does not have it. Unity is closed, no test files are left in `Assets/`, both code parts compile with 0 errors. Nothing of today has been in a headset.
+**NEWEST (30 December, evening, K: PC): four briefs of GPT are built and tested in the Editor.** Nothing of 30 December is committed yet, and none of it was in a headset.
+   - **Start here:** the checklist `plan/game/429-Pass-5-Headset-Checklist.md`, 20 minutes, with the test build (`Builds/429_PCVR_TEST_2026-12-30`, start `Playtest.bat`).
+   - **On now:** the runaway pumpkins are fixed. The metal chair stays where you touch it. You wear armor by walking over it. A game over takes every Wrap you didn't spend. The six magic candies are stronger. The cup, the candles and the lantern have new models.
+   - **On only in the Editor and test builds:** the giant snowman's ice (Fissure, Avalanche, Ring). Tools > 429 Game > Enemies > Snowman Ice Attacks.
+   - **Built and off:** candy ranks 2 and 3, candies from bugs and the Candy Thief, four more ice attacks, the bat's glove further up the handle, five new behaviors of cup and candles.
+   - **For GPT, each with a ZIP next to it:** `plan/game/429-Snowman-Ice-Attacks-for-GPT.md`, `429-Armor-Wraps-and-Magic-Candies-for-GPT.md`, `429-Grips-Pass-5-for-GPT.md`, `Cup-and-Candles/429-Cup-and-Candles-for-GPT.md`.
+   - **Missing from GPT:** its numbers for the legendary shield. The proposal has a free column for them: `plan/game/429-Legendary-Shield-Charge-Proposal.md`.
 
-**1. First, before any build: play Archery and Infinity Hammer once more.** The Last Tower made small changes in 13 old files, and these two games have not been played since. That holds even with the tower off.
+The commit of 2026-12-30, 07:21 is on this PC. It holds the other PC's work since the evening of 28 December. The scripts compile with 0 errors for the Editor, Quest and PC (checked without opening Unity). A bot tested most of the new work in the Editor. **None of it has been in a headset:** your last recording (29 December) is from before it.
 
-**2. Go on with The Last Tower.** Say: "Go on with The Last Tower, docs/429-last-tower-progress.md." Its table "Start here tonight" has the steps in order; step 1 is the replay above. The game is written, switched **off** and about half tested. Its test tool is only on this PC: `C:/Users/Admin/Documents/429R_claude_backups/2026-12-28/tower/`.
+**1. Yours, with the headset** (the list: `docs/429-playtest-checklist.md`). Play in the Editor or make a new build first.
+   - Part **9e**, 20 minutes: Archery, Infinity Hammer, Twin Forts and Crooked Castle, Whack-a-Snowman, arriving in a room.
+   - Part **9g**, your wishes of 29 December: fewer boards, the head that sneaks away, the contact and the bomb in Whack, the Fairy at the last boss, the new candles and lantern. New in it since the afternoon of 30 December: the opening's snowman stands on the ground, the Fairy helps more (small hits too), your new wooden sword and shield are in the game, and the hand sits on the handle of the bat, the frying pan, the wooden sword and shield, the bow, the Whack mallet, the Infinity Hammer and the skull gun. Since that evening things also come right into the hand from a forearm away (bow, legendary sword, metal chair, balls, candles).
+   - Then **9c** (The Last Tower), **9d** (your 12 evening wishes), **9f** (gloves and Dreamland), and what is left of **9b** (The Last Garden, Hard and Expert boxing, the skulls).
 
-**3. Yours, with the headset** (the list: `docs/429-playtest-checklist.md`):
-   - Expert Brawler with the bucket (gate 2) and the crash lane in Ball Valley (gate 3): both **off** till you have compared them with the usual game. How: top of `docs/429-gate2-gate3-trials-progress.md`.
-   - In the game already, wants your feel: Hard and Expert boxing, The Last Garden (water, leaf shield, thieving bee, web spider), the spider barrel groups, the new skulls.
+**2. Three trials wait for you:**
+   - **The Last Tower** (gate 1): on **Trial**, so only in the Editor and in test builds. Finished, slimes from all sides. `docs/429-last-tower-progress.md`
+   - **Expert Brawler with the bucket** (gate 2) and **the crash lane in Ball Valley** (gate 3): both **off** till you have compared them with the usual game. A small button on each board switches it for you. How: top of `docs/429-gate2-gate3-trials-progress.md`.
 
-**4. Yours to answer, nothing done yet:**
-   - Write START on the big ring in the snow range? The big ring in the middle starts the round, the two small ones are only practice (no points, they come back after 1.4 s). Only the board says so.
-   - Gate 3's TOP 3 list, which your tower file wants copied, isn't in this copy of the project. Is it on the other PC?
-   - May Claude update the Unity command line tool (1.0.0-beta.14 to 1.4.0)?
+**3. Yours to answer, nothing done yet:**
+   - Should Bus and Elon car shoot straight ahead? Now they shoot 15 degrees to the right. Slim handles for the tool hammer and the broom? You can compare them side by side in Play now: Grip Trials > Compare In Play. These four are ready to try, off: Grip Trials, checklist part 9g. The metal chair's glove is off again: the chair is held where you touch it. Before a release, click Grip Trials > Trials Off (For A Release).
+   - Are the smaller armor numbers right (10, 20, 10, 10)? The slower chances to find a piece are a trial too. `docs/429-permanent-armor-progress.md`
+   - Write START on the big ring in gate 1's snow range? The big ring in the middle starts the round, the two small ones are only practice. Only the board says so.
 
-**Done last today, small things:**
-   - The presents beside the bowling lanes and in gate 1's snow range drew all five colours in one spot. Now one colour each. They're in `Break_Parcel.prefab` and `Range_Present*.prefab` (one prefab for each colour).
-   - The presents and trees beside the bowling lanes hung in the air. Now each sits in a small cloud, the pumpkins and boxes of Halloween too. `Gate Games.asset` > bowling > Decor Cloud, Decor Cloud Size, Decor Sink.
-   - Both tested in the Editor. Details: "Also seen" in `docs/429-gate2-gate3-trials-progress.md`.
+**4. For Claude:** the plan of 30 December (opening, Fairy, grips) is built and tested in the Editor. GPT's second, third and fourth plans the same day too. GPT's fifth and its three other briefs are built too (top of this page). Don't change more grips for many things at once before the owner has played. Each grip has its own switch in Tools > 429 Game > Weapons > Grip Trials. Otherwise nothing half done is written down. After the headset, start from what you say. Left out on purpose until then: shut eyes in The Imposter, false noises, the mallet's recoil, the giant hammer, the tower's Lightning and Frost. GPT still has three questions to answer: end of `plan/game/429-Playtest-2026-12-29-Built-for-GPT.md` (the fourth, the lantern, is settled: it falls since 30 December).
 
-**All of 2026-12-28, one note each:** [Hard boxing](../docs/429-hard-boxing-progress.md) · [the rest of GPT's review](../docs/429-review-rest-progress.md) · [The Last Garden](../docs/429-last-garden-progress.md) · [spider barrel groups](../docs/429-spider-barrel-packs-progress.md) · [gates 2 and 3, the trials](../docs/429-gate2-gate3-trials-progress.md) · [The Last Tower](../docs/429-last-tower-progress.md). The plans: [plan/README.md](../plan/README.md).
+**Only on the other PC:**
+   - The art files over 100 MB, in `C:/Github_Repository/429R_Big_Art/`. They are not in git, so keep a copy of them somewhere.
+   - The newest test tools, in `C:/Users/ADMIN/Documents/429R_claude_backups/2026-12-28/` (`evening/bench`, `tower/bench`). The tower tools on the K: PC are older: don't copy their code into the project.
+
+**Notes since 28 December:** [playtest of 29 December](../docs/429-playtest-12-29-progress.md) · [the 12 evening wishes](../docs/429-evening-playtest-progress.md) · [permanent armor](../docs/429-permanent-armor-progress.md) · [Dreamland](../plan/game/429-Dreamland-Unlock.md) · [gloves](../plan/art/429-Power-Gloves.md) · [the bow](../plan/game/429-Bow-Grip-Handoff.md) · [The Last Tower](../docs/429-last-tower-progress.md) · [hide-and-seek rooms](../docs/429-review-rest-progress.md) · [Hard boxing](../docs/429-hard-boxing-progress.md) · [The Last Garden](../docs/429-last-garden-progress.md) · [spider barrel groups](../docs/429-spider-barrel-packs-progress.md) · [gates 2 and 3, the trials](../docs/429-gate2-gate3-trials-progress.md). The plans: [plan/README.md](../plan/README.md).
 
 ## FROM 2026-12-23 (still true)
 

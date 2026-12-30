@@ -6,7 +6,7 @@ namespace HutongGames.PlayMaker.Actions
     [ActionCategory("Inventory")]
     [Tooltip("Takes away every one of an item the player carries. It doesn't count as spent in the shop. The Wraps (Candy) " +
              "in a state with Try Revive (PlayerDeath's Revive?): not here. A clover keeps them all, and a game over takes " +
-             "half, once (Wrap Loss).")]
+             "them all, once (Wrap Loss).")]
     public class InventoryRemoveAll : FsmStateAction
     {
         [RequiredField]

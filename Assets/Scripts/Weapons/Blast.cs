@@ -224,6 +224,8 @@ namespace Game.Weapons
                     // Things the player only hurts weakly (the rooftop's Pumpkin Tree): their blast is one weak hit.
                     if (byPlayer && damage > 0f && Game.Combat.PlayerHitsWeak.TakeBlast(t)) return;
                     // Whole numbers, at least 1 (a blast with no damage only pushes).
+                    // (The player's with the Fairy's strength, but not on a thing in a hand: that's wear.)
+                    if (byPlayer && !(t.TryGetComponent<XRGrabInteractable>(out var held) && held.isSelected)) damage = Game.Story.FairyBoost.On(damage);
                     if (damage > 0f) health.Value -= Mathf.Max(1f, Game.Combat.HitSettings.Whole(damage));
                 }
                 return;

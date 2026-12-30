@@ -66,7 +66,8 @@ namespace HutongGames.PlayMaker.Actions
             {
                 float amount = CandyHeal.Scale(RandomAmount.Roll(candyMin.Value, candyMax.Value, true), true);
                 // Up to the cap in full, then the share (rounded up), then above 1.5x the cap only 10% (CandyHeal).
-                health.Value += CandyHeal.AboveCap(health.Value, amount, cap.Value, share, true);
+                float healed = CandyHeal.AboveCap(health.Value, amount, cap.Value, share, true);
+                health.Value += CandyHeal.Sweeter(health.Value, amount, healed, Game.Adventure.RunPowers.HealTimes, cap.Value, true);
             }
             Finish();
         }

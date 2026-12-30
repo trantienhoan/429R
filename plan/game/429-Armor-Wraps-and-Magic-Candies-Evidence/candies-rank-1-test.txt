@@ -1,0 +1,15 @@
+Rank 1. Real health taken from test bugs, by hit size (first line) and toughness. Editor, 30 December 2026.
+Time (UTC) | line
+
+10:46:44 | hit: 0 1 3 6 10 20 50 100 2.5
+10:46:44 | toughness 0.5: 0 0 1 2 4 7 17 33 1
+10:46:44 | toughness 1: 0 1 1 2 4 7 17 33 1
+10:46:44 | toughness 3.33: 0 1 1 2 4 7 17 33 1
+10:46:44 | toughness 7: 0 1 1 2 4 7 17 33 1
+10:46:44 | five hits of 100 at once: the other loses 33
+10:46:44 | a zap of 33 on one with 5 left: health -28, dead True; knock-back distance back to 0.5
+10:46:44 | used: chain 33
+10:47:37 | frozen by quick hit 3 for 1.80 s
+10:47:37 | knock-back built in 1.50 m; shoved 2.89 m
+10:47:37 | magnet: a candy 3 m away was gone (eaten) after 0.92 s
+10:47:37 | used: chain 33 push 3 freeze 1 magnet 1

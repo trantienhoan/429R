@@ -170,6 +170,7 @@ namespace Game.EditorTools
                 // The pan's turned 90 degrees round its handle (2026-11-27, user: "rotate its attach by 90, so when Player
                 // hold the pan and smash stuff, they smash with the flat surface of the pan").
                 attach.localRotation = Game.Combat.EditorTools.WeaponBalanceMenu.PanGrip(broomAttach.localRotation, s.name == "Weapon_Frying_Pan");
+                GripInTheFistMenu.IntoTheFist(root.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>());
 
                 // The smoke where it breaks, at the head.
                 var smoke = root.transform.Find("Smoke_Blast");

@@ -1,0 +1,36 @@
+if (!UnityEditor.EditorApplication.isPlaying) return "not playing";
+typeof(Game.Steam.SteamBootstrap).GetProperty("Initialized").GetSetMethod(true).Invoke(null, new object[] { false });
+UnityEngine.Application.runInBackground = true;
+UnityEngine.AudioListener.volume = 0f; UnityEditor.EditorUtility.audioMasterMute = true;
+Game.Saving.SaveManager.Profile = "_claude_test";
+var key = "L_LOG"; System.AppDomain.CurrentDomain.SetData(key, "");
+System.Action<string> log = s => System.AppDomain.CurrentDomain.SetData(key, (string)System.AppDomain.CurrentDomain.GetData(key) + UnityEngine.Time.realtimeSinceStartup.ToString("F1") + "s " + s + " || ");
+var fl = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+int step = 0; float start = UnityEngine.Time.realtimeSinceStartup, next = 0f;
+UnityEditor.EditorApplication.CallbackFunction tick = null;
+tick = () => {
+  float t = UnityEngine.Time.realtimeSinceStartup;
+  if (!UnityEditor.EditorApplication.isPlaying || t - start > 100f || step > 3) { UnityEditor.EditorApplication.update -= tick; return; }
+  if (t < next) return; next = t + 0.5f;
+  try {
+    if (Game.Saving.SaveManager.Profile != "_claude_test") { log("WRONG PROFILE"); step = 9; return; }
+    var cut = UnityEngine.Object.FindAnyObjectByType<Game.Menus.OpeningCutscene>();
+    if (step == 0 && cut != null) {
+      var sk = typeof(Game.Menus.OpeningCutscene).GetField("skipping", fl);
+      if (!(bool)sk.GetValue(cut)) { sk.SetValue(cut, true); cut.StopAllCoroutines(); cut.StartCoroutine((System.Collections.IEnumerator)typeof(Game.Menus.OpeningCutscene).GetMethod("SkipOut", fl).Invoke(cut, null)); log("skipping opening"); step = 1; }
+      return;
+    }
+    foreach (var hw in UnityEngine.Object.FindObjectsByType<Game.Menus.HealthWarning>(UnityEngine.FindObjectsSortMode.None)) {
+      if (!hw.enabled || !Game.Menus.HealthWarning.IsShowing) continue;
+      typeof(Game.Menus.HealthWarning).GetField("shownAt", fl).SetValue(hw, -100f);
+      typeof(Game.Menus.HealthWarning).GetField("closing", fl).SetValue(hw, true);
+    }
+    var menu = UnityEngine.Object.FindAnyObjectByType<Game.Menus.SaveSlotMenu>(UnityEngine.FindObjectsInactive.Include);
+    if (menu == null) return;
+    var st = typeof(Game.Menus.SaveSlotMenu).GetField("step", fl).GetValue(menu).ToString();
+    if (step < 2 && st == "Open") { menu.StartSlot(2); log("slot 3 started in " + Game.Saving.SaveManager.SaveFolder); step = 2; return; }
+    if (step == 2 && st == "Done" && Game.Saving.Checkpoints.HasResumed) { log("in game, state " + Game.GameStages.ActiveState()); step = 4; }
+  } catch (System.Exception e) { log("ERR " + e.Message); step = 9; }
+};
+UnityEditor.EditorApplication.update += tick;
+return "driver on, Steam on: " + Game.Steam.SteamBootstrap.Initialized + ", profile " + Game.Saving.SaveManager.Profile;

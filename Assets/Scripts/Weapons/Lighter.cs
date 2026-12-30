@@ -141,6 +141,28 @@ namespace Game.Weapons
             GoOut(false);
         }
 
+        /// <summary>Its flame is put out from outside (it fell over), with its sound and this many sparks. False: it wasn't burning.</summary>
+        public bool PutOut(int sparksToo = 0)
+        {
+            if (!IsLit) return false;
+            Sparks(sparksToo);
+            GoOut(true);
+            return true;
+        }
+
+        /// <summary>A candle burning by itself (nobody holds it) whose flame is this near the way from A to B (tests a ball flying past).</summary>
+        public static Lighter LitOnTheWay(Vector3 a, Vector3 b, float near)
+        {
+            foreach (var candle in burning)
+            {
+                if (candle == null || !candle.IsLit || candle.grab == null || candle.grab.isSelected) continue;
+                var way = b - a;
+                float t = way.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(candle.FlamePoint - a, way) / way.sqrMagnitude) : 0f;
+                if ((a + way * t - candle.FlamePoint).sqrMagnitude <= near * near) return candle;
+            }
+            return null;
+        }
+
         /// <summary>Lights it again, as shaking does: sparks and its flame. Can be called from PlayMaker (Call Method).</summary>
         public void Relight()
         {

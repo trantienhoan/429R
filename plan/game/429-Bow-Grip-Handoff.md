@@ -38,6 +38,18 @@ Checked by a script in Play, in Archery and in The Last Tower. Nothing about the
 - **Very near targets: fixed later that day,** see below.
 - How the glove looks round the handle, and whether the shaft clears it, could not be seen: without a headset the gloves don't follow the test's hands.
 
+## The hand on the grip, 30 December 2026 (Editor only, no headset)
+
+From [GPT's second grip plan](429-Grips-Fairy-Pass-2.md), numbers in the [results](429-Grips-Fairy-Pass-2-for-GPT.md), part 2. The glove that is seen was 79 mm behind the grip. Now it is drawn on the grip under the gem, in both hands (0 mm). Only the drawn glove moves: bow, attach point, string, offset, rest, arrow and aim are the same (0.00 mm, 0.00 degrees). The shaft clears the hand by 87 to 88 mm, measured to its middle. Off: Tools > 429 Game > Weapons > Grip Trials > Hand On The Grip > Magic Bow.
+
+## Picking it up, 30 December 2026 (Editor only, no headset)
+
+From [GPT's fourth grip plan](429-Grips-Pass-4.md), numbers in the [results](429-Grips-Pass-4-for-GPT.md), part 2. Taken from 15 to 38 cm away the bow hung in the air, 12 to 35 cm from the hand. From behind, at 15 to 22 cm, a squeeze took nothing. Now it comes into the hand from every distance up to 38 cm, 30 of 30.
+
+- The prefab's far attach mode is Near, as on the shields. Off: Grip Trials > Comes All The Way In > Magic Bow.
+- `MagicBow.cs`: the string can only be taken while the bow is held (`OnBowTaken`, `OnBowLetGo`). Before, a hand behind the bow found the string first.
+- Attach, rest, string, offset, nock, aim, draw, speed and arrow are the same: 61 readings before and after.
+
 ## Near targets fixed, 29 December 2026 (Editor only, no headset)
 
 From [GPT's review](429-Evening-Build-Review-2026-12-29.md), part 4. In Archery and the Adventure the arrow now checks the way from the string to its tip before it flies, as The Last Tower does. If something is there, the arrow starts a little further back on its own line, so the normal hit counts it, once. No aim assist. The bow's grip, the offset, the shaft's direction and the arrow's look are unchanged.

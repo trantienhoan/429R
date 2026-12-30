@@ -19,10 +19,19 @@ namespace Game.EditorTools
     /// </summary>
     public static class PcVrBuildMenu
     {
-        private const string Folder = "Builds/429_PCVR_", Result = "Builds/last_pcvr_build.txt";
+        private const string Folder = "Builds/429_PCVR_", TestFolder = "Builds/429_PCVR_TEST_", Checklist = "plan/game/429-Pass-5-Headset-Checklist.md", Result = "Builds/last_pcvr_build.txt";
 
         [MenuItem("Tools/429 Game/Build/PC VR Build (Windows)", false, 0)]
-        public static void Build()
+        public static void Build() => Begin(false);
+
+        /// <summary>
+        /// The same as a Development Build, for the owner's own headset only: whatever stands at Trial is on in it (the giant snowman's
+        /// ice), and it's a little slower. Its folder says TEST, and the headset checklist lies in it.
+        /// </summary>
+        [MenuItem("Tools/429 Game/Build/PC VR Test Build (Trials On)", false, 1)]
+        public static void BuildTest() => Begin(true);
+
+        private static void Begin(bool test)
         {
             string no = WhyNot();
             if (no != null)
@@ -31,7 +40,7 @@ namespace Game.EditorTools
                 return;
             }
             Say("BUILDING since " + DateTime.Now.ToString("HH:mm:ss"));
-            EditorApplication.delayCall += Make;   // (the menu answers first: a build holds the Editor for minutes)
+            EditorApplication.delayCall += () => Make(test);   // (the menu answers first: a build holds the Editor for minutes)
         }
 
         /// <summary>Why it can't build now; null if it can.</summary>
@@ -45,9 +54,9 @@ namespace Game.EditorTools
             return null;
         }
 
-        private static void Make()
+        private static void Make(bool test)
         {
-            string day = Folder + DateTime.Now.ToString("yyyy-MM-dd"), folder = day;
+            string day = (test ? TestFolder : Folder) + DateTime.Now.ToString("yyyy-MM-dd"), folder = day;
             for (int i = 2; Directory.Exists(folder); i++) folder = day + "_" + i;
             Directory.CreateDirectory(folder);
             var options = new BuildPlayerOptions
@@ -56,9 +65,13 @@ namespace Game.EditorTools
                 locationPathName = $"{folder}/{PlayerSettings.productName}.exe",
                 target = BuildTarget.StandaloneWindows64,
                 targetGroup = BuildTargetGroup.Standalone,
-                options = BuildOptions.None,
+                options = test ? BuildOptions.Development : BuildOptions.None,
             };
+            // (The XR packages put their settings in this list for the build, and the file on disk keeps them: written again.)
+            var loaded = PlayerSettings.GetPreloadedAssets();
             var report = BuildPipeline.BuildPlayer(options);
+            PlayerSettings.SetPreloadedAssets(loaded);
+            AssetDatabase.SaveAssets();
             var sum = report.summary;
             var words = new StringBuilder();
             words.AppendLine($"{sum.result}: {options.locationPathName}");
@@ -66,6 +79,7 @@ namespace Game.EditorTools
             foreach (var m in report.steps.SelectMany(s => s.messages).Where(m => m.type is LogType.Error or LogType.Exception).Take(20)) words.AppendLine(m.content);
             if (sum.result == BuildResult.Succeeded && File.Exists("steam_appid.txt")) File.Copy("steam_appid.txt", folder + "/steam_appid.txt", false);
             if (sum.result == BuildResult.Succeeded) File.WriteAllText(folder + "/" + Game.Coins.CoinLog.Ask, "With this file here the game writes a line for every finished game to Playtest/Clover_Coins.csv beside its saves.\nLeave it out of an upload to Steam.\n");
+            if (test && sum.result == BuildResult.Succeeded && File.Exists(Checklist)) File.Copy(Checklist, folder + "/Headset checklist.md", false);
             const string slot = "Tools/Playtest/" + Game.Saving.TestSaves.Slot;
             if (sum.result == BuildResult.Succeeded && File.Exists(slot))
             {

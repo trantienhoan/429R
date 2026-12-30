@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Themes;
+using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,6 +18,9 @@ namespace Game.EditorTools
     /// parts, theme rows). Only meshes and materials change: colliders, flames, lights, sounds and FSMs stay. What the parts wore
     /// before is written down in Tools/Art/Rooftop_Lights/old_looks.json, and Old Look puts it back. Made by
     /// Tools/Art/Rooftop_Lights/model.py. Safe to run again.
+    /// Lantern Falls With Its Post (owner, 2026-12-30: "Let the lantern fall when its post breaks") adds Let It Fall to the post's
+    /// Health FSM, state Activate Parts: the lantern's Rigidbody is frozen in place, so it used to stay in the air, spinning.
+    /// Lantern Stays In The Air takes it out again. Neither look changes it.
     /// </summary>
     public static class RooftopLightsMenu
     {
@@ -61,6 +66,46 @@ namespace Game.EditorTools
         [MenuItem(MenuPath + "New Look", true)]
         [MenuItem(MenuPath + "Old Look", true)]
         private static bool CanRun() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        [MenuItem(MenuPath + "Lantern Falls With Its Post")]
+        private static void FallsMenu() => Debug.Log("[Rooftop Lights] " + LanternFalls(true));
+
+        [MenuItem(MenuPath + "Lantern Stays In The Air")]
+        private static void StaysMenu() => Debug.Log("[Rooftop Lights] " + LanternFalls(false));
+
+        [MenuItem(MenuPath + "Lantern Falls With Its Post", true)]
+        [MenuItem(MenuPath + "Lantern Stays In The Air", true)]
+        private static bool CanRunLantern() => CanRun();
+
+        public static string LanternFalls(bool falls)
+        {
+            if (!CanRun()) return "Stop Play first.";
+            var root = PrefabUtility.LoadPrefabContents(PostPath);
+            try
+            {
+                var fsm = root.GetComponents<PlayMakerFSM>().FirstOrDefault(f => f.FsmName == "Health");
+                var lantern = root.transform.Find(Hanging);
+                if (fsm != null && !fsm.Fsm.Initialized) fsm.Fsm.Init(fsm);
+                var breaks = fsm != null ? fsm.Fsm.GetState("Activate Parts") : null;
+                if (breaks == null || lantern == null) return "No Health > Activate Parts or no " + Hanging + " in " + PostPath + ": nothing changed.";
+                breaks.LoadActions();
+                if (breaks.Actions.OfType<LetItFall>().Any() == falls) return falls ? "The lantern falls already." : "The lantern stays in the air already.";
+                if (falls)
+                {
+                    // After Set Parent: by then it's off the post, which is gone in the next state.
+                    var fall = new LetItFall();
+                    fall.Reset();
+                    fall.gameObject = new FsmOwnerDefault { OwnerOption = OwnerDefaultOption.SpecifyGameObject, GameObject = new FsmGameObject { Value = lantern.gameObject } };
+                    breaks.Actions = breaks.Actions.Append(fall).ToArray();
+                }
+                else breaks.Actions = breaks.Actions.Where(a => a is not LetItFall).ToArray();
+                breaks.SaveActions();
+                EditorUtility.SetDirty(fsm);
+                PrefabUtility.SaveAsPrefabAsset(root, PostPath);
+                return falls ? "The lantern falls when its post breaks." : "The lantern stays in the air when its post breaks.";
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
 
         /// <summary>One of the model's meshes by name.</summary>
         public static Mesh MeshOf(string name)

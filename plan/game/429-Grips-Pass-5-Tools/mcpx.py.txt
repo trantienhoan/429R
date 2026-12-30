@@ -1,0 +1,30 @@
+# mcpx.py <file.cs>|tools|call <tool> <json>   -> MCP for Unity on 127.0.0.1:8080
+import sys,json,urllib.request
+URL='http://127.0.0.1:8080/mcp'; sid=None; n=0
+def post(m,t=35):
+    global sid
+    h={'Content-Type':'application/json','Accept':'application/json, text/event-stream'}
+    if sid: h['Mcp-Session-Id']=sid
+    r=urllib.request.urlopen(urllib.request.Request(URL,json.dumps(m).encode(),h),timeout=t); sid=r.headers.get('Mcp-Session-Id') or sid
+    if 'id' not in m: r.read(); return None
+    if 'event-stream' in (r.headers.get('Content-Type') or ''):
+        for l in r:
+            l=l.decode('utf-8').strip()
+            if l.startswith('data:'):
+                d=json.loads(l[5:])
+                if d.get('id')==m['id']: return d
+    return json.loads(r.read())
+def rpc(meth,p=None,t=35):
+    global n; n+=1; return post({'jsonrpc':'2.0','id':n,'method':meth,'params':p or {}},t)
+rpc('initialize',{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'local-check','version':'1'}}); post({'jsonrpc':'2.0','method':'notifications/initialized'})
+a=sys.argv[1]
+if a=='tools': print([t['name'] for t in rpc('tools/list')['result']['tools']]); sys.exit()
+if a=='call': d=rpc('tools/call',{'name':sys.argv[2],'arguments':json.loads(sys.argv[3])})
+else: d=rpc('tools/call',{'name':'execute_code','arguments':{'action':'execute','code':open(a,encoding='utf-8').read()}})
+r=d.get('result',d.get('error')); 
+for c in r.get('content',[]) if isinstance(r,dict) else []:
+    s=c.get('text','')
+    try: j=json.loads(s); s=(j.get('data') or {}).get('result') if j.get('success') and isinstance(j.get('data'),dict) and 'result' in j['data'] else json.dumps(j)
+    except Exception: pass
+    print(str(s)[:4000])
+if not (isinstance(r,dict) and r.get('content')): print(json.dumps(r)[:1500])

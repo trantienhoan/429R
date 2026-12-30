@@ -134,6 +134,9 @@ namespace Game.Adventure
         [Tooltip("The next hammer waits whole in the empty hand, and one that hit a slime goes at once in a flash and splinters. " +
                  "One that missed still lies in the snow as long as above. Only the Infinity Hammer; the Last Tower's stay as they are. Off: as before.")]
         public bool hammerFlash = true;
+        [Tooltip("The hand that's seen goes onto the hammer's handle (a trial, GPT 2026-12-30; needs the slim grip: Tools > 429 Game > " +
+                 "Weapons > Grip Trials > Slim Grip). In both games. How it's held and how it flies stay the same.")]
+        public bool handOnHammer;
         [Range(0.05f, 0.5f)] public float flashSeconds = 0.12f;
         [Tooltip("Faster throws (trial): up to this many metres a second, all throws in the same measure. Off: as above.")]
         public bool fastThrow;

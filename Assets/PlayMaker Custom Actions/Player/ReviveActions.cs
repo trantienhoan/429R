@@ -8,7 +8,7 @@ namespace HutongGames.PlayMaker.Actions
              "it flips them and waits. A clover sends Revive (one coin used up, the health the clovers won); all skulls, " +
              "or no coin left, sends Game Over. Without Revive Coins: with a revive left it uses one up and sends " +
              "Revive; otherwise Game Over, and the game over goes on as before. A Game Over with no revive left is " +
-             "saved at once: back to the start with all revives, and half the Wraps gone (Wrap Loss; a revive costs none). Every " +
+             "saved at once: back to the start with all revives, and the unspent Wraps gone (Wrap Loss; a revive costs none). Every " +
              "death takes the boongs' leftover buffs. At the last boss, once she's free, the Fairy may come instead of that " +
              "Game Over, once a fight (Fairy Last Chance).")]
     public class TryRevive : FsmStateAction
@@ -31,6 +31,8 @@ namespace HutongGames.PlayMaker.Actions
         public override void OnEnter()
         {
             flipping = rescuing = false;
+            // Dead again: the strength the Fairy gave is gone.
+            Game.Story.FairyBoost.Drop();
             // Every death, for the achievements and stats (Player Events).
             PlayerEvents.RaiseDied(Game.Combat.DeathWithoutLoss.On);
             // A death that costs nothing (the back road runner's catch, user 2026-12-01: "no losing anything ... no revive
@@ -108,6 +110,8 @@ namespace HutongGames.PlayMaker.Actions
                 Checkpoints.StopDying();
                 var her = Game.Story.FairyLastChanceSettings.Instance;
                 PlayerRevive.Instance.SetRescue(her.healthShare, her.safeSeconds);
+                // (The giant fell in the same moment: the fight is won, and there's nothing left to be strong for.)
+                if (Game.Story.FairyLastChance.GiantStands) Game.Story.FairyBoost.Ready(her);
                 Finish();
                 Fsm.Event(revive);
                 return;

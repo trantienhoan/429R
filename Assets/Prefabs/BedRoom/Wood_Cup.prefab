@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 8356406942533941825}
   - component: {fileID: 3077544028877922713}
   - component: {fileID: 4886976563115557030}
+  - component: {fileID: 968198054435430629}
   m_Layer: 0
   m_Name: Wood_Cup
   m_TagString: Untagged
@@ -50,7 +51,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1208854846314404247}
-  m_Mesh: {fileID: -6886003810166345936, guid: 882facb1e2413bd41aa4d4f9804b5895, type: 3}
+  m_Mesh: {fileID: -8775464591191006677, guid: 50dedffc38d6e2c4ea0b3b0a3655b793, type: 3}
 --- !u!23 &364548336033819015
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -76,7 +77,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 61b911b3cfc2119429562f2bd28e3730, type: 2}
+  - {fileID: 2100000, guid: 0d2d5b5fa78d96a4dbb972e9c11e3bac, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -119,8 +120,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.0027650348, y: 0.0035044116, z: 0.0028547868}
-  m_Center: {x: -2.910383e-10, y: -0.0003696886, z: 0.0014273934}
+  m_Size: {x: 0.262, y: 0.2855, z: 0.262}
+  m_Center: {x: 0, y: 0.14275, z: 0}
 --- !u!54 &7480114601315904622
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1600,6 +1601,11 @@ MonoBehaviour:
   power: 1
   damage: 1
   thrownBonus: 1
+  stunSeconds: 0
+  knockBackTimes: 0
+  hitSounds: []
+  hitVolume: 0.9
+  bonusOnceOnGiant: 0
 --- !u!114 &4886976563115557030
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1616,6 +1622,9 @@ MonoBehaviour:
   toughness: 3.3333333
   hitCooldown: 0.3
   everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45
@@ -1632,9 +1641,22 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 1
   wieldedShare: 1
   settleSeconds: 0
+--- !u!114 &968198054435430629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1208854846314404247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aafc527f5eeea95408ea3242f3879923, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Rooms.CupBreak
 --- !u!1 &8188289554908908579
 GameObject:
   m_ObjectHideFlags: 0

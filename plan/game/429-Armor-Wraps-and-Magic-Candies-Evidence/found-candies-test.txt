@@ -1,0 +1,38 @@
+DONE
+43.0 state 3 - LivingRoom, room living, route main, finds on True, ranks True, seed 6
+43.0 gains 1, boards to come 2, owed 0, dry 0, lying '', drops 0, powers chain 
+44.8 one bug beaten: gains 1, boards to come 2, owed 0, dry 0, lying '', drops 0, powers chain 
+46.0 after two rooms without one: gains 1, boards to come 2, owed 1, dry 2, lying '', drops 0, powers chain 
+47.1 another bug, same room: gains 1, boards to come 2, owed 1, dry 4, lying 'freeze', drops 1, powers chain 
+47.4 save read again: candy there False, lying 'freeze'
+51.4 4 s later: candy there True (freeze, was freeze); gains 1, boards to come 2, owed 1, dry 4, lying 'freeze', drops 1, powers chain 
+52.1 held True, 0.01 m from the hand
+52.7 eaten True after 0.6 s; gains 2, boards to come 2, owed 1, dry 0, lying '', drops 1, powers chain+freeze 
+53.9 four bugs, health 8 16(thief) 9 12 alive in the wave 4
+53.9 a pause of 1 s takes 0.00 s of his 8.8
+55.4 he got away: alive in the wave 3, EXP 0, candies dropped 0; gains 2, boards to come 2, owed 1, dry 0, lying '', drops 1, powers chain+freeze 
+59.1 thief beaten: gains 2, boards to come 2, owed 2, dry 0, lying '', drops 1, powers chain+freeze ; a board while two bugs live: True
+65.4 the board: freeze,chain,bubble; after a reload: push,chain,magnet
+65.9 picked push: gains 3, boards to come 2, owed 1, dry 0, lying '', drops 1, powers chain+freeze+push 
+66.9 mini boss there: is boss True
+67.9 beaten: gains 3, boards to come 2, owed 1, dry 0, lying '', drops 1, powers chain+freeze+push , bosses alive 1
+68.9 beaten again: gains 3, boards to come 2, owed 1, dry 0, lying '', drops 1, powers chain+freeze+push 
+71.7 its board: freeze,chain,bubble
+72.1 gains 4, boards to come 2, owed 0, dry 0, lying '', drops 1, powers chain+freeze+push+bubble 
+72.4 secret room: gains 4, boards to come 2, owed 0, dry 0, lying 'heal', drops 1, powers chain+freeze+push+bubble , used up True
+72.9 the tree: gains 6, boards to come 2, owed 0, dry 0, lying '', drops 1, powers chain+freeze+push+bubble+heal push=2
+72.9 the tree again: gains 6, boards to come 2, owed 0, dry 0, lying '', drops 1, powers chain+freeze+push+bubble+heal push=2
+74.1 at 10: gains 10, boards to come 2, owed 0, dry 5, lying '', drops 0, powers chain+freeze+push+bubble+heal push=2
+75.2 finds off: gains 2, boards to come 2, owed 0, dry 5, lying '', drops 0, powers chain+freeze+push+bubble+heal push=2
+  log: living: a choice from MiniBoss
+  log: living: freeze from Bug (for sure)
+  log: living: freeze, left behind, lies there again
+  log: living: the board for MiniBoss
+  log: living: the Candy Thief is Cockroach_Smarter(Clone)
+  log: the Candy Thief got away
+  log: living: the Candy Thief is Cockroach_Smarter(Clone)
+  log: living: a choice from Thief
+  log: living: the board for Thief
+  log: living: the board for MiniBoss
+  log: living: heal from Secret
+  log: the tree gives push

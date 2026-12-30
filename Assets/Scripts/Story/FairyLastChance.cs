@@ -14,7 +14,8 @@ namespace Game.Story
     ///   the player up as always and leaves her chance alone.
     /// - Asked once a fight (Checkpoints.FairyChance, kept with the run), and written down before anything shows.
     /// - She flashes in before the player, arms out, her light goes into their chest, she's gone, and they get up (Player
-    ///   Revive) with half their health. The giant reels where it stands for a second.
+    ///   Revive) with most of their health, and hit harder for a few seconds (Fairy Boost). The giant reels where it stands
+    ///   for a second.
     /// - No words: her light says it. Anything missing (her model, the dust, the camera) only leaves that out.
     /// Numbers: Assets/Resources/Fairy Last Chance.asset.
     /// </summary>
@@ -75,6 +76,17 @@ namespace Game.Story
                 giant = true;
             }
             return giant ? null : "no giant here";
+        }
+
+        /// <summary>A giant that isn't beaten is here (it can fall in the same moment as the player).</summary>
+        public static bool GiantStands
+        {
+            get
+            {
+                foreach (var boss in FindObjectsByType<PumpkinBossBrain>(FindObjectsSortMode.None))
+                    if (!boss.IsDying && boss.HealthShare > 0f) return true;
+                return false;
+            }
         }
 
         /// <summary>She comes (after Offer said so). Is Showing is false again once the player may get up.</summary>

@@ -646,7 +646,7 @@ namespace Game.Saving
 
         private SaveData Gather()
         {
-            // The revive coins are in the air: the save says the game is over, its half of the Wraps gone too. Only in this
+            // The revive coins are in the air: the save says the game is over, the Wraps and what a room still owes gone too. Only in this
             // copy: what the player carries is as it was.
             var carried = inventory.ToSaveData();
             if (Checkpoints.IsDying) WrapLoss.TakeFrom(carried);
@@ -666,7 +666,7 @@ namespace Game.Saving
                 tutorialsSeen = ShowOnce.SlotToSaveData(),
                 tutorialsKept = true,
                 puzzlePlays = PicturePuzzle.Plays,
-                run = Game.Adventure.AdventureRun.ToSaveData(),
+                run = Game.Adventure.AdventureRun.ToSaveData(Checkpoints.IsDying),
                 slotId = SlotId,
                 armor = Game.Combat.KnightArmor.ToSaveData(Checkpoints.IsDying),
             };

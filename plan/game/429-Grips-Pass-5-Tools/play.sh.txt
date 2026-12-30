@@ -1,0 +1,4 @@
+# play.sh <first.cs> : enter Play and run a script as soon as it answers "on"
+S=C:/Users/Admin/AppData/Local/Temp/claude/s/671178944448/scratchpad; PY=/c/Users/Admin/AppData/Local/Programs/Python/Python314/python.exe
+timeout 30 $PY -I $S/mcpx.py call manage_editor '{"action":"play"}' 2>&1 | tail -1 | cut -c1-120
+for i in $(seq 1 12); do r=$(timeout 14 $PY -I $S/mcpx.py $S/$1 2>&1 | tail -1 | cut -c1-300); echo "$(date +%T) $r"; case "$r" in *" on"*) break;; esac; sleep 1.5; done

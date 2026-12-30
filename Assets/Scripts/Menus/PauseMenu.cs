@@ -106,7 +106,7 @@ namespace Game.Menus
             "Hold Y to see what you kept.",
             "Hold B to spend Wraps in the Candy Shop.",
             "Eat candy to heal and earn Wraps.",
-            "Spend Wraps on weapons in the Candy Shop.",
+            "Spend your Wraps before you fall.",
             "Lower both fists after your shield breaks. Raise them to guard again.",
         };
 

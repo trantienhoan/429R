@@ -6,14 +6,14 @@ namespace Game.Combat
 {
     /// <summary>
     /// The Knight's armor hunt (user 2026-11-26): the armor of the Knight who came before, hidden at random each run in
-    /// breakable furniture, boxes and the seed pieces' chests. An armor piece is eaten for armor (taken before health)
+    /// breakable furniture, boxes and the seed pieces' chests. An armor piece is put on (walked over) for armor (taken before health)
     /// and run points in one stat; the legendary sword and shield hide the same way but are found as weapons to grab,
     /// never eaten. Assets/Resources/Knight Armor Settings.asset (Tools > 429 Game > Items > Set Up Knight Armor Hunt).
     /// Without it nothing is hidden.
     /// User, later that day: "the knight armor right now are spawn too many, I just in bedroom stage and already get them
     /// all ... make them really rare", the sword and shield "even rarer than the rest of armor": each room's set now has
     /// only a small chance to hide one piece (Room Chance) and a smaller one to hide a legendary weapon (Weapon Room
-    /// Chance). Tools > 429 Game > Items > Knight Armor: Rarer, Grab And Eat sets the numbers.
+    /// Chance). Tools > 429 Game > Items > Knight Armor: Rarer, With Its Grab sets the numbers.
     /// Owner, 2026-12-28: the pieces are permanent now, the save slot's own (Knight Armor; docs/429-Permanent-Armor.md), so
     /// each gives less. Tools > 429 Game > Items > Armor Numbers: Permanent / Old switches between the two sets of numbers.
     /// </summary>
@@ -48,7 +48,7 @@ namespace Game.Combat
             [Min(0f)] public float armor = 5f;
         }
 
-        [Header("The Knight's armor: eaten, and then the save slot's for good")]
+        [Header("The Knight's armor: put on, and then the save slot's for good")]
         [SerializeField] private Piece[] pieces = new Piece[0];
         [Tooltip("With all of them owned, these come in their place, as often.")]
         [SerializeField] private Mend[] mends = new Mend[0];
@@ -125,7 +125,7 @@ namespace Game.Combat
         [SerializeField] private AudioClip equipSound;
         [Range(0f, 1f)] [SerializeField] private float equipVolume = 1f;
         [Tooltip("A found armor piece floats this high over the floor the player stands on (metres), in reach, until it " +
-                 "is grabbed; let go, it falls like a candy. It is eaten at the mouth. User 2026-11-27: \"make the armour " +
+                 "is grabbed; let go, it falls like a candy. It is put on by walking over it. User 2026-11-27: \"make the armour " +
                  "piece more close to the ground instead of flying up so high\" (was 1.1).")]
         [Min(0f)] [SerializeField] private float floatHeight = 0.4f;
 

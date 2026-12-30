@@ -18,6 +18,12 @@ namespace Game.Rooms
                  "Interactable stays switched off on the wall and is switched on when it drops.")]
         [SerializeField] private bool grabbableWhenDropped = true;
 
+        [Tooltip("What holds it (the lantern's hook): it stays on the wall when it's knocked off, and goes when the wall goes. Empty: nothing.")]
+        [SerializeField] private Transform mount;
+
+        /// <summary>What holds it to the wall (null: nothing of its own).</summary>
+        public Transform Mount => mount;
+
         /// <summary>Every wall-hung prop that's in the game right now.</summary>
         public static readonly List<WallHungProp> Active = new List<WallHungProp>();
 
@@ -47,10 +53,23 @@ namespace Game.Rooms
             return dropped;
         }
 
-        public void Drop()
+        public void Drop() => Drop(false);
+
+        /// <summary>It falls. The wall stays: so does its hook; the wall goes: the hook goes with it.</summary>
+        public void Drop(bool wallStays)
         {
             if (Dropped) return;
             Dropped = true;
+            if (mount != null)
+            {
+                if (wallStays)
+                {
+                    // (On its own now: it's told as well when its wall goes.)
+                    mount.SetParent(transform.parent, true);
+                    mount.gameObject.AddComponent<WallHungProp>().mount = mount;
+                }
+                else mount.gameObject.SetActive(false);
+            }
             if (!TryGetComponent(out Rigidbody body)) return;
             body.isKinematic = false;
             body.useGravity = true;

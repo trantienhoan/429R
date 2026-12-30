@@ -1,0 +1,84 @@
+## Taken from 0 to 38 cm, before
+from	cm	finds	region	taken	grip_mm
+behind	0	bow 	Near	True	0.000
+behind	4	bow 	Near	True	0.000
+behind	8	bow 	Near	True	0.000
+behind	10	bow 	Near	True	0.000
+behind	12	bow 	Near	True	0.000
+behind	15	string 	None	False	0.150
+behind	18	string 	None	False	0.180
+behind	22	string 	None	False	0.220
+behind	30	bow 	Far	True	0.274
+behind	38	bow 	Far	True	0.354
+front	0	bow 	Near	True	0.000
+front	4	bow 	Near	True	0.000
+front	8	bow 	Near	True	0.000
+front	10	bow 	Near	True	0.000
+front	12	bow 	Near	True	0.000
+front	15	bow 	Far	True	0.124
+front	18	bow 	Far	True	0.154
+front	22	bow 	Far	True	0.194
+front	30	bow 	Far	True	0.274
+front	38	bow 	Far	True	0.354
+side	0	bow 	Near	True	0.000
+side	4	bow 	Near	True	0.000
+side	8	bow 	Near	True	0.000
+side	10	bow 	Near	True	0.000
+side	12	bow 	Near	True	0.000
+side	15	bow 	Far	True	0.124
+side	18	bow 	Far	True	0.154
+side	22	bow 	Far	True	0.194
+side	30	bow 	Far	True	0.274
+side	38	bow 	Far	True	0.354
+
+## Taken from 0 to 38 cm, now
+from	cm	finds	region	taken	grip_mm
+behind	0	bow 	Near	True	0.000
+behind	4	bow 	Near	True	0.000
+behind	8	bow 	Near	True	0.000
+behind	10	bow 	Near	True	0.000
+behind	12	bow 	Near	True	0.000
+behind	15	bow 	Near	True	0.000
+behind	18	bow 	Near	True	0.000
+behind	22	bow 	Near	True	0.000
+behind	30	bow 	Near	True	0.000
+behind	38	bow 	Near	True	0.000
+front	0	bow 	Near	True	0.000
+front	4	bow 	Near	True	0.000
+front	8	bow 	Near	True	0.000
+front	10	bow 	Near	True	0.000
+front	12	bow 	Near	True	0.000
+front	15	bow 	Near	True	0.000
+front	18	bow 	Near	True	0.000
+front	22	bow 	Near	True	0.000
+front	30	bow 	Near	True	0.000
+front	38	bow 	Near	True	0.000
+side	0	bow 	Near	True	0.000
+side	4	bow 	Near	True	0.000
+side	8	bow 	Near	True	0.000
+side	10	bow 	Near	True	0.000
+side	12	bow 	Near	True	0.000
+side	15	bow 	Near	True	0.000
+side	18	bow 	Near	True	0.000
+side	22	bow 	Near	True	0.000
+side	30	bow 	Near	True	0.000
+side	38	bow 	Near	True	0.000
+
+## Draw, before and now, where they differ (charge = the test held the trigger)
+61 rows
+   ('half', 'charge') x 6 most apart 0.4 ('0.00', '0.40')
+   ('full', 'charge') x 6 most apart 0.94 ('0.00', '0.94')
+   ('tilt', 'charge') x 6 most apart 1.0 ('0.00', '1.00')
+   ('switched', 'bow_mm') x 6 most apart 199.86 ('-4.72,195.48,-199.53', '0.00,60.00,0.00')
+   ('switched', 'nock_mm') x 6 most apart 199.86 ('-4.72,265.48,-349.53', '0.00,130.00,-150.00')
+   ('switched', 'hand_mm') x 4 most apart 43.9 ('122.6', '78.7')
+   ('full', 'aim') x 3 most apart 1e-05 ('-0.06041,0.00000,0.99817', '-0.06042,0.00000,0.99817')
+   ('tilt', 'aim') x 3 most apart 1e-05 ('0.18956,0.36978,0.90958', '0.18955,0.36978,0.90958')
+   ('nock_at_release', 'aim') x 3 most apart 1e-05 ('0.18956,0.36978,0.90958', '0.18955,0.36978,0.90958')
+   ('arrow', 'aim') x 3 most apart 1e-05 ('0.18956,0.36978,0.90958', '0.18955,0.36978,0.90958')
+
+## In The Last Tower
+0.30 m behind it: string off | squeezed: held True, grip 0 mm, string on | string taken True, shots 0 | let go: string off
+0.18 m behind it: string off | squeezed: held True, grip 0 mm, string on | string taken True, shots 1 | let go: string off
+0.05 m behind it: string off | squeezed: held True, grip 0 mm, string on | string taken True, shots 1 | let go: string off
+

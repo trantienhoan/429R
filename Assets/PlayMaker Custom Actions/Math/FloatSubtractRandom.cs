@@ -47,6 +47,8 @@ namespace HutongGames.PlayMaker.Actions
             // Added after FSMs already used this action, so it can be missing (unticked) in them.
             if (playerToughness != null && playerToughness.Value && amount > 0f)
             {
+                // A hit that says itself how much it does (a share of the player's health: the giant snowman's ice).
+                if (Game.Combat.PlayerDamageShare.TakeExactly(out float exactly)) amount = exactly;
                 // A hit only partly blocked (a bare fist in the way) does its share (Player Damage Share).
                 amount *= Game.Leveling.PlayerLevel.DamageShare * Game.Leveling.PlayerBuffs.DamageTakenScale * Game.Combat.PlayerDamageShare.Take(out float ofLevel);
                 amount = Game.Adventure.DefenceNow.Survivable(amount, ofLevel);

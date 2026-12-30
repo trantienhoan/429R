@@ -1913,6 +1913,7 @@ GameObject:
   - component: {fileID: 2091767713172990616}
   - component: {fileID: 5401468262276597202}
   - component: {fileID: 592172702418116635}
+  - component: {fileID: 4290301220260002}
   - component: {fileID: 5507705350224531944}
   - component: {fileID: 7242511437987380929}
   - component: {fileID: 5232327368596469220}
@@ -2126,6 +2127,27 @@ MonoBehaviour:
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
+--- !u!114 &4290301220260002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4098069887184717952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64534160a459e444f977f6f4d640d49b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.HandOnHandle
+  palm: {x: 0, y: 0.02, z: -0.077}
+  thumbSide: {x: 0, y: 0.943, z: 0.333}
+  closed: 0.7
+  seconds: 0.12
+  reach: 0.25
+  onlySeen: 1
+  handle: {x: 0, y: -4.8E-05, z: -0.000321}
+  handleOf: {fileID: 5812936254270745633}
+  across: 0
 --- !u!114 &5507705350224531944
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4963,7 +4985,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 4300000, guid: ead437d162918aa4b8f57ec9c12966e9, type: 2}
+  m_Mesh: {fileID: 4300000, guid: f13aaa202786c8444aa675042a115e0c, type: 2}
   m_Bones:
   - {fileID: 5812936254270745633}
   - {fileID: 8648364707932057572}

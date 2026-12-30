@@ -13,7 +13,7 @@ namespace Game.Adventure
     /// What stays for good (items, level, unlocks, scores) is not in here.
     /// - A new run (the start, Re-Dream, beating the game): all of it goes, a new ID and a new seed number.
     /// - A reward won and not (all) in the pocket yet is owed: "room.storage=15/15" (what's left / all of it), until it's paid
-    ///   (Wrap Pay). Only then is its key used up.
+    ///   (Wrap Pay). Only then is its key used up. A game over takes it along (Wrap Loss).
     /// - A game over back to a checkpoint: the powers go, as the candy points, gloves and armor do; what was decided and paid stays.
     /// </summary>
     public static class AdventureRun
@@ -36,6 +36,11 @@ namespace Game.Adventure
             // "offer=choice" (hats, candies).
             public List<string> choices = new();
             public List<string> powers = new();
+            // The magic candies taken more than once, "chain=2" (Magic Candy Ranks). One that isn't in here has rank 1.
+            public List<string> ranks = new();
+            // Candy Finds: magic candies taken this run (ranks too), fights over since the last one, and one found and not eaten yet.
+            public int gains, dry;
+            public string lying = "";
             // Reward and one-time keys used up this run ("bonus.tower", "rest.heal").
             public List<string> settled = new();
             // The bonus round earned and not answered yet: its offer's key ("" = none).
@@ -69,6 +74,11 @@ namespace Game.Adventure
         public static event Action Reloaded;
         /// <summary>A magic candy was just taken (its ID): the same run goes on, nothing it has is set back.</summary>
         public static event Action<string> PowerAdded;
+        /// <summary>One the run had already was taken again (its ID): it's a rank higher now.</summary>
+        public static event Action<string> PowerRaised;
+
+        /// <summary>A magic candy goes no higher than this.</summary>
+        public const int MostRank = 3;
 
         public static string Id => now.id;
         public static string Route => now.route;
@@ -93,6 +103,7 @@ namespace Game.Adventure
             Changed = null;
             Reloaded = null;
             PowerAdded = null;
+            PowerRaised = null;
             Checkpoints.RunStarted -= OnRunStarted;
             Checkpoints.RunStarted += OnRunStarted;
         }
@@ -104,6 +115,11 @@ namespace Game.Adventure
             else
             {
                 now.powers.Clear();
+                now.ranks.Clear();
+                now.lying = "";
+                // (A choice that was earned and never made is gone with them.)
+                foreach (var (earned, board) in new[] { ("find.thief", "candy.thief"), ("find.mini", "candy.mini") })
+                    if (now.settled.Contains(earned) && !now.settled.Contains(board)) now.settled.Add(board);
                 now.pending = "";
                 RunSeedPieces.LosePower();
                 Tell();
@@ -218,6 +234,15 @@ namespace Game.Adventure
             Tell();
         }
 
+        /// <summary>The run is lost: what it still owed goes with it (Checkpoints, after a last try to pay it).</summary>
+        internal static void ForgetOwed(string why)
+        {
+            if (now.owed.Count == 0) return;
+            foreach (string s in now.owed) Debug.LogWarning($"[Wraps] {why}: still owed, and lost with the run: {s}.");
+            now.owed.Clear();
+            Tell();
+        }
+
         /// <summary>A bonus was earned and is being offered: kept until it's settled, also over a quit.</summary>
         public static void SetPending(string key)
         {
@@ -256,17 +281,71 @@ namespace Game.Adventure
         {
             if (string.IsNullOrEmpty(id) || now.powers.Contains(id) || Refused("power")) return false;
             now.powers.Add(id);
+            Gained();
             Tell();
             PowerAdded?.Invoke(id);
             return true;
         }
 
+        /// <summary>How often this run took it: 0 (not yet) to 3. What counts in play is Run Powers' Rank Of.</summary>
+        public static int RankOf(string id) =>
+            !now.powers.Contains(id) ? 0 : int.TryParse(Read(now.ranks, id), out int rank) ? Mathf.Clamp(rank, 1, MostRank) : 1;
+
+        /// <summary>One it has already, a rank higher (never past Most). False: it isn't there, or it's as high as it goes.</summary>
+        public static bool RaisePower(string id, int most)
+        {
+            int rank = RankOf(id);
+            if (rank < 1 || rank >= Mathf.Min(most, MostRank) || Refused("power")) return false;
+            now.ranks.RemoveAll(s => s.StartsWith(id + "=", StringComparison.Ordinal));
+            now.ranks.Add($"{id}={rank + 1}");
+            Gained();
+            Tell();
+            PowerRaised?.Invoke(id);
+            return true;
+        }
+
+        private static void Gained()
+        {
+            now.gains++;
+            now.dry = 0;
+        }
+
+        /// <summary>Candy Finds: magic candies taken this run, fights over since the last one, and the one found and not eaten ("" = none).</summary>
+        public static int Gains => now.gains;
+        public static int Dry => now.dry;
+        public static string Lying => now.lying;
+
+        /// <summary>Rooms where a bug, a fat one or a barrel's spider left one this run.</summary>
+        public static int Drops()
+        {
+            int n = 0;
+            foreach (string s in now.settled) if (s.StartsWith(FindBook.Dropped, StringComparison.Ordinal)) n++;
+            return n;
+        }
+
+        public static void SetLying(string id)
+        {
+            if (now.lying == id || Refused("find")) return;
+            now.lying = id;
+            Tell();
+        }
+
+        /// <summary>A fight is over, once a run for each room.</summary>
+        public static void CountDry(string key)
+        {
+            if (!Settle(key)) return;
+            now.dry++;
+            Tell();
+        }
+
         // ------------------------------------------------------------------------------------------------ the save
 
-        public static Saved ToSaveData()
+        /// <summary>For the save. Dying: as a game over would leave it (Checkpoints.IsDying): nothing is owed any more.</summary>
+        public static Saved ToSaveData(bool dying = false)
         {
             if (now.version == 0) StartKeeping();
             var copy = JsonUtility.FromJson<Saved>(JsonUtility.ToJson(now));
+            if (dying) copy.owed.Clear();
             RunSeedPieces.Write(copy);
             return copy;
         }
@@ -286,6 +365,10 @@ namespace Game.Adventure
             now.variants ??= new List<string>();
             now.choices ??= new List<string>();
             now.powers ??= new List<string>();
+            now.ranks ??= new List<string>();
+            now.lying ??= "";
+            // (A save from before Gains: what it has was taken once each.)
+            now.gains = Mathf.Max(now.gains, now.powers.Count);
             now.settled ??= new List<string>();
             now.recent ??= new List<string>();
             now.pieces ??= new List<string>();

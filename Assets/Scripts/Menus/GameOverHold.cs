@@ -11,7 +11,7 @@ namespace Game.Menus
     ///   then fades out over Fade Seconds; never longer than Most Seconds in all;
     /// - GAMESTAGES' Game Over wait (4.29 s, the black already hides it) is cut to Game Over Seconds;
     /// - the HEE HEE words go after Words Seconds; only the black stays;
-    /// - under them, as long as they're up, what it cost: "7 Wraps lost, 8 kept" (Wrap Loss; nothing lost: no line).
+    /// - under them, as long as they're up, what it cost: "Lost 15 Wraps" (Wrap Loss; nothing lost: no line).
     /// Made by itself in any scene with GAMESTAGES; nothing to set up.
     /// </summary>
     public class GameOverHold : MonoBehaviour
@@ -158,7 +158,7 @@ namespace Game.Menus
 
         private void SayLoss()
         {
-            int lost = Game.Saving.WrapLoss.Lost, kept = Game.Saving.WrapLoss.Kept;
+            int lost = Game.Saving.WrapLoss.Lost;
             if (loss != null) loss.gameObject.SetActive(lost > 0);
             if (lost <= 0) return;
             if (loss == null)
@@ -171,7 +171,7 @@ namespace Game.Menus
                 // (Over the headset fade, like the HEE HEE: after all skulls the view is dark by then.)
                 loss.fontMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Overlay + 1;
             }
-            loss.text = Clover429.CloverLook.Safe(loss.font, $"{lost} {(lost == 1 ? "Wrap" : "Wraps")} lost \u2022 {kept} kept");
+            loss.text = Clover429.CloverLook.Safe(loss.font, $"Lost {lost} {(lost == 1 ? "Wrap" : "Wraps")}");
         }
 
         // The laughing pumpkin's HEE HEE as the picture comes up (Story Laugh Settings' Death Laughs, user 2026-11-26):

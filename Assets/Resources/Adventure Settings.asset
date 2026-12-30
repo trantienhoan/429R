@@ -1533,10 +1533,13 @@ MonoBehaviour:
     - id: chain
       on: 1
       title: CHAIN ZAP
-      line: Spark hits one nearby bug.
+      line: A bug nearby takes 33% of each hit.
       model: {fileID: 2276605038975659195, guid: 30d3e4c0e026a894c9f26e56e809ebe6,
         type: 3}
       colour: {r: 0.4, g: 0.29, b: 0.03, a: 1}
+      mostRank: 3
+      line2: 45% to 2 bugs. Now 33% to 1.
+      line3: 60% to 3 bugs. Now 45% to 2.
     - id: freeze
       on: 1
       title: DEEP FREEZE
@@ -1544,6 +1547,9 @@ MonoBehaviour:
       model: {fileID: 5861498001270876795, guid: a290b381e9f7ca2468d1ebae1eb2f6f7,
         type: 3}
       colour: {r: 0.07, g: 0.32, b: 0.58, a: 1}
+      mostRank: 3
+      line2: 2 quick hits freeze a bug. Now 3.
+      line3: 'Your next hit breaks the ice: 50% more.'
     - id: push
       on: 1
       title: BIG SHOVE
@@ -1551,13 +1557,19 @@ MonoBehaviour:
       model: {fileID: 9043446321937222362, guid: d592c04b5d64313478d8ec4a6a1a1c9b,
         type: 3}
       colour: {r: 0.56, g: 0.2, b: 0.05, a: 1}
+      mostRank: 3
+      line2: A shoved bug hurts the one it hits.
+      line3: It hurts all the bugs around, too.
     - id: bubble
       on: 1
       title: BUBBLE
-      line: Blocks a hit. Recharges in 25s.
+      line: Blocks a hit. Recharges in 20s.
       model: {fileID: 147115510097888989, guid: 366aea7ddece6914fad84d915b289838,
         type: 3}
       colour: {r: 0.03, g: 0.38, b: 0.34, a: 1}
+      mostRank: 3
+      line2: Recharges in 15s. Now 20s.
+      line3: 'It pops: small bugs fly back.'
     - id: magnet
       on: 1
       title: CANDY MAGNET
@@ -1565,40 +1577,85 @@ MonoBehaviour:
       model: {fileID: 4013932075031159954, guid: 2e2ece7341eb74a4e8c122b0bf44e548,
         type: 3}
       colour: {r: 0.38, g: 0.14, b: 0.52, a: 1}
+      mostRank: 3
+      line2: Pulls from 5m. Now 3.5m.
+      line3: Now and then it pulls from the whole room.
     - id: heal
       on: 1
       title: SWEET HEART
-      line: Candy heals 50% more.
+      line: Candy heals 75% more.
       model: {fileID: 1671845818596720251, guid: b95e8b5a157b79041bdd536887c35028,
         type: 3}
       colour: {r: 0.58, g: 0.1, b: 0.28, a: 1}
+      mostRank: 3
+      line2: Candy heals double. Now 75% more.
+      line3: Too much healing makes a small shield.
     mixOffers: 1
     taken: {fileID: 8666860789709840608, guid: 169f241871a58504d88ce79408377af0, type: 3}
     takenSound: {fileID: 8300000, guid: e099ffdff64cfea48992357c5acf46a2, type: 3}
-    chainReach: 3
-    chainDamage: 1
-    chainRest: 0.7
+    chainReach: 3.5
+    chainPercent: 33
+    chainRest: 0.5
     chainLine: {fileID: 2100000, guid: 4488ae8735baeec4f827bbdf9ee70958, type: 2}
     chainSpark: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
       type: 3}
     chainSound: {fileID: 8300000, guid: c0d5ff39c13937e4c9e06bc9efaa39bf, type: 3}
     freezeHits: 3
     freezeWithin: 1.6
-    freezeSeconds: 1.4
+    freezeSeconds: 1.8
     freezeRest: 5
     freezePuff: {fileID: 431296081563789977, guid: 7d85674d137626445accce4cef7fe159,
       type: 3}
     freezeSound: {fileID: 8300000, guid: 6c1f355a1875edf4fb720dadc9b62880, type: 3}
-    pushTimes: 1.8
-    pushMost: 3
-    bubbleRest: 25
+    pushTimes: 2.2
+    pushMost: 4
+    bubbleRest: 20
     bubblePop: {fileID: 3026262276578176907, guid: 8928595719cc9994993b1189ce3c4067,
       type: 3}
     bubbleSound: {fileID: 8300000, guid: 2a7bd8da8a39cdb40ba90aefa1fff9c8, type: 3}
-    magnetReach: 2.2
-    magnetSpeed: 3
+    magnetReach: 3.5
+    magnetSpeed: 5
     magnetMost: 6
-    healTimes: 1.5
+    healTimes: 1.75
+    ranks: 0
+    chainPercent2: 45
+    chainPercent3: 60
+    chainBugs2: 2
+    chainBugs3: 3
+    freezeHits2: 2
+    icePercent: 50
+    bumpPercent: 33
+    bumpReach: 1.2
+    bubbleRest2: 15
+    popReach: 2.5
+    popFar: 1.5
+    magnetReach2: 5
+    pulseEvery: 20
+    pulseReach: 10
+    healTimes2: 2
+    sweetShare: 0.1
+    sweetSeconds: 30
+  finds:
+    on: 0
+    bugs: 1
+    fatOnes: 1
+    barrels: 1
+    thief: 1
+    miniBoss: 1
+    secretRoom: 1
+    tree: 1
+    bugChance: 0.02
+    fatChance: 0.15
+    barrelChance: 0.05
+    secretChance: 0.5
+    mostARun: 10
+    dropsARun: 2
+    dryRooms: 2
+    height: 0.55
+    quietSeconds: 1.5
+    thiefHealth: 1.5
+    thiefSeconds: 10
+    thiefCandy: 0.24
   spiderBarrels:
     on: 1
     variants:

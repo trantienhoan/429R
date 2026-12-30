@@ -119,6 +119,7 @@ namespace Game.Enemies
                 if (brain.IsDying) return Mood.Dead;
                 if (brain.IsDizzy) return Mood.Dizzy;
                 if (brain.IsRoaring) return Mood.Roar;
+                if (brain.IsCackling) return Mood.Laugh;
             }
             if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
             {

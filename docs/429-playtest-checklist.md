@@ -88,7 +88,7 @@ About 100 minutes in all; every part stands alone. Write only what is wrong or n
 - [ ] The Bedroom's bigger spider: below 30% health its giant web takes about 100. Fair, and do you see it coming?
 - [ ] Green path: it may leave in any direction now. Do you always see where to go? Are the clouds there to the very end?
 - [ ] Green path ride: smoother and a little faster now. Comfortable? Do you notice the pumpkin fish, and can you catch the candy one tosses?
-- [ ] After a game over: "7 Wraps lost, 8 kept" under the HEE HEE. Clear?
+- [ ] After a game over: "Lost 15 Wraps" under the HEE HEE (all you hadn't spent, since 30 December 2026). Clear?
 
 ## 8. The new Christmas look (while you play part 7)
 - [ ] Faces on snowballs, snow pumpkins, slimes and bugs: clear from two metres, and do they fit?
@@ -219,9 +219,24 @@ One thing at a time, in this order. Stop if you feel sick. Say when the picture 
 - [ ] Are the rooms good with the shelves on the walls? Anything in your way in the fight afterwards?
 - [ ] **Whack-a-Snowman:** tap softly, then hit hard. Do you feel the contact now, also in the hand? Do you know the bomb at once?
 - [ ] The smaller stool: is it safe to stand on? Can you reach the outer holes, standing and seated?
-- [ ] **The Fairy at the last boss:** only in a slot where you have beaten him once. Lose without a clover. She comes three times in four. To see her every time in the Editor, set Chance to 1 in `Assets/Resources/Fairy Last Chance.asset`, and **back to 0.75 afterwards**. Is she too close to your face? Is half the health right?
+- [ ] **The Fairy at the last boss:** only in a slot where you have beaten him once. Lose without a clover. She comes in 85 of 100 fights now. To see her every time in the Editor, set Chance to 1 in `Assets/Resources/Fairy Last Chance.asset`, and **back to 0.85 afterwards**. Is she too close to your face? You get 85% of your health and hit harder for 7 seconds: do you feel it?
 - [ ] Hold on to a clover revive as well: the giant's fists can't hurt you for a moment after you get up. They could before.
-- [ ] **Rooftop:** the new candles and the lantern post. Do they fit?
+- [ ] **Rooftop:** the new candles and the lantern post. Do they fit? Break a post: its lantern falls now and stays lit on the floor. Good, or in the way?
+- [ ] **Opening:** does the snowman stand on the ground when he claps? He used to float.
+- [ ] **Weapons in the hand,** in this order. For each one: does the hand look out of place, does the weapon feel loose?
+  - [ ] The **bow** at full draw, in the right hand and in the left.
+  - [ ] Fast swings with the **bat** and the **frying pan**.
+  - [ ] The **bow** again: lay it down and reach for it from close, from a forearm away and from behind the string. Does it come into the hand each time?
+  - [ ] The **legendary sword**, the new **wooden shield**, the **frying pan**, the **bat**, the **wooden sword**, the **pillow** and the **candy cane** from one hand to the other, both ways. Also let one hand go in the middle of a swing. Does anything jump or stay crooked?
+  - [ ] **Whack:** all outer holes, standing and seated.
+  - [ ] **Bus and Elon car** as they are, then with Tools > 429 Game > Weapons > Grip Trials > Shoots Straight > Bus and Elon Car. Which do you want?
+- [ ] The wooden sword, the skull gun (it has a slimmer grip now) and the Infinity Hammer: does the hand sit right?
+- [ ] The legendary shield: pull it in from far away, with each hand. Does your glove stay on your arm?
+- [ ] The metal work chair, grabbed by the back, the seat and a leg. Is your glove on the post? Swing it and throw it. Then hold it with both hands: it floats between them. Does that bother you?
+- [ ] A bowling ball, a candle, a candy basket, a pumpkin bag and the legendary sword from about 30 cm (the sword from 20). Do they come right into the hand? Throw one at once.
+- [ ] The legendary shield: push a cockroach and a bee, slow and fast, with and without the Fairy's charge. Do you notice the charge?
+- [ ] Tool hammer and broom: in Play, click Grip Trials > Compare In Play > Tool Hammer, then Broom. Left is the one in the game, right the slim one. Is the narrow handle good, or does it spoil the look?
+- [ ] Before a release: Grip Trials > Trials Off (For A Release).
 
 ## 10. Fun, last
 - [ ] Which game do you want to play again right now?

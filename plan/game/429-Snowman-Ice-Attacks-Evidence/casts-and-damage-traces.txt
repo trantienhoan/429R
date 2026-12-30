@@ -1,0 +1,323 @@
+Every ice cast written down in the tests of 30 December 2026 (Editor, Christmas). "forced": started by the test. The rest he chose himself.
+The tests play badly on purpose in many lines (standing still), so hit and dodge here are not how a player does.
+Time (UTC) | line. A clock that starts again is a new Play.
+
+2026-12-30T10:47:56 | | D | The Last Laugh and difficulty variants | No overlapping old combo or lost boss progression |
+2026-12-30T10:47:56 | ## 7. The Last Laugh • one late-fight sequence
+2026-12-30T10:47:56 | KeepStand already queues rageOwed or comboOwed at low health. Choose one finale per encounter. Start with the new sequence disabled wherever a required old combo is due. For an experimental replacement, route the original low-health decision explicitly to one branch, preserving all other challenge rules. Never trigger the old finale immediately before or after the new one. If an old scripted combo has started, keep it and skip Last Laugh this fight.
+2026-12-30T11:10:52 | 135.2 #1 Fissure, level 1, forced: warned 1.03 s, locked at (1.9, -2.1), 6.8 m away; called off: the player is down or being saved
+2026-12-30T11:10:52 | fis_side: health 120 to 60 of 120; least speed share 0.50 [ 0.00s:0.50 1.45s:0.59 1.54s:0.68 1.63s:0.76 1.71s:0.84 1.79s:0.93]; away 6.9 m, nearest 2.5; most ice 0
+2026-12-30T11:11:17 | 155.7 #2 Fissure, level 1, forced: warned 1.81 s, locked at (2.5, 3.1), 6.9 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:11:17 | fis_stay: health 120 to -59 of 120; least speed share 0.50 [ 0.00s:0.50 1.23s:0.59 1.31s:0.67 1.39s:0.76 1.47s:0.84 1.56s:0.92 2.27s:0.60 4.08s:0.68 4.18s:0.77 4.29s:0.85 4.39s:0.94]; away 7.1 m, nearest 4.1; most ice 9
+2026-12-30T11:11:17 | 156.5 #2 came after them: 7.1 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:13:19 | 249.3 #1 Avalanche x3, level 1, forced: warned 1.25 s, locked at (4.2, 4.0), 6.8 m away; stopped by the guard
+2026-12-30T11:13:19 | 258.6 #2 Ring, level 1, forced: warned 1.20 s, locked at (2.8, -3.2), 5.0 m away; dodged
+2026-12-30T11:13:19 | 265.7 #3 Fissure, level 1, forced: warned 1.01 s, locked at (4.4, -4.4), 7.0 m away; called off: the player is down or being saved
+2026-12-30T11:13:19 | 277.7 #4 Ring, level 1, forced: warned 1.21 s, locked at (-2.1, 2.0), 5.0 m away; stopped by the guard
+2026-12-30T11:13:19 | (Roar first) ava_stay: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.8; most ice 0
+2026-12-30T11:13:19 | ring_gap: health 120 to 120 of 120; least speed share 0.35 [ 0.00s:0.35 0.99s:0.43 2.24s:0.52 2.33s:0.61 2.42s:0.71 2.51s:0.80 2.59s:0.88 2.68s:0.96]; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T11:13:19 | fis_side: health 120 to 120 of 120; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T11:13:19 | (Vomit first) ring_stay: health 120 to 120 of 120; least speed share 1.00 []; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T11:15:08 | 316.0 #6 Fissure, level 1, forced: warned 1.37 s, locked at (1.9, -2.5), 7.0 m away; called off: the player is down or being saved
+2026-12-30T11:15:08 | fis_side: health 120 to 120 of 120; least speed share 0.47 [ 0.00s:0.47 1.22s:0.56 1.30s:0.64 1.39s:0.73 1.47s:0.81 1.56s:0.90 1.64s:0.98]; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T11:17:46 | 25.9 #1 Fissure, level 1, forced: warned 1.00 s, locked at (0.0, 7.1), 6.8 m away; dodged
+2026-12-30T11:17:46 | 35.3 #2 Breath, level 1, forced: warned 2.00 s, locked at (2.6, 6.0), 4.5 m away; hit: 3.6 of 120 asked, health 120 to 116, armor 0 to 0, frost 0.7 for 1.5 s
+2026-12-30T11:17:46 | 42.5 #3 Icicles x3, level 1, forced: warned 0.56 s, locked at (3.4, 7.4), 6.1 m away; hit: 4.8 of 120 asked, health 120 to 115, armor 0 to 0, no frost
+2026-12-30T11:17:46 | 52.9 #4 Prison x5, level 1, forced: warned 1.31 s, locked at (4.0, 7.5), 5.5 m away; dodged
+2026-12-30T11:17:46 | 59.3 #5 Fissure x2, level 1, forced: warned 1.21 s, locked at (4.6, 8.3), 6.5 m away; dodged
+2026-12-30T11:17:46 | (Roar first) fis_side: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 5.1; most ice 10
+2026-12-30T11:17:46 | brea: health 120 to 116 of 120; least speed share 0.35 [ 0.00s:0.50 1.23s:0.59 1.32s:0.67 1.41s:0.76 1.50s:0.85 1.58s:0.93 2.35s:0.70 3.49s:0.78 3.63s:0.87 3.77s:0.95 4.45s:0.50 4.47s:0.35]; away 4.5 m, nearest 2.0; most ice 10
+2026-12-30T11:17:46 | ici: health 120 to 115 of 120; least speed share 0.34 [ 0.00s:0.34 0.54s:0.43 1.80s:0.51 1.89s:0.60 1.98s:0.68 2.07s:0.77 2.16s:0.85 2.37s:0.95 4.43s:0.50 4.46s:0.40]; away 6.1 m, nearest 5.4; most ice 10
+2026-12-30T11:17:46 | pri: health 120 to 120 of 120; least speed share 0.35 [ 0.00s:0.38 0.38s:0.46 1.08s:0.55 1.16s:0.64 1.24s:0.72 1.33s:0.80 1.41s:0.88 1.50s:0.97 6.20s:0.50 6.21s:0.35]; away 5.5 m, nearest 5.5; most ice 10
+2026-12-30T11:17:46 | fis2: health 120 to 120 of 120; least speed share 0.30 [ 0.00s:0.30 0.56s:0.38 0.68s:0.46 1.50s:0.55 1.58s:0.63 1.69s:0.74 1.77s:0.82 1.85s:0.90 1.93s:0.98]; away 6.5 m, nearest 6.5; most ice 16
+2026-12-30T11:19:17 | 113.7 #6 Avalanche x3, level 1, forced: warned 1.26 s, locked at (2.1, 7.2), 6.5 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, no frost
+2026-12-30T11:19:17 | 122.6 #7 Ring, level 1, forced: warned 1.20 s, locked at (2.5, 6.4), 5.0 m away; dodged
+2026-12-30T11:19:17 | 130.6 #8 Ring, level 1, forced: warned 1.21 s, locked at (2.5, 6.4), 5.0 m away; dodged
+2026-12-30T11:19:17 | 137.3 #9 Fissure, level 1, forced: warned 1.80 s, locked at (3.3, 8.3), 7.0 m away; dodged
+2026-12-30T11:19:17 | 147.4 #10 Fissure x2, level 1, Last Laugh 2: warned 1.21 s, locked at (4.7, 11.5), 8.0 m away; dodged
+2026-12-30T11:19:17 | 152.5 #11 Ring, level 1, Last Laugh 3: warned 1.20 s, locked at (4.7, 7.7), 4.5 m away; hit: 7.2 of 120 asked, health 5000 to 4993, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T11:19:17 | ava_stay: health 120 to 114 of 120; least speed share 0.35 [ 2.29s:0.85 2.72s:0.94 6.12s:0.50 6.14s:0.35]; away 6.9 m, nearest 5.6; most ice 16
+2026-12-30T11:19:17 | ring_gap: health 120 to 120 of 120; least speed share 0.35 [ 0.00s:0.35 0.59s:0.43 1.49s:0.52 1.57s:0.60 1.65s:0.69 1.75s:0.79 1.83s:0.87 1.92s:0.95]; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T11:19:17 | ring_stay: health 120 to 120 of 120; least speed share 0.35 [ 0.00s:0.40 0.39s:0.48 1.10s:0.57 1.18s:0.65 1.27s:0.74 1.36s:0.83 1.44s:0.91 1.53s:1.00 5.82s:0.50 5.83s:0.35]; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T11:19:17 | fis_tele: health 120 to 120 of 120; least speed share 0.50 [ 0.00s:0.50 0.46s:0.59 0.54s:0.68 0.63s:0.76 0.71s:0.85 0.80s:0.93]; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T11:19:17 | 145.2 the Last Laugh at 28% health
+2026-12-30T11:19:17 | 145.2 Last Laugh 1 left out: no fair way out of it here
+2026-12-30T11:19:17 | 151.4 the Last Laugh is over at 3: PunchL
+2026-12-30T11:23:15 | 25.9 #1 Fissure, level 1, forced: warned 1.01 s, locked at (0.6, 7.5), 6.4 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:23:15 | 36.3 #2 Ring, level 1, forced: warned 1.20 s, locked at (4.3, 7.3), 5.0 m away; hit: 7.2 of 120 asked, health 120 to 113, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T11:23:15 | (Roar first) fis_stay: health 120 to 114 of 120; least speed share 0.35 [ 1.45s:0.60 3.26s:0.69 3.37s:0.77 3.47s:0.86 3.58s:0.94 4.05s:0.50 4.07s:0.35]; away 6.9 m, nearest 4.6; most ice 10
+2026-12-30T11:23:15 | 26.4 #1 came after them: 6.8 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:23:15 | no teleport until 4.44 s after the cast began
+2026-12-30T11:23:15 | ring_stay: health 120 to 113 of 120; least speed share 0.35 [ 2.08s:0.70 3.72s:0.78 3.86s:0.86 4.00s:0.95 4.18s:0.50 4.19s:0.35]; away 5.0 m, nearest 2.1; most ice 24
+2026-12-30T11:23:15 | no teleport until 5.75 s after the cast began
+2026-12-30T11:24:18 | 109.7 #5 Fissure, level 1, forced: warned 1.01 s, locked at (9.2, 9.7), 6.4 m away; hit: 6 of 120 asked, health 120 to 117, armor 3 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:24:18 | 119.7 #6 Fissure, level 1, forced: warned 1.01 s, locked at (10.3, 1.2), 6.8 m away; taken by the armor (50 to 44)
+2026-12-30T11:24:18 | 123.8 #7 Fissure, level 1, forced: warned 1.00 s, locked at (11.0, 0.0), 5.0 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:24:18 | 128.3 #8 Fissure, level 1, forced: warned 1.41 s, locked at (11.0, 0.0), 4.9 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:24:18 | 132.7 #9 Fissure, level 1, forced: warned 1.01 s, locked at (11.2, -2.2), 6.6 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:24:18 | 138.5 #10 Ring, level 1, forced: warned 1.20 s, locked at (15.0, -15.6), 17.7 m away; blocked by a shield
+2026-12-30T11:24:18 | 144.4 #11 Fissure, level 1, forced: warned 1.01 s, locked at (11.8, -5.4), 6.6 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:24:18 | 155.2 #12 Fissure, level 1, forced: warned 1.01 s, locked at (0.0, 0.0), 10.6 m away; stopped (Bubble)
+2026-12-30T11:24:18 | armor3: health 120 to 117 of 120; least speed share 0.60 [ 1.45s:0.60]; away 6.9 m, nearest 3.5; most ice 24
+2026-12-30T11:24:18 | 110.2 #5 came after them: 6.8 m to 5.0 m away (nearest 5.0)
+2026-12-30T11:24:18 | (PunchL first) (Throw first) armor50: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.7; most ice 24
+2026-12-30T11:24:18 | web: health 120 to 114 of 120; least speed share 0.40 [ 0.00s:0.40 2.77s:0.48 2.84s:0.56 3.16s:0.65]; away 6.4 m, nearest 5.0; most ice 24
+2026-12-30T11:24:18 | 123.6 #7 came after them: 5.2 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:24:18 | no teleport until 3.18 s after the cast began
+2026-12-30T11:24:18 | weblong: health 120 to 114 of 120; least speed share 0.40 [ 0.00s:0.40]; away 4.9 m, nearest 4.9; most ice 24
+2026-12-30T11:24:18 | 128.0 #8 came after them: 5.0 m to 5.0 m away (nearest 5.0)
+2026-12-30T11:24:18 | no teleport until 3.41 s after the cast began
+2026-12-30T11:24:18 | shield: health 120 to 114 of 120; least speed share 0.60 [ 1.46s:0.60]; away 7.0 m, nearest 3.9; most ice 24
+2026-12-30T11:24:18 | 133.3 #9 came after them: 7.0 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:24:18 | shieldwood: health 120 to 65 of 120; least speed share 0.64 [ 0.19s:0.64 0.97s:0.72 1.11s:0.80 1.25s:0.88 1.42s:0.96]; away 17.7 m, nearest 5.4; most ice 24
+2026-12-30T11:24:18 | shieldback: health 120 to 114 of 120; least speed share 0.60 [ 1.45s:0.60]; away 7.0 m, nearest 3.7; most ice 24
+2026-12-30T11:24:18 | 145.0 #11 came after them: 7.0 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:24:18 | (Roar first) (Throw first) (PunchL first) bubble: health 120 to 120 of 120; least speed share 0.64 [ 0.00s:0.64 0.78s:0.72 0.93s:0.80 1.07s:0.88 1.25s:0.97]; away 10.6 m, nearest 10.6; most ice 24
+2026-12-30T11:28:06 | 53.5 #2 Fissure, level 1, forced: warned 1.00 s, locked at (3.3, 10.2), 7.0 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:28:06 | 71.7 #3 Fissure, level 1, forced: warned 1.00 s, locked at (7.7, 11.3), 6.6 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:28:06 | 78.6 #4 Ring, level 1, forced: warned 1.20 s, locked at (8.0, 6.3), 5.0 m away; stopped by the guard
+2026-12-30T11:28:06 | 88.7 #5 Fissure, level 1, forced: warned 1.61 s, locked at (0.0, 0.0), 10.1 m away; hit: 10 of 200 asked, health 200 to 190, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:28:06 | 96.7 #6 Fissure, level 1, forced: warned 1.21 s, locked at (0.0, 0.0), 7.6 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:28:06 | 102.6 #7 Fissure, level 1, forced: warned 1.01 s, locked at (5.8, 8.4), 6.4 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:28:06 | 110.1 #8 Avalanche x3, level 1, forced: warned 1.25 s, locked at (8.5, 9.3), 7.0 m away; dodged; 2 balls gave snow
+2026-12-30T11:28:06 | 117.1 #9 Avalanche x3, level 1, forced: warned 1.26 s, locked at (8.5, 9.3), 6.8 m away; dodged; 1 balls gave snow
+2026-12-30T11:28:06 | shield: health 120 to 114 of 120; least speed share 0.60 [ 1.48s:0.60]; away 7.4 m, nearest 3.9; most ice 10
+2026-12-30T11:28:06 | 54.2 #2 came after them: 7.4 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:28:06 | (Throw first) (Clap first) (Roar first) (PunchL first) shieldback: health 120 to 114 of 120; least speed share 0.60 [ 1.45s:0.60]; away 7.0 m, nearest 3.7; most ice 10
+2026-12-30T11:28:06 | 72.2 #3 came after them: 7.0 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:28:06 | guard: health 120 to 120 of 120; least speed share 1.00 []; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T11:28:06 | (Throw first) (Clap first) hp200: health 200 to 190 of 200; least speed share 0.36 [ 0.00s:0.36 0.41s:0.45 1.36s:0.54 1.44s:0.62 1.53s:0.71 1.61s:0.79 1.70s:0.87 1.78s:0.95 2.33s:0.60]; away 10.2 m, nearest 7.1; most ice 24
+2026-12-30T11:28:06 | 89.8 #5 came after them: 10.2 m to 7.2 m away (nearest 7.2)
+2026-12-30T11:28:06 | no teleport until 1.82 s after the cast began
+2026-12-30T11:28:06 | (PunchL first) hitch: health 120 to 114 of 120; least speed share 0.60 [ 0.00s:0.64 0.75s:0.72 0.90s:0.80 1.04s:0.88 1.21s:0.97 1.82s:0.60]; away 7.8 m, nearest 4.2; most ice 24
+2026-12-30T11:28:06 | 97.6 #6 came after them: 7.8 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:28:06 | pause: health 120 to 114 of 120; least speed share 0.60 [ 1.44s:0.60]; away 6.8 m, nearest 4.6; most ice 24
+2026-12-30T11:28:06 | 103.1 #7 came after them: 6.8 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:28:06 | throw: health 120 to 120 of 120; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T11:28:06 | throw1: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.8; most ice 24
+2026-12-30T11:29:17 | 132.6 #10 Fissure, level 1, roll, far: warned 1.82 s, locked at (12.1, 7.5), 6.7 m away; hit: 6 of 120 asked, health 5000 to 4994, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:29:17 | 135.7 #11 Fissure, level 1, forced: warned 1.21 s, locked at (9.8, 0.6), 3.5 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:29:17 | 141.2 #12 Ring, level 1, forced: warned 1.21 s, locked at (15.2, -6.6), 12.4 m away; dodged
+2026-12-30T11:29:17 | 147.3 #13 Ring, level 1, forced: warned 1.21 s, locked at (9.9, -1.5), 5.3 m away; dodged
+2026-12-30T11:29:17 | 153.5 #14 Ring, level 1, forced: warned 1.21 s, locked at (8.7, -0.2), 3.8 m away; dodged
+2026-12-30T11:29:17 | 159.6 #15 Ring, level 1, forced: warned 1.21 s, locked at (10.9, -4.4), 8.4 m away; dodged
+2026-12-30T11:29:17 | 165.7 #16 Ring, level 1, forced: warned 1.20 s, locked at (9.9, -1.2), 5.0 m away; dodged
+2026-12-30T11:29:17 | 172.0 #17 Fissure, level 1, forced: warned 1.40 s, locked at (7.8, -2.0), 5.4 m away; dodged
+2026-12-30T11:29:17 | 176.8 #18 Fissure, level 1, forced: warned 1.01 s, locked at (11.4, -4.9), 9.0 m away; dodged
+2026-12-30T11:29:17 | 181.8 #19 Fissure x2, level 1, forced: warned 1.20 s, locked at (10.6, -3.0), 6.8 m away; dodged
+2026-12-30T11:29:17 | 190.2 #20 Fissure x3, level 1, forced: warned 1.36 s, locked at (11.3, -4.5), 7.0 m away; dodged
+2026-12-30T11:29:17 | shield: health 120 to 114 of 120; least speed share 0.60 [ 1.51s:0.60 3.31s:0.68]; away 5.1 m, nearest 3.5; most ice 24
+2026-12-30T11:29:17 | 133.5 #10 came after them: 8.1 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:29:17 | 135.3 #11 came after them: 3.5 m to 3.5 m away (nearest 3.5)
+2026-12-30T11:29:17 | gap4: health 120 to 65 of 120; least speed share 0.64 [ 0.03s:0.64 0.81s:0.72 0.95s:0.80 1.09s:0.88 1.26s:0.96]; away 12.4 m, nearest 3.4; most ice 24
+2026-12-30T11:29:17 | gap5: health 120 to 120 of 120; least speed share 1.00 []; away 5.3 m, nearest 5.3; most ice 24
+2026-12-30T11:29:17 | gap6: health 120 to 120 of 120; least speed share 0.64 [ 0.00s:0.64 0.64s:0.72 0.79s:0.80 0.93s:0.88 1.10s:0.97]; away 3.8 m, nearest 3.8; most ice 24
+2026-12-30T11:29:17 | gap8: health 120 to 120 of 120; least speed share 1.00 []; away 8.4 m, nearest 8.4; most ice 24
+2026-12-30T11:29:17 | gapweb: health 120 to 121 of 120; least speed share 0.40 [ 0.00s:0.40 2.78s:0.49 2.85s:0.58 2.92s:0.67 2.99s:0.75 3.06s:0.84 3.13s:0.92 3.20s:1.00]; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T11:29:17 | no teleport until 3.19 s after the cast began
+2026-12-30T11:29:17 | side58: health 128 to 128 of 128; least speed share 0.64 [ 0.00s:0.64 0.75s:0.72 0.90s:0.81 1.04s:0.89 1.22s:0.97]; away 5.4 m, nearest 5.4; most ice 24
+2026-12-30T11:29:17 | side9: health 128 to 128 of 128; least speed share 1.00 []; away 9.0 m, nearest 9.0; most ice 24
+2026-12-30T11:29:17 | two: health 128 to 128 of 128; least speed share 1.00 []; away 6.9 m, nearest 6.8; most ice 24
+2026-12-30T11:29:17 | (PunchL first) three: health 128 to 128 of 128; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T11:30:30 | 207.6 #21 Fissure, level 1, forced: warned 1.21 s, locked at (2.1, -1.0), 6.0 m away; hit: 6.4 of 128 asked, health 128 to 122, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:30:30 | 211.9 #22 Fissure, level 1, forced: warned 1.01 s, locked at (5.4, 6.4), 7.0 m away; blocked by a shield
+2026-12-30T11:30:30 | 221.2 #23 Prison x5, level 1, forced: warned 1.30 s, locked at (5.7, 4.6), 5.3 m away; dodged
+2026-12-30T11:30:30 | 228.4 #24 Icicles x3, level 1, forced: warned 0.77 s, locked at (5.7, 5.4), 6.0 m away; hit: 5.1 of 128 asked, health 127 to 122, armor 0 to 0, no frost
+2026-12-30T11:30:30 | 234.1 #25 Breath, level 1, forced: warned 1.41 s, locked at (5.7, 3.9), 4.5 m away; hit: 3.8 of 128 asked, health 128 to 124, armor 0 to 0, frost 0.7 for 1.5 s
+2026-12-30T11:30:30 | 247.7 #26 Fissure, level 1, Last Laugh 1: warned 1.20 s, locked at (1.5, -0.7), 4.6 m away; hit: 6.4 of 128 asked, health 5000 to 4994, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:30:30 | 250.1 #27 Fissure x2, level 1, Last Laugh 2: warned 1.20 s, locked at (1.5, -0.7), 4.6 m away; dodged
+2026-12-30T11:30:30 | 254.4 #28 Ring, level 1, Last Laugh 3: warned 1.22 s, locked at (1.5, -0.7), 4.6 m away; hit: 7.7 of 128 asked, health 5000 to 4992, armor 0 to 0, no frost
+2026-12-30T11:30:30 | warm: health 128 to 122 of 128; least speed share 0.60 [ 0.00s:0.64 0.57s:0.72 0.71s:0.80 0.85s:0.88 1.02s:0.96 1.61s:0.60 3.43s:0.69]; away 6.4 m, nearest 3.7; most ice 24
+2026-12-30T11:30:30 | 207.9 #21 came after them: 6.4 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:30:30 | shield: health 128 to 128 of 128; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T11:30:30 | (Vomit first) pri: health 128 to 128 of 128; least speed share 0.35 [ 5.49s:0.84 5.94s:0.92 6.20s:0.50 6.21s:0.35]; away 5.4 m, nearest 5.3; most ice 24
+2026-12-30T11:30:30 | no teleport until 6.87 s after the cast began
+2026-12-30T11:30:30 | ici: health 128 to 122 of 128; least speed share 0.35 [ 2.14s:0.85 2.56s:0.93 3.95s:0.50 3.96s:0.35]; away 6.0 m, nearest 4.5; most ice 24
+2026-12-30T11:30:30 | no teleport until 5.33 s after the cast began
+2026-12-30T11:30:30 | brea: health 128 to 124 of 128; least speed share 0.35 [ 1.77s:0.70 2.92s:0.79 3.06s:0.87 3.20s:0.96 4.31s:0.50 4.33s:0.35]; away 4.5 m, nearest 4.5; most ice 24
+2026-12-30T11:30:30 | no teleport until 4.77 s after the cast began
+2026-12-30T11:30:30 | 245.4 the Last Laugh at 28% health
+2026-12-30T11:30:30 | 258.2 worn out
+2026-12-30T11:32:30 | 354.8 #29 Avalanche x3, level 1, roll, far: warned 1.26 s, locked at (1.3, 6.3), 10.6 m away; hit: 6.4 of 128 asked, health 47148 to 47142, armor 0 to 0, no frost
+2026-12-30T11:32:30 | 372.6 #30 Fissure, level 1, roll, far: warned 1.01 s, locked at (2.9, -4.6), 5.4 m away; hit: 6.4 of 128 asked, health 46515 to 46509, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:32:30 | 372.8 #30 came after them: 5.7 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:35:52 | 46.0 #1 Ring, level 0, roll, near: warned 1.21 s, locked at (5.1, 3.4), 5.1 m away; hit: 7.2 of 120 asked, health 49130 to 49123, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T11:35:52 | 59.9 #2 Avalanche, level 0, roll, far: warned 1.25 s, locked at (-5.4, -5.6), 5.0 m away; dodged
+2026-12-30T11:35:52 | 96.0 #3 Ring, level 0, Last Laugh 3: warned 1.21 s, locked at (-5.6, -5.5), 4.1 m away; dodged
+2026-12-30T11:35:52 | 86.8 the Last Laugh at 28% health
+2026-12-30T11:35:52 | 91.2 Last Laugh 1 left out: no fair way out of it here
+2026-12-30T11:35:52 | 92.7 Last Laugh 2 left out: no fair way out of it here
+2026-12-30T11:35:52 | 100.2 worn out
+2026-12-30T11:37:48 | 79.8 #1 Fissure, level 2, first far chance: warned 1.42 s, locked at (0.0, 0.4), 6.2 m away; hit: 6 of 120 asked, health 48146 to 48140, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:40:05 | 49.3 #1 Fissure, level 3, first far chance: warned 1.01 s, locked at (-3.2, -0.6), 5.4 m away; hit: 6 of 120 asked, health 49084 to 49078, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:40:05 | 49.4 #1 came after them: 5.8 m to 5.1 m away (nearest 5.1)
+2026-12-30T11:40:23 | 84.6 #2 Ring, level 3, roll, near: warned 1.20 s, locked at (-5.5, 0.0), 4.0 m away; hit: 7.2 of 120 asked, health 5000 to 4993, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T11:40:23 | 87.2 #3 Fissure, level 3, Last Laugh 1: warned 1.20 s, locked at (-8.2, 1.1), 6.9 m away; hit: 6 of 120 asked, health 5000 to 4994, armor 0 to 0, no frost
+2026-12-30T11:40:23 | 89.9 #4 Fissure x2, level 3, Last Laugh 2: warned 1.20 s, locked at (-8.7, 1.7), 7.5 m away; dodged
+2026-12-30T11:40:23 | 94.2 #5 Ring, level 3, Last Laugh 3: warned 1.20 s, locked at (-8.7, 1.7), 7.5 m away; hit: 7.2 of 120 asked, health 5000 to 4993, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T11:40:23 | 86.3 #2 Fissure, level 2, Last Laugh 1: warned 1.21 s, locked at (5.0, 1.8), 7.5 m away; hit: 6 of 120 asked, health 5000 to 4994, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T11:40:23 | 89.1 #3 Fissure x2, level 2, Last Laugh 2: warned 1.21 s, locked at (5.0, 1.8), 7.5 m away; dodged
+2026-12-30T11:40:23 | 93.3 #4 Ring, level 2, Last Laugh 3: warned 1.21 s, locked at (5.0, 1.8), 7.5 m away; hit: 7.2 of 120 asked, health 5000 to 4993, armor 0 to 0, no frost
+2026-12-30T11:40:23 | 85.0 the Last Laugh at 28% health
+2026-12-30T11:40:23 | 97.5 worn out
+2026-12-30T11:40:23 | 84.1 the Last Laugh at 28% health
+2026-12-30T11:40:23 | 96.9 worn out
+2026-12-30T11:42:43 | // His Last Laugh goes on, beat after beat.
+2026-12-30T11:42:43 | [Tooltip("Once a fight, under 30% health: the line, two lines, the ring and his jump, then he's worn out for 3 s. Not in a " +
+2026-12-30T12:21:13 | 43.9 #1 Fissure, level 1, due, far: warned 1.00 s, locked at (5.9, -3.1), 8.3 m away; hit: 6 of 120 asked, health 49183 to 49177, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:21:13 | 61.0 #2 Ring, level 1, due, far: warned 1.21 s, locked at (4.4, -1.1), 8.5 m away; hit: 7.2 of 120 asked, health 48504 to 48497, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T12:21:13 | 45.0 #1 came after them: 9.8 m to 7.5 m away (nearest 7.5)
+2026-12-30T12:21:23 | 34-        [Tooltip("Once a fight, under 30% health: the line, two lines, the ring and his jump, then he's worn out for 3 s. Not in a " +
+2026-12-30T12:24:06 | 32.5 #1 Fissure, level 0, first far chance: warned 1.01 s, locked at (-3.7, -0.8), 8.8 m away; hit: 6 of 120 asked, health 49707 to 49701, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:24:06 | 50.4 #2 Avalanche x3, level 0, due, far: warned 1.25 s, locked at (-4.7, -1.4), 9.8 m away; hit: 6 of 120 asked, health 48966 to 48960, armor 0 to 0, no frost
+2026-12-30T12:24:06 | 63.3 #3 Ring, level 0, roll, far: warned 1.21 s, locked at (0.0, 0.0), 6.2 m away; hit: 7.2 of 120 asked, health 48390 to 48383, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T12:24:06 | 81.4 #4 Avalanche x3, level 0, due, far: warned 1.26 s, locked at (-1.9, 0.3), 6.8 m away; hit: 6 of 120 asked, health 47676 to 47670, armor 0 to 0, no frost
+2026-12-30T12:24:06 | 83.6 #5 Fissure, level 0, Last Laugh 1: warned 1.01 s, locked at (-1.9, 0.3), 6.8 m away; hit: 6 of 120 asked, health 5000 to 4994, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:24:06 | 86.3 #6 Fissure x2, level 0, Last Laugh 2: warned 1.20 s, locked at (-1.9, 0.3), 6.8 m away; dodged
+2026-12-30T12:24:06 | 90.5 #7 Ring, level 0, Last Laugh 3: warned 1.20 s, locked at (-2.3, 0.7), 7.4 m away; hit: 7.2 of 120 asked, health 5000 to 4993, armor 0 to 0, no frost
+2026-12-30T12:24:06 | 33.7 #1 came after them: 8.9 m to 6.5 m away (nearest 6.5)
+2026-12-30T12:24:06 | 81.6 the Last Laugh at 28% health
+2026-12-30T12:24:06 | 94.8 worn out
+2026-12-30T12:24:13 | if (!live && ended == 0f) { ended = now; float hx, cx; Game.Saving.PlayerBoosts.TryGetHealthAndCap(out hx, out cx); hEnd = hx; Game.Saving.PlayerBoosts.SetHealth(5000f); } if (ended > 0f && now - ended > (J.Length > 7 ? 1.2f : 2.4f)) { float h = hEnd, c2 = cap; L.Append(J[0] + ": health " + h0.ToString("0", ci) + " to " + h.ToString("0", ci) + " of " + c2.ToString("0", ci) + "; least speed share " + least.ToString("0.00", ci) + " [" + shares + "]; away " + d0.ToString("0.0", ci) + " m, nearest " + dmin.ToString("0.0", ci) + "; most ice " + b.GetType().GetProperty("IceLooks", fl).GetValue(b).GetType().GetProperty("MostSeen").GetValue(b.GetType().GetProperty("IceLooks", fl).GetValue(b)) + "\n"); for (; notes < Game.Enemies.PumpkinBossBrain.IceNotes.Count; notes++) L.Append("   " + Game.Enemies.PumpkinBossBrain.IceNotes[notes] + "\n"); if (held != null) L.Append("   shield held for " + blockN + " frames\n"); blockN = 0; if (prep == "hp200") hcap.Value = 120f; if (teleT > t0) L.Append("   no teleport until " + (teleT - t0).ToString("0.00", ci) + " s after the cast began\n"); if (held != null) { var nf = o.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.NearFarInteractor>(false)[0]; nf.selectInput.QueueManualState(false, 0f); UnityEngine.Object.Destroy(held); held = null; } j++; step = 0; waited = now; } }
+2026-12-30T12:24:31 | // (Hurt in the Last Laugh: the next beat waits a moment, and he doesn't come after them.)
+2026-12-30T12:24:31 | AddNote($"#{cast.id} came after them: {chaseFrom:0.0} m to {distance:0.0} m away (nearest {chaseNearest:0.0})");
+2026-12-30T12:24:31 | /// <summary>For tests: where the Last Laugh is (0: not on; 1 to 5).</summary>
+2026-12-30T12:24:31 | AddNote($"the Last Laugh is over at {laughStep}: {(phase != Phase.True ? "he's beaten" : own ? "the player is down" : act.ToString())}");
+2026-12-30T12:25:35 | 57.8 #1 Fissure, level 2, due, far: warned 1.01 s, locked at (0.7, -3.6), 5.0 m away; hit: 6 of 120 asked, health 49239 to 49233, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:25:35 | 57.8 #1 came after them: 6.9 m to 5.1 m away (nearest 5.1)
+2026-12-30T12:25:46 | 93.0 #5 Ring, level 2, Last Laugh 3: warned 1.21 s, locked at (3.5, 3.2), 7.7 m away; hit: 7.2 of 120 asked, health 5000 to 4993, armor 0 to 0, no frost
+2026-12-30T12:25:46 | 96.7 worn out
+2026-12-30T12:27:59 | 43.6 #1 Fissure, level 3, due, far: warned 1.41 s, locked at (0.2, -0.9), 6.1 m away; hit: 6 of 120 asked, health 49003 to 48997, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:27:59 | 92.8 #2 Ring, level 3, Last Laugh 3: warned 1.20 s, locked at (1.9, -0.2), 3.1 m away; dodged
+2026-12-30T12:27:59 | 44.5 #1 came after them: 6.6 m to 6.2 m away (nearest 6.0)
+2026-12-30T12:27:59 | 86.4 the Last Laugh at 29% health
+2026-12-30T12:27:59 | 87.9 Last Laugh 1 left out: no fair way out of it here
+2026-12-30T12:27:59 | 89.4 Last Laugh 2 left out: no fair way out of it here
+2026-12-30T12:27:59 | 97.0 worn out
+2026-12-30T12:31:46 | 27.2 #1 Ring, level 1, forced: warned 1.20 s, locked at (0.1, 5.3), 5.0 m away; hit: 7.2 of 120 asked, health 120 to 113, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T12:31:46 | 35.0 #2 Ring, level 1, forced: warned 1.20 s, locked at (0.1, 5.3), 5.0 m away; dodged
+2026-12-30T12:31:46 | 43.0 #3 Ring, level 1, forced: warned 1.20 s, locked at (14.2, -3.5), 5.0 m away; dodged
+2026-12-30T12:31:46 | 48.2 #4 Fissure, level 1, forced: warned 1.01 s, locked at (13.7, -4.7), 6.0 m away; dodged
+2026-12-30T12:31:46 | 58.2 #5 Ring, level 1, forced: warned 1.20 s, locked at (9.7, -3.7), 6.0 m away; dodged
+2026-12-30T12:31:46 | 63.8 #6 Fissure, level 1, forced: warned 1.20 s, locked at (13.0, 4.9), 4.7 m away; dodged
+2026-12-30T12:31:46 | (Roar first) wallring: health 120 to 113 of 120; least speed share 0.70 [ 2.08s:0.70 3.73s:0.79 3.87s:0.87 4.02s:0.96]; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T12:31:46 | wallringgap: health 120 to 120 of 120; least speed share 1.00 []; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T12:31:46 | edgering: health 120 to 120 of 120; least speed share 1.00 []; away 5.0 m, nearest 5.0; most ice 24
+2026-12-30T12:31:46 | edgefis: health 120 to 120 of 120; least speed share 1.00 []; away 6.0 m, nearest 6.0; most ice 24
+2026-12-30T12:31:46 | (PunchL first) (PunchR first) minring: health 120 to 120 of 120; least speed share 0.64 [ 0.00s:0.64 0.61s:0.72 0.75s:0.80 0.89s:0.89 1.07s:0.97]; away 6.0 m, nearest 6.0; most ice 24
+2026-12-30T12:31:46 | minfis: health 120 to 120 of 120; least speed share 0.35 [ 4.25s:0.50 4.27s:0.35]; away 4.6 m, nearest 4.6; most ice 24
+2026-12-30T12:31:46 | no teleport until 4.64 s after the cast began
+2026-12-30T12:32:50 | 71.1 #7 Fissure, level 1, forced: warned 1.01 s, locked at (13.0, 7.2), 7.0 m away; dodged
+2026-12-30T12:32:50 | 75.9 #8 Fissure, level 1, forced: warned 1.04 s, locked at (13.0, 7.2), 6.5 m away; hit: 6 of 120 asked, health 121 to 115, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:32:50 | 82.9 #9 Ring, level 1, forced: warned 1.24 s, locked at (13.0, -2.3), 6.0 m away; dodged
+2026-12-30T12:32:50 | 93.9 #10 Ring, level 1, forced: warned 1.24 s, locked at (13.0, -2.3), 6.0 m away; hit: 7.2 of 120 asked, health 120 to 113, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T12:32:50 | 101.0 #11 Avalanche x2, level 1, forced: warned 1.25 s, locked at (13.0, -3.3), 7.0 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, no frost
+2026-12-30T12:32:50 | 107.6 #12 Fissure, level 1, forced: warned 1.01 s, locked at (12.7, -4.5), 7.0 m away; dodged
+2026-12-30T12:32:50 | 116.8 #13 Ring, level 1, forced: warned 1.21 s, locked at (8.7, -3.5), 6.5 m away; dodged
+2026-12-30T12:32:50 | 128.4 #14 Avalanche x3, level 1, forced: warned 1.27 s, locked at (12.7, -4.7), 5.3 m away; dodged
+2026-12-30T12:32:50 | fps20fis: health 120 to 120 of 120; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T12:32:50 | fps20hit: health 120 to 115 of 120; least speed share 0.60 [ 1.49s:0.60 3.30s:0.68]; away 6.9 m, nearest 3.5; most ice 24
+2026-12-30T12:32:50 | 76.5 #8 came after them: 6.8 m to 5.0 m away (nearest 5.0)
+2026-12-30T12:32:50 | fps20ring: health 120 to 65 of 120; least speed share 0.64 [ 2.94s:0.64 3.74s:0.73 3.89s:0.81 4.04s:0.90 4.24s:0.98]; away 6.0 m, nearest 6.0; most ice 24
+2026-12-30T12:32:50 | (Slam first) fps20ringhit: health 120 to 113 of 120; least speed share 0.35 [ 2.39s:0.70 4.04s:0.79 4.19s:0.88 4.29s:0.50 4.34s:0.35]; away 6.0 m, nearest 6.0; most ice 24
+2026-12-30T12:32:50 | fps20aval: health 120 to 114 of 120; least speed share 0.85 [ 2.20s:0.85 2.65s:0.95]; away 7.0 m, nearest 6.7; most ice 24
+2026-12-30T12:32:50 | fastfis: health 120 to 120 of 120; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T12:32:50 | (PunchR first) fastring: health 120 to 120 of 120; least speed share 0.64 [ 0.00s:0.64 0.59s:0.72 0.74s:0.80 0.88s:0.89 1.06s:0.97 4.43s:0.81 4.91s:0.90 5.06s:0.98]; away 6.5 m, nearest 6.5; most ice 24
+2026-12-30T12:32:50 | (Clap first) fastaval: health 120 to 123 of 120; least speed share 0.35 [ 6.55s:0.50 6.57s:0.35]; away 6.2 m, nearest 5.3; most ice 24
+2026-12-30T12:32:50 | no teleport until 7.22 s after the cast began
+2026-12-30T12:33:17 | 140.1 #15 Ring, level 1, forced: warned 0.38 s, locked at (10.8, 6.5), 6.3 m away; called off: the player is down or being saved
+2026-12-30T12:33:17 | 144.8 #16 Fissure, level 1, forced: warned 1.01 s, locked at (12.2, -5.2), 6.8 m away; called off: the player is down or being saved
+2026-12-30T12:33:17 | {killed at 0.51 s, ice live True, frost left 0.0} [140.1 DOWN health was 128 now -8872 reviving False chance False dying True step 3]
+2026-12-30T12:33:17 | kw: health 128 to -8872 of 128; least speed share 1.00 []; away 6.3 m, nearest 6.3; most ice 24
+2026-12-30T12:33:17 | {killed at 1.27 s, ice live True, frost left 0.0} [144.8 DOWN health was 128 now -8872 reviving False chance False dying True step 3]
+2026-12-30T12:33:17 | ks: health 128 to -8872 of 128; least speed share 1.00 []; away 6.9 m, nearest 6.4; most ice 24
+2026-12-30T12:33:17 | {killed at 2.34 s, ice live False, frost left 1.4}
+2026-12-30T12:34:34 | 26.0 #1 Fissure, level 1, forced: warned 1.01 s, locked at (-0.5, 7.1), 6.4 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:34:34 | (Roar first) {killed at 2.35 s, ice live False, frost left 1.3} [26.3 DOWN health was 5000 now -4000 reviving False chance False dying True step 3]
+2026-12-30T12:34:34 | kf: health 120 to 114 of 120; least speed share 0.60 [ 1.45s:0.60]; away 6.9 m, nearest 4.6; most ice 10
+2026-12-30T12:34:34 | 26.5 #1 came after them: 6.8 m to 5.1 m away (nearest 5.1)
+2026-12-30T12:34:53 | if (prep.StartsWith("kill") && !tele0) { bool go = prep[4] == 'W' ? !st && now - t0 > 0.5f : prep[4] == 'S' ? st && now - sa > 0.1f : ended > 0f && now - ended > 0.3f; if (go) { tele0 = true; var CP = typeof(Game.Saving.Checkpoints); if (J[8] != "revive") while (Game.Saving.Checkpoints.RevivesLeft > 0) Game.Saving.Checkpoints.UseRevive(); else CP.GetProperty("RevivesLeft").GetSetMethod(true).Invoke(null, new object[] { 1 }); Game.Story.FairyLastChance.ForceNext = J[8] == "fairy"; Game.Combat.PlayerDamageShare.Exactly(9000f); L.Append("{killed at " + (now - t0).ToString("0.00", ci) + " s, ice live " + (b.IceNow != "") + ", frost left " + Game.Locomotion.PlayerSlow.FrostSecondsLeft.ToString("0.0", ci) + "} "); foreach (var f in ((UnityEngine.Component)T.GetField("player", fl).GetValue(b)).gameObject.GetComponents<PlayMakerFSM>()) if (f.FsmName == "PlayerHealth") f.SendEvent((string)T.GetField("iceHitEvent", fl | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy).GetValue(b)); } }
+2026-12-30T12:36:14 | 25.4 #1 Avalanche x3, level 1, forced: warned 1.26 s, locked at (0.0, 7.7), 6.8 m away; called off: the player is down or being saved
+2026-12-30T12:36:14 | 32.5 #2 Fissure, level 1, forced: warned 1.01 s, locked at (2.6, 8.2), 7.0 m away; dodged
+2026-12-30T12:36:14 | 38.6 #3 Fissure, level 1, forced: warned 1.01 s, locked at (2.6, 8.2), 6.2 m away; hit: 6 of 120 asked, health -8880 to -8886, armor 0 to 0, no frost
+2026-12-30T12:36:14 | (Roar first) {killed at 1.53 s, ice live True, frost left 0.0} [25.4 DOWN health was 120 now -8880 reviving True chance True dying True step 3]
+2026-12-30T12:36:14 | fs: health 120 to -8880 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.7; most ice 0
+2026-12-30T12:36:14 | after: health 120 to 120 of 120; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 10
+2026-12-30T12:36:14 | {killed at 1.26 s, ice live True, frost left 0.0} gs: health 120 to -8886 of 120; least speed share 1.00 []; away 6.8 m, nearest 4.6; most ice 10
+2026-12-30T12:36:14 | 39.1 #3 came after them: 6.6 m to 5.1 m away (nearest 5.1)
+2026-12-30T12:38:22 | 26.2 #1 Fissure, level 1, forced: warned 1.01 s, locked at (0.0, 7.2), 6.8 m away; blocked by a shield
+2026-12-30T12:38:22 | 36.2 #2 Fissure, level 1, forced: warned 1.02 s, locked at (0.1, 7.5), 6.8 m away; dodged
+2026-12-30T12:38:22 | 44.7 #3 Fissure, level 1, forced: warned 1.02 s, locked at (3.4, 8.8), 6.7 m away; hit: 6 of 120 asked, health 119 to 113, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:38:22 | (Roar first) warm: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.8; most ice 10
+2026-12-30T12:38:22 | (Clap first) fissure_side_step: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 5.0; most ice 10
+2026-12-30T12:38:22 | fissure_hit: health 120 to 113 of 120; least speed share 0.35 [ 1.47s:0.60 3.30s:0.71 3.43s:0.81 3.57s:0.92 3.70s:1.00 3.80s:0.50 3.83s:0.35]; away 7.0 m, nearest 3.7; most ice 10
+2026-12-30T12:38:22 | 45.3 #3 came after them: 7.0 m to 5.0 m away (nearest 5.0)
+2026-12-30T12:38:22 | no teleport until 4.43 s after the cast began
+2026-12-30T12:39:09 | 65.5 #4 Avalanche x3, level 1, due, far: warned 1.28 s, locked at (7.0, 9.9), 6.7 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, no frost
+2026-12-30T12:39:09 | 67.7 #5 Fissure, level 1, forced: warned 1.01 s, locked at (7.0, 9.9), 6.4 m away; hit: 6 of 120 asked, health 5000 to 4994, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:39:09 | 71.7 #6 Avalanche x3, level 1, forced: warned 1.28 s, locked at (7.3, 10.4), 3.5 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, no frost; 1 balls gave snow
+2026-12-30T12:39:09 | 77.2 #7 Ring, level 1, forced: warned 1.22 s, locked at (8.7, 4.1), 6.0 m away; dodged
+2026-12-30T12:39:09 | 90.7 #8 Ring, level 1, forced: warned 1.22 s, locked at (8.5, 4.5), 5.8 m away; hit: 7.2 of 120 asked, health 120 to 113, armor 0 to 0, frost 0.7 for 2 s
+2026-12-30T12:39:09 | (Throw first) (Vomit first) fissure_shield: health 120 to 114 of 120; least speed share 0.85 [ 2.27s:0.85 2.70s:0.94]; away 6.9 m, nearest 6.7; most ice 10
+2026-12-30T12:39:09 | avalanche_throw_back: health 120 to 114 of 120; least speed share 0.85 [ 1.90s:0.85 2.33s:0.94]; away 5.1 m, nearest 3.5; most ice 10
+2026-12-30T12:39:09 | 68.4 #5 came after them: 6.7 m to 5.1 m away (nearest 5.1)
+2026-12-30T12:39:09 | ring_gap: health 120 to 120 of 120; least speed share 1.00 []; away 6.0 m, nearest 6.0; most ice 24
+2026-12-30T12:39:09 | (PunchR first) (Throw first) (Vomit first) ring_hit: health 120 to 113 of 120; least speed share 0.35 [ 2.33s:0.70 3.97s:0.78 4.13s:0.88 4.20s:0.50 4.23s:0.35 5.47s:0.43]; away 5.9 m, nearest 5.8; most ice 24
+2026-12-30T12:39:09 | no teleport until 5.77 s after the cast began
+2026-12-30T12:39:50 | 104.0 #9 Fissure, level 1, forced: warned 1.02 s, locked at (9.3, 2.6), 6.6 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:39:50 | 112.4 #10 Fissure, level 1, forced: warned 1.02 s, locked at (10.7, -0.4), 6.4 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:39:50 | 118.4 #11 Breath, level 1, forced: warned 1.42 s, locked at (10.6, -1.5), 4.5 m away; hit: 3.6 of 120 asked, health 120 to 116, armor 0 to 0, frost 0.7 for 1.5 s
+2026-12-30T12:39:50 | 126.3 #12 Icicles x3, level 1, forced: warned 0.75 s, locked at (11.5, -3.8), 7.0 m away; dodged
+2026-12-30T12:39:50 | 134.1 #13 Prison x5, level 1, forced: warned 1.32 s, locked at (11.2, -3.5), 5.0 m away; dodged
+2026-12-30T12:39:50 | warm: health 120 to 114 of 120; least speed share 0.60 [ 1.47s:0.60]; away 7.0 m, nearest 3.6; most ice 24
+2026-12-30T12:39:50 | 104.6 #9 came after them: 7.0 m to 5.1 m away (nearest 5.1)
+2026-12-30T12:39:50 | (Throw first) (Vomit first) fissure_shield: health 120 to 114 of 120; least speed share 0.60 [ 1.47s:0.60 3.27s:0.68]; away 6.9 m, nearest 3.5; most ice 24
+2026-12-30T12:39:50 | 112.9 #10 came after them: 6.7 m to 5.1 m away (nearest 5.1)
+2026-12-30T12:39:50 | off_breath: health 120 to 116 of 120; least speed share 0.35 [ 1.80s:0.70 2.97s:0.80 3.10s:0.88 3.27s:0.98 4.37s:0.50 4.40s:0.35]; away 4.5 m, nearest 4.5; most ice 24
+2026-12-30T12:39:50 | no teleport until 4.80 s after the cast began
+2026-12-30T12:39:50 | off_icicles: health 120 to 120 of 120; least speed share 1.00 []; away 7.0 m, nearest 7.0; most ice 24
+2026-12-30T12:39:50 | off_prison: health 120 to 120 of 120; least speed share 0.81 [ 6.17s:0.81 6.67s:0.91 6.87s:1.00]; away 5.5 m, nearest 5.0; most ice 24
+2026-12-30T12:41:06 | 25.7 #1 Fissure, level 1, forced: warned 1.00 s, locked at (0.0, 7.3), 6.8 m away; blocked by a shield
+2026-12-30T12:41:06 | 29.9 #2 Fissure, level 1, forced: warned 1.02 s, locked at (3.4, 8.0), 5.5 m away; hit: 6 of 120 asked, health 120 to 114, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:41:06 | (Roar first) warm: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.7; most ice 10
+2026-12-30T12:41:06 | fissure_shield: health 120 to 114 of 120; least speed share 0.60 [ 1.43s:0.60 3.23s:0.68]; away 6.5 m, nearest 4.6; most ice 11
+2026-12-30T12:41:06 | 30.1 #2 came after them: 5.9 m to 5.1 m away (nearest 5.1)
+2026-12-30T12:42:26 | 36.5 #3 Avalanche x3, level 1, forced: warned 1.26 s, locked at (5.6, 9.1), 7.0 m away; called off: his last form is over
+2026-12-30T12:42:26 | 25.8 #1 Fissure, level 1, forced: warned 1.02 s, locked at (0.0, 7.2), 6.8 m away; blocked by a shield
+2026-12-30T12:42:26 | (Roar first) fissure_shield: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.7; most ice 10
+2026-12-30T12:42:53 | 37.6 #2 Fissure, level 1, Last Laugh 1: warned 1.62 s, locked at (0.0, 8.1), 6.1 m away; hit: 6 of 120 asked, health 5000 to 4994, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:42:53 | 40.2 #3 Fissure x2, level 1, Last Laugh 2: warned 1.22 s, locked at (0.0, 8.1), 6.1 m away; dodged
+2026-12-30T12:42:53 | 44.5 #4 Ring, level 1, Last Laugh 3: warned 1.22 s, locked at (0.0, 8.1), 6.1 m away; hit: 7.2 of 120 asked, health 5000 to 4993, armor 0 to 0, no frost
+2026-12-30T12:42:53 | 35.0 the Last Laugh at 28% health
+2026-12-30T12:42:53 | 47.8 worn out
+2026-12-30T12:43:42 | [Header("The Last Laugh (its switch is off)")]
+2026-12-30T12:43:49 | 75.3 #6 Ring, level 1, forced: warned 0.49 s, locked at (0.0, 5.1), 8.4 m away; called off: his last form is over
+2026-12-30T12:44:37 | 25.0 #1 Fissure x3, level 1, forced: warned 1.35 s, locked at (0.1, 6.9), 6.3 m away; called off: the player is down or being saved
+2026-12-30T12:44:37 | (Roar first) {killed at 1.62 s, ice live True, frost left 0.0} r0: health 120 to -8880 of 120; least speed share 1.00 []; away 6.4 m, nearest 6.3; most ice 1
+2026-12-30T12:45:32 | 92.2 #1 Ring, level 1, forced: warned 1.20 s, locked at (4.6, -4.6), 6.3 m away; called off: the player is down or being saved
+2026-12-30T12:45:32 | {killed at 1.46 s, ice live True, frost left 0.0} r2: health 120 to -8880 of 120; least speed share 1.00 []; away 6.4 m, nearest 5.9; most ice 24
+2026-12-30T12:46:04 | 59.8 #1 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-4.5, 4.7), 6.3 m away; called off: the player is down or being saved
+2026-12-30T12:47:53 | 83.7 #2 Avalanche x3, level 2, due, far: warned 1.26 s, locked at (0.9, 3.8), 7.1 m away; hit: 6 of 120 asked, health 48388 to 48382, armor 0 to 0, no frost
+2026-12-30T12:47:53 | 85.9 #3 Fissure, level 2, Last Laugh 1: warned 1.01 s, locked at (1.9, 3.3), 7.0 m away; hit: 6 of 120 asked, health 5000 to 4994, armor 0 to 0, frost 0.6 for 2.2 s
+2026-12-30T12:47:53 | 88.6 #4 Fissure x2, level 2, Last Laugh 2: warned 1.21 s, locked at (2.2, 3.3), 7.1 m away; dodged
+2026-12-30T12:53:25 | 46.6 #1 Avalanche x3, level 1, forced: warned 1.28 s, locked at (0.1, 7.5), 6.8 m away; dodged; 2 balls gave snow
+2026-12-30T12:53:25 | 59.6 #2 Avalanche x3, level 1, forced: warned 1.28 s, locked at (0.1, 7.8), 6.8 m away; dodged
+2026-12-30T12:53:25 | (Roar first) avalanche_throw_back: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 6.8; most ice 0
+2026-12-30T12:53:25 | (Clap first) avalanche_dodge: health 120 to 120 of 120; least speed share 1.00 []; away 6.9 m, nearest 5.3; most ice 0
+2026-12-30T12:55:36 | [MenuItem(Menu + "Attacks/Trial - The Last Laugh (On Or Off)", priority = 53)] private static void A7() => Change(s => s.lastLau
+2026-12-30T12:55:36 | [MenuItem(Menu + "Play Mode/Next: The Last Laugh", priority = 68)] private static void F9() => PumpkinBossBrain.ForceLaugh = tru
+2026-12-30T13:01:13 | +            // His Last Laugh goes on, beat after beat.
+2026-12-30T13:03:59 | {"message":"Successfully stopped task: by31tf3s3 (cd C:/Users/Admin/.claude/projects/K--Repository-429R/memory\ncat > 429r-snowman-ice-attacks.md <<'EOF'\n---\nname: 429r-snowman-ice-attacks\ndescription: \"2026-12-30 the final giant snowman's ice (Fissure, Avalanche, Ring on at Trial; Breath, Icicles, Prison, Last Laugh, lanes by Defence off): switches, files, test traps\"\nmetadata:\n  type: project\n---\n\n2026-12-30, GPT's brief `plan/game/429-Snowman-Ice-Attacks.md`, built + Editor-tested, NOT in a headset. Repor\n\n... [5802 characters truncated] ...\n\n: 8080 was down after a restart, and the official Pipeline link on 7801 worked all evening, Play mode and reloads included (`unity command ... eval_file`, C# with local functions and lambdas).\\n' >> unity-mcp.md; date +%T; ls C:/Users/Admin/AppData/Local/Temp/claude/s/671178944448/scratchpad/pair_*)","task_id":"by31tf3s3","task_type":"local_bash","command":"cd C:/Users/Admin/.claude/projects/K--Repository-429R/memory\ncat > 429r-snowman-ice-attacks.md <<'EOF'\n---\nname: 429r-snowman-ice-attacks\ndescription: \"2026-12-30 the final giant snowman's ice (Fissure, Avalanche, Ring on at Trial; Breath, Icicles, Prison, Last Laugh, lanes by Defence off): switches, files, test traps\"\nmetadata:\n  type: project\n---\n\n2026-12-30, GPT's brief `plan/game/429-Snowman-Ice-Attacks.md`, built + Editor-tested, NOT in a headset. Report: `plan/game/429-Snowman-Ice-Attacks-\n\n... [5763 characters truncated] ...\n\ng: 8080 was down after a restart, and the official Pipeline link on 7801 worked all evening, Play mode and reloads included (`unity command ... eval_file`, C# with local functions and lambdas).\\n' >> unity-mcp.md; date +%T; ls C:/Users/Admin/AppData/Local/Temp/claude/s/671178944448/scratchpad/pair_*"}
+2026-12-30T13:05:50 | 87.8 worn out
+2026-12-30T13:08:50 | 134.6 #1 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-4.7, -1.3), 6.8 m away; dodged; 1 balls gave snow
+2026-12-30T13:08:50 | 140.5 #2 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-5.0, -1.3), 7.0 m away; dodged; 1 balls gave snow
+2026-12-30T13:08:50 | 147.0 #3 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-5.0, -1.3), 7.0 m away; dodged; 1 balls gave snow
+2026-12-30T13:09:28 | 167.0 #5 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-4.9, 0.4), 7.0 m away; hit: 6 of 120 asked, health 50000 to 49994, armor 0 to 0, no frost
+2026-12-30T13:09:28 | 172.9 #6 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-4.9, 0.4), 7.0 m away; dodged; 1 balls gave snow
+2026-12-30T13:09:28 | 179.3 #7 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-4.9, 0.4), 7.0 m away; dodged; 1 balls gave snow
+2026-12-30T13:09:28 | 185.3 #8 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-4.9, 0.4), 7.0 m away; dodged; 1 balls gave snow
+2026-12-30T13:09:52 | 202.4 #9 Avalanche x3, level 1, forced: warned 1.26 s, locked at (-5.8, -3.3), 7.0 m away; dodged; 1 balls gave snow
+2026-12-30T13:09:52 | 208.2 #10 Avalanche x3, level 1, forced: warned 1.27 s, locked at (-5.8, -3.3), 7.0 m away; dodged; 1 balls gave snow
+2026-12-30T13:25:55 | | The Last Laugh | yes | off | yes, on every level | no | no |
+2026-12-30T13:25:55 | ## The Last Laugh
+2026-12-30T13:26:09 | if (pat.search(l) or 'came after them' in l or re.search(r'least speed share|no teleport until|Last Laugh|worn out|killed at',l)) and l not in seen:

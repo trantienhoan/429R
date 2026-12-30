@@ -83,7 +83,7 @@ namespace Game.Enemies
 
         // JumpSlam is the leg jump, or with Slide On Pumpkin the butt bounce; Charge the slide charge; Stagger a short reel
         // without stars (a wall bonk while its Stun Guard is up); Roar its roar (calling its minions, or the pumpkin rain).
-        private enum Act { None, Taunt, PunchL, PunchR, Slam, Throw, JumpSlam, Vomit, Cyclone, Dizzy, Clap, Charge, Stagger, Roar, SecondSlam, Volley }
+        private enum Act { None, Taunt, PunchL, PunchR, Slam, Throw, JumpSlam, Vomit, Cyclone, Dizzy, Clap, Charge, Stagger, Roar, SecondSlam, Volley, Ice }
 
         /// <summary>
         /// One kind of bug its roar calls (user, 2026-12-07): its chance (shared out among the kinds by these numbers) while
@@ -988,6 +988,7 @@ namespace Game.Enemies
         {
             bosses.Remove(this);
             ForgetFriendlies();
+            ForgetIce();
         }
 
         // ---------- for tests ----------
@@ -1124,7 +1125,9 @@ namespace Game.Enemies
             // pumpkin's Create BOSS) with no FSM change, and before Start reads its health as its max.
             ApplyWinPower();
             RollChaos();
-            friendlyOn = IsFinalGiant();
+            bool forced = ForceNextFriendly, finalGiant = IsFinalGiant();
+            friendlyOn = finalGiant && (forced || (friendlySupply && pumpkinDrop != null));
+            SetUpIce(finalGiant);
             if (friendlyOn) Debug.Log("[Pumpkin Boss] The final giant: friendly snowballs kept in reach.", this);
         }
 
@@ -1364,6 +1367,7 @@ namespace Game.Enemies
             if (friendlyOn && phase == Phase.Transforming) KeepFriendlies();
             ClearRainPumpkins();
             UpdatePumpkinBody();
+            UpdateIce();
         }
 
         // ---------- health ----------
@@ -1448,6 +1452,8 @@ namespace Game.Enemies
             recentHits.RemoveAll(t => Time.time - t > spamSeconds);
             if (recentHits.Count < spamHits || Time.time < nextSpamAnswer) return;
             if (act == Act.JumpSlam || act == Act.Cyclone || act == Act.Dizzy || act == Act.Charge || act == Act.Roar) return;
+            // (Nor while his ice is out: one thing to look out for at a time.)
+            if (act == Act.Ice || cast.live || laughOn) return;
             // Not in the middle of a hop: it answers once it has landed.
             if (hopStep != HopStep.None) return;
             recentHits.Clear();
@@ -1581,6 +1587,8 @@ namespace Game.Enemies
                 if (comboHit || pumpkinsOut <= 0 || Time.time >= pumpkinsWaitUntil) AfterThrows();
                 return;
             }
+            // Ice hurt the player: he's on his way to them.
+            if (IceChase()) return;
             // The upper body's rubber-arm punch reaches far, so it stops well away and punches.
             float reach = Reach(trueForm);
             if (Time.time >= nextAct && ChooseAttack(trueForm, distance, reach)) return;
@@ -1679,6 +1687,8 @@ namespace Game.Enemies
         // What it does next; false: it just chases the player (or stands facing them, in reach).
         private bool ChooseAttack(bool trueForm, float distance, float reach)
         {
+            // His Last Laugh goes on, beat after beat.
+            if (LaughNext(distance)) return true;
             // Defence III, low on health: the two slow balls after its second slam.
             if (ComboVolley()) return true;
             // Defence: after the spin that answered quick hits, its level's own move.
@@ -1697,6 +1707,8 @@ namespace Game.Enemies
                 StartRoar(false);
                 return true;
             }
+            // The giant snowman's ice was crowded out for too long: it comes now, and the jump after it.
+            if (trueForm && IceDue(distance, reach)) return true;
             // True form: the body slam is its main move. Once it's ready and the player is in range: when the dice said
             // so after its last move, after a couple of punches, or when its punches keep missing.
             if (trueForm && BodySlamReady(distance) &&
@@ -1708,9 +1720,12 @@ namespace Game.Enemies
             }
             if (distance <= reach)
             {
+                if (IceInstead(distance, reach, true)) return true;
                 StartPunch(distance);
                 return true;
             }
+            // The giant snowman's ice, now and then, instead of one of the moves below.
+            if (IceInstead(distance, reach, false)) return true;
             // True form on its pumpkin: the slide charge at a player out of its punches' reach, when the dice said so after
             // its last move (Charge Chance), the cooldown is over and they're within Charge Range. It comes after a body
             // slam that's due (its main move) and before the throws and claps, which it replaces that time.
@@ -1887,6 +1902,7 @@ namespace Game.Enemies
             fistTracked.Clear();
             fistTrackedOther.Clear();
             marks = 0;
+            if (what != Act.Ice && what != Act.Dizzy && what != Act.Stagger) movesSinceIce++;
             act = what;
             actStarted = Time.time;
             actUntil = Time.time + seconds;
@@ -1997,6 +2013,9 @@ namespace Game.Enemies
                     // It sets the act's end itself (once it has braked, or it bonked).
                     if (!UpdateCharge(t)) return;
                     break;
+                case Act.Ice:
+                    UpdateIceAct(t);
+                    break;
                 case Act.Roar:
                     UpdateRoar(t);
                     break;
@@ -2057,6 +2076,7 @@ namespace Game.Enemies
                     break;
             }
             if (Time.time < actUntil) return;
+            bool wasIce = act == Act.Ice;
             if (act == Act.Vomit) EndVomit(true);
             if (act == Act.Roar) SetClipSpeed(1f);
             // The last blow of a rage combo is over (or the combo was called off).
@@ -2091,6 +2111,7 @@ namespace Game.Enemies
             idleSince = Time.time;
             nextAct = Time.time + (trueForm ? Random.Range(0.6f, 1.2f) : Random.Range(0.8f, 1.6f)) + ExtraRest();
             if (newNext) nextAct = Time.time + 0.25f;
+            if (wasIce) AfterIce();
         }
 
         // ---------- roar: calling its minions, or the pumpkin rain (user, 2026-12-07) ----------
@@ -2315,7 +2336,7 @@ namespace Game.Enemies
         private bool IsFinalGiant()
         {
             if (ForceNextFriendly) { ForceNextFriendly = false; return true; }
-            if (!friendlySupply || pumpkinDrop == null || !Game.Themes.ThemeState.Is(friendlyTheme)) return false;
+            if (!Game.Themes.ThemeState.Is(friendlyTheme)) return false;
             var spawner = string.IsNullOrEmpty(friendlySpawner) ? null : GameObject.Find(friendlySpawner);
             if (spawner == null || Flat(spawner.transform.position - transform.position) > 0.5f) return false;
             // (Its FSM is still in the state that makes the boss: this one is being made by it, not one that came by.)
@@ -2396,28 +2417,35 @@ namespace Game.Enemies
                 if (friendlies.Count >= friendlyMostLive && !RecycleFriendly(feet)) break;
                 if (!FindFriendlySpot(feet, facing, transform.position, friendlyTaken, out var spot)) break;
                 friendlyTaken.Add(spot);
-                var ball = Instantiate(pumpkinDrop, spot + Vector3.up * friendlyHeight, Random.rotation, transform.parent);
-                var f = new Friendly { ball = ball, madeAt = Time.time };
-                // Only ammo: never a rolling bomb or a fat pumpkin (no new danger).
-                if (ball.TryGetComponent(out TurnsIntoBowler bowler)) bowler.enabled = false;
-                if (ball.TryGetComponent(out TurnsIntoFatPumpkin fat)) fat.enabled = false;
-                ball.TryGetComponent(out f.body);
-                ball.TryGetComponent(out f.grab);
-                if (f.body != null && !f.body.isKinematic)
-                {
-                    // Straight down, not spinning: it stops where it lands (Keep Friendlies calms it, then gives it back).
-                    f.body.linearVelocity = Vector3.zero;
-                    f.body.angularVelocity = Vector3.zero;
-                    f.drag = f.body.linearDamping;
-                    f.angularDrag = f.body.angularDamping;
-                    f.body.angularDamping = Mathf.Max(f.angularDrag, 6f);
-                    f.calmed = true;
-                }
-                friendlies.Add(f);
+                // Straight down, not spinning.
+                MakeFriendly(spot + Vector3.up * friendlyHeight, Vector3.zero);
                 made++;
                 FriendlyDropped++;
             }
             return made;
+        }
+
+        // One of the friendly ones, here: counted, kept and taken away as they all are.
+        private void MakeFriendly(Vector3 at, Vector3 velocity)
+        {
+            var ball = Instantiate(pumpkinDrop, at, Random.rotation, transform.parent);
+            var f = new Friendly { ball = ball, madeAt = Time.time };
+            // Only ammo: never a rolling bomb or a fat pumpkin (no new danger).
+            if (ball.TryGetComponent(out TurnsIntoBowler bowler)) bowler.enabled = false;
+            if (ball.TryGetComponent(out TurnsIntoFatPumpkin fat)) fat.enabled = false;
+            ball.TryGetComponent(out f.body);
+            ball.TryGetComponent(out f.grab);
+            if (f.body != null && !f.body.isKinematic)
+            {
+                // It stops where it lands (Keep Friendlies calms it, then gives it back).
+                f.body.linearVelocity = velocity;
+                f.body.angularVelocity = Vector3.zero;
+                f.drag = f.body.linearDamping;
+                f.angularDrag = f.body.angularDamping;
+                f.body.angularDamping = Mathf.Max(f.angularDrag, 6f);
+                f.calmed = true;
+            }
+            friendlies.Add(f);
         }
 
         // One of the oldest far, still, landed and unheld ones goes to make room. False: none can.
@@ -3197,6 +3225,8 @@ namespace Game.Enemies
             if (act == Act.Charge) nextCharge = Time.time + chargeCooldown;
             StopChaosAura();
             phase = Phase.Dying;
+            // The fight is won: nothing of the Fairy's strength is left over.
+            Game.Story.FairyBoost.Drop();
             act = Act.None;
             ForgetFriendlies();
             HardStop();

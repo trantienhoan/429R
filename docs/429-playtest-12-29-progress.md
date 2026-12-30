@@ -43,7 +43,7 @@ From the owner's playtest ([findings](../plan/game/429-Playtest-2026-12-29-for-G
 ## 5. The Fairy's last chance
 - Only in the last boss's own fight, and only once she is free in that slot. The first win is the Knight's own.
 - Asked when it would be a game over: no coin left, or all skulls. A clover gets the player up as always and leaves her chance alone.
-- 75%, once a fight. 75.6% in 4,000 tries.
+- 75%, once a fight. 75.6% in 4,000 tries. **Since 30 December: 85%, 85% of the health, and 7 seconds of 1.35 times the damage** once the player can move again (`FairyBoost.cs`). Measured in the real fight: 510 of 600 health, off again at 7.01 s, a pause uses none of it, a clover gives none. Hits of 1 point get their share since the second pass the same day: 3 do 4, 10 do 13, 20 do 27 ([results](../plan/game/429-Grips-Fairy-Pass-2-for-GPT.md), part 5). All other numbers: [results for GPT](../plan/game/429-Intro-Fairy-Grips-for-GPT.md), part 3.
 - She comes in at the player's face, arms out, her light goes into the chest, she is gone after a second. No words. The player gets up with half the health, rounded up, and nothing can hurt them for 2 s.
 - The giant reels for a second where it stands. Its health, form, bugs and place stay.
 - No Wraps lost. The second death is a game over as always.
@@ -59,7 +59,7 @@ From the owner's playtest ([findings](../plan/game/429-Playtest-2026-12-29-for-G
 ## For GPT
 - **Left out:** the shut eyes in The Imposter and the false noises (your point 3.5: only once the real cues are understood; that needs a person). A recoil of the mallet (only if the headset still misses contact).
 - **A mistake in my findings:** "Level Up stands beside its own chest" was wrong. At 10:41 it was the Level 10 card next to a mini boss's chest.
-- **Open:** when a lantern post breaks, its lantern stays in the air, spinning. It always did; it is pinned there on purpose in the prefab. Keep the magic, or let it fall?
+- **Settled, 30 December** (the owner: "Let the lantern fall when its post breaks"): the lantern used to stay in the air, spinning. Now it falls, and lies or stands where it lands, still lit. Tested in Play in the Editor: 11 posts broken, 3 of them the big rooftop's own. All 11 lanterns were still after 0.7 to 1.9 s, at most 0.8 m from where they hung, 10 upright and 1 on its side. Not in a headset. Way back: Tools > 429 Game > Theme > Rooftop Lights: Lantern Stays In The Air.
 - **Seen, left alone:** at Christmas two start candles stand against the big presents and are sometimes pushed over. Same with the old candle.
 
 ## Not tried

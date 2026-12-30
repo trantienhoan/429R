@@ -228,6 +228,11 @@ PrefabInstance:
       propertyPath: fsm.states.Array.data[3].actionData.fsmOwnerDefaultParams.Array.data[0].gameObject.value
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 2890917255737552713, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      propertyPath: m_FarAttachMode
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -256,6 +261,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 4937128476755850119}
+    - targetCorrespondingSourceObject: {fileID: 2637194590290240005, guid: ef8365187c46a5f4a89ca65f4ce66f18,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4290301220260003}
   m_SourcePrefab: {fileID: 100100000, guid: ef8365187c46a5f4a89ca65f4ce66f18, type: 3}
 --- !u!1 &1267125770971812513 stripped
 GameObject:
@@ -415,3 +424,15 @@ MonoBehaviour:
   closed: 0.85
   seconds: 0.12
   reach: 0.25
+--- !u!114 &4290301220260003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2754509034827852370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05dc0c20cd2c0cc4d8f22bd73d35ca46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.SteadyHandOver

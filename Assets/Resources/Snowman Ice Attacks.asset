@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 825ae8a78425bb14881e3b59dab575ce, type: 3}
+  m_Name: Snowman Ice Attacks
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.IceAttackSettings
+  ice: 1
+  frostFissure: 1
+  avalanche: 1
+  frozenRing: 1
+  snowBreath: 0
+  icicles: 0
+  icePrison: 0
+  lastLaugh: 0
+  tierPatterns: 0
+  grace: 5
+  chance: 0.35
+  rest: 5
+  dueAfter: 8
+  mercy: 1
+  punish: 0.75
+  seed: 0
+  frostGuard: 1
+  frostEase: 0.5
+  fissureBuffer: 0.3
+  fissureWarn: 1
+  laneLength: 10
+  laneHalf: 0.7
+  laneSpeed: 12
+  laneThick: 0.35
+  fissureHurt: 0.05
+  fissureFrost: 0.6
+  fissureFrostSeconds: 2.2
+  fissureEvery: 10
+  approach: 1.35
+  avalancheWarn: 1.25
+  balls: 3
+  ballRadius: 0.45
+  ballSpeed: {x: 3.6, y: 4.6}
+  ballGap: 0.35
+  corridor: 1.5
+  ballHurt: 0.05
+  givingBalls: 2
+  ammoEach: 2
+  avalancheEvery: 15
+  ringBelow: 0.65
+  ringWarn: 1.2
+  ringSpeed: 4
+  ringThick: 0.45
+  ringReach: 10
+  gaps: 3
+  gapDegrees: 42
+  ringHurt: 0.06
+  ringFrost: 0.7
+  ringFrostSeconds: 2
+  ringEvery: 14
+  reaction: 0.35
+  clearance: 0.3
+  breathWarn: 1.4
+  breathReach: 6
+  breathDegrees: 60
+  breathSeconds: 0.8
+  breathWobble: 1.2
+  breathHurt: 0.03
+  breathFrost: 0.7
+  breathFrostSeconds: 1.5
+  breathEvery: 18
+  icicleWarn: 1.2
+  icicleRadius: 0.6
+  icicleGap: 0.4
+  icicleHurt: 0.04
+  icicleEvery: 16
+  prisonBelow: 0.3
+  prisonWarn: 1.3
+  prisonRadius: 2.2
+  prisonWay: 2
+  prisonSeconds: 3
+  prisonHurt: 0.03
+  prisonFrost: 0.75
+  prisonFrostSeconds: 1.2
+  prisonEvery: 22
+  laughBelow: 0.3
+  wornOut: 3
+  ice3d: {fileID: 2100000, guid: 403acfa6a5620c748a64f98847d3ee7b, type: 2}
+  snow3d: {fileID: 2100000, guid: 1be84c9ff5ef9014f8f5eb587cf293a1, type: 2}
+  marks: {fileID: 2100000, guid: b44362829884d07428b3e0a1f0b4f434, type: 2}
+  clusters:
+  - {fileID: 4300000, guid: 500ed95af66bdcf47bf5c443eb7badde, type: 2}
+  - {fileID: 4300000, guid: bf9150dbd25a7804c8bb0afd9ab51e46, type: 2}
+  - {fileID: 4300000, guid: 6f80e4811f19aa4429e1f0dab5834c45, type: 2}
+  tooth: {fileID: 4300000, guid: e6c351b534a36c64badd9e9f8a227335, type: 2}
+  ball: {fileID: 4300000, guid: 37025cf255deaa04a8fb32c65fa0be8d, type: 2}
+  chips: {fileID: 849850177981588956, guid: c7693c60e3c42094dbc434df85dc7c80, type: 3}
+  puff: {fileID: 2099841002273733115, guid: 0f10b22dc18aad945aa996f904eff369, type: 3}
+  mostClusters: 24
+  crackSound: {fileID: 8300000, guid: cf25653e7cf00f74b8cc619dab8d1ae7, type: 3}
+  breakSound: {fileID: 8300000, guid: 3fb426873a7b92145a586f16e06f1eba, type: 3}
+  chipSound: {fileID: 8300000, guid: d5ffa6212e0d68246b4999b5b8b225c0, type: 3}
+  rollSound: {fileID: 0}
+  volume: 0.8

@@ -472,6 +472,10 @@ namespace Game.Combat
                 float times = FairyHandsSettings.Instance.DamageTimes(charged);
                 hit = hit.WithDamage(Mathf.Max(hit.Damage + 1f, HitSettings.Whole(hit.Damage * times)));
             }
+            // The Fairy's strength after she saved the player: last, once, on what the hit does. (1 stays 1: see below.)
+            float plain = hit.Damage;
+            hit = Boosted(hit, byPlayer);
+            bool small = byPlayer && giant != null && plain == 1f && hit.Damage == 1f && TapsOne(collision);
             LastHit = hit;
             // Punches are the last resort (user, 2026-10-27): little damage, but every one shoves the enemy back and stuns
             // it; a flying jab shoves it much farther.
@@ -505,6 +509,9 @@ namespace Game.Combat
 
             bool wasAlive = health.Value > 0f;
             health.Value -= hit.Damage;
+            // A fist's or an air blade's 1 on the giant: its share of the Fairy's strength is saved up, a point now and then. Only
+            // off the health: the hit itself stays a 1 (its buzz, its stun, and whoever listens).
+            if (small && wasAlive && hit.Damage == 1f) health.Value -= Game.Story.FairyBoost.SmallHit(this);
             LastHurtAt = Time.time;
             if (inHand != null && !otherHand) (lastFull, lastFullAt) = (inHand, Time.time);
             if (byPlayer && hit.Damage > 0f) NoteHurtByPlayer();
@@ -693,6 +700,21 @@ namespace Game.Combat
             return damage == hit.Damage ? hit : hit.WithDamage(damage);
         }
 
+        // The player's hit with the strength the Fairy left them (Fairy Boost), a whole number, never less than it was.
+        private static HitResult Boosted(HitResult hit, bool byPlayer)
+        {
+            if (!byPlayer || hit.Damage <= 0f) return hit;
+            float damage = Mathf.Max(hit.Damage, HitSettings.Whole(Game.Story.FairyBoost.On(hit.Damage)));
+            return damage == hit.Damage ? hit : hit.WithDamage(damage);
+        }
+
+        // A fist, or a sword's air blade.
+        private static bool TapsOne(Collision collision)
+        {
+            var source = collision.rigidbody;
+            return Fist.IsFistBall(source) || Fist.IsFlyingFist(source) || (source != null && source.TryGetComponent<Game.Weapons.AirBlade>(out _));
+        }
+
         // A bare fist's hit (Fist.IsBareFist) and the other hand's weapon: 1 if it hurt at all, never a hard one.
         private static HitResult Tap(HitResult hit) => hit.Damage > 0f ? new HitResult(hit.Power, 1f, false) : hit;
 
@@ -722,7 +744,7 @@ namespace Game.Combat
             // A bare fist (no gloves on) only taps (user, 2026-11-18).
             if (Fist.IsBareFist(collision.rigidbody)) return Tap(hit);
             int bonus = hit.Damage > 0f && byPlayer ? HotHandsBonus(collision) : 0;
-            return bonus == 0 ? hit : hit.WithDamage(hit.Damage + bonus);
+            return Boosted(bonus == 0 ? hit : hit.WithDamage(hit.Damage + bonus), byPlayer);
         }
 
         /// <summary>
@@ -730,9 +752,10 @@ namespace Game.Combat
         /// towards the edge (Hit Settings' Blasts), divided by the Toughness like a hit's and made whole; it throws an enemy
         /// away from the middle and stuns it. By Player: the player's blast (a grenade, a Boong, an exploding punch); any
         /// other counts as a knock the player didn't make (Stray Toughness; furniture's Bump Share). Plays the hit reaction,
-        /// or the flinch if it did no damage. No Hot Hands bonus. True if it hurt.
+        /// or the flinch if it did no damage. No Hot Hands bonus. Strength In It: the damage comes from a hit that had the
+        /// Fairy's strength already (Chain Zap). True if it hurt.
         /// </summary>
-        public bool TakeBlast(float damage, Vector3 center, float radius, bool byPlayer)
+        public bool TakeBlast(float damage, Vector3 center, float radius, bool byPlayer, bool strengthInIt = false)
         {
             if (health == null || dead || Time.time < settledAt) return false;
             if (PlayerHitsOnly && !byPlayer) return false;
@@ -751,7 +774,10 @@ namespace Game.Combat
                 share = 1f / strayToughness;
                 stray = true;
             }
-            float amount = Settings.BlastDamage(damage * share * damageTaken, edge, toughness);
+            // (The Fairy's strength too, before the one rounding; not on what the player holds: that's wear.)
+            float dealt = damage * share * damageTaken;
+            if (byPlayer && !InPlayersHands && !strengthInIt) dealt = Game.Story.FairyBoost.On(dealt);
+            float amount = Settings.BlastDamage(dealt, edge, toughness);
             // A blast hits no one part: the one nearest its middle counts (its Hit Zone, Part Hit).
             var part = NearestPart(center);
             LastHitCollider = part;
@@ -966,7 +992,7 @@ namespace Game.Combat
             // Zone, Part Hit).
             var part = at.HasValue ? NearestPart(at.Value) : null;
             LastHitCollider = part;
-            var hit = Zoned(Taken(Settings.Evaluate(power / toughness, damageScale), 0), part);
+            var hit = Zoned(Boosted(Taken(Settings.Evaluate(power / toughness, damageScale), 0), true), part);
             bool hurt = hit.Damage > 0f;
             if (hurt)
             {

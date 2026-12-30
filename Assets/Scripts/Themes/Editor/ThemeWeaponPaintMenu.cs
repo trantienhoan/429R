@@ -80,6 +80,9 @@ namespace Game.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode) return Log("not in Play mode.");
             var lost = Looks.SelectMany(l => new[] { l.key + ".txt", "W_" + l.key + ".png" }).Where(f => !File.Exists(Source + f)).ToList();
             if (lost.Count > 0) return Log("no " + string.Join(", ", lost) + " in " + Source + ": run export_paint.py first.");
+            // (The wooden sword and shield may wear their new shapes: those step aside, and come back at the end.)
+            bool newGear = ThemeNewWoodenGearMenu.IsOn;
+            if (newGear) ThemeNewWoodenGearMenu.Off();
             foreach (string folder in new[] { Meshes, Pictures, Materials }) SetupUtility.EnsureFolder(folder.TrimEnd('/'));
             var report = new StringBuilder(Tag + "\n");
             var kept = ReadOld();
@@ -92,6 +95,7 @@ namespace Game.EditorTools
             PillowRow(true);
             AssetDatabase.SaveAssets();
             foreach (var look in Looks) DrawIcons(look, report);
+            if (newGear) report.AppendLine(ThemeNewWoodenGearMenu.Build());
             return Log(report.ToString());
         }
 
@@ -102,6 +106,8 @@ namespace Game.EditorTools
             var kept = ReadOld();
             if (kept.Count == 0) return Log("the old paint is still on.");
             var report = new StringBuilder(Tag + " off:\n");
+            bool newGear = ThemeNewWoodenGearMenu.IsOn;
+            if (newGear) ThemeNewWoodenGearMenu.Off();
             foreach (var file in kept.GroupBy(k => k.Key.path).ToList())
             {
                 var parts = Split(file.Key, out string raw);
@@ -118,6 +124,7 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
             foreach (string item in Looks.SelectMany(l => l.icons).Select(i => i.item).Where(i => File.Exists(Source + "Old_Icons/" + i + ".png")))
                 Put(Source + "Old_Icons/" + item + ".png", Icons + item + ".png");
+            if (newGear) report.AppendLine(ThemeNewWoodenGearMenu.Build());
             return Log(report.ToString());
         }
 
@@ -549,27 +556,27 @@ namespace Game.EditorTools
 
         private static readonly Regex MeshLine = new(@"(\n  m_Mesh: )(\{[^}]*\})"), MaterialLines = new(@"(\n  m_Materials:\r?\n)((?:  - \{[^}]*\}\r?\n)+)");
 
-        private static string MeshOf(string part) => MeshLine.Match(part) is { Success: true } m ? Regex.Replace(m.Groups[2].Value, @"\s+", " ") : null;
+        internal static string MeshOf(string part) => MeshLine.Match(part) is { Success: true } m ? Regex.Replace(m.Groups[2].Value, @"\s+", " ") : null;
 
-        private static string SetMesh(string part, string mesh) => MeshLine.Replace(part, m => m.Groups[1].Value + mesh, 1);
+        internal static string SetMesh(string part, string mesh) => MeshLine.Replace(part, m => m.Groups[1].Value + mesh, 1);
 
-        private static string MaterialsOf(string part) => string.Join(";", Regex.Matches(MaterialLines.Match(part).Groups[2].Value, @"\{[^}]*\}").Select(m => Regex.Replace(m.Value, @"\s+", " ")));
+        internal static string MaterialsOf(string part) => string.Join(";", Regex.Matches(MaterialLines.Match(part).Groups[2].Value, @"\{[^}]*\}").Select(m => Regex.Replace(m.Value, @"\s+", " ")));
 
-        private static string SetMaterials(string part, string materials)
+        internal static string SetMaterials(string part, string materials)
         {
             string end = part.Contains("\r\n") ? "\r\n" : "\n";
             return MaterialLines.Replace(part, m => m.Groups[1].Value + string.Concat(materials.Split(';').Select(x => "  - " + x + end)), 1);
         }
 
-        private static List<string> Split(string path, out string raw)
+        internal static List<string> Split(string path, out string raw)
         {
             raw = File.ReadAllText(path);
             return Regex.Split(raw, @"(?m)^(?=--- !u!)").ToList();
         }
 
-        private static string Id(string part) => Regex.Match(part, @"^--- !u!\d+ &(-?\d+)").Groups[1].Value;
+        internal static string Id(string part) => Regex.Match(part, @"^--- !u!\d+ &(-?\d+)").Groups[1].Value;
 
-        private static void Write(string path, string raw, List<string> parts, StringBuilder report)
+        internal static void Write(string path, string raw, List<string> parts, StringBuilder report)
         {
             string text = string.Concat(parts);
             if (text == raw) return;
@@ -578,7 +585,7 @@ namespace Game.EditorTools
             report?.AppendLine("  " + path);
         }
 
-        private static string Line(UnityEngine.Object asset)
+        internal static string Line(UnityEngine.Object asset)
         {
             if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string guid, out long id)) throw new InvalidOperationException("no id for " + asset.name);
             string path = AssetDatabase.GetAssetPath(asset);
@@ -632,7 +639,7 @@ namespace Game.EditorTools
         }
 
         // A file in another's place: its .meta (so everything that uses it) stays.
-        private static void Put(string from, string to)
+        internal static void Put(string from, string to)
         {
             if (File.Exists(to) && File.ReadAllBytes(from).SequenceEqual(File.ReadAllBytes(to))) return;
             File.Copy(from, to, true);

@@ -2670,6 +2670,7 @@ GameObject:
   - component: {fileID: 1241402551650499120}
   - component: {fileID: 5505197117547032235}
   - component: {fileID: 1320917660336314973}
+  - component: {fileID: 4290301220260004}
   - component: {fileID: 7955364094348876399}
   - component: {fileID: 2509383623130749225}
   - component: {fileID: 8576960260206805285}
@@ -2903,7 +2904,7 @@ MonoBehaviour:
   m_ParentInteractableObject: {fileID: 0}
   m_AttachTransform: {fileID: 5456638023654679295}
   m_SecondaryAttachTransform: {fileID: 1115832708180969728}
-  m_UseDynamicAttach: 0
+  m_UseDynamicAttach: 1
   m_MatchAttachPosition: 1
   m_MatchAttachRotation: 1
   m_SnapToColliderVolume: 1
@@ -2951,11 +2952,23 @@ MonoBehaviour:
   m_StartingSingleGrabTransformers: []
   m_StartingMultipleGrabTransformers: []
   m_AddDefaultGrabTransformers: 1
-  m_FarAttachMode: 0
+  m_FarAttachMode: 1
   m_LimitLinearVelocity: 0
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
+--- !u!114 &4290301220260004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9054363827566727724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f66968d28b123ff429a32a889e4d94e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.LastHandHolds
 --- !u!114 &7955364094348876399
 MonoBehaviour:
   m_ObjectHideFlags: 0

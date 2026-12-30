@@ -17,12 +17,33 @@ namespace Game.Combat
         private static float share = 1f;
         private static float ofLevel = 1f;
         private static float until = -1f;
+        private static float exact = -1f, exactUntil = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             share = 1f;
             until = -1f;
+            exact = exactUntil = -1f;
+        }
+
+        /// <summary>
+        /// The next hit on the player (within a moment) does this much instead of its own roll, before Toughness, the guard,
+        /// the Bubble and the armor: a share of their health, e.g. the giant snowman's ice.
+        /// </summary>
+        public static void Exactly(float amount)
+        {
+            exact = Mathf.Max(0f, amount);
+            exactUntil = Time.time + KeepSeconds;
+        }
+
+        /// <summary>The amount asked for the hit landing now, if there is one; it's used up (and so it is if nobody took it).</summary>
+        public static bool TakeExactly(out float amount)
+        {
+            amount = exact;
+            bool asked = exact >= 0f && Time.time <= exactUntil;
+            exact = exactUntil = -1f;
+            return asked;
         }
 
         /// <summary>The next hit on the player (within a moment) does this share of its damage (0.5 = half, 1.3 = 30% more).</summary>
