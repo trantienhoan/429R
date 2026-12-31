@@ -34,6 +34,10 @@ namespace Game.Combat
             [Tooltip("The stat it raises, and by how many points: always, also with the armor broken, on top of candies and gloves.")]
             public Stat stat = Stat.Toughness;
             [Min(0f)] public float points = 1f;
+            [Tooltip("How it looks on the Knight of the My Knight page, on his own bones (Items > Knight's Clover Armor). None: " +
+                     "the look set on that Knight in the scene.")]
+            public Mesh worn;
+            public Material wornPaint;
         }
 
         /// <summary>Found instead of a piece once the slot owns them all: it gives armor back.</summary>

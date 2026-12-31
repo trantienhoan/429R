@@ -23,6 +23,9 @@ namespace Game.EditorTools
         private const string Folder = "Assets/Prefabs/Items/Breakable/";
         private const string RunnerPath = Folder + "Pumpkin_1.prefab";
         private const string GlintPath = "Assets/Lana Studio/Hyper Casual FX/Prefabs/Sparkle/Sparkle_ellow.prefab";
+        private const string CarvedPath = "Assets/Models/Bedroom_Stuffs/pumpkin_evil.fbx";
+        // Its shocked and dizzy twins, made out of it (Tools/Art/Chase_Faces/make_faces.py; user, 2026-12-31).
+        private const string CarvedFacesPath = "Assets/Models/Bedroom_Stuffs/pumpkin_evil_faces.fbx";
         private static readonly string[] Heads = { "Pumpkin_3", "Pumpkin_5", "Pumpkin_7" };
         // The runners' "ouch".
         private static readonly string[] Squeaks =
@@ -104,6 +107,10 @@ namespace Game.EditorTools
                 if (set.surprised == null) set.surprised = mood.scared;
                 if (set.dizzy == null) set.dizzy = mood.dizzy;
             }
+            Mesh Carved(string path, string mesh) => AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().FirstOrDefault(m => m.name == mesh);
+            if (set.carved == null) set.carved = Carved(CarvedPath, "pumpkin_evil");
+            if (set.carvedSurprised == null) set.carvedSurprised = Carved(CarvedFacesPath, "pumpkin_evil_surprised");
+            if (set.carvedDizzy == null) set.carvedDizzy = Carved(CarvedFacesPath, "pumpkin_evil_dizzy");
             if (set.roomThings.Length == 0)
             {
                 var things = new List<string>();
@@ -118,7 +125,8 @@ namespace Game.EditorTools
                 set.roomThings = things.ToArray();
             }
             notes.Add($"glint {(set.glint != null ? set.glint.name : "MISSING")}, {set.squeaks.Length} squeaks, faces " +
-                      $"{(set.surprised != null ? set.surprised.name : "MISSING")} / {(set.dizzy != null ? set.dizzy.name : "MISSING")}, " +
+                      $"{(set.surprised != null ? set.surprised.name : "MISSING")} / {(set.dizzy != null ? set.dizzy.name : "MISSING")}, carved " +
+                      $"{(set.carved != null && set.carvedSurprised != null && set.carvedDizzy != null ? "all three" : "MISSING")}, " +
                       $"{set.roomThings.Length} room things");
             EditorUtility.SetDirty(set);
         }

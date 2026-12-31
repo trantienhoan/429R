@@ -74,7 +74,7 @@ These numbers are the weapons' own damage. A full-power hit (9 or 30) breaks him
 | Twin chance with no test setting, 200 of each | 96, 95 and 109 good ones: still about half |
 | Runners 0, 1, 2, 4, 6 and their chaos twins, 8, 9, 10, tree fruit | No new part, a hit does what it did |
 | 20 made and broken | No effect left behind, worst frames 12 to 25 ms |
-| Halloween look | Same rules. The pumpkins have no drawn faces to swap, so they show the hop, the squeak and the glint, not the shocked look |
+| Halloween look | Same rules. The pumpkins have no drawn faces to swap, so they show the hop, the squeak and the glint, not the shocked look. **Changed later on 31 December: they have shocked and dizzy faces now ([follow-up](429-Followup-2026-12-31-for-GPT.md))** |
 
 ## Turning it off
 

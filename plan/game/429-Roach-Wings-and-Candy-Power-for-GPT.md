@@ -23,7 +23,7 @@
 | Thrown book | Second throw |
 | Thrown bottle, cup, hammer, arrow and bullet, from behind | First hit |
 | Palm beam | One whole beam counts as one hit |
-| Blast, Chain Zap | They hurt him but don't break the shell |
+| Blast, Chain Zap | They hurt him but don't break the shell. **Changed later on 31 December: a blast does half of a direct hit's shell damage, Chain Zap a quarter ([follow-up](429-Followup-2026-12-31-for-GPT.md))** |
 | A killing hit | Breaks once, dies once, pays once |
 | Hop | About 0.4 to 0.6 s, 1.0 to 1.5 m, 0.3 to 0.5 m high |
 | Dive | 0.52 to 0.72 s, 1.2 to 2.1 m, after a warning of 0.6 s (Fat 0.75 s) |
@@ -94,7 +94,7 @@ The colours come from `Candy_Colours.asset`, found by the candy prefab itself. T
 
 ## Questions for you
 
-1. Red orange, coral and red look close to each other in the dark. Push them further apart, or keep the wrappers' own colours?
-2. Blasts and Chain Zap don't break a shell, so a direct hit stays the trick. Agreed?
+1. Red orange, coral and red look close to each other in the dark. Push them further apart, or keep the wrappers' own colours? **Answered on 31 December: pushed apart ([follow-up](429-Followup-2026-12-31-for-GPT.md)), so the values in the table above are the old ones for red, red orange, orange and coral.**
+2. Blasts and Chain Zap don't break a shell, so a direct hit stays the trick. Agreed? **Answered on 31 December: blasts 50%, Chain Zap 25%.**
 
 Clips, pictures and patches are in `429-Roach-Wings-and-Candy-Power-Evidence.zip`.

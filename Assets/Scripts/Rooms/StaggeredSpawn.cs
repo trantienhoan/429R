@@ -28,6 +28,11 @@ namespace Game.Rooms
         /// <summary>Set for one room: the points it says yes to stay empty this time (an Adventure room variant's).</summary>
         public static System.Func<GameObject, bool> Skip;
 
+        /// <summary>The Connected Castle's own: points it leaves out as well (what stands there already, or in a doorway).</summary>
+        public static System.Func<GameObject, bool> AlsoSkip;
+        /// <summary>The Connected Castle's own: a place where a room puts nothing (its doorways).</summary>
+        public static System.Func<Vector3, bool> KeepOut;
+
         /// <summary>
         /// Set for one room (an Adventure layout of its own): the lowest points first, so nothing falls to the floor before
         /// the table it stands on is there (a slow first frame: the chest came up inside its own fallen jar, 2026-12-28).
@@ -38,6 +43,8 @@ namespace Game.Rooms
         private static void ResetStatics()
         {
             Skip = null;
+            AlsoSkip = null;
+            KeepOut = null;
             LowFirst = false;
         }
 
@@ -71,7 +78,7 @@ namespace Game.Rooms
                 for (int n = 0; n < perFrame && next < points.Length; next++)
                 {
                     var point = points[next];
-                    if (point == null || point.activeSelf || (Skip != null && Skip(point))) continue;
+                    if (point == null || point.activeSelf || (Skip != null && Skip(point)) || (AlsoSkip != null && AlsoSkip(point))) continue;
                     int children = point.transform.childCount;
                     point.SetActive(true);
                     justOn.Add((point, children));

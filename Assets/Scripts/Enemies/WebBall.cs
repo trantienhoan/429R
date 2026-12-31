@@ -76,6 +76,11 @@ namespace Game.Enemies
                  "wide as the 26 cm web ball, 0.4 (user 2026-12-04: \"bigger\") a little wider than it.")]
         [Min(0f)]
         [SerializeField] private float splatScale = 0.4f;
+        [Tooltip("Strips of silk that come off when it's swatted (Silk_Shreds; the bees' purple). Empty = none.")]
+        [SerializeField] private GameObject shreds;
+        [Tooltip("The colour of the threads it draws behind it in the air (Resources/Spider Silk). Its alpha " +
+                 "0: none (the bees' has a trail of its own).")]
+        [SerializeField] private Color threadColour = new(0.58f, 0.64f, 0.82f);
         [Tooltip("Played when it sticks to the player.")]
         [SerializeField] private AudioClip hitSound;
         [Tooltip("Played when it splats anywhere else or is swatted.")]
@@ -103,6 +108,7 @@ namespace Game.Enemies
         private float dieAt;
         private bool done;
         private bool held;
+        private bool threaded;
         // Who hears how it ends, once, and under which shot's number (Tell End; user 2026-12-24).
         private SpiderBrain listener;
         private int shotNumber;
@@ -116,6 +122,7 @@ namespace Game.Enemies
             dieAt = Time.time + lifetime;
             // Its splat ready before the first one (a bee boss shoots every few seconds).
             if (splatEffect != null) EffectPool.Warm(splatEffect);
+            if (shreds != null) EffectPool.Warm(shreds);
         }
 
         /// <summary>
@@ -147,6 +154,8 @@ namespace Game.Enemies
             body.linearVelocity = velocity;
             lastPosition = body.position;
             dieAt = Time.time + lifetime;
+            if (!threaded) SilkThreads.Follow(transform, velocity, HitRadius, threadColour);
+            threaded = true;
         }
 
         /// <summary>
@@ -319,10 +328,19 @@ namespace Game.Enemies
             Splat(point, splatSound, WebEnd.Missed);
         }
 
+        // A few strips of it unwind and drop.
+        private void Shred(Vector3 point)
+        {
+            var set = SpiderSilkSettings.Instance;
+            if (shreds == null || set == null || !set.shreds) return;
+            EffectPool.Play(shreds, point, Mathf.Clamp(transform.localScale.x / baseSize, 0.7f, 2f), 1f);
+        }
+
         private void Splat(Vector3 point, AudioClip sound, WebEnd end)
         {
             done = true;
             PlaySplat(point, 1f);
+            if (end == WebEnd.Swatted) Shred(point);
             if (sound != null) AudioSource.PlayClipAtPoint(sound, point, volume);
             Tell(end);
             Destroy(gameObject);

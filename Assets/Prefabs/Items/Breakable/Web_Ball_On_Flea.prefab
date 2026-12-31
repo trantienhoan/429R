@@ -762,6 +762,7 @@ GameObject:
   - component: {fileID: 5160760392205368293}
   - component: {fileID: 5905810488963133967}
   - component: {fileID: 2850476979841091474}
+  - component: {fileID: 3066277374395603275}
   m_Layer: 0
   m_Name: Web_Ball_On_Flea
   m_TagString: Weapon
@@ -1497,6 +1498,18 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &3066277374395603275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7208539128234118248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bb53b6f5270fb04dab752b8243554c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SilkCocoon
 --- !u!1001 &1361141374248794543
 PrefabInstance:
   m_ObjectHideFlags: 0

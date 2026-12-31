@@ -67,7 +67,7 @@ namespace Game.Combat
             Changed?.Invoke();
         }
 
-        /// <summary>The look for one kind of sweet (0: white). As bright at its brightest as the old green was.</summary>
+        /// <summary>The look for one kind of sweet (0: white): the palms' own shade of it, or else one as bright as the old green.</summary>
         public static PalmLook LookOf(int kind)
         {
             var set = PalmColourSettings.Instance;
@@ -76,10 +76,14 @@ namespace Game.Combat
             bool white = kind == 0;
             if (!white)
             {
-                if (set.TryGet(kind, out var colour))
+                if (set.TryGet(kind, out var colour, out bool own))
                 {
-                    float top = Mathf.Max(0.01f, colour.maxColorComponent);
-                    main = new Color(Mathf.Pow(colour.r / top, set.deeper), Mathf.Pow(colour.g / top, set.deeper), Mathf.Pow(colour.b / top, set.deeper));
+                    if (own) main = colour;
+                    else
+                    {
+                        float top = Mathf.Max(0.01f, colour.maxColorComponent);
+                        main = new Color(Mathf.Pow(colour.r / top, set.deeper), Mathf.Pow(colour.g / top, set.deeper), Mathf.Pow(colour.b / top, set.deeper));
+                    }
                 }
                 else
                 {

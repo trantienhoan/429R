@@ -67,6 +67,9 @@ namespace Game.Enemies
         [Range(0f, 1f)] public float squeakVolume = 0.8f;
         [Tooltip("The snowball's faces: just hit, and knocked out.")]
         public Mesh surprised, dizzy;
+        [Tooltip("Halloween's carved pumpkin has no drawn face: the shell it wears, and the same one shocked (just hit) and " +
+                 "dizzy (knocked out). A head with another shell than Carved keeps its face.")]
+        public Mesh carved, carvedSurprised, carvedDizzy;
         [Tooltip("With one health left its shell shows cracks, and it can't stand still.")]
         public bool cracksAtLast = true;
         [Tooltip("Finished by a hit it breaks after this many seconds, not after its last laugh (2 to 3 seconds).")]

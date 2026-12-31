@@ -34,6 +34,7 @@ namespace Game.Story
         private void OnEnable()
         {
             onMainGame = OnMainGame();
+            Shown?.Invoke(this);
             if (onMainGame) Tint(StorySeedSettings.Instance.Glow, StorySeedSettings.Instance.GlowParts);
         }
 
@@ -46,6 +47,7 @@ namespace Game.Story
         {
             // The ending waits for this (Story Ending: the seed taken restarts the game).
             if (wholeSeed) WholeSeedTaken?.Invoke(this);
+            Taken?.Invoke(this);
             if (!onMainGame && !OnMainGame()) return;
             var settings = StorySeedSettings.Instance;
             if (wholeSeed && settings.EndCard) StoryLight.PlayEnd(settings);
@@ -66,7 +68,14 @@ namespace Game.Story
         public static event System.Action<StorySeed> WholeSeedTaken;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetTakenEvent() => WholeSeedTaken = null;
+        private static void ResetTakenEvent()
+        {
+            WholeSeedTaken = null;
+            Shown = Taken = null;
+        }
+
+        /// <summary>A seed has come up, and one was really picked up by the player (the Connected Castle's doors go by it).</summary>
+        public static event System.Action<StorySeed> Shown, Taken;
 
         /// <summary>Green smoke bombs set off so far (for tests).</summary>
         public static int SmokeBombs { get; private set; }

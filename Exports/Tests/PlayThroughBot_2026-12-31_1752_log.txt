@@ -1,0 +1,67 @@
+[    0.0 |   0.0 min] bot started (profile _claude_test)
+[    1.2 |   0.1 min] new game in slot 1 of Saves/_claude_test
+[    1.9 |   0.1 min] playing from 'Walk Tuttorial', 149 GAMESTAGES states, 2175 objects at the start
+[    3.0 |   0.2 min] stage 'Walk Tuttorial' -> 'Move to Fairy' after 1.1 s (the game)
+[    8.2 |   0.2 min] stage 'Move to Fairy' -> 'Send death' after 5.2 s (the game)
+[    8.3 |   0.2 min] stage 'Send death' -> 'Stage 1 - The Start' after 0.1 s (the game)
+[   12.9 |   0.3 min] closed a notice
+[   13.8 |   0.3 min] closed a notice
+[   19.0 |   0.4 min] closed a notice
+[   27.3 |   0.6 min] opened Treasure_Chest_and_Seed_Bracer
+[   29.9 |   0.6 min] stage 'Stage 1 - The Start' -> 'Green Path - Start' after 21.6 s (bot: opened Treasure_Chest_and_Seed_Bracer)
+[   29.9 |   0.6 min] stage 'Green Path - Start' -> 'Green Path Out - Start' after 0.1 s (bot: opened Treasure_Chest_and_Seed_Bracer)
+[   44.3 |   0.8 min] stage 'Green Path Out - Start' -> 'Clean Stage 1' after 14.3 s (the game)
+[   47.3 |   0.9 min] stage 'Clean Stage 1' -> '2 - The BR' after 3.0 s (the game)
+[   47.3 |   0.9 min] leftover check: - **Room 1** (`Walk Tuttorial` ... cleaned by `Clean Stage 1`, next `2 - The BR`): 14 things it made are still here:   - 1 x Green_Path_Dark (under scene root), first seen in `Green Path Out - Start`   - 1 x Glove Shape (under Fist (Right Controller)), first seen in `Stage 1 - The Start`   - 1 x Green_Hallway (under scene root), first seen in `Green Path Out - Start`   - 1 x Story_Seed_Voice (under scene root), first seen in `Green Path Out - Start`   - 1 x Glove Shape (under Fist (Left Controller)), first seen in `Stage 1 - The Start`   - 1 x Green_Path_Run (under scene root), first seen in `Green Path Out - Start`   - 1 x Green_Path (under scene root), first seen in `Green Path Out - Start`   - (kept on purpose: 7 candies / room kits going on to the next room)
+[   47.8 |   0.9 min] stage '2 - The BR' -> 'BRM_COME' after 0.5 s (the game)
+[   50.3 |   0.9 min] stage 'BRM_COME' -> 'Green Path Arrive - Start' after 2.5 s (the game)
+[   54.0 |   1.0 min] stage 'Green Path Arrive - Start' -> 'MiniBR_MagicTable' after 3.7 s (the game)
+[   59.4 |   1.1 min] lifted Hat_Green
+[   60.5 |   1.1 min] stage 'MiniBR_MagicTable' -> 'Smoke Wait' after 6.5 s (bot: lifted Hat_Green)
+[   60.6 |   1.1 min] stage 'Smoke Wait' -> 'Run Mini Stuffs' after 0.2 s (bot: lifted Hat_Green)
+[   63.1 |   1.2 min] encounter BoxHunt: goal 1; {"version":1,"id":"107e1ad7","route":"main","room":"Storage","seed":1632315877,"runs":1,"variants":["storage=storage.boxes","bedroom="],"choices":["castle.road=castle","hats.bedroom=bedroom.midnight,bedroom.pillows"],"powers":[],"ranks":[],"gains":0,"dry":0,"lying":"","settled":[],"sweets":[{"kind":7,"count":1}],"sweetLeader":7,"pending":"","recent":[],"pieces":["Bracer_Gear"],"gatePieces":0,"bonusPieces":0,"seedPower":1,"owed":[],"challenge":1,"defends":[],"wanted":0,"wantedOf":0}
+[   75.6 |   1.4 min] encounter BoxHunt: won after 15 s
+[   76.9 |   1.4 min] stage 'Run Mini Stuffs' -> 'Boss Escape Mini' after 16.2 s (bot: punched Pumpkin_1)
+[   78.4 |   1.4 min] stage 'Boss Escape Mini' -> 'Mini Enemy' after 1.5 s (bot: punched Pumpkin_1)
+[  121.7 |   2.1 min] a 120-health player would be DOWN here (1) in 'Mini Enemy'
+[  128.5 |   2.3 min] fell 0.7 m (from y 1.80 to 1.09)
+[  129.4 |   2.3 min] fell 0.7 m (from y 1.09 to 0.44)
+[  142.7 |   2.5 min] stage 'Mini Enemy' -> 'Castle Door - Storage' after 64.4 s (bot: punched Spider_Small)
+[  149.3 |   2.6 min] stage 'Castle Door - Storage' -> 'Castle - Bedroom, Inside' after 6.6 s (the game)
+[  154.3 |   2.7 min] stage 'Castle - Bedroom, Inside' -> 'Pumpkin_5' after 5.0 s (the game)
+[  163.7 |   2.8 min] stage 'Pumpkin_5' -> 'BR_Magic_Table' after 9.4 s (the game)
+[  170.1 |   2.9 min] lifted Hat_Green
+[  171.2 |   3.0 min] stage 'BR_Magic_Table' -> 'Smoke Wait 2' after 7.5 s (bot: lifted Hat_Green)
+[  171.4 |   3.0 min] stage 'Smoke Wait 2' -> 'Run BR_Stuffs' after 0.2 s (bot: lifted Hat_Green)
+[  173.9 |   3.0 min] encounter HideAndSeek: goal 2; {"version":1,"id":"107e1ad7","route":"main","room":"Bedroom","seed":1632315877,"runs":1,"variants":["storage=storage.boxes","bedroom=bedroom.midnight"],"choices":["castle.road=castle","hats.bedroom=bedroom.midnight,bedroom.pillows"],"powers":[],"ranks":[],"gains":0,"dry":0,"lying":"","settled":["room.storage","castle.piece.storage"],"sweets":[{"kind":7,"count":1}],"sweetLeader":7,"pending":"","recent":[],"pieces":["Bracer_Gear","Shield_Gear"],"gatePieces":0,"bonusPieces":0,"seedPower":2,"owed":[],"challenge":1,"defends":[],"wanted":0,"wantedOf":0}
+[  180.9 |   3.1 min] encounter HideAndSeek: won after 10 s
+[  181.0 |   3.1 min] stage 'Run BR_Stuffs' -> 'Boss Escape BR' after 9.6 s (bot: punched Pumpkin_2)
+[  183.7 |   3.2 min] stage 'Boss Escape BR' -> 'Enemy1 - Wait' after 2.7 s (bot: punched Pumpkin_2)
+[  187.7 |   3.2 min] teleported (stuck) towards fight Spider_Normal
+[  208.5 |   3.6 min] a 120-health player would be DOWN here (2) in 'Enemy1 - Wait'
+[  219.6 |   3.8 min] a 120-health player would be DOWN here (3) in 'Enemy1 - Wait'
+[  223.3 |   3.8 min] a 120-health player would be DOWN here (4) in 'Enemy1 - Wait'
+[  229.9 |   3.9 min] a 120-health player would be DOWN here (5) in 'Enemy1 - Wait'
+[  233.0 |   4.0 min] a 120-health player would be DOWN here (6) in 'Enemy1 - Wait'
+[  242.5 |   4.2 min] fell 0.7 m (from y 1.27 to 0.57)
+[  246.0 |   4.2 min] a 120-health player would be DOWN here (7) in 'Enemy1 - Wait'
+[  249.4 |   4.3 min] a 120-health player would be DOWN here (8) in 'Enemy1 - Wait'
+[  258.5 |   4.4 min] a 120-health player would be DOWN here (9) in 'Enemy1 - Wait'
+[  261.4 |   4.5 min] stage 'Enemy1 - Wait' -> 'Castle Door - Bedroom' after 77.7 s (the game)
+[  264.9 |   4.5 min] stage 'Castle Door - Bedroom' -> 'Green Path - Bedroom' after 3.5 s (the game)
+[  264.9 |   4.5 min] stage 'Green Path - Bedroom' -> 'Clean Enemy 1' after 0.0 s (the game)
+[  268.0 |   4.6 min] stage 'Clean Enemy 1' -> 'Green Path Out - Bedroom' after 3.0 s (the game)
+[  268.0 |   4.6 min] leftover check: - **Room 2** (`2 - The BR` ... cleaned by `Clean Enemy 1`, next `Green Path Out - Bedroom`): 18 things it made are still here:   - 1 x Castle Run (under scene root), first seen in `BRM_COME`   - 1 x Silk Threads (under scene root), first seen in `Mini Enemy`   - 1 x Castle Landing (under CurrentlySpawnedStuffs), first seen in `BRM_COME`   - 1 x Boss_Ground_Blast (under Effect Pool), first seen in `Enemy1 - Wait`   - (kept on purpose: 14 candies / room kits going on to the next room)
+[  281.4 |   4.8 min] stage 'Green Path Out - Bedroom' -> 'BR_GO' after 13.5 s (the game)
+[  283.4 |   4.8 min] stage 'BR_GO' -> 'Green Path Arrive - Bedroom' after 2.0 s (the game)
+[  287.7 |   4.9 min] stage 'Green Path Arrive - Bedroom' -> 'Bonus Round BR' after 4.3 s (the game)
+[  289.8 |   4.9 min] board 'Bonus round' (): play/take -> play
+[  290.7 |   5.0 min] opened Treasure_Chest_PUMPKIN_EXTRA
+[  317.1 |   5.4 min] stage 'Bonus Round BR' -> 'Magic Candy 2' after 29.3 s (the game)
+[  319.1 |   5.4 min] board 'Pick a candy' (Both hands <voffset=0.22em><b>.</b></voffset> Until this run ends): freeze/heal/magnet -> freeze
+[  319.1 |   5.4 min] stage 'Magic Candy 2' -> '3 - LivingRoom' after 2.0 s (bot: answered freeze)
+[  335.1 |   5.7 min] stage '3 - LivingRoom' -> 'Magic_Table' after 15.9 s (the game)
+[  343.8 |   5.8 min] lifted Hat_Green
+[  344.0 |   5.8 min] stage 'Magic_Table' -> 'Smoke S Wait' after 9.0 s (bot: lifted Hat_Green)
+[  344.3 |   5.8 min] stage 'Smoke S Wait' -> 'Run LR - Stuffs' after 0.3 s (bot: lifted Hat_Green)
+[  344.3 |   5.8 min] finished: stopped from the menu

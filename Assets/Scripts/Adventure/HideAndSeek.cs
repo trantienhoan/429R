@@ -636,6 +636,7 @@ namespace Game.Adventure
 
         private bool Blocked(Vector3 at)
         {
+            if (Game.Rooms.StaggeredSpawn.KeepOut != null && Game.Rooms.StaggeredSpawn.KeepOut(at)) return true;
             int n = Physics.OverlapSphereNonAlloc(at + Vector3.up * 0.4f, 0.2f, around, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
                 if (!HuntWays.IsLoose(around[i]) && (Pumpkin == null || !around[i].transform.IsChildOf(Pumpkin.transform))) return true;

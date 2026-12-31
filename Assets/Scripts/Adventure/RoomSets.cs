@@ -141,6 +141,7 @@ namespace Game.Adventure
         private static bool LeavesOut(GameObject point)
         {
             if (Now == null || point == null) return false;
+            if (StaggeredSpawn.AlsoSkip != null && StaggeredSpawn.AlsoSkip(point)) return true;
             var layout = HuntSettings.I != null ? HuntSettings.I.LayoutOf(Now.id) : null;
             if (layout != null && layout.LeavesOut(point.transform)) return true;
             foreach (string s in Now.leaveOut) if (!string.IsNullOrEmpty(s) && point.name.Contains(s)) return true;
@@ -170,7 +171,7 @@ namespace Game.Adventure
             }
             var parent = Game.Gates.GateExit.Global("CurrentlySpawnedStuffs");
             foreach (var e in layout.extras)
-                if (e.prefab != null && !(e.optional && Physics.CheckSphere(e.at + Vector3.up * 0.32f, 0.22f, Physics.AllLayers, QueryTriggerInteraction.Ignore)))
+                if (e.prefab != null && !(StaggeredSpawn.KeepOut != null && StaggeredSpawn.KeepOut(e.at)) && !(e.optional && Physics.CheckSphere(e.at + Vector3.up * 0.32f, 0.22f, Physics.AllLayers, QueryTriggerInteraction.Ignore)))
                     Instantiate(e.prefab, e.at, Quaternion.Euler(e.lies ? 90f : 0f, e.turn, 0f), parent != null ? parent.transform : null);
         }
 

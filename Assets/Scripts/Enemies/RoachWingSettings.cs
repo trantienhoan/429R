@@ -45,8 +45,8 @@ namespace Game.Enemies
         [Tooltip("Mini bosses, rare and chaos ones with a role. Not tried yet.")]
         public bool special;
 
-        [Header("What breaks it (the player's own hits that hurt; no zaps, burns or knocks)")]
-        [Tooltip("This many of the player's hits anywhere...")]
+        [Header("What breaks it (the player's own hits that hurt; no ice, burns or knocks)")]
+        [Tooltip("This many of the player's hits anywhere (a hand, a weapon, a thrown thing, a shot, the beam: 1 each)...")]
         [Min(1)] public int hits = 2;
         [Tooltip("...or one that takes this share of the health it started with...")]
         [Range(0.05f, 1f)] public float heavyShare = 0.25f;
@@ -54,6 +54,11 @@ namespace Game.Enemies
                  "its round body, a little outside the shell, so it's bigger than the lids.")]
         public Vector3 backCentre = new(0f, 0.38f, -0.21f);
         public Vector3 backSize = new(0.6f, 0.38f, 0.46f);
+        [Tooltip("What an explosion of the player's counts against one of those hits, in the number of hits and in the heavy " +
+                 "one alike: 0.5 = four explosions, or one that takes half its health. 0 = explosions leave the shell alone, 1 = as before.")]
+        [Range(0f, 1f)] public float blastShare = 0.5f;
+        [Tooltip("...and a Chain Zap: 0.25 = eight zaps. 0 = zaps leave the shell alone, as before.")]
+        [Range(0f, 1f)] public float zapShare = 0.25f;
         [Tooltip("The same fist, weapon or thing within this many seconds is still the same hit.")]
         [Min(0f)] public float sameStroke = 0.35f;
 

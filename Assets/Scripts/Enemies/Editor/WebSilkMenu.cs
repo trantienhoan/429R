@@ -12,6 +12,11 @@ namespace Game.EditorTools
     /// - Web_Cocoon_Eyes: the cocoons that always hold spiders (On_Web 1, On_Barrel 1-3, On_Flea 3), and the three
     ///   hanging in Spider_Web that drop On_Web.
     /// - Web_Cocoon, no eyes: On_FleaBig, which hatches nothing (its spawns are off).
+    /// 31 December (429-Followup-2026-12-31): the last grey sacs too, on headboards, in room corners and in the nests
+    /// (Web_Sac, Web_Sac_Cluster; every room takes them from two prefabs); the cockroaches' brown eggs keep the old model.
+    /// And how silk moves: Resources/Spider Silk (threads behind a shot, strips off a swatted one, stirring cocoons), with
+    /// Silk_Shreds and its purple twin, and Silk Cocoon on the ones that hold spiders. "Go Back" is for the looks; the
+    /// movement has its three switches in Resources/Spider Silk.
     /// Checks everything first and changes nothing when something is missing. A second run changes nothing. "Go Back" puts
     /// the old models and materials on again. The other menus that make these prefabs (Smarter Spider, Bee Poison Web)
     /// ask this one what they should wear.
@@ -28,6 +33,13 @@ namespace Game.EditorTools
         private const string OldShot = "Assets/Models/Bedroom_Stuffs/New_Web_Ball.fbx";
         private const string OldCocoon = "Assets/Models/Bedroom_Stuffs/Web_Ball.fbx";
         private const string Bugs = "Assets/Prefabs/Enemies/Enemies_Smarter/";
+        private const string Lair = "Assets/Prefabs/Lair/";
+        private const string OldSac = "Assets/Models/Lair/Lair_Egg_Sac.fbx";
+        private const string OldCluster = "Assets/Models/Lair/Lair_Egg_Sac_Cluster.fbx";
+        private const string SettingsPath = "Assets/Resources/Spider Silk.asset";
+        private const string ThreadPath = "Assets/Data/Effects/Web Silk Thread.mat";
+        private const string ShredPrefab = "Assets/Prefabs/Effects/Silk_Shreds.prefab";
+        private const string PoisonShredPrefab = "Assets/Prefabs/Effects/Silk_Shreds_Poison.prefab";
         private const string Items = "Assets/Prefabs/Items/Breakable/";
         private const string ShotPrefab = Bugs + "Spider_Web_Ball.prefab";
         // As much of its own colour as it glows by itself, like the old web balls: enough to read in the dark rooms.
@@ -41,6 +53,8 @@ namespace Game.EditorTools
             // The new and the old model; null = the one it inherits.
             public string model, oldModel;
             public string material = SilkMaterialPath, oldMaterial = OldMaterialPath;
+            // Every part of it that wears the sac's model, wherever it is.
+            public bool everySac;
         }
 
         // In this order: the bees' shots are variants of the spiders'.
@@ -57,11 +71,25 @@ namespace Game.EditorTools
             {
                 prefab = "Assets/Prefabs/BedRoom/Spider_Web.prefab", model = Models + "Web_Cocoon_Eyes.fbx", oldModel = OldCocoon,
                 parts = new[] { "Web_Balls/Web_Ball", "Web_Balls/Web_Ball (1)", "Web_Balls/Web_Ball (2)" }
-            }
+            },
+            new() { prefab = Lair + "Lair_Egg_Sac.prefab", model = Models + "Web_Sac.fbx", oldModel = OldSac, parts = new[] { "Lair_Egg_Sac" } },
+            new() { prefab = Lair + "Lair_Egg_Sac_Cluster.prefab", model = Models + "Web_Sac_Cluster.fbx", oldModel = OldCluster, parts = new[] { "Lair_Egg_Sac_Cluster" } },
+            new() { prefab = Lair + "Lair_Web_Strand_Sac.prefab", model = Models + "Web_Sac.fbx", oldModel = OldSac, parts = new[] { "Lair_Egg_Sac" } },
+            // (These take the sac's prefab for the cockroaches' eggs, with a brown material: they keep the model it had.)
+            new() { prefab = Lair + "Lair_Roach_Eggs.prefab", model = OldSac, oldModel = OldSac, material = null, oldMaterial = null, everySac = true },
+            new() { prefab = Lair + "Lair_Roach_Nest.prefab", model = OldSac, oldModel = OldSac, material = null, oldMaterial = null, everySac = true }
+        };
+
+        // The cocoons that hold spiders, and which part shows each.
+        private static readonly (string prefab, string[] parts)[] Occupied =
+        {
+            (Items + "Web_Ball_On_Web.prefab", new string[] { null }), (Items + "Web_Ball_On_Barrel.prefab", new string[] { null }),
+            (Items + "Web_Ball_On_Flea.prefab", new string[] { null }),
+            ("Assets/Prefabs/BedRoom/Spider_Web.prefab", new[] { "Web_Balls/Web_Ball", "Web_Balls/Web_Ball (1)", "Web_Balls/Web_Ball (2)" })
         };
 
         [MenuItem(Root + "Put On")]
-        private static void PutOn() => Run(true, true);
+        public static void PutOn() => Run(true, true);
 
         [MenuItem(Root + "Check Only (Changes Nothing)")]
         private static void Check() => Run(true, false);
@@ -106,6 +134,7 @@ namespace Game.EditorTools
             int changes = 0;
             if (silk) changes += SetMaterials(write, log);
             foreach (var target in Targets) changes += SetTarget(target, silk, write, log);
+            if (silk) changes += SetMotion(write, log);
             if (!silk && write) BeePoisonWebMenu.DressOld(AssetDatabase.LoadAssetAtPath<Material>(PoisonMaterialPath));
             if (write) AssetDatabase.SaveAssets();
             Debug.Log($"{LogTitle} {(silk ? "New silk" : "Old web balls")}{(write ? "" : ", check only")}: " +
@@ -117,6 +146,7 @@ namespace Game.EditorTools
             var missing = new List<string>();
             foreach (var path in Targets.SelectMany(t => new[] { t.model, t.oldModel }).Where(p => p != null).Distinct())
                 if (MeshOf(path) == null) missing.Add(path);
+            if (MeshOf(Models + "Web_Shred.fbx") == null) missing.Add(Models + "Web_Shred.fbx");
             foreach (var name in new[] { "Web_Silk", "Web_Silk_Poison" })
                 if (Texture(name) == null) missing.Add(Textures + name + ".png");
             foreach (var path in new[] { OldMaterialPath, PoisonMaterialPath })
@@ -126,7 +156,7 @@ namespace Game.EditorTools
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(target.prefab);
                 if (prefab == null) missing.Add(target.prefab);
                 else
-                    foreach (var part in target.parts ?? new string[] { null })
+                    foreach (var part in target.everySac ? new string[0] : target.parts ?? new string[] { null })
                     {
                         var at = part == null ? prefab.transform : prefab.transform.Find(part);
                         if (at == null || !at.TryGetComponent(out MeshFilter _) || !at.TryGetComponent(out MeshRenderer _))
@@ -167,9 +197,11 @@ namespace Game.EditorTools
         {
             int changes = 0;
             var notes = new List<string>();
-            foreach (var part in target.parts ?? new string[] { null })
+            var shown = target.everySac
+                ? root.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && (f.sharedMesh == mesh || f.sharedMesh == MeshOf(Models + "Web_Sac.fbx"))).Select(f => f.transform)
+                : (target.parts ?? new string[] { null }).Select(part => part == null ? root.transform : root.transform.Find(part));
+            foreach (var at in shown.ToArray())
             {
-                var at = part == null ? root.transform : root.transform.Find(part);
                 var filter = at.GetComponent<MeshFilter>();
                 var renderer = at.GetComponent<MeshRenderer>();
                 if (mesh != null && filter.sharedMesh != mesh)
@@ -199,6 +231,138 @@ namespace Game.EditorTools
             }
             says = string.Join(", ", notes.GroupBy(n => n).Select(g => g.Count() > 1 ? $"{g.Key} x{g.Count()}" : g.Key));
             return changes;
+        }
+
+        // How the silk moves: its settings, the threads' material, the strips, and Silk Cocoon on the occupied ones.
+        private static int SetMotion(bool write, List<string> log)
+        {
+            int changes = 0;
+            void Note(string what)
+            {
+                changes++;
+                log.Add(what + (write ? "" : " (would be)"));
+            }
+
+            var thread = AssetDatabase.LoadAssetAtPath<Material>(ThreadPath);
+            if (thread == null)
+            {
+                Note("Web Silk Thread: made");
+                // Plain and not see-through: a thread ends in a point, and nothing has to be sorted or laid over.
+                if (write)
+                {
+                    thread = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                    thread.SetColor("_BaseColor", Color.white);
+                    thread.SetFloat("_Cull", 0f);
+                    AssetDatabase.CreateAsset(thread, ThreadPath);
+                }
+            }
+            var set = AssetDatabase.LoadAssetAtPath<Game.Enemies.SpiderSilkSettings>(SettingsPath);
+            if (set == null || set.thread == null)
+            {
+                Note("Resources/Spider Silk: " + (set == null ? "made" : "gets its thread"));
+                if (write)
+                {
+                    if (set == null)
+                    {
+                        set = ScriptableObject.CreateInstance<Game.Enemies.SpiderSilkSettings>();
+                        AssetDatabase.CreateAsset(set, SettingsPath);
+                    }
+                    set.thread = thread;
+                    EditorUtility.SetDirty(set);
+                }
+            }
+            foreach (var (path, material) in new[] { (ShredPrefab, SilkMaterialPath), (PoisonShredPrefab, PoisonMaterialPath) })
+            {
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) continue;
+                Note(System.IO.Path.GetFileNameWithoutExtension(path) + ": made");
+                if (write) MakeShreds(path, AssetDatabase.LoadAssetAtPath<Material>(material));
+            }
+            foreach (var (path, strips, colour) in new[]
+                     {
+                         (ShotPrefab, ShredPrefab, new Color(0.58f, 0.64f, 0.82f)), (Bugs + "Bee_Poison_Sting.prefab", PoisonShredPrefab, new Color(0.72f, 0.46f, 0.95f, 0f))
+                     })
+            {
+                var ball = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Game.Enemies.WebBall>();
+                var shreds = AssetDatabase.LoadAssetAtPath<GameObject>(strips);
+                var so = new SerializedObject(ball);
+                if (shreds != null && so.FindProperty("shreds").objectReferenceValue == shreds) continue;
+                Note(ball.name + ": strips and the threads' colour");
+                if (!write) continue;
+                so.FindProperty("shreds").objectReferenceValue = shreds;
+                so.FindProperty("threadColour").colorValue = colour;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SavePrefabAsset(ball.gameObject);
+            }
+            foreach (var (path, parts) in Occupied)
+            {
+                bool Has(GameObject root) => parts.All(p => (p == null ? root.transform : root.transform.Find(p)).GetComponent<Game.Enemies.SilkCocoon>() != null);
+                if (Has(AssetDatabase.LoadAssetAtPath<GameObject>(path))) continue;
+                Note(System.IO.Path.GetFileNameWithoutExtension(path) + ": Silk Cocoon");
+                if (!write) continue;
+                var root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    foreach (var part in parts)
+                    {
+                        var at = part == null ? root.transform : root.transform.Find(part);
+                        if (at.GetComponent<Game.Enemies.SilkCocoon>() == null) at.gameObject.AddComponent<Game.Enemies.SilkCocoon>();
+                    }
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+            }
+            return changes;
+        }
+
+        // Seven little curls of the band, thrown out, turning over, gone within three quarters of a second.
+        private static void MakeShreds(string path, Material material)
+        {
+            var go = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
+            try
+            {
+                var system = go.AddComponent<ParticleSystem>();
+                system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = system.main;
+                main.duration = 0.8f;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.7f, 1.9f);
+                main.startSize = new ParticleSystem.MinMaxCurve(1.2f, 2.2f);
+                main.startRotation3D = true;
+                main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
+                main.gravityModifier = 0.55f;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                main.maxParticles = 7;
+                var emission = system.emission;
+                emission.rateOverTime = 0f;
+                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 6, 7) });
+                var shape = system.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 0.05f;
+                var turn = system.rotationOverLifetime;
+                turn.enabled = true;
+                turn.separateAxes = true;
+                turn.x = turn.y = turn.z = new ParticleSystem.MinMaxCurve(-6f, 6f);
+                var size = system.sizeOverLifetime;
+                size.enabled = true;
+                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.2f, 1f), new Keyframe(0.65f, 0.85f), new Keyframe(1f, 0f)));
+                var drag = system.limitVelocityOverLifetime;
+                drag.enabled = true;
+                drag.drag = 1.6f;
+                drag.limit = 100f;
+                var look = go.GetComponent<ParticleSystemRenderer>();
+                look.renderMode = ParticleSystemRenderMode.Mesh;
+                look.alignment = ParticleSystemRenderSpace.Local;
+                look.mesh = MeshOf(Models + "Web_Shred.fbx");
+                look.sharedMaterial = material;
+                look.enableGPUInstancing = false;
+                look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                look.receiveShadows = false;
+                PrefabUtility.SaveAsPrefabAsset(go, path);
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         // The white silk's material, made once, and the bees' purple one, both plain: one texture, no shine, no bumps.

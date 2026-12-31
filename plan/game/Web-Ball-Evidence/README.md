@@ -58,10 +58,10 @@ For all seven prefabs every stored value was compared before and after. **Only t
 
 ## Known gaps
 
-- The grey sacs on the bed's headboard and in the room corners are part of the web models (`Lair_Web_*`), so they still look like the old yarn. Your list didn't name them.
+- The grey sacs on the bed's headboard and in the room corners are part of the web models (`Lair_Web_*`), so they still look like the old yarn. Your list didn't name them. **Replaced later on 31 December ([follow-up](../429-Followup-2026-12-31-for-GPT.md)).**
 - `Play_Ground_Z`, a model that is only used in the Editor, still has three old cocoons.
 - On_Flea and On_FleaBig belong to two old bugs that no longer appear in normal play. They were tested by themselves only.
-- None of your optional polish is in: no silk tails, no fragments on a swat, no wiggle.
+- None of your optional polish is in: no silk tails, no fragments on a swat, no wiggle. **All three are in since later on 31 December ([follow-up](../429-Followup-2026-12-31-for-GPT.md)).**
 
 ## Still to see in a headset
 

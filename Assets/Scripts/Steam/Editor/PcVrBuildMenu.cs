@@ -19,7 +19,7 @@ namespace Game.EditorTools
     /// </summary>
     public static class PcVrBuildMenu
     {
-        private const string Folder = "Builds/429_PCVR_", TestFolder = "Builds/429_PCVR_TEST_", Checklist = "plan/game/429-Pass-5-Headset-Checklist.md", Result = "Builds/last_pcvr_build.txt";
+        private const string Folder = "Builds/429_PCVR_", TestFolder = "Builds/429_PCVR_TEST_", Checklist = "plan/game/429-Headset-Checklist-2026-12-31.md", Result = "Builds/last_pcvr_build.txt";
 
         [MenuItem("Tools/429 Game/Build/PC VR Build (Windows)", false, 0)]
         public static void Build() => Begin(false);

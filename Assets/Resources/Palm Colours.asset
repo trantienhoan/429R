@@ -13,26 +13,34 @@ MonoBehaviour:
   m_Name: Palm Colours
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.PalmColourSettings
   on: 1
+  ownShades: 1
   rows:
   - candy: 1
     colourName: Orange
     colour: {r: 0.9411765, g: 0.627451, b: 0.1882353, a: 1}
+    palm: {r: 1, g: 0.61960787, b: 0, a: 1}
   - candy: 2
     colourName: Teal
     colour: {r: 0.24705882, g: 0.6392157, b: 0.6039216, a: 1}
+    palm: {r: 0, g: 0, b: 0, a: 0}
   - candy: 4
     colourName: RedOrange
     colour: {r: 0.8235294, g: 0.32941177, b: 0.10980392, a: 1}
+    palm: {r: 1, g: 0.3137255, b: 0, a: 1}
   - candy: 5
     colourName: Coral
     colour: {r: 0.9098039, g: 0.52156866, b: 0.47843137, a: 1}
+    palm: {r: 1, g: 0.5254902, b: 0.59607846, a: 1}
   - candy: 7
     colourName: Olive
     colour: {r: 0.6392157, g: 0.6039216, b: 0.16470589, a: 1}
+    palm: {r: 0, g: 0, b: 0, a: 0}
   - candy: 8
     colourName: Red
     colour: {r: 0.8156863, g: 0.15686275, b: 0.17254902, a: 1}
+    palm: {r: 0.84705883, g: 0, b: 0.101960786, a: 1}
   plain: {r: 0.86, g: 0.88, b: 0.92, a: 1}
+  deeper: 1.6
   inTheMiddle: 0.08
   lighter: 0.2
   fade: 0.22

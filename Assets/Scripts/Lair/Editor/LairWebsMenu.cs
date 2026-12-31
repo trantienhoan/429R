@@ -94,6 +94,8 @@ namespace Game.EditorTools
                 }
             }
             if (made.Count > 0) done.Add("prefabs " + string.Join(", ", made));
+            // The sacs wear the white silk since 2026-12-31 (Spider Silk Look): it goes back on.
+            if (WebSilkMenu.IsOn) WebSilkMenu.PutOn();
             AssetDatabase.SaveAssets();
             Debug.Log(Tag + " " + string.Join("; ", done) + ". No scene change.");
         }

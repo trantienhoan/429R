@@ -1,9 +1,25 @@
-# Next time: where we stopped (2026-12-30, K: PC: everything up to your playtest of 29 December is built; next is the headset)
+# Next time: where we stopped (2026-12-31, K: PC: your armor and GPT's follow-up are in; next is the headset)
 
-## START HERE (written 2026-12-30, K: PC)
+## START HERE (written 2026-12-31, K: PC)
 
-**NEWEST (30 December, evening, K: PC): four briefs of GPT are built and tested in the Editor.** Nothing of 30 December is committed yet, and none of it was in a headset.
-   - **Start here:** the checklist `plan/game/429-Pass-5-Headset-Checklist.md`, 20 minutes, with the test build (`Builds/429_PCVR_TEST_2026-12-30`, start `Playtest.bat`).
+**ALSO NEW (31 December, afternoon): the first two rooms of the Connected Castle.** You walk from Storage to the Bedroom through a dark hallway with wall lanterns. The old room is cleared and the new one comes while you are in it. Every door is one single door in a frame, a fight turns the light red, and the Bedroom is empty at first: runner head, hat table, then the furniture. Tested in the Editor in both themes, not in a headset. Not committed. **It's off**, so the game is as before, and the scene doesn't need saving.
+   - **Try it:** Tools > 429 Game > Connected Castle > **Try It Now**. It starts in Storage on a practice save. Your slots and achievements aren't touched.
+   - Results, limits and three questions for you: `plan/game/Connected-Castle/README.md`. The four rooms wait until you have tried these two.
+   - **For GPT:** `plan/game/429-Connected-Castle-for-GPT.md` and the ZIP next to it.
+   - **Go on here** (stopped 31 December, 18:15, everything finished up to this point):
+     1. You try the two rooms and look at the doors, the dark hallway and the red light, best in the headset.
+     2. Find out why the Bedroom's fight took 30 ms a frame in the castle and 19 ms on the old road (one bot run each).
+     3. One test never had a bug to work with: "a bug that got into the hallway first is gone as the door shuts" (`CastleTests.cs`). Put a real `Spider_Small` there and run Tests > What Can Go Wrong.
+     4. The Halloween tests ran before the last fix (the room's walls looked up in the wrong place after the hallway). Christmas ran after it.
+
+**NEWEST (31 December, K: PC): your edited Knight armor is in the game, and GPT's follow-up is built.** Tested in the Editor in both themes, not in a headset. Not committed yet.
+   - **Start here:** the checklist `plan/game/429-Headset-Checklist-2026-12-31.md`, 30 minutes, with the test build (`Builds/429_PCVR_TEST_2026-12-31`, start `Playtest.bat`). The end of it holds what is left from 30 December.
+   - **New:** your armor on the pickups, the pause menu's Knight, the guide and the opening's four Knights. Shocked and dizzy Halloween heads. An explosion does half to a roach's shell, Chain Zap a quarter. Red, red orange, orange and coral palms are further apart. White silk sacs, threads, shreds, cocoons that stir. A second version of the 420 film: FOUR, TWENTY and KNIGHT slam in one by one at the end, as you asked (`plan/game/Knight-Reveal/Final-2/420-Knight-Reveal.mp4`).
+   - **For GPT:** `plan/game/429-Followup-2026-12-31-for-GPT.md` and the ZIP next to it. At its end: how to switch each thing back, and six questions for you.
+   - **You edit the armor again in Blender?** Save `plan/game/Knight-Reveal/Final/Knight-Armor.blend` and tell Claude. The way into Unity is written at the end of `plan/game/Knight-Reveal/Final-2/README.md`.
+
+**30 December, evening: four briefs of GPT are built and tested in the Editor.** None of it was in a headset.
+   - The checklist of that day: `plan/game/429-Pass-5-Headset-Checklist.md`. What is left of it is also at the end of the new one.
    - **On now:** the runaway pumpkins are fixed. The metal chair stays where you touch it. You wear armor by walking over it. A game over takes every Wrap you didn't spend. The six magic candies are stronger. The cup, the candles and the lantern have new models.
    - **On only in the Editor and test builds:** the giant snowman's ice (Fissure, Avalanche, Ring). Tools > 429 Game > Enemies > Snowman Ice Attacks.
    - **Built and off:** candy ranks 2 and 3, candies from bugs and the Candy Thief, four more ice attacks, the bat's glove further up the handle, five new behaviors of cup and candles.
@@ -26,7 +42,7 @@ The commit of 2026-12-30, 07:21 is on this PC. It holds the other PC's work sinc
    - Are the smaller armor numbers right (10, 20, 10, 10)? The slower chances to find a piece are a trial too. `docs/429-permanent-armor-progress.md`
    - Write START on the big ring in gate 1's snow range? The big ring in the middle starts the round, the two small ones are only practice. Only the board says so.
 
-**4. For Claude:** the plan of 30 December (opening, Fairy, grips) is built and tested in the Editor. GPT's second, third and fourth plans the same day too. GPT's fifth and its three other briefs are built too (top of this page). Don't change more grips for many things at once before the owner has played. Each grip has its own switch in Tools > 429 Game > Weapons > Grip Trials. Otherwise nothing half done is written down. After the headset, start from what you say. Left out on purpose until then: shut eyes in The Imposter, false noises, the mallet's recoil, the giant hammer, the tower's Lightning and Frost. GPT still has three questions to answer: end of `plan/game/429-Playtest-2026-12-29-Built-for-GPT.md` (the fourth, the lantern, is settled: it falls since 30 December).
+**4. For Claude:** the plan of 30 December (opening, Fairy, grips) is built and tested in the Editor. GPT's second, third and fourth plans the same day too. GPT's fifth, its three other briefs and its follow-up of 31 December are built too (top of this page). Don't change more grips for many things at once before the owner has played. Each grip has its own switch in Tools > 429 Game > Weapons > Grip Trials. Otherwise nothing half done is written down. After the headset, start from what you say. Left out on purpose until then: shut eyes in The Imposter, false noises, the mallet's recoil, the giant hammer, the tower's Lightning and Frost. GPT still has three questions to answer: end of `plan/game/429-Playtest-2026-12-29-Built-for-GPT.md` (the fourth, the lantern, is settled: it falls since 30 December).
 
 **Only on the other PC:**
    - The art files over 100 MB, in `C:/Github_Repository/429R_Big_Art/`. They are not in git, so keep a copy of them somewhere.

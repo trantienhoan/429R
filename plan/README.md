@@ -8,11 +8,15 @@ Open the brief for the current task. These are references, not a queue of work t
 
 **Art files over 100 MB are not in this repository** (GitHub refuses them). Since 2026-12-28 they are in `C:/Github_Repository/429R_Big_Art/`, in the same folders as before: the Showdown and Jade-Knight Blender files, `Knight-Study/Knight.blend` and two zip files. Save new files of that size there too.
 
-**[Summary for GPT, 31 December 2026](game/429-Summary-2026-12-31-for-GPT.md)** · The four newest briefs on one page: what is built, open questions, what to test
+**[The Connected Castle](game/429-Connected-Castle.md)** · The owner's new Adventure direction, 31 December 2026: one castle floor round a courtyard instead of rooms that come and go · A two-room prototype (Storage to Bedroom) behind a developer switch, the old Adventure stays as the fallback: **[audit](game/Connected-Castle-Audit.md)**, **[what is built and tested](game/Connected-Castle/README.md)**, **[summary for GPT](game/429-Connected-Castle-for-GPT.md)**
+
+**[Follow-up of 31 December 2026: results for GPT](game/429-Followup-2026-12-31-for-GPT.md)** · The newest: the owner's edited Knight armor is in the game, faces for the Halloween heads, shells against explosions, palm colors, silk, the second 420 film · GPT's [brief](game/429-Followup-2026-12-31.md) · Headset test left: **[checklist](game/429-Headset-Checklist-2026-12-31.md)**
+
+[Summary for GPT, 31 December 2026](game/429-Summary-2026-12-31-for-GPT.md) · The four briefs before it on one page: what is built, open questions, what to test
 
 [Candy chase snow heads](game/429-Candy-Chase-Snow-Heads.md), [roach wings and candy-coloured palms](game/429-Roach-Wings-and-Candy-Power.md), [spider silk set](game/429-Web-Ball-Implementation.md) · GPT's briefs of 30 December 2026 · Built 31 December, headset test left: **[heads](game/429-Candy-Chase-Snow-Heads-for-GPT.md)**, **[roaches and palms](game/429-Roach-Wings-and-Candy-Power-for-GPT.md)**, **[silk](game/Web-Ball-Evidence/README.md)**
 
-[The 420 logo and the Knight bursting out of it](game/Knight-Reveal/Claude-Art-Brief.md) · GPT's art brief of 30 December 2026 · Blender art only, not in the game: **[report](game/Knight-Reveal/Final/README.md)**
+[The 420 logo and the Knight bursting out of it](game/Knight-Reveal/Claude-Art-Brief.md) · GPT's art brief of 30 December 2026 · **[First version](game/Knight-Reveal/Final/README.md)**, [second version of film and armor](game/Knight-Reveal/Final-2/README.md). The film is Blender art only; the armor is in the game since 31 December
 
 [Fifth pass: the freeze, the metal chair, the shield proposal and a PC VR build](game/429-Grips-Pass-5.md) · GPT's fifth plan of 30 December 2026 · Done the same day, headset test left: **[results for GPT to review](game/429-Grips-Pass-5-for-GPT.md)**, the [shield proposal](game/429-Legendary-Shield-Charge-Proposal.md) and the owner's [headset checklist](game/429-Pass-5-Headset-Checklist.md)
 

@@ -2,6 +2,8 @@
 
 31 December 2026, written by Claude. Your brief: [Blender art brief](../Claude-Art-Brief.md). All three parts are done in Blender. **Nothing is in Unity yet**, as you asked, and no original file was changed.
 
+**Newer, later on 31 December:** the film and the armor of the [follow-up](../../429-Followup-2026-12-31-for-GPT.md) are in [Final-2](../Final-2/README.md). The owner edited `Knight-Armor.blend` in this folder (shorter ears on the helmet, higher shoulders), and that armor is in the game now. The pictures and the film in this folder still show the armor from before that edit.
+
 ![The final still](420-Knight-Final.png)
 
 | Part | Files |

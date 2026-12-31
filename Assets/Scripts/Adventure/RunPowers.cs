@@ -210,17 +210,18 @@ namespace Game.Adventure
 
         // What a magic candy does to a bug by itself: it hurts, but throws nobody and sets off nothing more. (A blast is divided by
         // the Toughness, so it's in here once; the hit's bonuses are in its damage already.) False: nothing can hurt it just now.
-        private bool Hurt(EnemyHitDamage bug, float damage)
+        private bool Hurt(EnemyHitDamage bug, float damage, bool zap = false)
         {
             busy = true;
             EnemyHitDamage.SecondaryHit = true;
+            EnemyHitDamage.ZapHit = zap;
             float far = bug.KnockBackDistance;
             bug.KnockBackDistance = 0f;
             try { return bug.TakeBlast(damage * Mathf.Max(0.1f, bug.Toughness), bug.BodyCenter, 0f, true, true); }
             finally
             {
                 busy = false;
-                EnemyHitDamage.SecondaryHit = false;
+                EnemyHitDamage.SecondaryHit = EnemyHitDamage.ZapHit = false;
                 if (bug != null) bug.KnockBackDistance = far;
             }
         }
@@ -239,7 +240,7 @@ namespace Game.Adventure
                 if (bug == null || bug.IsDead) continue;
                 var to = bug.BodyCenter;
                 // (Nothing can hurt it just now: the zap isn't used up.)
-                if (!Hurt(bug, zap)) continue;
+                if (!Hurt(bug, zap, true)) continue;
                 Bolt(n++, at, to);
                 if (set.chainSpark != null) EffectPool.Play(set.chainSpark, to, 0.5f);
                 if (n == 1) TrialSound.Play(set.chainSound, to, 0.5f, Random.Range(0.95f, 1.15f));

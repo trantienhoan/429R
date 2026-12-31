@@ -184,7 +184,7 @@ namespace Game.Rooms
             bool anyUp = false;
             foreach (var kit in Kits)
             {
-                if (kit == null) continue;
+                if (kit == null || kit.Waits) continue;
                 foreach (var s in kit.states.Values)
                 {
                     if (!s.shown || s.running != null) continue;
@@ -241,7 +241,7 @@ namespace Game.Rooms
             float biggest = -1f;
             foreach (var kit in Kits)
             {
-                if (kit == null) continue;
+                if (kit == null || kit.Waits) continue;
                 foreach (var s in kit.states.Values)
                 {
                     if (!s.shown || s.running != null) continue;
@@ -607,6 +607,60 @@ namespace Game.Rooms
             var at = r != null ? new Vector3(r.bounds.center.x, transform.position.y + 0.1f, r.bounds.center.z) : wall.position;
             var made = Instantiate(puff, at, Quaternion.identity);
             made.transform.localScale *= puffScale;
+        }
+
+        // ------------------------------------------------------------------------------------------------ the Connected Castle
+        // (plan/game/429-Connected-Castle.md, 2026-12-31: its rooms stand from the start, side by side. Nothing else calls these.)
+
+        /// <summary>
+        /// It stands, but the player isn't to be in it yet: it doesn't count when the game asks where the room is (Behind Wall, Room
+        /// Middle, In Room). Otherwise a pumpkin lost in the first room would come back in this one.
+        /// </summary>
+        public bool Waits { get; set; }
+
+        /// <summary>The whole kit stands somewhere else now: where its walls are, seen from above, is looked up again.</summary>
+        public void Moved()
+        {
+            foreach (var s in states.Values) s.plan = null;
+        }
+
+        /// <summary>The set stands at once, whole and solid: no wall comes.</summary>
+        public void StandNow(string set)
+        {
+            if (!states.TryGetValue(set, out var s)) return;
+            if (s.running != null) StopCoroutine(s.running);
+            s.running = null;
+            s.plan = null;
+            Show(s, true, true);
+            Pose(s, 1f, true);
+            Block(s, true);
+        }
+
+        /// <summary>This piece stands in the other one's place in the set from now on, and comes and goes with it. The other goes out.</summary>
+        public void SwapWall(string set, Transform old, Transform now)
+        {
+            if (!states.TryGetValue(set, out var s) || now == null) return;
+            var part = new Part { t = now, pos = now.localPosition, rot = now.localRotation, scale = now.localScale };
+            part.drop = TopAboveFoot(now, s.set.root) + riseMargin;
+            int at = s.walls.FindIndex(w => w.t == old);
+            if (at >= 0) s.walls[at] = part;
+            else s.walls.Add(part);
+            foreach (var r in now.GetComponentsInChildren<Renderer>(true)) s.renderers.Add((r, r.enabled, false));
+            foreach (var c in now.GetComponentsInChildren<Collider>(true)) s.colliders.Add((c, c.enabled));
+            foreach (var o in now.GetComponentsInChildren<NavMeshObstacle>(true)) s.obstacles.Add((o, o.enabled));
+            if (old != null && old != now) old.gameObject.SetActive(false);
+            s.plan = null;
+            RunWallpaperOn(s);
+        }
+
+        /// <summary>A wall piece's place in its set is here from now on.</summary>
+        public void MoveWall(string set, Transform wall, Vector3 to)
+        {
+            if (!states.TryGetValue(set, out var s)) return;
+            foreach (var w in s.walls) if (w.t == wall) w.pos = to;
+            wall.localPosition = to;
+            s.plan = null;
+            RunWallpaperOn(s);
         }
 
         private static float EaseOutCubic(float t) { t = Mathf.Clamp01(t); float u = 1f - t; return 1f - u * u * u; }

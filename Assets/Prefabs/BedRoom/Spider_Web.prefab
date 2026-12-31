@@ -45,6 +45,7 @@ GameObject:
   - component: {fileID: 2976103326895077392}
   - component: {fileID: 2225593642985158581}
   - component: {fileID: 4108992504147182463}
+  - component: {fileID: 1495462668866982873}
   m_Layer: 0
   m_Name: Web_Ball (1)
   m_TagString: Untagged
@@ -124,6 +125,18 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1495462668866982873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2451909391079711402}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bb53b6f5270fb04dab752b8243554c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SilkCocoon
 --- !u!1 &2749177106404953137
 GameObject:
   m_ObjectHideFlags: 0
@@ -405,6 +418,7 @@ GameObject:
   - component: {fileID: 4715441478823340379}
   - component: {fileID: 8565642668861253374}
   - component: {fileID: 5853467673588372020}
+  - component: {fileID: 6240848080970644164}
   m_Layer: 0
   m_Name: Web_Ball
   m_TagString: Untagged
@@ -484,6 +498,18 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &6240848080970644164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5348954358779753441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bb53b6f5270fb04dab752b8243554c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SilkCocoon
 --- !u!1 &5458989301789903750
 GameObject:
   m_ObjectHideFlags: 0
@@ -495,6 +521,7 @@ GameObject:
   - component: {fileID: 4650504775994446140}
   - component: {fileID: 8585605681735212697}
   - component: {fileID: 5819430997677566547}
+  - component: {fileID: 1285984814616286030}
   m_Layer: 0
   m_Name: Web_Ball (2)
   m_TagString: Untagged
@@ -574,6 +601,18 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1285984814616286030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5458989301789903750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bb53b6f5270fb04dab752b8243554c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SilkCocoon
 --- !u!1 &7501028875291176230
 GameObject:
   m_ObjectHideFlags: 0

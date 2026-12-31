@@ -19,24 +19,32 @@ MonoBehaviour:
     armor: 10
     stat: 1
     points: 1
+    worn: {fileID: 7013355901374976743, guid: ee98f697483114342bf58a3d036e54e6, type: 3}
+    wornPaint: {fileID: 2100000, guid: 4ab33269cbba7234d9893bdcc2adc0d7, type: 2}
   - id: Chest
     pickup: {fileID: 6359092593216443307, guid: 91803bbe8040b0c4aa52b5592e761d00,
       type: 3}
     armor: 20
     stat: 0
     points: 1
+    worn: {fileID: 9169712825864525436, guid: ee98f697483114342bf58a3d036e54e6, type: 3}
+    wornPaint: {fileID: 2100000, guid: 4ab33269cbba7234d9893bdcc2adc0d7, type: 2}
   - id: Bracers
     pickup: {fileID: 8347699329195338303, guid: e34fba70973c0634eac7c2f642850a7f,
       type: 3}
     armor: 10
     stat: 3
     points: 1
+    worn: {fileID: 2305322801202226243, guid: ee98f697483114342bf58a3d036e54e6, type: 3}
+    wornPaint: {fileID: 2100000, guid: 4ab33269cbba7234d9893bdcc2adc0d7, type: 2}
   - id: Boots
     pickup: {fileID: 5762306074726497294, guid: 3fd4008de2db0b244aa94dbc283afe8a,
       type: 3}
     armor: 10
     stat: 5
     points: 2
+    worn: {fileID: -5899005594101548459, guid: ee98f697483114342bf58a3d036e54e6, type: 3}
+    wornPaint: {fileID: 2100000, guid: 4ab33269cbba7234d9893bdcc2adc0d7, type: 2}
   mends:
   - id: Small
     pickup: {fileID: 8194998053244001060, guid: db9e8351c4193a54c869f459b2985509,
@@ -96,5 +104,5 @@ MonoBehaviour:
   hitVolume: 0.7
   breakSound: {fileID: 8300000, guid: eed8c542202798d40894eb3b0b6fd4ac, type: 3}
   breakVolume: 0.9
-  icon: {fileID: -2090247495, guid: c4c5b808f41349e4380df7956a466178, type: 3}
+  icon: {fileID: -2090247495, guid: 00a0cd3d39fe44cea72a8309b306c640, type: 3}
   numberColor: {r: 0.8, g: 0.95, b: 0.75, a: 1}

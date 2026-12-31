@@ -239,13 +239,18 @@ One thing at a time, in this order. Stop if you feel sick. Say when the picture 
 - [ ] Before a release: Grip Trials > Trials Off (For A Release).
 
 ## 9h. New on 31 December (in the Editor, or a build made after it)
+The short list for the test build, 30 minutes: `plan/game/429-Headset-Checklist-2026-12-31.md`.
+- [ ] **Your armor:** the opening's four Knights, the guide Knight, the four pieces you find, the Knight in the pause menu, the helmet on the HUD. Is that your Knight? Does anything stick through?
 - [ ] **Runaway heads:** punch one, throw a book at one, burn one with your palms. Is he funny? Does his face read from 3 m? Is the squeak good or annoying?
 - [ ] One strong hit ends him at once. Fine, or should he get away once first?
+- [ ] **Roach shells:** an explosion does only half of a punch now, Chain Zap a quarter. Do you feel that a punch is better?
 - [ ] **Roaches:** hit one on the back. Do you see the shell break and the warning before the dive? Can you dodge with one small step?
 - [ ] Three or four of them in the air at once: exciting, or too much?
-- [ ] **Palms:** eat mostly one kind of sweet, then fire. Do you notice the colour? Is the flash comfortable? Can you tell red, coral and red orange apart?
+- [ ] **Palms:** eat mostly one kind of sweet, then fire. Do you notice the colour? Is the flash comfortable? Can you tell red, red orange, orange and coral apart? (Pushed further apart today.)
 - [ ] **Web balls:** does a white one coming at you look different from a snowball? Does the violet one read as poison?
-- [ ] **Cocoons:** do you see the eyes? Creepy in a good way?
+- [ ] **Cocoons:** do you see the eyes? They stir now and then. Creepy in a good way?
+- [ ] **Silk:** a thread behind a flying ball, shreds when you swat it, white sacs on the headboard and in the corners. Good, or too much?
+- [ ] **Halloween, in the Editor:** the runaway pumpkins look shocked and dizzy when you hit them
 
 ## 10. Fun, last
 - [ ] Which game do you want to play again right now?

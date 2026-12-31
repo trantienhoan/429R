@@ -10,7 +10,8 @@ namespace Game.EditorTools
     /// User 2026-12-30 (plan/game/429-Roach-Wings-and-Candy-Power.md): the palm power has the colour of the sweet eaten most.
     /// Tools > 429 Game > Player > Set Up Palm Colours (re-runnable; no scene and no prefab changes):
     /// - Resources/Palm Colours: made once; a re-run copies the six colours from Data/Inventory/Candy_Colours again (each row
-    ///   found by its candy's prefab) and leaves the other numbers alone.
+    ///   found by its candy's prefab) and leaves the other numbers alone. The palms' own shades of the four warm ones are put in
+    ///   once and then kept (user, 2026-12-31: red, coral and orange looked alike; measured in 429-Followup-2026-12-31-for-GPT).
     /// - Two soft grey materials for the edge round the white one, copies of the beam's own.
     /// - Prefabs/Player/Palm_Beam_Hit: a variant of Fairy_Dart_Hit with Palm Splash, the sparks where the beam hits.
     /// To go back: untick On in Resources/Palm Colours.
@@ -22,6 +23,14 @@ namespace Game.EditorTools
         private const string DartHit = "Assets/Prefabs/Player/Fairy_Dart_Hit.prefab";
         private const string BeamHit = "Assets/Prefabs/Player/Palm_Beam_Hit.prefab";
         private const string Looks = "Assets/Data/Effects/Fairy Hands/";
+
+        // Orange to amber, red-orange to a clear flame orange, coral to a light pink, red to a deep one: told apart by hue AND
+        // by how light they are (so also by who sees red and green alike).
+        private static readonly Dictionary<int, Color32> OwnShades = new()
+        {
+            { 1, new Color32(0xFF, 0x9E, 0x00, 0xFF) }, { 4, new Color32(0xFF, 0x50, 0x00, 0xFF) },
+            { 5, new Color32(0xFF, 0x86, 0x98, 0xFF) }, { 8, new Color32(0xD8, 0x00, 0x1A, 0xFF) }
+        };
 
         [MenuItem("Tools/429 Game/Player/Set Up Palm Colours")]
         public static void SetUp()
@@ -47,7 +56,7 @@ namespace Game.EditorTools
                 foreach (var row in palette.Rows)
                 {
                     if (candy == null || row.candy != candy) continue;
-                    rows.Add(new PalmColourSettings.Row { candy = number, colourName = row.colourName, colour = row.colour });
+                    rows.Add(new PalmColourSettings.Row { candy = number, colourName = row.colourName, colour = row.colour, palm = Shade(set, number) });
                     notes.Add($"Candy_{number} {CandyKinds.StatOf(number)} = {row.colourName} #{ColorUtility.ToHtmlStringRGB(row.colour)}");
                     found = true;
                 }
@@ -64,6 +73,14 @@ namespace Game.EditorTools
 
         [MenuItem("Tools/429 Game/Player/Set Up Palm Colours", true)]
         private static bool CanRun() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        // The shade its row has already, or the one above; none: made from the candy's colour.
+        private static Color Shade(PalmColourSettings set, int number)
+        {
+            foreach (var row in set.rows)
+                if (row.candy == number && row.palm.a > 0f) return row.palm;
+            return OwnShades.TryGetValue(number, out var shade) ? shade : new Color(0f, 0f, 0f, 0f);
+        }
 
         private static GameObject Splash()
         {

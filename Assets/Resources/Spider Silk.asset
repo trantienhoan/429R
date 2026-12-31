@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d0673b5e9d5b48ace6a98f74242fe, type: 3}
+  m_Name: Spider Silk
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.SpiderSilkSettings
+  trails: 1
+  thread: {fileID: 2100000, guid: fcf9ab1d77daf094a91757a4feda97b3, type: 2}
+  threadsEach: 2
+  most: 10
+  length: 0.45
+  width: 0.22
+  shreds: 1
+  wiggles: 1
+  every: {x: 2.8, y: 5.5}
+  near: 6
+  seconds: 0.75
+  degrees: 9
+  squash: 0.05

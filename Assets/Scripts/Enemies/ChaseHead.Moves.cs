@@ -43,7 +43,8 @@ namespace Game.Enemies
         private MeshFilter faceMesh;
         private GameObject cracks;
         private Renderer shellLook, faceLook, crackedFace;
-        private bool worried, cracked;
+        private MeshFilter shellMesh;
+        private bool worried, cracked, carvedMood;
         private float faceUntil, cheekyAt, cheekyUntil, glintAt;
         private float cheekySide = 1f;
         private Vector2 lean, leanSpeed;
@@ -232,7 +233,7 @@ namespace Game.Enemies
         private void Answer(Vector3 at, Rigidbody by)
         {
             if (!Reacts) return;
-            Wear(Set.surprised, 0.55f);
+            Wear(false, 0.55f);
             Squeak();
             var away = Flat(Middle - (Eyes(out var eyes) ? eyes.position : at));
             away = away.sqrMagnitude > 0.001f ? away.normalized : -transform.forward;
@@ -265,7 +266,7 @@ namespace Game.Enemies
             if (!Reacts) return;
             if (kind is ChaseHit.None or ChaseHit.Approach) return;
             Squeak();
-            Wear(Set.dizzy, 10f);
+            Wear(true, 10f);
         }
 
         private void Squeak()
@@ -289,6 +290,7 @@ namespace Game.Enemies
                     look = part;
                     lookRest = part.localRotation;
                     shellLook = shown;
+                    shellMesh = part.GetComponent<MeshFilter>();
                 }
                 if (part.TryGetComponent<RandomFace>(out var its))
                 {
@@ -301,13 +303,42 @@ namespace Game.Enemies
                 if (part.name.EndsWith("_crack_pos")) cracks = part.gameObject;
         }
 
-        // Its face for a moment. (Everyday's pumpkins have none to change, and one of the player's own drawings stays.)
-        private void Wear(Mesh mood, float seconds)
+        /// <summary>The face it wears for a hit now, or null: its own (Play tests).</summary>
+        public Mesh MoodNow => faceUntil <= 0f ? null : carvedMood ? shellMesh.sharedMesh : faceMesh.sharedMesh;
+
+        // Its face for a moment: shocked, or dizzy. (One of the player's own drawings stays.)
+        private void Wear(bool dizzy, float seconds)
         {
-            if (mood == null || face == null || !face.isActiveAndEnabled || face.WearsDrawing) return;
+            if (face == null || !face.isActiveAndEnabled)
+            {
+                WearCarved(dizzy ? Set.carvedDizzy : Set.carvedSurprised, seconds);
+                return;
+            }
+            var mood = dizzy ? Set.dizzy : Set.surprised;
+            if (mood == null || face.WearsDrawing) return;
             faceMesh.sharedMesh = mood;
             faceUntil = Time.time + seconds;
             if (cracked) FaceOver(true);
+        }
+
+        // Halloween's pumpkin has its face carved into its shell: the same shell with other eyes and another mouth, only
+        // drawn (its collider, its hops and its FSMs know nothing of it).
+        private void WearCarved(Mesh mood, float seconds)
+        {
+            if (mood == null || shellMesh == null || (!carvedMood && shellMesh.sharedMesh != Set.carved)) return;
+            carvedMood = true;
+            shellMesh.sharedMesh = mood;
+            faceUntil = Time.time + seconds;
+            if (cracked) ShellOver(true);
+        }
+
+        // The cracked shell stands aside while the carved mood shows.
+        private void ShellOver(bool mine)
+        {
+            if (shellLook == null) return;
+            foreach (var part in GetComponentsInChildren<MeshRenderer>())
+                if (part.name.StartsWith("pumpkin_evil_")) part.enabled = !mine;
+            shellLook.enabled = mine;
         }
 
         // The cracked shell has a face of its own: under this one while it shows.
@@ -326,8 +357,17 @@ namespace Game.Enemies
             if (faceUntil > 0f && Time.time >= faceUntil)
             {
                 faceUntil = 0f;
-                if (face != null && !face.WearsDrawing && face.Picked != null) faceMesh.sharedMesh = face.Picked;
-                if (cracked) FaceOver(false);
+                if (carvedMood)
+                {
+                    carvedMood = false;
+                    shellMesh.sharedMesh = Set.carved;
+                    if (cracked) ShellOver(false);
+                }
+                else if (face != null && !face.WearsDrawing && face.Picked != null)
+                {
+                    faceMesh.sharedMesh = face.Picked;
+                    if (cracked) FaceOver(false);
+                }
             }
             if (!Reacts || look == null) return;
             bool last = !defeated && health.Value <= 1f && Hits > 0;

@@ -187,7 +187,10 @@ namespace Clover429
                 foreach (var piece in armor)
                 {
                     if (piece == null || piece.model == null) continue;
-                    if (MakeSkinned(piece)) continue;
+                    var look = KnightArmorSettings.Instance != null ? KnightArmorSettings.Instance.Find(piece.id) : null;
+                    if (look != null && look.wornPaint != null && MakeSkinned(piece.id, look.worn, look.wornPaint)) continue;
+                    var shown = piece.model.GetComponentInChildren<MeshRenderer>(true);
+                    if (MakeSkinned(piece.id, piece.skinned, shown != null ? shown.sharedMaterials : skin != null ? skin.sharedMaterials : null)) continue;
                     if (piece.cuffs != null && piece.cuffs.Length >= 2)
                     {
                         MakeCuffs(piece);
@@ -283,22 +286,21 @@ namespace Clover429
         }
 
         // A piece with the rig's weights: on the body's own bones, so it bends with him. False: it has none (or another rig's).
-        private bool MakeSkinned(Piece piece)
+        private bool MakeSkinned(string id, Mesh mesh, params Material[] paint)
         {
-            if (piece.skinned == null || skin == null || piece.skinned.bindposes.Length != skin.bones.Length) return false;
-            var go = new GameObject(piece.id);
+            if (mesh == null || skin == null || mesh.bindposes.Length != skin.bones.Length) return false;
+            var go = new GameObject(id);
             go.transform.SetParent(skin.transform.parent, false);
             go.transform.SetLocalPositionAndRotation(skin.transform.localPosition, skin.transform.localRotation);
             go.transform.localScale = skin.transform.localScale;
-            var shown = piece.model.GetComponentInChildren<MeshRenderer>(true);
             var r = go.AddComponent<SkinnedMeshRenderer>();
-            r.sharedMesh = piece.skinned;
+            r.sharedMesh = mesh;
             r.bones = skin.bones;
             r.rootBone = skin.rootBone;
-            r.sharedMaterials = shown != null ? shown.sharedMaterials : skin.sharedMaterials;
+            r.sharedMaterials = paint;
             Quiet(r);
             go.SetActive(false);
-            worn.Add((piece.id, go));
+            worn.Add((id, go));
             return true;
         }
 

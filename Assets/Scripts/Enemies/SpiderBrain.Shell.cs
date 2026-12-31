@@ -7,7 +7,7 @@ namespace Game.Enemies
     /// <summary>
     /// The later rooms' cockroaches with a broken back (Roach Wings; user, 2026-12-30,
     /// plan/game/429-Roach-Wings-and-Candy-Power.md): a hit of the player's on its back, two hits anywhere or one heavy one
-    /// breaks both lids off, and from then on it never walks again: it springs aside, settles, hops round the player and
+    /// breaks both lids off (an explosion counts half a hit, a Chain Zap a quarter; user, 2026-12-31), and from then on it never walks again: it springs aside, settles, hops round the player and
     /// dives at them after a clear warning, each dive with its normal bite, then sits a moment where it landed. A hit in
     /// the air drops it to the floor. It stays on its Nav Mesh all the way (only its model and its body's collider go up,
     /// as in a face leap), so no wall, edge or hole lets it through. Without a role (Adventure Roaches), or with Roach Wings
@@ -27,7 +27,9 @@ namespace Game.Enemies
 
         private RoachWings shellLook;
         private bool shellBroken, winging;
-        private int shellHits, shellStroke;
+        private int shellStroke;
+        // How far it's broken, in direct hits, and the share the latest one counted.
+        private float shellWear, shellShare;
         private float shellHitAt = -1f;
         private Object shellHitBy;
         private Wing wing;
@@ -44,6 +46,9 @@ namespace Game.Enemies
 
         /// <summary>Its lids have come off.</summary>
         public bool ShellBroken => shellBroken;
+
+        /// <summary>How far its shell is worn, in direct hits (for tests): it breaks at Roach Wings' Hits.</summary>
+        public float ShellWear => shellWear;
 
         /// <summary>It lives on its wings now: it hops and dives, never walks.</summary>
         public bool OnWings => winging;
@@ -80,7 +85,7 @@ namespace Game.Enemies
                 HitOnWings();
                 return true;
             }
-            if (shellBroken || hit.Damage <= 0f || !enemy.LastHitByPlayer || enemy.LastHitSecondary) return false;
+            if (shellBroken || hit.Damage <= 0f || !enemy.LastHitByPlayer || (enemy.LastHitSecondary && !enemy.LastHitZap)) return false;
             var set = Shells;
             if (set == null || !BreaksShell(set, enemy, hit, onItsBack)) return false;
             BreakShell(set, enemy);
@@ -93,11 +98,18 @@ namespace Game.Enemies
         private bool HitItsBack(EnemyHitDamage enemy)
         {
             var set = RoachWingSettings.Instance;
-            return set != null && !shellBroken && enemy.LastHitPoint.HasValue && IsOnItsBack(set, enemy.LastHitPoint.Value);
+            return set != null && !shellBroken && enemy.LastHitPoint.HasValue && ShellShare(set, enemy) >= 1f && IsOnItsBack(set, enemy.LastHitPoint.Value);
         }
+
+        // What this hit does to its shell, against one of a hand, a weapon, a thrown thing, a shot or the beam (user,
+        // 2026-12-31): the player's explosions half of it, a Chain Zap a quarter.
+        private static float ShellShare(RoachWingSettings set, EnemyHitDamage enemy) =>
+            enemy.LastHitZap ? set.zapShare : enemy.LastHitSource == EnemyHitDamage.HitSource.Blast ? set.blastShare : 1f;
 
         private bool BreaksShell(RoachWingSettings set, EnemyHitDamage enemy, HitResult hit, bool onItsBack)
         {
+            float share = ShellShare(set, enemy);
+            if (share <= 0f) return false;
             // The same punch, swing, thrown thing or beam counts once.
             int stroke = enemy.LastHitSource switch
             {
@@ -109,11 +121,17 @@ namespace Game.Enemies
             Object by = noBody ? null : enemy.LastHitBody;
             float since = Time.time - shellHitAt;
             bool same = shellHitAt >= 0f && (since < SameMoment || (stroke != 0 ? stroke == shellStroke : by != null && by == shellHitBy && since < set.sameStroke));
-            if (!same) shellHits++;
+            // Of several at one moment only the strongest counts (a bottle that hits it and then blows up: one hit).
+            if (!same) shellShare = 0f;
+            if (share > shellShare)
+            {
+                shellWear += share - shellShare;
+                shellShare = share;
+            }
             shellHitAt = Time.time;
             shellHitBy = by;
             shellStroke = stroke;
-            return onItsBack || shellHits >= set.hits || hit.Damage >= set.heavyShare * startHealth - 0.001f;
+            return onItsBack || shellWear >= set.hits - 0.001f || hit.Damage * share >= set.heavyShare * startHealth - 0.001f;
         }
 
         // The point in its model's own space, as it stands now (up in a leap, over on its back), at size 1.
@@ -695,7 +713,8 @@ namespace Game.Enemies
             LevelOut();
             if (winging) agent.obstacleAvoidanceType = walkingAvoidance;
             shellBroken = winging = false;
-            shellHits = shellStroke = 0;
+            shellStroke = 0;
+            shellWear = shellShare = 0f;
             shellHitAt = -1f;
             shellHitBy = null;
             wing = Wing.None;

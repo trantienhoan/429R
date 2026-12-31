@@ -42,7 +42,16 @@ namespace Game.EditorTools.Testing
     /// </summary>
     public static partial class PlayThroughBot
     {
-        private const string Profile = "_test_bot";
+        // (Another test may ask for its own throwaway folder: only names that start with "_", never a real one.)
+        private const string PrefProfile = "429.PlayThroughBot.Profile";
+        private static string Profile
+        {
+            get
+            {
+                string asked = SessionState.GetString(PrefProfile, "");
+                return asked.StartsWith("_") ? asked : "_test_bot";
+            }
+        }
         private const string PrefRunning = "429.PlayThroughBot.Pending";
         private const string PrefRan = "429.PlayThroughBot.Ran";
         private const string PrefGatesOnly = "429.PlayThroughBot.GatesOnly";
@@ -1067,6 +1076,22 @@ namespace Game.EditorTools.Testing
                         else if (WalkTo(Centre(p), ReachOfThing(p), dt, "punch " + Clean(p.name))) { PunchThing(p); Did("punched " + Clean(p.name)); }
                         return true;
                     }
+                }
+                // The Connected Castle: down the dark hallway, and through the next room's door till it has sealed.
+                if (Game.Castle.CastleRun.I is { Hall: not null, Arrived: false } hallway && hallway.Door.Now == Game.Castle.CastleDoor.State.Sealed)
+                {
+                    float before = hallway.Entry.transform.InverseTransformPoint(Head()).z;
+                    WalkTo(hallway.Entry.transform.TransformPoint(new Vector3(0f, 1f, before < -1.3f ? -1.1f : 1.3f)), 0.15f, dt, "down the castle's hallway");
+                    return true;
+                }
+                // Through the open door, and on till it has sealed.
+                if (Game.Castle.CastleRun.I != null && state is Game.Castle.CastleFlow.StorageDoor or Game.Castle.CastleFlow.BedroomDoor)
+                {
+                    if (TryPickups(dt)) return true;
+                    var door = state == Game.Castle.CastleFlow.StorageDoor ? Game.Castle.CastleRun.I.Door : Game.Castle.CastleRun.I.WayOut;
+                    float past = door.transform.InverseTransformPoint(Head()).z;
+                    WalkTo(door.transform.TransformPoint(new Vector3(0f, 1f, past < -1.3f ? -1.1f : 1.3f)), 0.15f, dt, past < -1.3f ? "to the castle's door" : "through the castle's door");
+                    return true;
                 }
                 // Magic tables: lift a hat, then walk into a skull.
                 if (state.Contains("Magic") || state == "Pumpkin_7")

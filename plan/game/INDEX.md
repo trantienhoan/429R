@@ -1,10 +1,12 @@
 # Gameplay, story, tests and progress
 
-- **Start here:** [summary for GPT, 31 December 2026](429-Summary-2026-12-31-for-GPT.md), the four newest briefs on one page
+- **New Adventure direction:** [The Connected Castle](429-Connected-Castle.md), the owner's brief of 31 December 2026 · Prototype of the first two rooms: [audit](Connected-Castle-Audit.md), [what is built and tested](Connected-Castle/README.md), [summary for GPT](429-Connected-Castle-for-GPT.md)
+- **Start here:** [follow-up of 31 December 2026, results for GPT](429-Followup-2026-12-31-for-GPT.md) · GPT's [brief](429-Followup-2026-12-31.md) · **Built the same day, headset test left: [checklist](429-Headset-Checklist-2026-12-31.md)**
+- [Summary for GPT, 31 December 2026](429-Summary-2026-12-31-for-GPT.md), the four briefs before it on one page
 - [Candy chase snow heads](429-Candy-Chase-Snow-Heads.md), GPT's brief of 30 December 2026 · **Built 31 December, headset test left: [report](429-Candy-Chase-Snow-Heads-for-GPT.md)**
 - [Roach wings and candy-coloured palms](429-Roach-Wings-and-Candy-Power.md), GPT's brief of 30 December 2026 · **Built 31 December, headset test left: [report](429-Roach-Wings-and-Candy-Power-for-GPT.md)**
 - [Spider silk set: web shots and cocoons](429-Web-Ball-Implementation.md), GPT's brief of 30 December 2026 · **Built 31 December, headset test left: [report](Web-Ball-Evidence/README.md)**
-- [The 420 logo and the Knight bursting out of it](Knight-Reveal/Claude-Art-Brief.md), GPT's art brief of 30 December 2026 · **Blender art only, not in the game: [report](Knight-Reveal/Final/README.md)**
+- [The 420 logo and the Knight bursting out of it](Knight-Reveal/Claude-Art-Brief.md), GPT's art brief of 30 December 2026 · **[First version](Knight-Reveal/Final/README.md), [second version of film and armor](Knight-Reveal/Final-2/README.md). The film is Blender art only; the armor is in the game since 31 December**
 - [Fifth pass, GPT's fifth plan of 30 December 2026](429-Grips-Pass-5.md) · **Done the same day, headset test left: [results for GPT to review](429-Grips-Pass-5-for-GPT.md)**, [shield proposal](429-Legendary-Shield-Charge-Proposal.md), [headset checklist](429-Pass-5-Headset-Checklist.md), [test tools](429-Grips-Pass-5-Tools/README.md)
 - [The giant snowman's ice attacks, GPT's brief of 30 December 2026](429-Snowman-Ice-Attacks.md) · **Milestones A and B built, the rest behind switches: [report](429-Snowman-Ice-Attacks-for-GPT.md)**
 - [Armor by walking over it, Wraps and Magic Candies](429-Armor-Wraps-and-Magic-Candies.md) and [the Knight's cup and candle set](Cup-and-Candles/429-Cup-and-Candles.md), GPT's briefs of 30 December 2026 · **Built the same day, headset test left: [armor, Wraps and candies](429-Armor-Wraps-and-Magic-Candies-for-GPT.md), [cup and candles](Cup-and-Candles/429-Cup-and-Candles-for-GPT.md)**

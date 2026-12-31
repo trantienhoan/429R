@@ -205,6 +205,9 @@ namespace Game.Combat
         /// </summary>
         public static bool SecondaryHit;
 
+        /// <summary>Set by Chain Zap around its own (with Secondary Hit): Last Hit Zap.</summary>
+        public static bool ZapHit;
+
         /// <summary>
         /// Raised for every hit that would hurt an enemy, before its part's Hit Zone share is taken off: the enemy, the
         /// part (the collider the hit landed on; for a blast the one nearest its middle, for a knock-out the one nearest
@@ -225,6 +228,9 @@ namespace Game.Combat
 
         /// <summary>The last hit came out of another one (Secondary Hit): a zap jumping over, ice, a bump.</summary>
         public bool LastHitSecondary { get; private set; }
+
+        /// <summary>The last hit was a Chain Zap jumping over (a secondary hit too): it wears a roach's shell a little.</summary>
+        public bool LastHitZap { get; private set; }
 
         /// <summary>The most recent hit on this enemy, whether it hurt or not.</summary>
         public HitResult LastHit { get; private set; }
@@ -344,6 +350,7 @@ namespace Game.Combat
             Died = null;
             BeamTick = false;
             SecondaryHit = false;
+            ZapHit = false;
             PartHit = null;
         }
 
@@ -441,7 +448,7 @@ namespace Game.Combat
             LastHitCollider = part;
             LastHitBody = collision.rigidbody;
             LastHitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : null;
-            LastHitSecondary = false;
+            LastHitSecondary = LastHitZap = false;
             // Furniture takes its knocks from the player: a fist, or a thing they hold or just threw. Tumbling over,
             // landing, or a thing lying around falling or sliding into it hurts it only a little, and a chair the player
             // swings or throws wears down slowly.
@@ -779,6 +786,7 @@ namespace Game.Combat
             LastHitSource = BeamTick ? HitSource.FairyBeam : HitSource.Blast;
             LastHitPoint = radius <= 0.01f ? center : null;
             LastHitSecondary = SecondaryHit;
+            LastHitZap = ZapHit;
 
             float edge = radius > 0f ? Mathf.Clamp01(DistanceFrom(center) / radius) : 0f;
             float share = 1f;
@@ -978,7 +986,7 @@ namespace Game.Combat
             LastHitCollider = null;
             LastHitBody = null;
             LastHitPoint = null;
-            LastHitSecondary = false;
+            LastHitSecondary = LastHitZap = false;
             LastHurtFromAbove = true;
             LastHurtAt = Time.time;
             noReward = true;
@@ -1013,7 +1021,7 @@ namespace Game.Combat
             var part = at.HasValue ? NearestPart(at.Value) : null;
             LastHitCollider = part;
             LastHitPoint = at;
-            LastHitSecondary = false;
+            LastHitSecondary = LastHitZap = false;
             var hit = Zoned(Boosted(Taken(Settings.Evaluate(power / toughness, damageScale), 0), true), part);
             bool hurt = hit.Damage > 0f;
             if (hurt)

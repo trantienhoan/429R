@@ -18,10 +18,15 @@ namespace Game.Combat
             public string colourName;
             [Tooltip("Copied from Data/Inventory/Candy_Colours by the menu.")]
             public Color colour;
+            [Tooltip("The palms' own shade of it, as it glows (user, 2026-12-31: red, coral and orange looked alike). Its alpha 0: " +
+                     "made from the candy's colour (Deeper). The candy itself never changes.")]
+            public Color palm;
         }
 
         [Tooltip("The palm power wears the colour of the sweet eaten most this run. Off: the old green.")]
         public bool on = true;
+        [Tooltip("The rows' own Palm shades. Off: every shade made from the candy's colour, as on 30 December.")]
+        public bool ownShades = true;
         [Tooltip("One row per candy in the game.")]
         public Row[] rows = Array.Empty<Row>();
         [Tooltip("No sweet eaten yet.")]
@@ -48,12 +53,15 @@ namespace Game.Combat
         /// <summary>The asset, or null before the menu has made it.</summary>
         public static PalmColourSettings Instance => instance != null ? instance : instance = Resources.Load<PalmColourSettings>("Palm Colours");
 
-        public bool TryGet(int candy, out Color colour)
+        /// <summary>The colour of this candy; Own: it's the palms' own shade already, not to be made deeper.</summary>
+        public bool TryGet(int candy, out Color colour, out bool own)
         {
+            own = false;
             foreach (var row in rows)
             {
                 if (row.candy != candy) continue;
-                colour = row.colour;
+                own = ownShades && row.palm.a > 0f;
+                colour = own ? row.palm : row.colour;
                 return true;
             }
             colour = plain;

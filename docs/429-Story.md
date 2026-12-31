@@ -74,6 +74,8 @@ The full text, unedited, is in `Exports/Story/STORY.md`. Keep that file as the o
 | 2026-12-25 | The old gate challenges are retired and not moved anywhere. Each gate has two side games, the Back Road stands alone, and neither leads to the tree or the ending |
 | 2026-12-26 | After a victory the last boss learns new moves and does not grow with every win. This replaces the 2026-11-30 rule (bigger and stronger with each win) |
 | 2026-12-26 | The Back Road is a secret: "that is for a surprise, for anyone who wandering around and maybe find it." No sign or candy trail at its entrance, and it is not shown in the trailer, on the store page or in tips |
+| 2026-12-31 | "This is our new Adventure direction" (`plan/game/429-Connected-Castle.md`): the four rooms become one connected castle, and the Knight walks from room to room. Being tried in a two-room prototype. The shipped Adventure is unchanged until the owner has reviewed it |
+| 2026-12-31 | For the castle: a dark hallway with a few wall lights leads from each room to the next, every door has a frame, and a room's light turns red while its bugs attack. Same prototype, same condition |
 
 ---
 
@@ -216,6 +218,8 @@ Free Play, Dreamland, bonus rounds and medals don't change the story either.
 | 4 | What is the Green, and where does it come from? | Not settled. Nor is how the Boss Seed relates to the planted seed |
 | 5 | Bees or mosquitoes? | The owner wrote "not bee, mosquitoes" on 2026-11-25. The game still has bees |
 | 6 | What does the Secret Win card say at Christmas? | It says "YOU BEAT THE PUMPKIN KING EARLY!" (`Story/StoryEndingSettings.cs`), and the theme words don't change it. "Pumpkin King" isn't a confirmed name |
+| 7 | Is the place a house or a castle? | The rooms are "lairs" in a house in the owner's words of 2026-11. The brief of 2026-12-31 makes them one castle round a courtyard with a dead clover fountain that lights up, piece by piece. Who built it, and why the fountain died, is not said |
+| 8 | What happens to the Green Path between rooms? | 2026-12-22: "keep the walk every run". The brief of 2026-12-31 keeps it only from the rooftop to the castle and back |
 
 ### Where sources disagree
 
@@ -242,6 +246,7 @@ Free Play, Dreamland, bonus rounds and medals don't change the story either.
 - **Four wall pictures:** the Knight's oath (Storage), the Fairy guarding the Green (Bedroom), the winter invasion (Living Room), a clue to the prison (Playroom). No reading needed, and no hint at the secret win.
 - **The Last Garden, the rest** (`plan/game/429-Last-Garden-Direction.md`, 2026-12-28, not built): a cockroach charges, a snowman rolls in spider barrels, a snowman throws snowballs you can catch.
 - **From the 2026-11-26 idea list, never picked:** every clock stopped at 4:29, tally marks for each win, green sprouts that grow after each win, a trail of green scuffs.
+- **The castle's courtyard** (`plan/game/429-Connected-Castle.md`, 2026-12-31, not built): each piece lights a wing and a channel of the clover fountain; at four pieces a green light reaches the rooftop. Giants answer a player who keeps hammering a locked door.
 
 "The Knight swore an oath" appears only in the continuity plan's retelling. Treat it as a proposal until the owner confirms it.
 
@@ -295,3 +300,5 @@ Free Play, Dreamland, bonus rounds and medals don't change the story either.
 | 2026-12-30 | Game rules, no change to the story. The Knight puts armor on by walking over it, not by eating it. A game over takes every Candy Wrap that wasn't spent (it took half); a revive, the Fairy's rescue and a victory take none. The six magic candies are stronger. Checked in Play in the Editor, not in a headset | The owner's brief `plan/game/429-Armor-Wraps-and-Magic-Candies.md`, sent to be built, 2026-12-30 |
 | 2026-12-30 | The last fight at Christmas, on trial (Editor and test builds only): the giant snowman has three ice attacks in his last form, a line of ice, rolling snowballs and a ring with gaps. How he fights, not who he is: no new lore, the same victory, and the Halloween giant is as before. More attacks are built and switched off. Checked in Play in the Editor, not in a headset | The owner's brief `plan/game/429-Snowman-Ice-Attacks.md`, sent to be built, 2026-12-30 |
 | 2026-12-31 | Game rules and looks, no change to the story. The good runaway heads (3, 5 and 7) can be hit with any weapon, not only caught by walking close; a kill pays at least three sweets, one or two more for a clever one. A roach whose back is broken takes off and flies. The Knight's palm light wears the colour of the sweet eaten most in this run, white before the first; the Fairy's own light and the Green stay green. Web shots and cocoons have a new look. Checked in Play in the Editor with both looks, not in a headset | The owner's request of 2026-12-30; `plan/game/429-Candy-Chase-Snow-Heads-for-GPT.md`, `plan/game/429-Roach-Wings-and-Candy-Power-for-GPT.md`, `plan/game/Web-Ball-Evidence/README.md` |
+| 2026-12-31 | Looks and one game rule, no change to the story. The Knight's armor has a new look, the owner's own model: clean emerald with gold edges and a four-leaf clover on the helmet and the chest, over the same brown body. The pieces you find, the Knight in the pause menu, the guide Knight and the four Knights of the opening wear it (the four in red, green, blue and purple as before). The armor still has no confirmed origin. A roach's back breaks best from direct hits: an explosion does half, Chain Zap a quarter. Checked in Play in the Editor, not in a headset | The owner, 2026-12-31 ("I've done edit the knight armour, check and get them in"); `plan/game/429-Followup-2026-12-31.md`, sent to be built the same day |
+| 2026-12-31 | New Adventure direction noted: one connected castle. Two open questions added (7, 8), the courtyard listed as a proposal. Nothing in the shipped story changed | The owner, handed over by another session on 2026-12-31; `plan/game/429-Connected-Castle.md` |
