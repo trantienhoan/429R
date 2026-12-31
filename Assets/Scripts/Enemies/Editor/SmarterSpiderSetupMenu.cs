@@ -130,7 +130,8 @@ namespace Game.EditorTools
                       ". Its senses, speeds, attacks and turn-taking are on Spider Brain.");
         }
 
-        // The web shot's ball: the web ball model with a Rigidbody (for gravity) and Web Ball, no collider.
+        // The web shot's ball: the silk shot's model (Spider Silk Look; without it, the cocoon's) with a Rigidbody (for
+        // gravity) and Web Ball, no collider.
         private static GameObject MakeWebBall()
         {
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(WebBallPath);
@@ -144,8 +145,9 @@ namespace Game.EditorTools
                 var ball = new GameObject("Spider_Web_Ball");
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(ball, scene);
                 ball.transform.localScale = Vector3.one * 1.3f;
-                ball.AddComponent<MeshFilter>().sharedMesh = sourceMesh.sharedMesh;
-                ball.AddComponent<MeshRenderer>().sharedMaterials = sourceLook.sharedMaterials;
+                bool silk = WebSilkMenu.IsOn;
+                ball.AddComponent<MeshFilter>().sharedMesh = silk ? WebSilkMenu.ShotMesh : sourceMesh.sharedMesh;
+                ball.AddComponent<MeshRenderer>().sharedMaterials = silk ? new[] { WebSilkMenu.SilkMaterial } : sourceLook.sharedMaterials;
                 var body = ball.AddComponent<Rigidbody>();
                 body.mass = 0.3f;
                 body.angularVelocity = Vector3.zero;

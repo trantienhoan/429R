@@ -200,6 +200,12 @@ namespace Game.Combat
         public static bool BeamTick;
 
         /// <summary>
+        /// Set by a magic candy around the hurt it adds to a hit (Chain Zap, ice, a shoved bug): Last Hit Secondary, no hit of
+        /// the player's own.
+        /// </summary>
+        public static bool SecondaryHit;
+
+        /// <summary>
         /// Raised for every hit that would hurt an enemy, before its part's Hit Zone share is taken off: the enemy, the
         /// part (the collider the hit landed on; for a blast the one nearest its middle, for a knock-out the one nearest
         /// where it landed, those two only on an enemy with a Hit Zone; else null) and the hit at its FULL damage. The
@@ -213,6 +219,12 @@ namespace Game.Combat
 
         /// <summary>What the last hit came from (its Rigidbody, e.g. a chair), or null (a shot without one, a crush).</summary>
         public Rigidbody LastHitBody { get; private set; }
+
+        /// <summary>Where the last hit touched it; none for a blast with a reach, or a crush.</summary>
+        public Vector3? LastHitPoint { get; private set; }
+
+        /// <summary>The last hit came out of another one (Secondary Hit): a zap jumping over, ice, a bump.</summary>
+        public bool LastHitSecondary { get; private set; }
 
         /// <summary>The most recent hit on this enemy, whether it hurt or not.</summary>
         public HitResult LastHit { get; private set; }
@@ -331,6 +343,7 @@ namespace Game.Combat
             WeakHit = null;
             Died = null;
             BeamTick = false;
+            SecondaryHit = false;
             PartHit = null;
         }
 
@@ -427,6 +440,8 @@ namespace Game.Combat
             var part = collision.contactCount > 0 ? collision.GetContact(0).thisCollider : null;
             LastHitCollider = part;
             LastHitBody = collision.rigidbody;
+            LastHitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : null;
+            LastHitSecondary = false;
             // Furniture takes its knocks from the player: a fist, or a thing they hold or just threw. Tumbling over,
             // landing, or a thing lying around falling or sliding into it hurts it only a little, and a chair the player
             // swings or throws wears down slowly.
@@ -731,13 +746,14 @@ namespace Game.Combat
         /// What a collision does by the one rule, as on an enemy of this Toughness: its power (hit speed x the weapon's
         /// Power / Toughness, a throw counting harder with Throw Power) and its whole damage (the weapon's Damage, more for
         /// a hard hit), plus Hot Hands' bonus for the player's punches and throws. For things that use the rule for
-        /// something other than health (a laughing pumpkin's stamina). By Player: the player made it.
+        /// something other than health (a laughing pumpkin's stamina). By Player: the player made it. Speed: as fast as this
+        /// instead of the collision's own speed (a head that hops into a thing brings half of it: Chase Head).
         /// </summary>
-        public static HitResult Judge(Collision collision, float toughness, HitSettings settings, out bool byPlayer)
+        public static HitResult Judge(Collision collision, float toughness, HitSettings settings, out bool byPlayer, float speed = -1f)
         {
             settings = settings != null ? settings : HitSettings.Shared;
             byPlayer = HeldThings.ByPlayer(collision);
-            float power = collision.relativeVelocity.magnitude * WeaponPower.Of(collision) / Mathf.Max(0.1f, toughness);
+            float power = (speed >= 0f ? speed : collision.relativeVelocity.magnitude) * WeaponPower.Of(collision) / Mathf.Max(0.1f, toughness);
             bool thrown = IsThrown(collision);
             if (thrown) power /= Game.Leveling.PlayerLevel.HardThrowShare;
             var hit = settings.Evaluate(power, WeaponPower.DamageOf(collision), thrown ? WeaponPower.ThrowBonusOf(collision) : 0f, thrown, Fist.IsFlyingFist(collision.rigidbody));
@@ -761,6 +777,8 @@ namespace Game.Combat
             if (PlayerHitsOnly && !byPlayer) return false;
             LastHitByPlayer = byPlayer;
             LastHitSource = BeamTick ? HitSource.FairyBeam : HitSource.Blast;
+            LastHitPoint = radius <= 0.01f ? center : null;
+            LastHitSecondary = SecondaryHit;
 
             float edge = radius > 0f ? Mathf.Clamp01(DistanceFrom(center) / radius) : 0f;
             float share = 1f;
@@ -959,6 +977,8 @@ namespace Game.Combat
             LastHitSource = HitSource.Crush;
             LastHitCollider = null;
             LastHitBody = null;
+            LastHitPoint = null;
+            LastHitSecondary = false;
             LastHurtFromAbove = true;
             LastHurtAt = Time.time;
             noReward = true;
@@ -992,6 +1012,8 @@ namespace Game.Combat
             // Zone, Part Hit).
             var part = at.HasValue ? NearestPart(at.Value) : null;
             LastHitCollider = part;
+            LastHitPoint = at;
+            LastHitSecondary = false;
             var hit = Zoned(Boosted(Taken(Settings.Evaluate(power / toughness, damageScale), 0), true), part);
             bool hurt = hit.Damage > 0f;
             if (hurt)

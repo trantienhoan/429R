@@ -32,12 +32,14 @@ namespace Game.Inventory
         private static readonly Collider[] hits = new Collider[32];
 
         private Rigidbody body;
+        private Game.Enemies.ChaseHead chase;
         private readonly List<Collider> solids = new();
         private float nextLook;
 
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            TryGetComponent(out chase);
             foreach (var part in GetComponentsInChildren<Collider>(true))
             {
                 if (!part.isTrigger) solids.Add(part);
@@ -62,7 +64,7 @@ namespace Game.Inventory
                     if (!IsCandy(other.attachedRigidbody)) continue;
                     if (Physics.ComputePenetration(part, part.transform.position, part.transform.rotation,
                                                    other, other.transform.position, other.transform.rotation, out _, out _))
-                        Break(other.attachedRigidbody.gameObject);
+                        Crush(other.attachedRigidbody);
                 }
             }
         }
@@ -73,7 +75,13 @@ namespace Game.Inventory
             if (!Settled || !IsCandy(collision.rigidbody)) return;
             var bounds = BodyBounds();
             if (collision.rigidbody.worldCenterOfMass.y <= bounds.min.y + bounds.size.y * underShare)
-                Break(collision.rigidbody.gameObject);
+                Crush(collision.rigidbody);
+        }
+
+        // (A chase head's own trail isn't crushed: it squirts out at the side.)
+        private void Crush(Rigidbody candy)
+        {
+            if (chase == null || !chase.Spares(candy)) Break(candy.gameObject);
         }
 
         private Bounds BodyBounds()

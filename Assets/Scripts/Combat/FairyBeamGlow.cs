@@ -139,6 +139,11 @@ namespace Game.Combat
         private GameObject shotHolder;
         private int nextSpeaker;
         private float seedSpin;
+        // The run's sweet colour (Wear Sweets), instead of these three of its own.
+        private PalmTint tint;
+        private Color ownGreen, ownWhite, ownGold;
+        private LineRenderer edgeLine;
+        private Renderer edgeBall;
 
         /// <summary>It has its own sounds (Fairy Beam then plays none of its old shot and hit sounds).</summary>
         public bool HasSounds => fireSound != null;
@@ -149,6 +154,57 @@ namespace Game.Combat
         /// up with the same power).
         /// </summary>
         public float SizeTimes { get; set; } = 1f;
+
+        /// <summary>
+        /// The player's palm power (Fairy Beam) has the colour of the sweet eaten most this run (Palm Colours). The Magic Bow's
+        /// copy never asks for it: its arrow keeps the green.
+        /// </summary>
+        public void WearSweets()
+        {
+            if (tint != null) return;
+            (ownGreen, ownWhite, ownGold) = (green, white, gold);
+            tint = new PalmTint(gameObject);
+            var set = PalmColourSettings.Instance;
+            if (set != null && set.edgeLine != null && outerLine != null)
+            {
+                edgeLine = Instantiate(outerLine, transform);
+                edgeLine.name = "Edge";
+                edgeLine.sharedMaterial = set.edgeLine;
+                edgeLine.enabled = false;
+            }
+            if (set != null && set.edgeSoft != null && halo != null)
+            {
+                edgeBall = Instantiate(halo, transform);
+                edgeBall.name = "Edge Ball";
+                edgeBall.sharedMaterial = set.edgeSoft;
+                edgeBall.enabled = false;
+            }
+            if (isActiveAndEnabled) OnEnable();
+        }
+
+        private void OnEnable()
+        {
+            if (tint == null) return;
+            tint.Listen();
+            Recolour();
+        }
+
+        private void OnDisable() => tint?.Stop();
+
+        private void Recolour()
+        {
+            (green, white, gold) = tint.Coloured ? (tint.Now.main, tint.Now.hot, tint.Now.light) : (ownGreen, ownWhite, ownGold);
+        }
+
+        // White on snow: a faint grey edge behind the ball and the beam (nothing with a colour).
+        private void Edge(float ball, float ballAlpha, Vector3 from, Vector3 end, float width, float lineAlpha)
+        {
+            if (tint == null) return;
+            var set = PalmColourSettings.Instance;
+            float strength = tint.Coloured ? tint.Now.edge * set.edgeStrength : 0f;
+            Board(edgeBall, ball, set.edge, ballAlpha * strength);
+            SetLine(edgeLine, from, end, width, new Color(set.edge.r, set.edge.g, set.edge.b, lineAlpha * strength));
+        }
 
         private void Awake()
         {
@@ -285,6 +341,7 @@ namespace Game.Combat
             Lamp(full ? (4f + 2f * beat + 1.5f * over) * Flicker(t) : Mathf.Lerp(0.15f, 3.5f, e), full ? 4.5f : Mathf.Lerp(0.6f, 3.2f, charge));
             if (outerLine != null) outerLine.enabled = false;
             if (coreLine != null) coreLine.enabled = false;
+            Edge(Mathf.Lerp(0.05f, 0.28f, e) * bs * pulse, Mathf.Lerp(0.3f, 1f, e), at, at, 0f, 0f);
             BeamExtrasOff();
             // Seed Power: its gold rings circle the ball (round it as the eyes see it), faster as it fills.
             var eyes = Camera.main;
@@ -345,6 +402,7 @@ namespace Game.Combat
             float outerWidth = width * Mathf.Lerp(0.6f, 1.3f, power) * flicker * Mathf.Lerp(0.3f, 1f, fade);
             SetLine(outerLine, from, end, outerWidth, new Color(green.r, green.g, green.b, Mathf.Lerp(0.55f, 1f, power)));
             SetLine(coreLine, from, end, outerWidth * 0.33f, new Color(white.r, white.g, white.b, Mathf.Lerp(0.3f, 1f, power) * fade));
+            Edge(Mathf.Lerp(0.16f, 0.3f, big) * pulse, fade, from, end, outerWidth * 1.7f, fade);
             BeamExtras(from, end, hit, power, fade, outerWidth, t);
             Impact(from, end, hit, power, fade, normal, t);
             // Seed Power: its gold rings whirl round the beam where it leaves the hands.
@@ -388,6 +446,7 @@ namespace Game.Combat
         {
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             transform.position = at;
+            if (tint != null && tint.Step()) Recolour();
         }
 
         // Billboards face the eyes, after everything has moved.
@@ -397,6 +456,7 @@ namespace Game.Combat
             if (eyes == null) return;
             Face(core, eyes, 0f);
             Face(halo, eyes, 0f);
+            Face(edgeBall, eyes, 0f);
             Face(star, eyes, starSpin);
             Face(rays, eyes, raySpin);
             Face(ring, eyes, 0f);

@@ -7,6 +7,8 @@ namespace Game.Combat
     /// FSM, on a Player-tagged touch). Everything else is blocked, with a block effect so the player sees it bounce off:
     /// punches, swung weapons, things thrown at them, and blasts (which would otherwise lower their health). Goes on the
     /// pumpkin's root, next to its Rigidbody.
+    /// Next to a Chase Head whose Damage is on (the good ones since 2026-12-30) it blocks nothing: the player's hits hurt
+    /// there. It stays on them all the same: other scripts know a chase pumpkin by it.
     /// </summary>
     [DisallowMultipleComponent]
     public class TouchOnlyDamage : MonoBehaviour
@@ -27,6 +29,12 @@ namespace Game.Combat
         [SerializeField] private float blockGap = 0.2f;
 
         private float nextBlock;
+        private Game.Enemies.ChaseHead open;
+
+        private void Awake() => TryGetComponent(out open);
+
+        /// <summary>The player's hits count here (Chase Head): nothing is blocked.</summary>
+        public bool IsOpen => open != null && open.TakesHits;
 
         /// <summary>
         /// Whether a blast (or anything else that lowers health directly) on this part is blocked: then the block effect
@@ -35,7 +43,7 @@ namespace Game.Combat
         public static bool Blocks(Component part, Vector3 point)
         {
             var guard = part != null ? part.GetComponentInParent<TouchOnlyDamage>() : null;
-            if (guard == null) return false;
+            if (guard == null || guard.IsOpen) return false;
             guard.Block(point);
             return true;
         }
@@ -45,7 +53,7 @@ namespace Game.Combat
         private void OnCollisionEnter(Collision collision)
         {
             var other = collision.rigidbody;
-            if (other == null || collision.relativeVelocity.magnitude < minHitSpeed) return;
+            if (IsOpen || other == null || collision.relativeVelocity.magnitude < minHitSpeed) return;
             if (!Fist.IsFistBall(other) && !other.TryGetComponent<WeaponPower>(out _) && !other.CompareTag("Weapon")) return;
             Block(collision.contactCount > 0 ? collision.GetContact(0).point : collision.transform.position);
         }

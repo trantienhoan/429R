@@ -850,6 +850,7 @@ GameObject:
   - component: {fileID: 8106884910551488995}
   - component: {fileID: 7227392209895436713}
   - component: {fileID: 5457266478354382235}
+  - component: {fileID: 7826537882697393948}
   m_Layer: 0
   m_Name: Pumpkin_3
   m_TagString: Untagged
@@ -2392,6 +2393,18 @@ MonoBehaviour:
   badVersion: {fileID: 6808667391502791978, guid: 39ff3410e95145e4ea8379f2dc28666d,
     type: 3}
   badChance: 0.5
+--- !u!114 &7826537882697393948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8690403555129543112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b260786962d89348a42799246d4e0f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.ChaseHead
 --- !u!1001 &3564309969641074035
 PrefabInstance:
   m_ObjectHideFlags: 0

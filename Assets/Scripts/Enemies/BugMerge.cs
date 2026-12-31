@@ -50,6 +50,8 @@ namespace Game.Enemies
             public Vector3 to;
             public Vector3 scale;
             public Quaternion facing;
+            // A roach on its wings hops in: it never walks again.
+            public bool hops;
             public bool gone;
         }
 
@@ -257,6 +259,7 @@ namespace Game.Enemies
                     bug.TryGetComponent(out m.agent);
                     bug.TryGetComponent(out m.hits);
                     m.animator = bug.LookAnimator;
+                    m.hops = bug.OnWings;
                     bug.enabled = false;
                     m.agentWasOn = m.agent != null && m.agent.enabled;
                     if (m.agentWasOn) m.agent.enabled = false;
@@ -298,7 +301,7 @@ namespace Game.Enemies
                             Release(m);
                             continue;
                         }
-                        m.t.position = Vector3.Lerp(m.from, m.to, ease);
+                        m.t.position = Vector3.Lerp(m.from, m.to, ease) + (m.hops ? Vector3.up * (0.3f * m.scale.y * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 3f))) : Vector3.zero);
                         m.t.rotation = Quaternion.RotateTowards(m.t.rotation, m.facing, 720f * Time.deltaTime);
                         m.t.localScale = m.scale * shrink;
                     }

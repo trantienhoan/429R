@@ -1,0 +1,272 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f3a7b93a8aefe1498fed3302bb708ef, type: 3}
+  m_Name: Roach Wings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.RoachWingSettings
+  on: 1
+  small: 1
+  normal: 1
+  fat: 1
+  giant: 0
+  special: 0
+  hits: 2
+  heavyShare: 0.25
+  backCentre: {x: 0, y: 0.38, z: -0.21}
+  backSize: {x: 0.6, y: 0.38, z: 0.46}
+  sameStroke: 0.35
+  recoil: {x: 0.25, y: 0.35}
+  crack:
+  - {fileID: 8300000, guid: c7623c1262495004cae0adab54aa8e42, type: 3}
+  - {fileID: 8300000, guid: 92c075e617904e344aa313d8a0957789, type: 3}
+  - {fileID: 8300000, guid: 4035a4e9a0ab77a4bb8dfc149bcb306c, type: 3}
+  crackVolume: 0.6
+  crackPitch: {x: 1.25, y: 1.45}
+  pieceSeconds: {x: 0.45, y: 0.7}
+  pieceOut: {x: 0.9, y: 1.7}
+  pieceUp: {x: 1.5, y: 2.4}
+  mostShells: 4
+  openSeconds: 0.25
+  span: 1.4
+  chord: 1.1
+  wingLeft: wing.L
+  wingRight: wing.R
+  lidLeft: wing_lid.L
+  lidRight: wing_lid.R
+  openLeft: {x: 0.17570482, y: 0.22210659, z: 0.63659906, w: 0.7173132}
+  openRight: {x: 0.17570493, y: -0.22210662, z: -0.6365989, w: 0.7173133}
+  airBeat: {x: 13, y: 36}
+  floorBeat: {x: 3, y: 6}
+  tellBeat: {x: 17, y: 13}
+  flutterPitch: 0.7
+  flutter: {x: 0.8, y: 1.4}
+  flutterSeconds: {x: 0.42, y: 0.6}
+  settle: {x: 0.45, y: 0.7}
+  tell: 0.45
+  dive: {x: 1.2, y: 2.4}
+  diveSeconds: {x: 0.5, y: 0.8}
+  apex: {x: 0.45, y: 0.85}
+  fatApex: 0.6
+  biteWindow: {x: 0.5, y: 1}
+  recovery: {x: 0.65, y: 0.95}
+  divers: 2
+  hop: {x: 0.9, y: 1.5}
+  hopSpeed: 2.4
+  hopApex: {x: 0.3, y: 0.5}
+  clearOfPlayer: 0.9
+  mostAngle: 80
+  wait: {x: 0.4, y: 0.9}
+  looks:
+  - whole: {fileID: -5276965935707756273, guid: 4fe4b3045bd26fd449bd9d61f4b45c6e,
+      type: 3}
+    bare: {fileID: 4300000, guid: dc3792852e64dd343a5579d657ebc568, type: 2}
+    material: 0
+    pieces:
+    - mesh: {fileID: 6957502691799802361, guid: dc3792852e64dd343a5579d657ebc568,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00012353851, y: 0.0002942757, z: -0.00013856054}
+      side: -1
+    - mesh: {fileID: 2507311691899918619, guid: dc3792852e64dd343a5579d657ebc568,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00004259098, y: 0.0011752163, z: -0.0002534875}
+      side: -1
+    - mesh: {fileID: 6405086362920469918, guid: dc3792852e64dd343a5579d657ebc568,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00044323425, y: 0.0023856394, z: -0.00050961686}
+      side: -1
+    - mesh: {fileID: -3719374343049015700, guid: dc3792852e64dd343a5579d657ebc568,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.0001235402, y: 0.0002942756, z: -0.00013856066}
+      side: 1
+    - mesh: {fileID: 212416420304510464, guid: dc3792852e64dd343a5579d657ebc568, type: 2}
+      bone: wing_lid.R
+      at: {x: -0.000042592357, y: 0.0011752163, z: -0.00025348758}
+      side: 1
+    - mesh: {fileID: -6192197747985269201, guid: dc3792852e64dd343a5579d657ebc568,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.00044323536, y: 0.0023856398, z: -0.00050961704}
+      side: 1
+  - whole: {fileID: -4964221578978174161, guid: 4fe4b3045bd26fd449bd9d61f4b45c6e,
+      type: 3}
+    bare: {fileID: 4300000, guid: d0320107be3725145baa55f48bb37315, type: 2}
+    material: 0
+    pieces:
+    - mesh: {fileID: -8225284084419478697, guid: d0320107be3725145baa55f48bb37315,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00011231855, y: 0.00032509817, z: -0.0001288133}
+      side: -1
+    - mesh: {fileID: -6660742579185597682, guid: d0320107be3725145baa55f48bb37315,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.000115691786, y: 0.0015496897, z: -0.00023578739}
+      side: -1
+    - mesh: {fileID: -9072376911878178519, guid: d0320107be3725145baa55f48bb37315,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00052343437, y: 0.00316142, z: -0.0005323707}
+      side: -1
+    - mesh: {fileID: 4156597108424469822, guid: d0320107be3725145baa55f48bb37315,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.00011612365, y: 0.0003244043, z: -0.00012881591}
+      side: 1
+    - mesh: {fileID: 7816597768942011314, guid: d0320107be3725145baa55f48bb37315,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.000119501216, y: 0.0015489941, z: -0.00023578717}
+      side: 1
+    - mesh: {fileID: -6474924252768763932, guid: d0320107be3725145baa55f48bb37315,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.0005272435, y: 0.003160725, z: -0.00053237076}
+      side: 1
+  - whole: {fileID: -8166623795784473110, guid: 4fe4b3045bd26fd449bd9d61f4b45c6e,
+      type: 3}
+    bare: {fileID: 4300000, guid: 9cdaa2c5e8bb0ed43becb390a21f59d9, type: 2}
+    material: 0
+    pieces:
+    - mesh: {fileID: -5818789780312021296, guid: 9cdaa2c5e8bb0ed43becb390a21f59d9,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00020070955, y: 0.00030464842, z: -0.00010003547}
+      side: -1
+    - mesh: {fileID: -8549671517656076067, guid: 9cdaa2c5e8bb0ed43becb390a21f59d9,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00011768385, y: 0.0010078441, z: -0.0003602175}
+      side: -1
+    - mesh: {fileID: 2468879465324301052, guid: 9cdaa2c5e8bb0ed43becb390a21f59d9,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00042669394, y: 0.002040116, z: -0.00064689235}
+      side: -1
+    - mesh: {fileID: -7589039849095775479, guid: 9cdaa2c5e8bb0ed43becb390a21f59d9,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.00020070684, y: 0.00030464996, z: -0.000100041674}
+      side: 1
+    - mesh: {fileID: 4183986086330550939, guid: 9cdaa2c5e8bb0ed43becb390a21f59d9,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.00011768508, y: 0.0010078443, z: -0.0003602186}
+      side: 1
+    - mesh: {fileID: 3635606737409035142, guid: 9cdaa2c5e8bb0ed43becb390a21f59d9,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.0004266952, y: 0.0020401168, z: -0.0006468924}
+      side: 1
+  - whole: {fileID: 4300000, guid: d17dfbcbdca66f942bdad6831bfe389f, type: 2}
+    bare: {fileID: 4300000, guid: 05010cd99d81965499eda7d88323421c, type: 2}
+    material: 0
+    pieces:
+    - mesh: {fileID: 7857020034034144942, guid: 05010cd99d81965499eda7d88323421c,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: -0.00006677898, y: 0.00008466471, z: -0.00024989285}
+      side: -1
+    - mesh: {fileID: -5555725506881909180, guid: 05010cd99d81965499eda7d88323421c,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: -0.00023402506, y: 0.0010373755, z: -0.00022380344}
+      side: -1
+    - mesh: {fileID: 3012044222431721134, guid: 05010cd99d81965499eda7d88323421c,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00059025007, y: 0.0029985572, z: -0.00020145591}
+      side: -1
+    - mesh: {fileID: -2536480005807174826, guid: 05010cd99d81965499eda7d88323421c,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: 0.00006677764, y: 0.00008466455, z: -0.00024989282}
+      side: 1
+    - mesh: {fileID: -8093086423032724165, guid: 05010cd99d81965499eda7d88323421c,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: 0.00023402361, y: 0.0010373755, z: -0.00022380342}
+      side: 1
+    - mesh: {fileID: -1104101273736936288, guid: 05010cd99d81965499eda7d88323421c,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.0005902514, y: 0.0029985583, z: -0.00020145591}
+      side: 1
+  - whole: {fileID: 4300000, guid: b770374588ae9b844a9195e38aae0144, type: 2}
+    bare: {fileID: 4300000, guid: 0b85e232c5821d14d9980b8cb9bcb1b3, type: 2}
+    material: 0
+    pieces:
+    - mesh: {fileID: 2847170234023536691, guid: 0b85e232c5821d14d9980b8cb9bcb1b3,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: -0.00006677898, y: 0.00008466471, z: -0.00024989285}
+      side: -1
+    - mesh: {fileID: -7367719755915413158, guid: 0b85e232c5821d14d9980b8cb9bcb1b3,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: -0.00023402506, y: 0.0010373755, z: -0.00022380344}
+      side: -1
+    - mesh: {fileID: -8207774967345043992, guid: 0b85e232c5821d14d9980b8cb9bcb1b3,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00059025007, y: 0.0029985572, z: -0.00020145591}
+      side: -1
+    - mesh: {fileID: 4597079046429651069, guid: 0b85e232c5821d14d9980b8cb9bcb1b3,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: 0.00006677764, y: 0.00008466455, z: -0.00024989282}
+      side: 1
+    - mesh: {fileID: 7107952708786006062, guid: 0b85e232c5821d14d9980b8cb9bcb1b3,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: 0.00023402361, y: 0.0010373755, z: -0.00022380342}
+      side: 1
+    - mesh: {fileID: 4500942988389170108, guid: 0b85e232c5821d14d9980b8cb9bcb1b3,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.0005902514, y: 0.0029985583, z: -0.00020145591}
+      side: 1
+  - whole: {fileID: 4300000, guid: 6cb9a113962759b4f98cb6fadf13866e, type: 2}
+    bare: {fileID: 4300000, guid: 64580cbada596e8448322f183b384ecf, type: 2}
+    material: 0
+    pieces:
+    - mesh: {fileID: -3007682666832895825, guid: 64580cbada596e8448322f183b384ecf,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: -0.00006677898, y: 0.00008466471, z: -0.00024989285}
+      side: -1
+    - mesh: {fileID: 1919706789898468141, guid: 64580cbada596e8448322f183b384ecf,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: -0.00023402506, y: 0.0010373755, z: -0.00022380344}
+      side: -1
+    - mesh: {fileID: -2878341656609106795, guid: 64580cbada596e8448322f183b384ecf,
+        type: 2}
+      bone: wing_lid.L
+      at: {x: 0.00059025007, y: 0.0029985572, z: -0.00020145591}
+      side: -1
+    - mesh: {fileID: -28023562548529909, guid: 64580cbada596e8448322f183b384ecf, type: 2}
+      bone: wing_lid.R
+      at: {x: 0.00006677764, y: 0.00008466455, z: -0.00024989282}
+      side: 1
+    - mesh: {fileID: -2220524135616787005, guid: 64580cbada596e8448322f183b384ecf,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: 0.00023402361, y: 0.0010373755, z: -0.00022380342}
+      side: 1
+    - mesh: {fileID: -8114794905282971199, guid: 64580cbada596e8448322f183b384ecf,
+        type: 2}
+      bone: wing_lid.R
+      at: {x: -0.0005902514, y: 0.0029985583, z: -0.00020145591}
+      side: 1

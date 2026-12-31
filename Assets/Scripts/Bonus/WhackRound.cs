@@ -179,15 +179,14 @@ namespace Game.Bonus
         [Header("Sounds")]
         [SerializeField] private AudioClip popSound;
         [Range(0f, 1f)]
-        [SerializeField] private float popVolume = 0.35f;
+        [SerializeField] private float popVolume = 0.14f;
         [SerializeField] private AudioClip[] whackSounds = System.Array.Empty<AudioClip>();
         [SerializeField] private AudioClip goldSound;
         [SerializeField] private AudioClip rainbowSound;
         [SerializeField] private AudioClip clockSound;
         [SerializeField] private AudioClip skullSound;
-        [SerializeField] private AudioClip missSound;
-        [Range(0f, 1f)]
-        [SerializeField] private float missVolume = 0.5f;
+        // Misses are silent. Keep rapid pairs and the gold finale from stacking reward sounds.
+        private float nextPopAudio, nextRewardAudio;
         [Tooltip("Played every Combo Every whacks in a row.")]
         [SerializeField] private AudioClip comboSound;
         [Min(2)]
@@ -655,7 +654,11 @@ namespace Game.Bonus
             if (Frenzy) frenzyGold.Add(heads[index]);
             else frenzyGold.Remove(heads[index]);
             popped++;
-            Play(popSound, heads[index].transform.position, popVolume);
+            if (Time.time >= nextPopAudio)
+            {
+                Play(popSound, heads[index].transform.position, popVolume);
+                nextPopAudio = Time.time + 0.18f;
+            }
             return true;
         }
 
@@ -687,7 +690,7 @@ namespace Game.Bonus
                 int lost = trial.skullCostsCandies ? Mathf.Min(skullCost, Candies) : 0;
                 Candies -= lost;
                 Combo = 0;
-                Play(skullSound, top, 1f);
+                Play(skullSound, top, 0.38f);
                 if (lost > 0) ShowPopup(top, "-" + lost, Red, 1.2f);
                 if (!burst) Puff(top, puffSize * 0.6f);
                 made.ShowCandies(Candies);
@@ -699,7 +702,7 @@ namespace Game.Bonus
             Combo++;
             bool frenzyHead = frenzyGold.Contains(whacked);
             BestCombo = Mathf.Max(BestCombo, Combo);
-            if (whackSounds.Length > 0) Play(whackSounds[Random.Range(0, whackSounds.Length)], top, Mathf.Lerp(0.7f, 1f, whacked.Strength));
+            if (whackSounds.Length > 0) Play(whackSounds[Random.Range(0, whackSounds.Length)], top, Mathf.Lerp(0.30f, 0.54f, whacked.Strength));
             // (A head that was hurt, not a present.)
             if (by != null && whacked.Current is WhackHead.Kind.Normal or WhackHead.Kind.Rainbow) Game.Combat.HitBuzz.Whacked(by.Grab, whacked.Strength);
             switch (whacked.Current)
@@ -710,16 +713,17 @@ namespace Game.Bonus
                     bool fromFrenzy = frenzyGold.Remove(whacked);
                     int got = fromFrenzy ? frenzyCandies : goldCandies;
                     Candies += got;
-                    Play(goldSound, top, 1f);
                     // (The shiny gold burst, when there is one, is its sparkle.)
                     if (!burst || goldHitEffect == null) Sparkle(top);
                     ShowPopup(top, "+" + got, Gold, fromFrenzy ? 1.1f : 1.4f);
                     if (!fromFrenzy) StartFrenzy();
+                    // The frenzy bell takes priority when both cues would start together.
+                    RewardCue(goldSound, top, 0.36f);
                     break;
                 }
                 case WhackHead.Kind.Rainbow:
                     Candies += rainbowCandies;
-                    Play(rainbowSound, top, 1f);
+                    RewardCue(rainbowSound, top, 0.48f);
                     Sparkle(top);
                     ShowPopup(top, "+" + rainbowCandies, Color.HSVToRGB(Random.value, 0.6f, 1f), 1.8f);
                     break;
@@ -729,7 +733,7 @@ namespace Game.Bonus
                     int extra = whacked.ClockSeconds;
                     timeLeft += extra;
                     StartCoroutine(MusicBack(extra));
-                    Play(clockSound, top, 1f);
+                    RewardCue(clockSound, top, 0.45f);
                     ShowPopup(top, "+" + extra + "s", Green, 1.4f);
                     made.ShowMessage("+" + extra + (extra == 1 ? " SECOND" : " SECONDS"), Green);
                     messageUntil = Time.time + 1f;
@@ -744,7 +748,7 @@ namespace Game.Bonus
             if (!burst) Puff(top, puffSize * 0.35f);
             if (Combo % comboEvery == 0)
             {
-                Play(comboSound, top, 1f);
+                RewardCue(comboSound, top, 0.32f);
                 // (The board keeps "GOLD FRENZY!" while one is on.)
                 if (!Frenzy)
                 {
@@ -756,7 +760,7 @@ namespace Game.Bonus
             made.ShowCombo(Combo);
         }
 
-        // Two heads by the two mallets within Pair Seconds: one double chime, a star burst on both, Pair Candies more. Each
+        // Two heads by the two mallets within Pair Seconds: one chime, a star burst on both, Pair Candies more. Each
         // whack is in one pair at most; never one of a frenzy's own heads (nor a skull), nor across a pause.
         private void CheckPair(WhackHead whacked, WhackHammer by, Vector3 top, bool frenzyHead)
         {
@@ -780,8 +784,7 @@ namespace Game.Bonus
             Pairs++;
             Candies += trial.pairCandies;
             var middle = (top + lastTop) * 0.5f;
-            TrialSound.Play(trial.pairSound, middle, trial.pairVolume, 1f);
-            TrialSound.Play(trial.pairSound, middle, trial.pairVolume, 1.26f, 0.09f);
+            RewardCue(trial.pairSound, middle, trial.pairVolume * 0.4f);
             EffectPool.Play(trial.pairEffect, top, trial.pairEffectSize);
             EffectPool.Play(trial.pairEffect, lastTop, trial.pairEffectSize);
             ShowPopup(middle + Vector3.up * 0.16f, trial.pairCandies > 0 ? "PAIR! +" + trial.pairCandies : "PAIR!", Gold, 1.5f);
@@ -798,7 +801,7 @@ namespace Game.Bonus
             nextPop = Mathf.Min(nextPop, Time.time + 0.05f);
             made.ShowMessage("GOLDEN FINISH!", Gold);
             messageUntil = frenzyUntil;
-            Play(frenzySound, made.transform.position, 1f);
+            RewardCue(frenzySound, made.transform.position, 0.45f);
         }
 
         // A jagged bright rim round every skull while it's up: it can't be taken for a dark hole.
@@ -838,7 +841,7 @@ namespace Game.Bonus
             nextPop = Mathf.Min(nextPop, Time.time + 0.05f);
             made.ShowMessage("GOLD FRENZY!", Gold);
             messageUntil = frenzyUntil;
-            if (!already) Play(frenzySound, made.transform.position, 1f);
+            if (!already) RewardCue(frenzySound, made.transform.position, 0.45f);
         }
 
         // A head went back down unwhacked: a miss (not a skull: leaving those is right). The combo and speed start over.
@@ -849,7 +852,6 @@ namespace Game.Bonus
             if (!playing || head.Current == WhackHead.Kind.Skull) return;
             Misses++;
             Combo = 0;
-            Play(missSound, head.transform.position, missVolume);
             made.ShowCombo(0);
         }
 
@@ -1169,6 +1171,13 @@ namespace Game.Bonus
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             rainbowPulp = new ParticleSystem.MinMaxGradient(g) { mode = ParticleSystemGradientMode.RandomColor };
             return rainbowPulp.Value;
+        }
+
+        private void RewardCue(AudioClip clip, Vector3 at, float volume)
+        {
+            if (clip == null || volume <= 0f || Time.time < nextRewardAudio) return;
+            nextRewardAudio = Time.time + Mathf.Clamp(clip.length, 0.35f, 1f);
+            Play(clip, at, volume);
         }
 
         private static void Play(AudioClip clip, Vector3 at, float volume)

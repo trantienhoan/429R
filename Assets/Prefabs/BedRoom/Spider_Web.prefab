@@ -74,7 +74,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2451909391079711402}
-  m_Mesh: {fileID: -8569466779766784989, guid: 72baef2694ba1ea42ad5d68e1728919a, type: 3}
+  m_Mesh: {fileID: -522519920195884793, guid: f497485b8bb947ef97ca2d61f5eb5c25, type: 3}
 --- !u!23 &4108992504147182463
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -100,7 +100,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: c94dea499e723c141913fc1a7e355dd1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -434,7 +434,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5348954358779753441}
-  m_Mesh: {fileID: -8569466779766784989, guid: 72baef2694ba1ea42ad5d68e1728919a, type: 3}
+  m_Mesh: {fileID: -522519920195884793, guid: f497485b8bb947ef97ca2d61f5eb5c25, type: 3}
 --- !u!23 &5853467673588372020
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -460,7 +460,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: c94dea499e723c141913fc1a7e355dd1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -524,7 +524,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5458989301789903750}
-  m_Mesh: {fileID: -8569466779766784989, guid: 72baef2694ba1ea42ad5d68e1728919a, type: 3}
+  m_Mesh: {fileID: -522519920195884793, guid: f497485b8bb947ef97ca2d61f5eb5c25, type: 3}
 --- !u!23 &5819430997677566547
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -550,7 +550,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dbdbbbc657c48f41950f0c9163ca920, type: 2}
+  - {fileID: 2100000, guid: c94dea499e723c141913fc1a7e355dd1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2820,6 +2820,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Rooms.WallHungProp
   massWhenDropped: 20
+  grabbableWhenDropped: 1
+  mount: {fileID: 0}
 --- !u!114 &4697179953886649083
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2835,6 +2837,10 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: a4bb7cba2ad24374b96f92f2938fdc52, type: 2}
   toughness: 3.3333333
   hitCooldown: 0.3
+  everyHitCounts: 0
+  heldBonusOnce: 0
+  heldPointsMultiplied: 3
+  otherHandSeconds: 0.8
   knockBack: 0
   knockBackDistance: 2
   knockBackTime: 0.45
@@ -2851,6 +2857,7 @@ MonoBehaviour:
   weakHitEvent: ShakeSmall
   oldDamageFsm: 
   furniture: 1
+  playerHitsOnly: 0
   bumpShare: 1
   wieldedShare: 1
   settleSeconds: 0

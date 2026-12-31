@@ -359,6 +359,8 @@ namespace Game.Enemies
                 if (thing != null && thing.TryGetComponent<XRGrabInteractable>(out var grab) && grab.isSelected) continue;
                 // Candy is the player's: not smashed, not shoved (a hard knock breaks it).
                 if ((thing != null ? thing.name : hit.name).StartsWith("Candy")) continue;
+                // A chase head only the player's hits count on: not a pumpkin that rolls over it by itself.
+                if (!sentByPlayer && hit.GetComponentInParent<ChaseHead>() != null) continue;
 
                 var enemy = hit.GetComponentInParent<EnemyHitDamage>();
                 if (enemy != null && !enemy.IsFurniture && enemy.CountsAsKill)

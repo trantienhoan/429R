@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85b68ce736c69ed48b4325e75dc69459, type: 3}
+  m_Name: Chase Heads
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.ChaseHeadSettings
+  damage: 1
+  reactions: 1
+  rewards: 1
+  touchRange: 0.6
+  patience: 4
+  toughness: 1
+  hitCooldown: 0.3
+  hitterSpeed: 1
+  recoilSeconds: 0.15
+  recoilSpeed: 1.6
+  hopRise: 4.2
+  coverHop: {x: 1.4, y: 4.6}
+  sideHop: {x: 1.2, y: 2}
+  clearOfPlayer: 1.3
+  cheekyFrom: 4.5
+  glint: {fileID: 4033412786151888123, guid: 49057b33ea71fbb4da4e8f02a8db9f28, type: 3}
+  glintSize: 0.25
+  glintEvery: 2.6
+  squeaks:
+  - {fileID: 8300000, guid: 2de644d96a3052640b8989ecba915a80, type: 3}
+  - {fileID: 8300000, guid: a4661761129bc014490b3df27a00e952, type: 3}
+  - {fileID: 8300000, guid: b2291c3f8b565e74db9bd7833fe197bb, type: 3}
+  - {fileID: 8300000, guid: 5367bd01c33fd1343b9e3fea0381da10, type: 3}
+  squeakVolume: 0.8
+  surprised: {fileID: -8543648717155254942, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5,
+    type: 2}
+  dizzy: {fileID: 2917956107021597921, guid: 9c0bfcd02c3b2b24db8a863dc0beffd5, type: 2}
+  cracksAtLast: 1
+  breaksAfter: 0.8
+  leastSweets: 3
+  leastAtTheEnd: 1
+  most: 35
+  keptForTheEnd: 3
+  farHit: 4
+  fan: {x: 0.55, y: 1}
+  roomThings:
+  - Bedroom_Book_1
+  - Bedroom_Book_2
+  - Bedroom_Book_3
+  - Bedroom_Book_4
+  - Bedroom_Book_5
+  - Bedroom_Book_6
+  - Bedroom_Book_7
+  - Bedroom_Book_8
+  - Bedroom_Book_9
+  - Bedroom_Book_10
+  - Bedroom_Book_11
+  - Bedroom_Book_12
+  - Bedroom_Book_13
+  - Empty_Bottle_1
+  - Empty_Bottle_2
+  - Empty_Bottle_3
+  - Empty_Bottle_4
+  - Empty_Bottle_5
+  - Paper_Box_0
+  - Paper_Box_1
+  - Paper_Box_2
+  - Paper_Box_3
+  - Paper_Box_4
+  - Paper_Box_5
+  - Wood_Cup
+  - Candy_Box
+  - Wood_Box
+  - Candle_Fat
+  - Candle_Land
+  - Skull_2
+  - Skull_3
+  - Bedroom_Candy_Basket
+  - Bedroom_Work_Table_Chair
+  - Livingroom_Chair
+  - LivingRoom_Stool
+  - Livingroom_Wood_Holder

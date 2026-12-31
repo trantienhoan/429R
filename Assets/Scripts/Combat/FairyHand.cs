@@ -86,6 +86,8 @@ namespace Game.Combat
         private Fist fist;
         private Transform indexBase, indexTip, palm;
         private Glow finger, palmGlow;
+        // The palm's light has the run's sweet colour (Palm Colours); the finger's stays the Fairy's green.
+        private PalmTint palmTint;
         private float pointingSince = -1f;
         private bool fullCharged, inkSpent;
         private FairyShape shape;
@@ -205,11 +207,13 @@ namespace Game.Combat
         private void OnEnable()
         {
             if (!hands.Contains(this)) hands.Add(this);
+            palmTint?.Listen();
         }
 
         private void OnDisable()
         {
             hands.Remove(this);
+            palmTint?.Stop();
             PalmPose = false;
             IsOpen = false;
             mustLetGo = false;
@@ -262,6 +266,7 @@ namespace Game.Combat
             if (finger != null) finger.Show(FingerTip, paused ? 0f : finger.level);
             if (palmGlow != null)
             {
+                palmTint?.Step();
                 var centre = palm != null ? palm.position : transform.position;
                 palmGlow.Show(centre + fist.PalmFacing * 0.045f, paused ? 0f : palmGlow.level * settings.PalmSize);
             }
@@ -357,6 +362,11 @@ namespace Game.Combat
                     charge = 0f;
                     chargeCued = false;
                     Make(ref palmGlow, settings, "Fairy Palm Light");
+                    if (palmTint == null && palmGlow != null)
+                    {
+                        palmTint = new PalmTint(palmGlow.go);
+                        palmTint.Listen();
+                    }
                 }
                 charge = Mathf.Min(1f, charge + Time.deltaTime / Mathf.Max(settings.ChargeSeconds, 0.05f));
                 if (charge >= 1f && !chargeCued)

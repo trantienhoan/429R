@@ -45,6 +45,8 @@ namespace HutongGames.PlayMaker.Actions
         public override void OnEnter()
         {
             PlayerLevel.AddCandyPoints(StatOf(boost), points.Value);
+            // (Counted even when the stat is full already: the palm power's colour goes by what was eaten.)
+            Game.Inventory.EatenCandies.Ate(StatOf(boost), Owner);
             Finish();
         }
 

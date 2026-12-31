@@ -213,12 +213,14 @@ namespace Game.Adventure
         private bool Hurt(EnemyHitDamage bug, float damage)
         {
             busy = true;
+            EnemyHitDamage.SecondaryHit = true;
             float far = bug.KnockBackDistance;
             bug.KnockBackDistance = 0f;
             try { return bug.TakeBlast(damage * Mathf.Max(0.1f, bug.Toughness), bug.BodyCenter, 0f, true, true); }
             finally
             {
                 busy = false;
+                EnemyHitDamage.SecondaryHit = false;
                 if (bug != null) bug.KnockBackDistance = far;
             }
         }
@@ -238,6 +240,16 @@ namespace Game.Adventure
                 var to = bug.BodyCenter;
                 // (Nothing can hurt it just now: the zap isn't used up.)
                 if (!Hurt(bug, zap)) continue;
+                Bolt(n++, at, to);
+                if (set.chainSpark != null) EffectPool.Play(set.chainSpark, to, 0.5f);
+                if (n == 1) TrialSound.Play(set.chainSound, to, 0.5f, Random.Range(0.95f, 1.15f));
+            }
+            // No more bugs in reach: a chase head standing there takes what's left of it (never instead of a bug, and it sets
+            // nothing more off).
+            for (int i = 0; i < ChaseHead.All.Count && n < most; i++)
+            {
+                var head = ChaseHead.All[i];
+                if (head == null || head.IsDefeated || head.DistanceTo(at, out var to) > set.chainReach || !head.TakeSkill(zap)) continue;
                 Bolt(n++, at, to);
                 if (set.chainSpark != null) EffectPool.Play(set.chainSpark, to, 0.5f);
                 if (n == 1) TrialSound.Play(set.chainSound, to, 0.5f, Random.Range(0.95f, 1.15f));

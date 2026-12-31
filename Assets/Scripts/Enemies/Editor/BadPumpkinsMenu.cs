@@ -129,6 +129,9 @@ namespace Game.EditorTools
                 root.name = "Bad_Pumpkin_" + n;
                 var flip = root.GetComponent<PumpkinCoinFlip>();
                 if (flip != null) Object.DestroyImmediate(flip);
+                // The player's hits, hops and sweets of the good one aren't for its twin.
+                var chase = root.GetComponent<ChaseHead>();
+                if (chase != null) Object.DestroyImmediate(chase);
                 var trail = root.GetComponent<CandyTrail>();
                 if (trail != null) Object.DestroyImmediate(trail);
 

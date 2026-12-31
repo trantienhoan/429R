@@ -54,6 +54,9 @@ namespace Game.Combat
         private float charge, fireCharge, fireUntil, nextTick, nextSound, waitSince = -1f;
         // Seed Power when it was fired (picking a piece up mid-beam waits for the next one).
         private int fireSeeds;
+
+        /// <summary>How many times it has been fired: one shot, however many ticks, is one hit for what counts hits.</summary>
+        public static int Shots { get; private set; }
         private Vector3 lastDirection;
         private bool cued;
         private LineRenderer line;
@@ -176,6 +179,7 @@ namespace Game.Combat
         private void Fire(FairyHandsSettings settings, Vector3 middle)
         {
             state = State.Firing;
+            Shots++;
             fireCharge = charge;
             fireSeeds = SeedPower.Level;
             fireUntil = Time.time + Mathf.Lerp(1f, settings.BeamSecondsFor(fireSeeds), charge);
@@ -253,6 +257,7 @@ namespace Game.Combat
             nextTick = Time.time + settings.BeamTick;
             float damage = settings.BeamDamageFor(fireSeeds);
             var strongest = struck.Count > 0 ? struck[0].at : end;
+            var burst = PalmColours.Splash(settings.Burst);
             // Its blast counts as the beam's (Enemy Hit Damage's Last Hit Source: the achievements).
             EnemyHitDamage.BeamTick = true;
             try
@@ -267,13 +272,13 @@ namespace Game.Combat
                     owed[s.owner] = due - whole;
                     if (whole < 1f) continue;
                     Weapons.Blast.Damage(s.part, s.at, whole);
-                    if (settings.Burst != null) EffectPool.Play(settings.Burst, s.at, (0.8f + 0.6f * fireCharge) * Mathf.Lerp(0.5f, 1f, s.left));
+                    if (burst != null) EffectPool.Play(burst, s.at, (0.8f + 0.6f * fireCharge) * Mathf.Lerp(0.5f, 1f, s.left));
                 }
             }
             finally { EnemyHitDamage.BeamTick = false; }
             // Every damage tick flashes the impact bigger (lightning, embers), where it's strongest.
             if (fx != null) fx.ImpactPop(strongest, fireCharge);
-            if (struck.Count == 0 && settings.Burst != null) EffectPool.Play(settings.Burst, end, 0.8f + 0.6f * fireCharge);
+            if (struck.Count == 0 && burst != null) EffectPool.Play(burst, end, 0.8f + 0.6f * fireCharge);
             if (!OwnSounds && settings.HitSound != null && Time.time >= nextSound)
             {
                 nextSound = Time.time + HitSoundEvery;
@@ -393,6 +398,7 @@ namespace Game.Combat
             if (fx != null || settings.BeamGlow == null) return fx;
             fx = Instantiate(settings.BeamGlow, transform);
             fx.name = "Fairy Beam Glow";
+            fx.WearSweets();
             fx.Hide();
             return fx;
         }

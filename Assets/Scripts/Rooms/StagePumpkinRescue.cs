@@ -522,14 +522,33 @@ namespace Game.Rooms
             return false;
         }
 
+        /// <summary>
+        /// Clear floor of the room under Guess, for a hop of its own (Chase Head): the tests a good spot passes, at least
+        /// Clear Of Player metres from them. Loose things may lie there.
+        /// </summary>
+        public bool SafeLanding(Vector3 guess, float clearOfPlayer, out Vector3 land)
+        {
+            var eyes = Camera.main;
+            return Good(guess, Floor(), Radius(), 1, eyes != null ? eyes.transform.position : guess + Vector3.forward * 100f, out land, clearOfPlayer);
+        }
+
+        /// <summary>Level floor of the room under a spot, with this much room round it free of standing things (a sweet's).</summary>
+        public bool ClearFloor(Vector3 guess, float radius, out Vector3 land)
+        {
+            if (!Ground(guess, Floor(), out land) || !RoomKit.InRoom(land) || Game.Locomotion.FallEdge.Covers(land + Vector3.up * 0.3f)) return false;
+            int count = Physics.OverlapSphereNonAlloc(land + Vector3.up * (radius + 0.03f), radius, around, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++) if (!Own(around[i]) && Fixed(around[i])) return false;
+            return true;
+        }
+
         // Pass 0: on the NavMesh, the player can walk to it, nothing at all in the way. 1: loose things may lie there.
         // 2: without the NavMesh.
-        private bool Good(Vector3 guess, float floor, float radius, int pass, Vector3 head, out Vector3 land)
+        private bool Good(Vector3 guess, float floor, float radius, int pass, Vector3 head, out Vector3 land, float clear = -1f)
         {
             land = default;
             var flat = guess - head;
             flat.y = 0f;
-            if (flat.magnitude < Clear(pass)) return false;
+            if (flat.magnitude < (clear >= 0f ? clear : Clear(pass))) return false;
             if (!Ground(guess, floor, out land)) return false;
             if (!RoomKit.InRoom(land)) return false;
             // Floor under all of it, and no edge close by.

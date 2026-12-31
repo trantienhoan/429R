@@ -211,7 +211,8 @@ namespace Game.EditorTools
             return c;
         }
 
-        // A purple copy of the web ball's own material (the user's atlas), made once; its colour and glow set every run.
+        // The purple web's material, made once: the painted purple silk (Spider Silk Look), or with the old web balls a
+        // purple copy of their own material (the user's atlas); its look is set every run.
         private static Material WebMaterial(List<string> log)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(WebMaterialPath);
@@ -226,6 +227,17 @@ namespace Game.EditorTools
                 log.Add("Bee Poison Web material made (a copy of Bedroom_Set_1_Mat)");
             }
             if (material == null) return null;
+            if (WebSilkMenu.IsOn) WebSilkMenu.DressPoison(material);
+            else DressOld(material);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>The old web balls' look on this material: their atlas, tinted purple, with a little glow.</summary>
+        public static void DressOld(Material material)
+        {
+            var atlas = AssetDatabase.LoadAssetAtPath<Material>(AtlasMaterialPath);
+            if (atlas != null && material.GetTexture("_BaseMap") != atlas.GetTexture("_BaseMap")) material.CopyPropertiesFromMaterial(atlas);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", WebColour);
             if (material.HasProperty("_Color")) material.SetColor("_Color", WebColour);
             if (material.HasProperty("_EmissionColor"))
@@ -235,7 +247,6 @@ namespace Game.EditorTools
                 material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             }
             EditorUtility.SetDirty(material);
-            return material;
         }
 
         private static void Edit(string path, List<string> log, System.Func<GameObject, string> change)

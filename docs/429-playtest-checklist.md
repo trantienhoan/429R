@@ -238,6 +238,15 @@ One thing at a time, in this order. Stop if you feel sick. Say when the picture 
 - [ ] Tool hammer and broom: in Play, click Grip Trials > Compare In Play > Tool Hammer, then Broom. Left is the one in the game, right the slim one. Is the narrow handle good, or does it spoil the look?
 - [ ] Before a release: Grip Trials > Trials Off (For A Release).
 
+## 9h. New on 31 December (in the Editor, or a build made after it)
+- [ ] **Runaway heads:** punch one, throw a book at one, burn one with your palms. Is he funny? Does his face read from 3 m? Is the squeak good or annoying?
+- [ ] One strong hit ends him at once. Fine, or should he get away once first?
+- [ ] **Roaches:** hit one on the back. Do you see the shell break and the warning before the dive? Can you dodge with one small step?
+- [ ] Three or four of them in the air at once: exciting, or too much?
+- [ ] **Palms:** eat mostly one kind of sweet, then fire. Do you notice the colour? Is the flash comfortable? Can you tell red, coral and red orange apart?
+- [ ] **Web balls:** does a white one coming at you look different from a snowball? Does the violet one read as poison?
+- [ ] **Cocoons:** do you see the eyes? Creepy in a good way?
+
 ## 10. Fun, last
 - [ ] Which game do you want to play again right now?
 - [ ] Which one would you skip?

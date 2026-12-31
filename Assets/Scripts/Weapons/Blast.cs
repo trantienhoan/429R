@@ -192,6 +192,14 @@ namespace Game.Weapons
                 return;
             }
 
+            // A good chase head takes the player's blasts as an enemy does, measured to its own shell.
+            var chase = part.GetComponentInParent<Game.Enemies.ChaseHead>();
+            if (chase != null && chase.TakesHits)
+            {
+                if (hurt.Add(chase.gameObject)) chase.TakeBlast(damage, point, radius, byPlayer);
+                return;
+            }
+
             var hits = part.GetComponentInParent<Game.Combat.EnemyHitDamage>();
             if (hits != null)
             {

@@ -1,0 +1,9 @@
+# 429 | Blender art brief
+
+Use the two new concept PNGs in this folder as the visual targets. Build real geometry in a new Blender working file. Keep Unity assets, original Blender sources and earlier tests intact.
+
+1. **420-Logo-Concept.png** — Build the intact 420 first. Preserve the equal height and common baseline of all three digits. Match the smooth sweep of the 2, crisp gold bevels, broad emerald facets and inset gold clover. Keep the dark paper seal in the 0 separate from its rim. Center FOUR TWENTY KNIGHT beneath. Render front-on at 1920 × 1080.
+2. **Knight-Armor-Concept.png** — Use the modular armor in Assets/Blender/Knight_429.blend. Preserve the original brown body, proportions, skin weights, UVs, skeleton, animations and object names. Fit the armor to the body. Keep the original belt pouch on the same physical hip across views. Use the existing four-leaf clover design consistently. Keep simple faceted planes, gold edges, green ear studs and a restrained rear ridge. Give the smiling eyes an expression control and preserve neutral eyes. No permanent facial change to the body. Keep game meshes lightweight and separate cinematic bevels. Render front, three-quarter and rear views.
+3. **42-Knight-Balanced.png** — Use only for the final composition. Use the updated 3D Knight. Two bumps, helmet tips pierce the seal, paper curls out and the entire 0 clears. Hold the 4 and 2 fixed. Leave a small gap between helmet and 2. No ring, tail or numeral 9 left behind. Keep both smiling eyes and brown hands visible. Ignore superseded concepts in Archive.
+
+Prior prototypes are in Forge. Check the final still and animation against the new references at thumbnail size. Return packed Blender files, PNGs with and without background, and a short motion preview before game integration.

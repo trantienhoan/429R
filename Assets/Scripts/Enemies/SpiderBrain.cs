@@ -326,6 +326,8 @@ namespace Game.Enemies
             Panic,
             PlayDead,
             Gang,
+            // A roach with a broken back: SpiderBrain.Shell runs it.
+            Winged,
             Dead,
         }
 
@@ -1573,7 +1575,7 @@ namespace Game.Enemies
         // ---- For a look-only copy (Story Boss Escape: the room's mini boss running off before its fight) ----
         public Transform LookModels => models;
         public Animator LookAnimator => animator;
-        public string LookRun => runAnimation;
+        public string LookRun => winging ? alertAnimation : runAnimation;
         public float LookRunSpeed => runAnimationSpeed;
         public string LookAppear => appearAnimation;
         public string LookAlert => alertAnimation;
@@ -1642,7 +1644,7 @@ namespace Game.Enemies
             !rare && !rarePending &&
             health != null && health.Value > 0f &&
             (state == State.Idle || state == State.Wander || state == State.Notice || state == State.Chase ||
-             state == State.Circle || state == State.Retreat);
+             state == State.Circle || state == State.Retreat || SitsOnWings);
 
         /// <summary>Its health now (0 without a Health FSM).</summary>
         public float HealthNow => health != null ? Mathf.Max(0f, health.Value) : 0f;
@@ -1787,6 +1789,7 @@ namespace Game.Enemies
         {
             spiders.Add(this);
             ForgetBarrel();
+            WingsOnEnable();
             // A new spawn (or one back from a pool) starts with no stop and no guard.
             if (CapsStun)
             {
@@ -1809,6 +1812,7 @@ namespace Game.Enemies
             GiveUpTurn();
             StopShooting();
             Land();
+            WingsOnDisable();
         }
 
         private void OnDestroy()
@@ -1830,11 +1834,12 @@ namespace Game.Enemies
         {
             var sounds = BugSoundSettings.Instance;
             if (sounds == null || Time.timeScale <= 0f) return;
-            bool flying = IsFlying;
+            bool flying = IsFlying || winging;
             float want = 0f;
             if (state != State.Dead)
             {
-                if (flying) want = sounds.FlyVolume;
+                if (winging) want = WingVolume(sounds.FlyVolume);
+                else if (flying) want = sounds.FlyVolume;
                 else if (agent != null && agent.enabled && agent.isOnNavMesh)
                 {
                     var velocity = agent.velocity;
@@ -1859,6 +1864,7 @@ namespace Game.Enemies
                 if (loopSource == null) loopSource = MakeLoopSource(sounds);
                 loopSource.clip = BugSoundSettings.Pick(clips);
                 loopFlies = flying;
+                if (winging && RoachWingSettings.Instance != null) loopSource.pitch *= RoachWingSettings.Instance.flutterPitch;
                 loopSource.volume = 0f;
                 // Each bug starts somewhere in the loop, so a crowd doesn't skitter in step.
                 loopSource.time = Random.Range(0f, loopSource.clip.length * 0.9f);
@@ -1922,6 +1928,7 @@ namespace Game.Enemies
                     if (state == State.Cling) LetGo(true);
                     KnockedOutOfTrick();
                     if (gang != null) KnockedOutOfAct();
+                    if (winging) KnockedOnWings();
                     flungLeft = 0f;
                     FallIfLifted();
                     return;
@@ -1931,6 +1938,8 @@ namespace Game.Enemies
             if (StaysDizzy()) return;
             // On an errand of the rooftop's garden (a thieving bee, a web spider): that, instead of all of its own.
             if (errand != null && RunErrand()) return;
+            // A roach with a broken back: from now on only its wings (Roach Wings, user 2026-12-30).
+            if (shellBroken && UpdateWings()) return;
 
             // Its wait is over: now it comes.
             if (holdUntil > 0f && Time.time >= holdUntil)
@@ -3235,6 +3244,11 @@ namespace Game.Enemies
             Play(HitLook, true);
             hitShownUntil = Time.time + flinchSeconds;
             if (gang != null && BlockedInDuel()) return;
+            if (winging)
+            {
+                WingBlocked();
+                return;
+            }
             StartRetreat(retreatDistance + 0.5f, 0.8f);
         }
 
@@ -4806,6 +4820,7 @@ namespace Game.Enemies
             if (barrelDizzy) SwayDizzy();
             RareLateUpdate();
             if (roach != null) TrickLateUpdate();
+            if (winging) WingsLateUpdate();
             if (gang != null) GangLateUpdate();
             if (heldWeb == null || webHold == null) return;
             heldWeb.transform.SetPositionAndRotation(webHold.position, webHold.rotation);
@@ -5321,6 +5336,7 @@ namespace Game.Enemies
                 if (health != null && health.Value > 0f) health.Value = 0f;
                 return;
             }
+            bool onItsBack = roach != null && HitItsBack(enemy);
             // Any hit knocks it off the face, whatever else it shrugs off.
             if (state == State.Cling) LetGo(true);
             // Hit while it plays dead: it always flinches, and the game is up.
@@ -5338,6 +5354,8 @@ namespace Game.Enemies
             // Hit while it held off: it comes now.
             holdUntil = 0f;
             if (!noticed) Notice(true);
+            // A roach's back breaks, or it's on its wings already.
+            if (roach != null && HitShell(enemy, hit, onItsBack)) return;
             // Running off after a stun-lock fart: hits hurt, nothing stops it.
             if (Time.time < escapeUntil) return;
             // (Stopped or guarded by an earlier hit, a capped mini boss's hits don't count: they can't break into its
@@ -5425,6 +5443,7 @@ namespace Game.Enemies
                 case State.Panic:
                 case State.PlayDead:
                 case State.Gang:
+                case State.Winged:
                     return;
             }
 
@@ -5471,6 +5490,7 @@ namespace Game.Enemies
             EndDizzy();
             state = State.Dead;
             DiedInTrick(flattened);
+            WingsDied();
             GiveUpTurn();
             StopShooting();
             Stop();
@@ -5978,6 +5998,11 @@ namespace Game.Enemies
 
         private void Enter(State next, float seconds)
         {
+            if (winging && next != State.Winged && next != State.Dead)
+            {
+                StayOnWings();
+                return;
+            }
             // The spot picked at a wind-up's start lasts through that wind-up and its strike only.
             if (next != State.Prepare && next != State.Attack && next != State.Special && next != State.WebShot) aimLocked = false;
             // Anything that ends a stuck leap early (its death, a stage clean-up) brings it down on the NavMesh first.
@@ -6226,6 +6251,7 @@ namespace Game.Enemies
             float size = Mathf.Max(0.01f, transform.lossyScale.y);
             Gizmos.color = new Color(1f, 0f, 0f, 0.8f);
             Gizmos.DrawWireSphere(transform.position + transform.forward * (attacks[0].reach * size) + Vector3.up * (0.15f * size), attacks[0].biteRadius * size);
+            DrawBack();
         }
 #endif
     }

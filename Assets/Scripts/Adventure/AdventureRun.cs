@@ -43,6 +43,9 @@ namespace Game.Adventure
             public string lying = "";
             // Reward and one-time keys used up this run ("bonus.tower", "rest.heal").
             public List<string> settled = new();
+            // Palm Colours: the stat sweets eaten this run, by kind (Candy_N), and the one in front (0: none; older saves: none).
+            public List<Sweet> sweets = new();
+            public int sweetLeader;
             // The bonus round earned and not answered yet: its offer's key ("" = none).
             public string pending = "";
             // The last runs' variants, newest first (fresh ones are preferred).
@@ -61,6 +64,12 @@ namespace Game.Adventure
             public List<string> defends = new();
             // The slot's own choice for the next runs + 1 (0: the newest level), and how many levels there were then.
             public int wanted, wantedOf;
+        }
+
+        [Serializable]
+        public struct Sweet
+        {
+            public int kind, count;
         }
 
         private const int CurrentVersion = 1;
@@ -117,6 +126,8 @@ namespace Game.Adventure
                 now.powers.Clear();
                 now.ranks.Clear();
                 now.lying = "";
+                now.sweets.Clear();
+                now.sweetLeader = 0;
                 // (A choice that was earned and never made is gone with them.)
                 foreach (var (earned, board) in new[] { ("find.thief", "candy.thief"), ("find.mini", "candy.mini") })
                     if (now.settled.Contains(earned) && !now.settled.Contains(board)) now.settled.Add(board);
@@ -338,6 +349,48 @@ namespace Game.Adventure
             Tell();
         }
 
+        // ------------------------------------------------------------------------------------------------ the sweets eaten
+
+        /// <summary>The kind of stat sweet (Candy_N) eaten most this run; 0: none yet. One that only draws level isn't in front.</summary>
+        public static int SweetLeader => now.sweetLeader;
+
+        public static int SweetsEaten(int kind)
+        {
+            foreach (var s in now.sweets) if (s.kind == kind) return s.count;
+            return 0;
+        }
+
+        /// <summary>One more of this kind was eaten (Eaten Candies). False: it doesn't count.</summary>
+        public static bool AddSweet(int kind)
+        {
+            if (!Game.Inventory.CandyKinds.InGame(kind) || Refused("sweet")) return false;
+            int at = -1;
+            for (int i = 0; i < now.sweets.Count; i++) if (now.sweets[i].kind == kind) at = i;
+            var sweet = new Sweet { kind = kind, count = at < 0 ? 1 : now.sweets[at].count + 1 };
+            if (at < 0) now.sweets.Add(sweet);
+            else now.sweets[at] = sweet;
+            if (sweet.count > SweetsEaten(now.sweetLeader)) now.sweetLeader = kind;
+            Tell();
+            return true;
+        }
+
+        // From a save: only kinds in the game, once each. The one in front stays in front while nothing has more; else the lowest number.
+        private static void CheckSweets()
+        {
+            now.sweets ??= new List<Sweet>();
+            for (int i = now.sweets.Count - 1; i >= 0; i--)
+            {
+                var s = now.sweets[i];
+                if (s.count <= 0 || !Game.Inventory.CandyKinds.InGame(s.kind) || now.sweets.FindIndex(o => o.kind == s.kind) < i) now.sweets.RemoveAt(i);
+            }
+            int most = 0;
+            foreach (var s in now.sweets) most = Mathf.Max(most, s.count);
+            if (most > 0 && SweetsEaten(now.sweetLeader) == most) return;
+            now.sweetLeader = 0;
+            foreach (int kind in Game.Inventory.CandyKinds.Numbers)
+                if (most > 0 && now.sweetLeader == 0 && SweetsEaten(kind) == most) now.sweetLeader = kind;
+        }
+
         // ------------------------------------------------------------------------------------------------ the save
 
         /// <summary>For the save. Dying: as a game over would leave it (Checkpoints.IsDying): nothing is owed any more.</summary>
@@ -376,6 +429,7 @@ namespace Game.Adventure
             now.defends ??= new List<string>();
             now.owed.RemoveAll(s => string.IsNullOrEmpty(s) || s.LastIndexOf('=') <= 0);
             now.pending ??= "";
+            CheckSweets();
             bool old = now.version == 0;
             // At the very start (nothing reached yet, or the boss was left: Re-Dream): a fresh run.
             if (string.IsNullOrEmpty(checkpoint))

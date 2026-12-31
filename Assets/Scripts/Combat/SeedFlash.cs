@@ -52,6 +52,9 @@ namespace Game.Combat
         private FairyHand hand;
         private float startAt = -10f, starSpin, raySpin;
         private int level, fresh;
+        // The palms' own colour (Palm Colours) instead of these three.
+        private PalmTint tint;
+        private Color ownGreen, ownWhite, ownGold;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => made.Clear();
@@ -85,12 +88,36 @@ namespace Game.Combat
             }
         }
 
+        private void OnEnable()
+        {
+            if (tint == null)
+            {
+                (ownGreen, ownWhite, ownGold) = (green, white, gold);
+                tint = new PalmTint(gameObject);
+            }
+            tint.Listen();
+            Recolour();
+        }
+
+        private void OnDisable() => tint?.Stop();
+
+        private void Recolour()
+        {
+            (green, white, gold) = tint.Coloured ? (tint.Now.main, tint.Now.hot, tint.Now.light) : (ownGreen, ownWhite, ownGold);
+        }
+
         private void Begin(int seeds, int newOnes)
         {
             level = Mathf.Max(0, seeds);
             fresh = Mathf.Clamp(newOnes, 0, level);
             startAt = Time.time;
             if (!gameObject.activeSelf) gameObject.SetActive(true);
+            else
+            {
+                // (Still on from the last piece: its new sparkles have today's colour at once.)
+                tint.Listen();
+                Recolour();
+            }
             if (hand != null) transform.position = hand.PalmPoint;
             if (sparkles != null) sparkles.Emit(50);
             if (motes != null) motes.Emit(16);
@@ -108,6 +135,7 @@ namespace Game.Combat
                 return;
             }
             transform.position = hand.PalmPoint;
+            if (tint.Step()) Recolour();
             float k = t / seconds;
             float end = 1f - Smooth(Mathf.InverseLerp(0.7f, 1f, k));
 

@@ -776,9 +776,8 @@ namespace Game.EditorTools
             Ref("goldSound", Load<AudioClip>(Sfx + "ka_ching.wav"));
             Ref("rainbowSound", Load<AudioClip>(Sfx + "A_magical_glowing.wav"));
             Ref("clockSound", Load<AudioClip>(Ui + "confirmation_002.ogg"));
-            Ref("skullSound", Load<AudioClip>(Sfx + "laughing_pumpkin_1.mp3"));
-            Ref("missSound", Load<AudioClip>(Sfx + "Pumpkin_leuleu1.wav"));
-            Ref("comboSound", Load<AudioClip>(Sfx + "fairy_yippy.wav"));
+            Ref("skullSound", Load<AudioClip>(Ui + "bong_001.ogg"));
+            Ref("comboSound", Load<AudioClip>(Ui + "confirmation_001.ogg"));
             // The gold frenzy's start (user, 2026-11-23: "Golden frenzy"): the user's bell.
             Ref("frenzySound", Load<AudioClip>(Sfx + "Clear,_resonant_bell_2.wav"));
             Ref("font", Load<TMP_FontAsset>("Assets/Fonts/socake/Socake SDF.asset"));
@@ -795,8 +794,8 @@ namespace Game.EditorTools
             Ref("skullHitEffect", Load<GameObject>(WhackHitFxMenu.SkullPath));
             Ref("winFireworks", Load<GameObject>("Assets/Prefabs/Light/Firework_Win.prefab"));
             var whacks = so.FindProperty("whackSounds");
-            whacks.arraySize = 3;
-            for (int i = 0; i < 3; i++) whacks.GetArrayElementAtIndex(i).objectReferenceValue = Load<AudioClip>(Sfx + "pumpkin_get_hit_" + (i + 1) + ".wav");
+            whacks.arraySize = 1;
+            whacks.GetArrayElementAtIndex(0).objectReferenceValue = Load<AudioClip>(Sfx + "Snowman_Punch_Cartoon_Small.wav");
 
             // The song (user, 2026-11-23): the jigsaw puzzle's two 90 s songs (streamed), one at random.
             var songs = new[] { Load<AudioClip>(Sfx + "Puzzle_Countdown_90_1.wav"), Load<AudioClip>(Sfx + "Last_Piece_Standing_90_2.wav") }

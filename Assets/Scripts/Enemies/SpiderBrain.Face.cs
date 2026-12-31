@@ -42,6 +42,8 @@ namespace Game.Enemies
                     case State.WingsOff:
                     case State.Panic:
                         return BugMood.Dizzy;
+                    case State.Winged:
+                        return wing is Wing.Tell or Wing.Dive ? BugMood.Attack : wing is Wing.Recoil or Wing.Drop or Wing.Flinch ? BugMood.Dizzy : BugMood.Alert;
                     default: // Appear, Notice, Circle, Flee, Hide
                         return BugMood.Alert;
                 }
